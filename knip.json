@@ -7,6 +7,7 @@
     "incubator/*/evals/*.test.{mjs,cjs}",
     "incubator/*/evals/{run,promptfooconfig}.cjs",
     "incubator/*/candidate/*/scripts/*.mjs",
+    "incubator/*/candidate/*/assets/*.mjs",
     "incubator/*/tools/*.mjs",
     "*.config.mjs"
   ],
