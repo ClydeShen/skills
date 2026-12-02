@@ -17,6 +17,11 @@
       "expect": "trigger"
     },
     {
+      "id": "grill-plan",
+      "request": "Grill me on this plan before I commit to it: we move all order emails to a queue so that checkout gets faster.",
+      "expect": "trigger"
+    },
+    {
       "id": "clear-edit",
       "request": "Change this button label from 'Send' to 'Submit': <button>Send</button>",
       "expect": "skip"

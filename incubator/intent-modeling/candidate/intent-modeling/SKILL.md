@@ -1,6 +1,6 @@
 ---
 name: intent-modeling
-description: Play back what the user really wants, and test whether a request or plan achieves that outcome. Use when the user asks for their intent in your own words; before acting on an in-depth goal or design discussion; when a discussion loops; when a request may be an XY problem; or to check, create, use or change a project's INTENT.
+description: Play back what the user really wants, test whether a request or plan achieves that outcome, and grill a plan or design in a relentless interview that records glossary terms and decisions as they settle. Use when the user asks for their intent in your own words; before acting on an in-depth goal or design discussion; when a discussion loops; when a request may be an XY problem; when the user wants a plan, decision or idea grilled or stress-tested; or to check, create, use or change a project's INTENT.
 compatibility: Works from the conversation. Work with a project INTENT needs file access.
 metadata:
   internal: true
@@ -22,6 +22,7 @@ Start from the command text. If there is none, start from the current discussion
 | ----------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | Only say the intent back                                                | Do step 1. Then stop.                                            |
 | Understand a discussion or a request that may be wrong                  | Do steps 1 and 2. Do step 3 only if its condition is true.       |
+| Grill a plan, decision or design                                        | Do steps 1 and 2. Then do step 4.                                |
 | Judge a request, epic, plan or ticket                                   | Do step 1. Then read [judge](references/judge.md) and follow it. |
 | Create or change a project INTENT                                       | Read [update](references/update.md) and follow it.               |
 | Check INTENT at the start or end of an epic, or when it may be outdated | Read [intent check](references/intent-check.md) and follow it.   |
@@ -47,13 +48,13 @@ If the user corrects you, play back only the corrected part. If your playback ma
 
 In an **XY problem**, a person asks for solution Y, but Y may not achieve their real outcome, X.
 
-1. Find the project facts that could change the answer. Code shows current behavior. Only the user, or the person they act for, can state the outcome they want.
+1. Find the project facts that could change the answer. Code shows current behavior. Only the user, or the person they act for, can state the outcome they want. If the project has a glossary, read it, and compare the user's words with its terms.
 2. Check the request for each sign:
    - It names a solution but no outcome.
    - The solution cannot cause the outcome, or changes only a symptom.
    - It depends on a false assumption.
    - Something that exists already gives the outcome.
-   - One word has two meanings, or two words have one meaning.
+   - One word has two meanings, or two words have one meaning. If the glossary defines the word, quote its meaning and ask which one the user means.
    - It conflicts with another outcome, a scope item or a constraint.
 3. For each sign you find, show the evidence and the likely outcome. A sign is a reason to look further, not proof.
 4. Recommend the smallest response that can achieve the outcome. That response can be to build nothing.
@@ -71,8 +72,6 @@ Do this step when a mismatch or uncertainty could change the outcome, scope, acc
 4. If the user agrees but still seems unsure, test that choice with a concrete case.
 5. Play back the parts that changed. Then look for any remaining uncertainty that could change the work.
 
-If the user wants a full interview about a plan and `grilling` is available, use it. Then return to step 2. Otherwise, use the steps above.
-
 <example>
 The user asks for a refresh button. First find out how the list updates. If the need is still unclear, ask: "When would you press it: when something is missing, or when you want to choose the time of an update?"
 
@@ -80,6 +79,20 @@ The user asks for a refresh button. First find out how the list updates. If the 
 </example>
 
 **Done when** no remaining answer could change the work, or each open choice names the person who can decide it.
+
+## 4. Grill
+
+Grill the plan in a relentless interview until you and the user share one understanding of it.
+
+1. Walk the decision tree. Settle a decision before the decisions that depend on it.
+2. Ask one question at a time. Give your recommended answer and its main trade-off.
+3. If code or documents can answer a question, look there instead of asking. If the user's words conflict with the code, show both.
+4. Record each term and decision when it settles. Show the exact text and ask before you write it:
+   - **Glossary term:** the term, one sentence on what it means and what it does not mean, and the words to avoid for the same idea. Use the project's glossary file and format if it has them.
+   - **Decision record:** only for a decision that is hard to reverse, surprising without its context, and the result of a real trade-off. Give the decision, its reason and the alternatives. Use the project's decision folder and format if it has them.
+   - **Stable intent:** follow [update](references/update.md).
+
+**Done when** no open question could change the plan, and each settled term and decision is recorded or the user chose not to record it.
 
 ## Limits for files
 

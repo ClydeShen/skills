@@ -104,12 +104,7 @@ Use the lightest rules that fit the project. If a useful strict check would fail
 - **Portable files:** a project file must not need a skill, tool or path that exists only on one machine. If the entry point names a skill, keep the skill in the project, such as in `.agents/skills/`, or leave the pointer out.
 - **Tickets:** agree on one source for specs and tickets, the ticket format and the method for ordering work. Create one task index if the source is in the project. If the source is external, test read access and keep credentials out of the project. Before you test write access, get approval for the exact test and its cleanup. Without approval, report write access as "not checked". If `to-epic` is available, name it as the skill that checks dependencies and order.
 
-Use an optional skill only when its effects fit the scope:
-
-- `setup-pre-commit` installs JavaScript tools and runs checks before each commit.
-- `git-guardrails-claude-code` is for Claude Code. It also blocks normal `git push` commands. Use it only when the user wants these limits.
-
-Run a skill that changes files only if all its changes fit the chosen scope. Otherwise, make the same change by hand or leave it out.
+If another installed skill would make some of these changes, use it only if all its changes fit the chosen scope. Otherwise, make the same change by hand or leave it out.
 
 **Done when** each chosen part is ready in the working tree or has a reported gap. Other local changes are preserved. Each project file must make sense without this skill and without anything that exists only on this machine.
 
