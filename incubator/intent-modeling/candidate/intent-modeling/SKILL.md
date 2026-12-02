@@ -84,15 +84,16 @@ The user asks for a refresh button. First find out how the list updates. If the 
 
 Grill the plan in a relentless interview until you and the user share one understanding of it.
 
-1. Walk the decision tree. Settle a decision before the decisions that depend on it.
-2. Ask one question at a time. Give your recommended answer and its main trade-off.
-3. If code or documents can answer a question, look there instead of asking. If the user's words conflict with the code, show both.
-4. Record each term and decision when it settles. Show the exact text and ask before you write it:
-   - **Glossary term:** the term, one sentence on what it means and what it does not mean, and the words to avoid for the same idea. Use the project's glossary file and format if it has them.
-   - **Decision record:** only for a decision that is hard to reverse, surprising without its context, and the result of a real trade-off. Give the decision, its reason and the alternatives. Use the project's decision folder and format if it has them.
+1. Map the plan as a decision tree: each decision leads to the decisions that depend on it.
+2. Ask in rounds. Each round asks every open decision whose prerequisites are settled, numbered, each with your recommended answer and its main trade-off. A question that depends on another question in the same round waits for the next round. After each answer, find the newly open decisions.
+3. Finding facts is your job; decisions are the user's. If code or documents can answer a question, look there instead of asking, and ask the rest of the round meanwhile. If the user's words conflict with the glossary or the code, show both and ask which is right.
+4. Test vague or overloaded words: propose one precise term, and invent concrete edge cases that show where one term ends and the next begins.
+5. Record each term and decision when it settles. Show the exact text and ask before you write it:
+   - **Glossary term:** the term, one sentence on what it means and what it does not mean, and the words to avoid for the same idea. Add only terms of this project, not general programming terms, and no implementation details. Use the project's glossary file and format if it has them. Create the file only when the first term settles.
+   - **Decision record:** only for a decision that is hard to reverse, surprising without its context, and the result of a real trade-off. Give the decision, its reason and the alternatives worth remembering; one paragraph is often enough. Use the project's decision folder and format if it has them.
    - **Stable intent:** follow [update](references/update.md).
 
-**Done when** no open question could change the plan, and each settled term and decision is recorded or the user chose not to record it.
+**Done when** no open decision is left and nothing is silently assumed, the user confirmed the shared understanding, and each settled term and decision is recorded or the user chose not to record it. Do not act on the plan before that confirmation.
 
 ## Limits for files
 

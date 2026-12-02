@@ -68,7 +68,7 @@ Use the project's definitions of ready, blocked and done if it has them. Otherwi
 2. Read each published ticket and the epic in full. Include comments, states, dependency links, parent links and priorities.
 3. Read the project's agent instructions, tracker conventions, glossary, related ADRs and INTENT, if they exist.
 4. If the project has an epic standard, follow it. If it conflicts with this skill, explain the difference.
-5. If there are no tickets yet, but a spec exists, use [split](references/split.md). If there is neither, ask for the spec.
+5. If there are no tickets yet, but a spec exists, use [split](references/split.md). If the conversation settled the plan but no spec exists, write the spec from the conversation and the code, without a new interview: the problem and solution from the user's view, user stories, decisions, the test seams, and what is out of scope. Show it, then use split. If there is neither, ask for the spec.
 
 **Done when** every spec and ticket in scope was read. If you cannot read a published ticket, report it as "not checked". Stop the work that needs its state.
 

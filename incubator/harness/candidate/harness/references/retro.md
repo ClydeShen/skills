@@ -7,10 +7,10 @@ Use retro for a serious problem, the end of an epic, a doctor finding, or harnes
 ## 1. Select and trace the lessons
 
 1. Read the project's approval and writing rules.
-2. If the user names a target, select it. Otherwise, select the lessons, rules and related checks. If the user names a doctor finding, confirm it against the current project. Use the related [doctor](doctor.md) checks as a read-only step if needed.
+2. If the user names a target, select it. Otherwise, select the lessons, rules and related checks. Also look for mistake classes in recent commits, reverts, review comments, user corrections and comments that explain workarounds. Look where agents lose time or make mistakes: finding files, checks that exist but are not connected, a project without any commit or CI check, long always-loaded instructions, costly tool calls, rules that change nothing, and information that agents cannot reach. If the user names a doctor finding, confirm it against the current project. Use the related [doctor](doctor.md) checks as a read-only step if needed.
 3. For each selected lesson, find the observed problem, evidence, cause and source. The source can be intent, the plan, the code, a tool, a check or a rule.
 4. Confirm each claim with a result, code, a log, a review or a user correction. An agent's claim is only a lead. Mark an unconfirmed cause as "not confirmed".
-5. Count a repeat only when separate events have the same cause. Several notes about one event count as one event. A serious problem needs evidence, but it does not need to repeat.
+5. Count a repeat only when separate events have the same cause. A user correction of a rule that already exists, but that nothing enforces, is a repeat. Several notes about one event count as one event. A serious problem needs evidence, but it does not need to repeat.
 6. If the source is unclear intent, use `intent-modeling` if available. Otherwise, ask the intent owner.
 7. If the same correction keeps failing, or two fixes keep replacing each other, check their shared assumption. Do this before you propose another rule.
 
@@ -21,7 +21,8 @@ Use retro for a serious problem, the end of an epic, a doctor finding, or harnes
 1. Group lessons by cause, not by similar wording.
 2. Combine repeats. Keep every useful difference and evidence link.
 3. List conflicts, outdated rules, and rules or checks that have no current effect.
-4. Ask the responsible owner to resolve each conflict.
+4. Keep a lesson only if it will still hold in six months and changes what an agent does. Drop one-time details that change, such as commit IDs, versions and counts. If a skill should have started but did not, record that its description needs a change.
+5. Ask the responsible owner to resolve each conflict.
 
 **Done when** each selected lesson belongs to one cause or stands alone, and each conflict has a decision or is marked as open.
 
@@ -40,13 +41,13 @@ For options 1 and 2, propose the product change and its acceptance condition. Ch
 For option 3:
 
 1. Use the smallest scope that prevents the problem.
-2. Write an error message that says what is wrong, why it matters and how to fix it.
-3. Connect the check in the working tree. Get a [red-green proof](proof.md) of the check and each connection that you can test before the review. Mark any other connection "not checked".
+2. Write an error message that says what is wrong, why it matters and how to fix it, with the file, type or function to use instead.
+3. Connect the check in the working tree. Get a [red-green proof](proof.md) of the check and each connection that you can test before the review. Where you can, prove that it fails on the real past mistake. Mark any other connection "not checked".
 4. Run the check on the current project files. Review every finding.
 5. If the check rejects valid work, make it more precise. Then prove it again.
-6. If it finds old problems, propose a ratchet. An exception must have a reason beyond making the check pass.
+6. If it finds old problems, propose a ratchet that fails only when a change adds more. An exception sits on the offending line with a reason beyond making the check pass, an expiry date and the person who approved it.
 
-Use option 4 when no reliable check can make the decision. If a one-time problem is not serious, keep its lesson or explain why it has no further use.
+Use option 4 when no reliable check can make the decision. Put such a judgment rule where the reviewer reads it, because the reviewer holds a diff and less context than the implementer. If a one-time problem is not serious, keep its lesson or explain why it has no further use.
 
 **Done when** each selected problem has one option and its evidence, or a reason to wait. Each proposed check is proved or marked "not checked".
 
