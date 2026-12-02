@@ -1,39 +1,41 @@
 # Intent model experiment
 
-Date: 2026-12-01. Maturity: experiment. An OWL reasoner checked selected results. Agent reasoning and effects on real work have not been tested.
+Date: 2026-12-02. Maturity: experiment. A reasoner checked the link rules. Agent judgment and effects on real work have not been tested.
 
-[INTENT.json](./INTENT.json) describes the intent of the harness skill set. It tests whether a small structured model can help agents understand what the owner wants, use OWL-style reasoning and find what is missing. The owner chose the file name and this experiment.
+[INTENT.json](./INTENT.json) records the stable intent of the harness skill set: its outcomes, reasons, scope and constraints. It should change rarely but help agents make judgments. The owner chose the file name and approved this smaller content.
 
-The owner is building a skill set, not a mechanized system. Agents read and reason with this model. It does not need a rule engine, and the project does not include an OWL reasoner.
+The owner is building a skill set, not a mechanized system. Agents read and reason with this file. It does not need a rule engine, and the project does not include an OWL reasoner.
 
 ## Applicability
 
-Use this experiment to understand or question the harness skill set, or to compare agent reasoning with and without the model. It is not the standard format for other projects. Use original owner decisions, current project rules and evidence when they differ from the model, and report the difference.
+Use this experiment to understand or question the harness skill set. It is not the standard format for other projects. Use original owner decisions, current project rules and evidence when they differ from the file, and report the difference.
 
-A glossary defines terms. This model also connects desired outcomes, the means to reach them, constraints, sources and unresolved questions. It does not replace [GLOSSARY.md](../../GLOSSARY.md), and the glossary does not replace it. The two complement each other: the glossary explains words that the model uses, and the model records the intent that those words help to express.
+Solutions, skill boundaries and open questions stay in the [concept draft](../../research/harness/agent-driven-delivery/0002-an-intent-model-anchors-the-harness-skills.md). [GLOSSARY.md](../../GLOSSARY.md) defines terms. It complements the intent but does not replace it.
 
-## Use the model
+## Use or change it
 
-`INTENT.json` owns the reasoning steps, result labels and change rules. Read `reasoning` first. For example, ask an agent:
+The draft [`intent-modeling`](../../incubator/intent-modeling/README.md) skill owns the rules for this file. The skill package does not depend on this folder.
 
-> Read `knowledge/intent-model/INTENT.json` and follow its `reasoning` instructions. What does `harness-evolve` aim to achieve, and which constraints apply to it? Show the IDs used. Keep inferred results, contradictions, gaps, suggestions and unknowns separate.
+- [Judge the work](../../incubator/intent-modeling/candidate/intent-modeling/references/judge.md): use the file without changing it.
+- [Create or change INTENT](../../incubator/intent-modeling/candidate/intent-modeling/references/update.md): confirm and save a change.
+- [Intent check](../../incubator/intent-modeling/candidate/intent-modeling/references/intent-check.md): keep the file current.
+- [INTENT format](../../incubator/intent-modeling/candidate/intent-modeling/references/intent-format.md): check its fields and sources.
 
-To examine a change, describe it as a temporary fact:
+For example, ask an agent:
 
-> Temporarily assume that `project-checks` has `runtimeDependsOn` to `harness-evolve`. What follows, and does the model contain a contradiction? Do not edit the file.
+> Read `knowledge/intent-model/INTENT.json` and the "Judge the work" rules linked in this folder's README. Judge a proposal to add an implement skill. Show the IDs used, and do not edit the files.
 
-The model uses OWL names for its logical rules, but it does not use an OWL file format. An agent may make mistakes when it applies the rules. Its answer does not have the guarantees of an OWL reasoner. Even a correct inference can be wrong in practice if its premises or axioms are wrong.
+## Evidence and limits
 
-## Evidence and open questions
-
-- [Experiment record](../../research/harness/agent-driven-delivery/0004-intent-json-matches-selected-owl-results.md): reasoner checks, limits and the next agent test. Do not give this record to an agent that is being tested, because it contains the answers.
-- [Concept draft](../../research/harness/agent-driven-delivery/0002-an-intent-model-anchors-the-harness-skills.md): the wider design and the status of each decision.
+- [Experiment record](../../research/harness/agent-driven-delivery/0004-intent-json-matches-selected-owl-results.md): checks for versions 1 and 2. Do not give this record to an agent that is being tested, because it contains expected results.
 - [Structured data research](../../research/harness/agent-driven-delivery/0003-structured-intent-data-also-needs-change-control.md): evidence and limits for structured formats.
 
-The model's open questions are in `openQuestions`. The main design question is which parts of the harness may need a skill during normal work and which must work without one.
+Version 2 has only one recorded link between outcomes, so it supports little logical inference. Scope and constraint checks depend on agent judgment.
 
-The owner's source quotes are translations from Chinese and were copied from the conversation. The original conversation is not stored in the repository. The owner must check the translations. Items marked `endorsed` or `proposed` need particular attention during review.
+The owner's source quotes are translations from Chinese. The original conversation is not stored in the repository. The owner has not reviewed the exact wording of version 2.
 
 ## Revision record
 
-- 2026-12-01: The owner asked for `INTENT.json` as an experiment in this project's knowledge. The agent wrote the first version and checked selected results with an OWL reasoner. The owner has not reviewed its content.
+- 2026-12-01: The owner asked for `INTENT.json` as an experiment in this project's knowledge. The agent wrote version 1 and checked selected results with an OWL reasoner.
+- 2026-12-02: The owner approved a smaller version. Version 2 keeps outcomes, reasons, scope and constraints, and one type of link between outcomes. Version 1 is in commit `2c635d90c9a62307fc9c6428f726bcfe03a9ad6c`.
+- 2026-12-02: The judgment steps and change rules moved to the draft `intent-modeling` skill. The content of `INTENT.json` did not change.

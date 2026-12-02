@@ -1,0 +1,56 @@
+# INTENT format
+
+Use this format for a new project INTENT. It keeps stable meaning only: outcomes, reasons, scope and constraints. Keep solutions in plans or ADRs, progress in the tracker and term definitions in the glossary.
+
+The **intent owner** is the person who may confirm the project's intent.
+
+```json
+{
+  "version": 1,
+  "updated": "2026-01-31",
+  "sources": [
+    {
+      "id": "source-support-talk",
+      "date": "2026-01-31",
+      "kind": "owner",
+      "quote": "Customers keep asking us where their order is. I want them to find out without contacting us."
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "outcome-self-service",
+      "meaning": "Customers can find out where their order is without contacting support.",
+      "status": "stated",
+      "basis": ["source-support-talk"],
+      "reason": {
+        "text": "Customers keep asking support where their order is.",
+        "status": "stated",
+        "basis": ["source-support-talk"]
+      },
+      "supports": []
+    }
+  ],
+  "scope": [],
+  "constraints": []
+}
+```
+
+## Fields
+
+- **Entries:** each outcome, scope item and constraint has `id`, `meaning`, `status`, `basis` and `reason`. An outcome also has `supports`.
+- **`id`:** use a unique, stable ID.
+- **`basis`:** list one or more source IDs.
+- **`reason`:** give its `text`, `status` and `basis`. If the reason is unknown, use `null`.
+- **`supports`:** add a link only when a source says that one outcome is intended to help achieve another. Each link has `outcome`, `status` and `basis`.
+
+| Evidence                                        | Source `kind`       | Source text | Status     |
+| ----------------------------------------------- | ------------------- | ----------- | ---------- |
+| The intent owner said it                        | `owner`             | `quote`     | `stated`   |
+| An agent worded it, and the intent owner agreed | `general-agreement` | `summary`   | `endorsed` |
+| An agent suggested it, without confirmation     | `agent-proposal`    | `summary`   | `proposed` |
+
+A `stated` meaning can be a summary or translation of its source. For a translated quote, add its original language as `translatedFrom`. An `endorsed` entry can still have open details. Use `proposed` only in a draft, and save only confirmed entries.
+
+Keep secrets and unnecessary personal data out of the file. For a sensitive source, use a short summary. Link to it only if the readers have access.
+
+**Done when** the JSON is valid, each ID is unique, each reference exists, no `proposed` item remains, and the intent owner has confirmed the exact content. Each entry must be likely to stay valid when the solution changes.

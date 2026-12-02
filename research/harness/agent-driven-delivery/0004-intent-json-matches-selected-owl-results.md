@@ -12,6 +12,8 @@ Confidence markers:
 
 > Do not give this record or its answers to an agent that is being tested.
 
+> **Update 2026-12-02:** sections 2 to 5 describe version 1 of `INTENT.json`, saved in commit `2c635d90c9a62307fc9c6428f726bcfe03a9ad6c`. Version 2 is smaller and has no axioms. The version 1 results and test design do not apply to it. See [section 6](#6-version-2-check).
+
 ## Overview
 
 | Question                                           | Recommendation                                                     | Strength of evidence                | Confidence  |
@@ -122,10 +124,27 @@ Stop or simplify the approach if the complete model does not improve results ove
 
 This note records an experiment, not a skill evaluation result. Evaluate a future skill through this repository's approved evaluation process.
 
+## 6. Version 2 check
+
+On 2026-12-02, the owner approved a smaller version. It has 8 outcomes, 1 scope item, 5 constraints and 1 recorded link between outcomes. Three of the 14 items have a reason with a source. The other reasons are `null`.
+
+[measured] Another temporary script checked version 2 with the same versions of `owlrl` and `rdflib`. Its expected results were written before the first run. The file had no duplicate IDs, missing references, invalid statuses or baseline contradictions.
+
+| ID  | Temporary input or question                                                                 | Result [measured]                           |
+| --- | ------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| V1  | Work supports `outcome-stable-verification`. Does it also support `outcome-less-attention`? | Yes                                         |
+| V2  | Work supports `outcome-less-attention`. Does it also support `outcome-stable-verification`? | Not inferred                                |
+| V3  | Work supports `outcome-team-use`. Does it also support `outcome-less-attention`?            | Not inferred                                |
+| V4  | Project checks need a skill during normal use. Is there a logical contradiction?            | No; version 1 finds this contradiction (C1) |
+
+[inference] Version 2 is easier to keep current but supports much less logical inference. An agent must use judgment to compare V4 with `constraint-lasting-parts`. The comparison of JSON with and without axioms in section 5 does not fit version 2. Before any run with fresh agents, design a new test that compares judgments with and without this small intent. No agent test has run.
+
+After the original record was written, the fill-gaps constraint and glossary link were added to version 1. Three more inference checks on those additions also matched the expected results: an inherited constraint, the glossary's inferred type, and its path to an outcome. This made 18 matching checks in total. [measured]
+
 ## Relation to existing constraints
 
-- The concept draft does not use an OWL file format, graph database or ontology service. This experiment keeps that limit. Its JSON uses OWL names for rules, while the reasoner is only a test reference outside the project.
-- The owner chose a skill set, not a mechanized system. The model contains its reasoning instructions for agents and adds no new program to the project.
+- The concept draft does not use an OWL file format, graph database or ontology service. This experiment keeps that limit. Version 1 used OWL names for rules. The reasoner is only a test reference outside the project.
+- The owner chose a skill set, not a mechanized system. Version 1 contains its reasoning instructions for agents. Version 2 keeps them in its README. Neither adds a program to the project.
 - The glossary remains the source of truth for shared terms. `INTENT.json` does not redefine repository terms or change project rules.
 
 ## Not verified
@@ -137,11 +156,11 @@ This note records an experiment, not a skill evaluation result. Evaluate a futur
 
 ## Decisions for the owner
 
-- Review the model's meaning, especially the translated quotes, `aimsAt` links and proposed skills.
-- Answer `question-skill-boundary`. Recommendation: let skills guide work that needs judgment, while existing project checks, instructions and records continue to work without a skill.
-- Approve the test with fresh agents before it starts, because it will use more agent runs.
+- Review version 2, especially its translated quotes, reasons and outcome link.
+- Decide the skill boundary, recorded in version 1 as `question-skill-boundary`. Recommendation: let skills guide work that needs judgment, while existing project checks, instructions and records continue to work without a skill.
+- Approve a new test with fresh agents before it starts, because it will use more agent runs.
 
 ## Sources
 
 - **[S1]** [OWL 2 Primer, second edition](https://www.w3.org/TR/owl2-primer/), W3C Recommendation, 2012-12-11. A reader agent opened the page and quoted Sections 1 to 4.7. Claims from its summaries of later sections were not used.
-- The [intent model](../../../knowledge/intent-model/INTENT.json) and the temporary OWL 2 RL check described above.
+- Version 1 in the commit above, the current [intent model](../../../knowledge/intent-model/INTENT.json), and the temporary OWL 2 RL checks described above.

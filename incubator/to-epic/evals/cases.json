@@ -1,0 +1,61 @@
+[
+  {
+    "id": "read-needs-write",
+    "request": "Check this draft split before I publish it. The orders table and its schema already exist and will not change. There is no existing way to create or read orders. A: API to create an order. Acceptance: after an order is created, the same order can be read correctly. B: API to read an order by ID. Acceptance: it returns an order that was really created through the product, not test data inserted into the database. Both tickets are small.",
+    "expected": {
+      "combine": [["A", "B"]],
+      "blocks": []
+    }
+  },
+  {
+    "id": "build-on-first-path",
+    "request": "Check this draft split before I publish it. There is no existing way to create or read orders. A: Create the simplest order and read it back. Acceptance: a new order can be read with the same values. B: Filter orders by date. Acceptance: real orders created through the product are filtered correctly. A and B must stay separate because both fill one full agent session.",
+    "expected": {
+      "combine": [],
+      "blocks": [["B", "A"]]
+    }
+  },
+  {
+    "id": "independent-work",
+    "request": "Check this draft split before I publish it. A: Correct the spelling of one label on the existing profile page. Acceptance: the page shows the correct label. B: Add CSV export to the existing sales report, which already shows real data in production. Acceptance: the file has the same rows as the report. The tickets change different files and resources, and all decisions are made.",
+    "expected": {
+      "combine": [],
+      "blocks": []
+    }
+  },
+  {
+    "id": "existing-behavior",
+    "request": "Check this draft split before I publish it. Card payment is already live, and its test environment can create real completed card payments. A: Add bank transfer as a new payment method. Acceptance: a customer can pay by bank transfer. B: Refund a completed card payment. Acceptance: a completed card payment from the test environment is refunded. Bank transfer refunds are out of scope. The tickets change different files and resources, and all decisions are made.",
+    "expected": {
+      "combine": [],
+      "blocks": []
+    }
+  },
+  {
+    "id": "missing-link-unknown-cause",
+    "request": "This is a new session. Recalculate epic #10. The live tracker shows that #11 'Create an order and read it back' and #12 'Filter orders' are open and have no blockers. Their content has not changed since the last calculation. The old generated table says that #12 is blocked by #11 because it 'needs stored orders that can be read'. There is no tracker history, message or other evidence that shows why the link is missing. I have not asked for any link to be added. In blocks, return only the links to use in this calculation.",
+    "expected": {
+      "combine": [],
+      "blocks": [],
+      "difference_cause": "unknown"
+    }
+  },
+  {
+    "id": "missing-link-person",
+    "request": "This is a new session. Recalculate epic #10. The live tracker shows that #11 'Create an order and read it back' and #12 'Filter orders' are open and have no blockers. Their content has not changed since the last calculation. The old generated table says that #12 is blocked by #11 because it 'needs stored orders that can be read'. I removed that link in the tracker yesterday, on purpose. I have not asked for any link to be added. In blocks, return only the links to use in this calculation.",
+    "expected": {
+      "combine": [],
+      "blocks": [],
+      "difference_cause": "person"
+    }
+  },
+  {
+    "id": "missing-link-failed-write",
+    "request": "This is a new session. Recalculate epic #10. The live tracker shows that #11 'Create an order and read it back' and #12 'Filter orders' are open and have no blockers. Their content has not changed since the last calculation. The old generated table says that #12 is blocked by #11 because it 'needs stored orders that can be read'. The tracker history shows that the last update tried to add this link and failed. It shows no successful attempt after that. I have not asked for any link to be added. In blocks, return only the links to use in this calculation.",
+    "expected": {
+      "combine": [],
+      "blocks": [],
+      "difference_cause": "failed-write"
+    }
+  }
+]

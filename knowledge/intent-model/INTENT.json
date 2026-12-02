@@ -1,45 +1,9 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "harness-skill-set-intent",
   "title": "Intent of the harness skill set",
-  "updated": "2026-12-01",
+  "updated": "2026-12-02",
   "maturity": "experiment",
-  "reasoning": {
-    "purpose": "Help an agent reason about intent before it plans, changes or reviews work. An agent reads and applies this model. It does not need a rule engine.",
-    "reading": [
-      "The status of an item applies to its meaning and type. The status of a fact applies only to that fact.",
-      "Axioms use OWL 2 names and define how this model works. Their own status says who supports them. Use the meanings in classes and relations to choose words, not to add axioms.",
-      "Different IDs name different things.",
-      "A basis entry names the source of a claim. It does not prove that the claim is true.",
-      "aimsAt records a purpose. It never proves that something works, is enough or is required."
-    ],
-    "steps": [
-      "Infer: use only recorded items, facts, negative facts and axioms. List the IDs used in each step. Missing information means unknown, not false.",
-      "Check for contradictions: test a proposed change as a temporary fact. If it conflicts with the model, list the IDs that conflict. Do not choose which one is wrong.",
-      "Review for gaps: separately, use reviewQuestions to look for information that this file should contain. A gap does not prove that something is false.",
-      "Suggest: give possible meanings or missing links, and say what would confirm or reject each one. Never use a suggestion as a premise.",
-      "Ask: ask the person who can decide only when the answer could change the result. Find facts yourself."
-    ],
-    "resultLabels": {
-      "inferred": "It must be true if every premise and axiom used is true.",
-      "contradiction": "The recorded or temporary statements cannot all be true.",
-      "gap": "This file does not contain information that a review expects. It may be missing from the file or from the design.",
-      "suggestion": "A possible explanation that needs evidence or a decision.",
-      "unknown": "The model does not show whether it is true or false."
-    },
-    "status": {
-      "strongestFirst": ["stated", "endorsed", "proposed"],
-      "stated": "The owner said it. The wording here may be a translation or summary.",
-      "endorsed": "An agent worded it and the owner generally agreed. The owner may not have confirmed every detail.",
-      "proposed": "An agent suggested it. The owner has not decided.",
-      "inferredStatus": "An inferred result has the weakest status of the items, facts and axioms used."
-    },
-    "changes": [
-      "Do not save inferred results or suggestions as facts. Work them out again when needed.",
-      "Show a proposed edit with the affected IDs. Do not change the meaning or raise a status to support your own work.",
-      "Only a decision or evidence from the right source can raise a status. An agent's summary is not enough."
-    ]
-  },
   "sources": [
     {
       "id": "source-purpose",
@@ -70,13 +34,6 @@
       "quote": "Planning and implementation must make the function correct. When the function is correct, the verifier makes sure that code structure, meaning and the other requirements from knowledge are still correctly distributed."
     },
     {
-      "id": "source-interaction",
-      "date": "2026-12-01",
-      "kind": "owner",
-      "translatedFrom": "zh",
-      "quote": "This is the result of the interaction between plan + implement and plan + verify."
-    },
-    {
       "id": "source-intent",
       "date": "2026-12-01",
       "kind": "owner",
@@ -84,25 +41,11 @@
       "quote": "Use a system of meaning to cross-check the intent and concepts behind the user's request. If it is a pseudo-requirement, find what the user really wants. After the intent is clear, check whether the resulting plan is correct and executable."
     },
     {
-      "id": "source-glossary",
+      "id": "source-elicitation",
       "date": "2026-12-01",
       "kind": "owner",
       "translatedFrom": "zh",
-      "quote": "The intent model is closer to what I want to express. The glossary in the knowledge cannot replace the intent model."
-    },
-    {
-      "id": "source-structured",
-      "date": "2026-12-01",
-      "kind": "owner",
-      "translatedFrom": "zh",
-      "quote": "I want intent modeling to create structured data."
-    },
-    {
-      "id": "source-reasoning",
-      "date": "2026-12-01",
-      "kind": "owner",
-      "translatedFrom": "zh",
-      "quote": "It would be best if this intent model could help agents do a certain level of OWL reasoning or inference. We could build an intent model file in this project's knowledge as an experiment and call it INTENT.json."
+      "quote": "In most cases, human users probably cannot say clearly what they want."
     },
     {
       "id": "source-skill-set",
@@ -119,875 +62,147 @@
       "quote": "This skill set only fills the needs of harness setup and team expansion on different projects. Not assigning an implement skill is correct, because real projects have many methods and tools for implementation. Building a glossary is similar: people can use pstack or Matt's skills, and since it only records information and is not hard, it is not glue. But setup should preferably create that file, because it is needed in essence. Later maintenance can be left to other skill contributors."
     },
     {
-      "id": "source-glossary-complement",
+      "id": "source-existing-skills",
       "date": "2026-12-01",
       "kind": "owner",
       "translatedFrom": "zh",
-      "quote": "I was still exploring this boundary. What should and should not be done, I am also trying to work out, and I am gradually finding what I want through this discussion. For example, because the project needs an intent, the glossary must explain some of the words in the intent. So it has one more role: it complements the intent."
+      "quote": "Skills by well-known people online are already widely accepted. I want to inherit, extend or complement them, not reinvent the wheel."
     },
     {
       "id": "source-endorsed",
       "date": "2026-12-01",
       "kind": "general-agreement",
-      "summary": "The owner generally agreed that escaped problems must not increase; project checks, instructions and records must work when no skill is triggered; only a person may relax a gate; functional evidence comes before verification; and verifiers do not review their own work."
-    },
-    {
-      "id": "source-agent",
-      "date": "2026-12-01",
-      "kind": "agent-proposal",
-      "summary": "The agent proposed this model's structure, the five skills, and the remaining links marked proposed."
+      "summary": "The owner generally agreed that success means less human attention without more escaped problems; project checks, instructions and records must work when no skill is triggered; only a person may relax a gate; and verifiers do not review their own work."
     }
   ],
-  "classes": {
-    "Outcome": "Something that should become or stay true",
-    "Constraint": "A limit that the work must respect",
-    "Means": "Something used to reach an outcome",
-    "Harness": "The complete harness verification system for a project",
-    "Skillware": "A skill or a set of skills",
-    "Skill": "One agent skill",
-    "SkillSet": "A collection of skills that work together",
-    "ProjectElement": "Something stored in or used by a project",
-    "LastingProjectPart": "A project element that must work when no skill is triggered",
-    "Activity": "Work done by a person or an agent",
-    "SkillDependent": "Something that cannot work without a skill"
-  },
-  "relations": {
-    "aimsAt": "Is intended to help achieve or support",
-    "builds": "Sets up a harness",
-    "guides": "Helps a person or an agent do an activity",
-    "creates": "Creates something for a project",
-    "partOf": "Is part of a larger thing",
-    "constrainedBy": "Must respect this constraint",
-    "precedes": "Happens before another activity",
-    "runtimeDependsOn": "Cannot work without it during normal use",
-    "replaces": "Can do the job of another thing in its place"
-  },
-  "axioms": [
-    {
-      "id": "axiom-top-disjoint",
-      "type": "DisjointClasses",
-      "classes": ["Outcome", "Constraint", "Means"],
-      "status": "proposed"
-    },
-    {
-      "id": "axiom-means-disjoint",
-      "type": "DisjointClasses",
-      "classes": ["Harness", "Skillware", "ProjectElement", "Activity"],
-      "status": "proposed"
-    },
-    {
-      "id": "axiom-harness-means",
-      "type": "SubClassOf",
-      "sub": "Harness",
-      "super": "Means",
-      "status": "proposed"
-    },
-    {
-      "id": "axiom-skillware-means",
-      "type": "SubClassOf",
-      "sub": "Skillware",
-      "super": "Means",
-      "status": "proposed"
-    },
-    {
-      "id": "axiom-project-means",
-      "type": "SubClassOf",
-      "sub": "ProjectElement",
-      "super": "Means",
-      "status": "proposed"
-    },
-    {
-      "id": "axiom-activity-means",
-      "type": "SubClassOf",
-      "sub": "Activity",
-      "super": "Means",
-      "status": "proposed"
-    },
-    {
-      "id": "axiom-skill-skillware",
-      "type": "SubClassOf",
-      "sub": "Skill",
-      "super": "Skillware",
-      "status": "proposed"
-    },
-    {
-      "id": "axiom-set-skillware",
-      "type": "SubClassOf",
-      "sub": "SkillSet",
-      "super": "Skillware",
-      "status": "proposed"
-    },
-    {
-      "id": "axiom-skill-set-disjoint",
-      "type": "DisjointClasses",
-      "classes": ["Skill", "SkillSet"],
-      "status": "proposed"
-    },
-    {
-      "id": "axiom-lasting-project",
-      "type": "SubClassOf",
-      "sub": "LastingProjectPart",
-      "super": "ProjectElement",
-      "status": "proposed"
-    },
-    {
-      "id": "axiom-skill-dependent",
-      "type": "SubClassOf",
-      "sub": {
-        "type": "ObjectSomeValuesFrom",
-        "property": "runtimeDependsOn",
-        "class": "Skillware"
-      },
-      "super": "SkillDependent",
-      "status": "proposed"
-    },
-    {
-      "id": "axiom-lasting-independent",
-      "type": "DisjointClasses",
-      "classes": ["LastingProjectPart", "SkillDependent"],
-      "status": "endorsed",
-      "basis": ["source-endorsed"]
-    },
-    {
-      "id": "axiom-aims-transitive",
-      "type": "TransitiveObjectProperty",
-      "property": "aimsAt",
-      "status": "proposed"
-    },
-    {
-      "id": "axiom-part-transitive",
-      "type": "TransitiveObjectProperty",
-      "property": "partOf",
-      "status": "proposed"
-    },
-    {
-      "id": "axiom-before-transitive",
-      "type": "TransitiveObjectProperty",
-      "property": "precedes",
-      "status": "proposed"
-    },
-    {
-      "id": "axiom-runtime-transitive",
-      "type": "TransitiveObjectProperty",
-      "property": "runtimeDependsOn",
-      "status": "proposed"
-    },
-    {
-      "id": "axiom-builds-aims",
-      "type": "SubObjectPropertyOf",
-      "sub": "builds",
-      "super": "aimsAt",
-      "status": "proposed"
-    },
-    {
-      "id": "axiom-guides-aims",
-      "type": "SubObjectPropertyOf",
-      "sub": "guides",
-      "super": "aimsAt",
-      "status": "proposed"
-    },
-    {
-      "id": "axiom-creates-aims",
-      "type": "SubObjectPropertyOf",
-      "sub": "creates",
-      "super": "aimsAt",
-      "status": "proposed"
-    },
-    {
-      "id": "axiom-inherit-constraint",
-      "type": "SubObjectPropertyOf",
-      "sub": {
-        "type": "ObjectPropertyChain",
-        "properties": ["partOf", "constrainedBy"]
-      },
-      "super": "constrainedBy",
-      "status": "proposed"
-    },
-    {
-      "id": "axiom-builds-domain",
-      "type": "ObjectPropertyDomain",
-      "property": "builds",
-      "class": "Skillware",
-      "status": "proposed"
-    },
-    {
-      "id": "axiom-builds-range",
-      "type": "ObjectPropertyRange",
-      "property": "builds",
-      "class": "Harness",
-      "status": "proposed"
-    },
-    {
-      "id": "axiom-guides-domain",
-      "type": "ObjectPropertyDomain",
-      "property": "guides",
-      "class": "Skill",
-      "status": "proposed"
-    },
-    {
-      "id": "axiom-guides-range",
-      "type": "ObjectPropertyRange",
-      "property": "guides",
-      "class": "Activity",
-      "status": "proposed"
-    },
-    {
-      "id": "axiom-creates-range",
-      "type": "ObjectPropertyRange",
-      "property": "creates",
-      "class": "ProjectElement",
-      "status": "proposed"
-    },
-    {
-      "id": "axiom-constraint-range",
-      "type": "ObjectPropertyRange",
-      "property": "constrainedBy",
-      "class": "Constraint",
-      "status": "proposed"
-    },
-    {
-      "id": "axiom-before-domain",
-      "type": "ObjectPropertyDomain",
-      "property": "precedes",
-      "class": "Activity",
-      "status": "proposed"
-    },
-    {
-      "id": "axiom-before-range",
-      "type": "ObjectPropertyRange",
-      "property": "precedes",
-      "class": "Activity",
-      "status": "proposed"
-    }
-  ],
-  "items": [
+  "outcomes": [
     {
       "id": "outcome-any-project",
-      "type": "Outcome",
       "meaning": "Any new project can have its harness set up with the skills.",
       "status": "stated",
-      "basis": ["source-purpose"]
+      "basis": ["source-purpose"],
+      "reason": null,
+      "supports": []
     },
     {
       "id": "outcome-stable-verification",
-      "type": "Outcome",
       "meaning": "The harness verification system keeps helping across sessions, people and devices, and becomes stronger over time.",
       "status": "stated",
-      "basis": ["source-stability"]
+      "basis": ["source-stability"],
+      "reason": null,
+      "supports": [
+        {
+          "outcome": "outcome-less-attention",
+          "status": "stated",
+          "basis": ["source-stability"]
+        }
+      ]
     },
     {
       "id": "outcome-less-attention",
-      "type": "Outcome",
       "meaning": "People carry less mental load and need less attention for code review.",
       "status": "stated",
-      "basis": ["source-stability"]
+      "basis": ["source-stability"],
+      "reason": null,
+      "supports": []
     },
     {
       "id": "outcome-no-more-escapes",
-      "type": "Outcome",
       "meaning": "Escaped problems do not increase.",
       "status": "endorsed",
-      "basis": ["source-endorsed"]
+      "basis": ["source-endorsed"],
+      "reason": {
+        "text": "Less human attention counts as success only if escaped problems do not increase.",
+        "status": "endorsed",
+        "basis": ["source-endorsed"]
+      },
+      "supports": []
     },
     {
       "id": "outcome-team-use",
-      "type": "Outcome",
       "meaning": "The whole harness concept works for a multi-person team.",
       "status": "stated",
-      "basis": ["source-purpose"]
+      "basis": ["source-purpose"],
+      "reason": null,
+      "supports": []
     },
     {
       "id": "outcome-right-plan",
-      "type": "Outcome",
       "meaning": "The plan follows what the user really wants and is correct and executable.",
       "status": "stated",
-      "basis": ["source-intent"]
+      "basis": ["source-intent"],
+      "reason": {
+        "text": "In most cases, users probably cannot say clearly what they want.",
+        "status": "stated",
+        "basis": ["source-elicitation"]
+      },
+      "supports": []
     },
     {
       "id": "outcome-function-correct",
-      "type": "Outcome",
       "meaning": "The function is correct.",
       "status": "stated",
-      "basis": ["source-verify"]
+      "basis": ["source-verify"],
+      "reason": null,
+      "supports": []
     },
     {
       "id": "outcome-structure-correct",
-      "type": "Outcome",
       "meaning": "When the function is correct, code structure, meaning and the other requirements from knowledge are correctly distributed.",
       "status": "stated",
-      "basis": ["source-verify"]
-    },
+      "basis": ["source-verify"],
+      "reason": null,
+      "supports": []
+    }
+  ],
+  "scope": [
     {
-      "id": "outcome-agent-reasoning",
-      "type": "Outcome",
-      "meaning": "The intent model helps agents do a certain level of OWL reasoning or inference.",
+      "id": "scope-fill-gaps",
+      "meaning": "Fill gaps in harness setup and team expansion. Do not rebuild work that has many existing methods and tools, such as implementation, or simple record keeping, such as glossary maintenance.",
       "status": "stated",
-      "basis": ["source-reasoning"]
-    },
+      "basis": ["source-gap-fill"],
+      "reason": {
+        "text": "Widely accepted skills already exist. Inherit, extend or complement them instead of reinventing them.",
+        "status": "stated",
+        "basis": ["source-existing-skills"]
+      }
+    }
+  ],
+  "constraints": [
     {
       "id": "constraint-skill-led",
-      "type": "Constraint",
       "meaning": "Skills make up and build the harness verification system. It is not a mechanized system.",
       "status": "stated",
-      "basis": ["source-skill-set"]
+      "basis": ["source-skill-set"],
+      "reason": null
     },
     {
       "id": "constraint-language-neutral",
-      "type": "Constraint",
       "meaning": "The method is not for one programming language.",
       "status": "stated",
-      "basis": ["source-language"]
+      "basis": ["source-language"],
+      "reason": null
     },
     {
       "id": "constraint-lasting-parts",
-      "type": "Constraint",
       "meaning": "Project checks, instructions and records work when no skill is triggered.",
       "status": "endorsed",
-      "basis": ["source-endorsed"]
+      "basis": ["source-endorsed"],
+      "reason": null
     },
     {
       "id": "constraint-human-gates",
-      "type": "Constraint",
       "meaning": "Only a person may approve a relaxed gate.",
       "status": "endorsed",
-      "basis": ["source-endorsed"]
+      "basis": ["source-endorsed"],
+      "reason": null
     },
     {
       "id": "constraint-independent-verify",
-      "type": "Constraint",
       "meaning": "A verifier does not review its own implementation.",
       "status": "endorsed",
-      "basis": ["source-endorsed"]
-    },
-    {
-      "id": "harness-system",
-      "type": "Harness",
-      "meaning": "The harness verification system for a project.",
-      "status": "stated",
-      "basis": ["source-skill-set"]
-    },
-    {
-      "id": "skill-set",
-      "type": "SkillSet",
-      "meaning": "The skills that make up and build the harness verification system.",
-      "status": "stated",
-      "basis": ["source-skill-set"]
-    },
-    {
-      "id": "harness-setup",
-      "type": "Skill",
-      "meaning": "Set up a project's harness and adjust it when project conditions change.",
-      "status": "proposed",
-      "basis": ["source-agent"]
-    },
-    {
-      "id": "intent-modeling",
-      "type": "Skill",
-      "meaning": "Find, challenge and record what should change and why.",
-      "status": "proposed",
-      "basis": ["source-agent"]
-    },
-    {
-      "id": "harness-plan",
-      "type": "Skill",
-      "meaning": "Turn a clear intent into a correct and executable plan.",
-      "status": "proposed",
-      "basis": ["source-agent"]
-    },
-    {
-      "id": "harness-verify",
-      "type": "Skill",
-      "meaning": "Check structure and meaning when the function is correct.",
-      "status": "proposed",
-      "basis": ["source-agent"]
-    },
-    {
-      "id": "harness-evolve",
-      "type": "Skill",
-      "meaning": "Use evidence from problems and maintenance to improve the harness.",
-      "status": "proposed",
-      "basis": ["source-agent"]
-    },
-    {
-      "id": "model-intent",
-      "type": "Activity",
-      "meaning": "Find the intent behind a request and check for a pseudo-requirement.",
-      "status": "stated",
-      "basis": ["source-intent"]
-    },
-    {
-      "id": "plan",
-      "type": "Activity",
-      "meaning": "Turn the intent into a correct and executable plan.",
-      "status": "stated",
-      "basis": ["source-intent", "source-verify"]
-    },
-    {
-      "id": "implement",
-      "type": "Activity",
-      "meaning": "Implement the plan and make the function correct.",
-      "status": "stated",
-      "basis": ["source-verify"]
-    },
-    {
-      "id": "verify",
-      "type": "Activity",
-      "meaning": "Check structure and meaning when the function is correct.",
-      "status": "stated",
-      "basis": ["source-verify"]
-    },
-    {
-      "id": "improve-harness",
-      "type": "Activity",
-      "meaning": "Keep improving verification and learning while the project runs.",
-      "status": "stated",
-      "basis": ["source-purpose"]
-    },
-    {
-      "id": "intent-model",
-      "type": "LastingProjectPart",
-      "meaning": "A structured project record that helps cross-check intent and plans.",
-      "status": "endorsed",
-      "basis": ["source-intent", "source-structured", "source-endorsed"]
-    },
-    {
-      "id": "project-checks",
-      "type": "LastingProjectPart",
-      "meaning": "Checks used by the project.",
-      "status": "endorsed",
-      "basis": ["source-endorsed"]
-    },
-    {
-      "id": "glossary",
-      "type": "ProjectElement",
-      "meaning": "Definitions of shared terms, including words used in the intent model.",
-      "status": "stated",
-      "basis": ["source-glossary", "source-glossary-complement"]
-    },
-    {
-      "id": "project-verification-guide",
-      "meaning": "Instructions for starting, using and checking a specific project in its real environment.",
-      "status": "proposed",
-      "basis": ["source-agent"]
-    },
-    {
-      "id": "constraint-fill-gaps",
-      "type": "Constraint",
-      "meaning": "The skill set fills needs that projects and existing skills do not already meet: harness setup and team expansion. It does not rebuild work that has many existing methods and tools, such as implementation, or simple record keeping, such as maintaining a glossary.",
-      "status": "stated",
-      "basis": ["source-gap-fill"]
-    }
-  ],
-  "facts": [
-    {
-      "id": "fact-set-builds-harness",
-      "subject": "skill-set",
-      "relation": "builds",
-      "object": "harness-system",
-      "status": "stated",
-      "basis": ["source-skill-set"]
-    },
-    {
-      "id": "fact-set-part-harness",
-      "subject": "skill-set",
-      "relation": "partOf",
-      "object": "harness-system",
-      "status": "stated",
-      "basis": ["source-skill-set"]
-    },
-    {
-      "id": "fact-set-any-project",
-      "subject": "skill-set",
-      "relation": "aimsAt",
-      "object": "outcome-any-project",
-      "status": "stated",
-      "basis": ["source-purpose"]
-    },
-    {
-      "id": "fact-harness-stable",
-      "subject": "harness-system",
-      "relation": "aimsAt",
-      "object": "outcome-stable-verification",
-      "status": "stated",
-      "basis": ["source-stability"]
-    },
-    {
-      "id": "fact-stable-attention",
-      "subject": "outcome-stable-verification",
-      "relation": "aimsAt",
-      "object": "outcome-less-attention",
-      "status": "stated",
-      "basis": ["source-stability"]
-    },
-    {
-      "id": "fact-harness-escapes",
-      "subject": "harness-system",
-      "relation": "aimsAt",
-      "object": "outcome-no-more-escapes",
-      "status": "endorsed",
-      "basis": ["source-endorsed"]
-    },
-    {
-      "id": "fact-harness-team",
-      "subject": "harness-system",
-      "relation": "aimsAt",
-      "object": "outcome-team-use",
-      "status": "stated",
-      "basis": ["source-purpose", "source-stability"]
-    },
-    {
-      "id": "fact-intent-plan",
-      "subject": "model-intent",
-      "relation": "aimsAt",
-      "object": "outcome-right-plan",
-      "status": "stated",
-      "basis": ["source-intent"]
-    },
-    {
-      "id": "fact-plan-right",
-      "subject": "plan",
-      "relation": "aimsAt",
-      "object": "outcome-right-plan",
-      "status": "stated",
-      "basis": ["source-intent"]
-    },
-    {
-      "id": "fact-plan-function",
-      "subject": "plan",
-      "relation": "aimsAt",
-      "object": "outcome-function-correct",
-      "status": "stated",
-      "basis": ["source-verify", "source-interaction"]
-    },
-    {
-      "id": "fact-plan-structure",
-      "subject": "plan",
-      "relation": "aimsAt",
-      "object": "outcome-structure-correct",
-      "status": "stated",
-      "basis": ["source-interaction"]
-    },
-    {
-      "id": "fact-implement-function",
-      "subject": "implement",
-      "relation": "aimsAt",
-      "object": "outcome-function-correct",
-      "status": "stated",
-      "basis": ["source-verify", "source-interaction"]
-    },
-    {
-      "id": "fact-verify-structure",
-      "subject": "verify",
-      "relation": "aimsAt",
-      "object": "outcome-structure-correct",
-      "status": "stated",
-      "basis": ["source-verify", "source-interaction"]
-    },
-    {
-      "id": "fact-improve-stable",
-      "subject": "improve-harness",
-      "relation": "aimsAt",
-      "object": "outcome-stable-verification",
-      "status": "stated",
-      "basis": ["source-purpose", "source-stability"]
-    },
-    {
-      "id": "fact-model-right-plan",
-      "subject": "intent-model",
-      "relation": "aimsAt",
-      "object": "outcome-right-plan",
-      "status": "stated",
-      "basis": ["source-intent"]
-    },
-    {
-      "id": "fact-model-reasoning",
-      "subject": "intent-model",
-      "relation": "aimsAt",
-      "object": "outcome-agent-reasoning",
-      "status": "stated",
-      "basis": ["source-reasoning"]
-    },
-    {
-      "id": "fact-checks-stable",
-      "subject": "project-checks",
-      "relation": "aimsAt",
-      "object": "outcome-stable-verification",
-      "status": "proposed",
-      "basis": ["source-agent"]
-    },
-    {
-      "id": "fact-intent-creates-model",
-      "subject": "model-intent",
-      "relation": "creates",
-      "object": "intent-model",
-      "status": "stated",
-      "basis": ["source-structured"]
-    },
-    {
-      "id": "fact-intent-before-plan",
-      "subject": "model-intent",
-      "relation": "precedes",
-      "object": "plan",
-      "status": "stated",
-      "basis": ["source-intent"]
-    },
-    {
-      "id": "fact-plan-before-implement",
-      "subject": "plan",
-      "relation": "precedes",
-      "object": "implement",
-      "status": "proposed",
-      "basis": ["source-agent"]
-    },
-    {
-      "id": "fact-implement-before-verify",
-      "subject": "implement",
-      "relation": "precedes",
-      "object": "verify",
-      "status": "endorsed",
-      "basis": ["source-verify", "source-endorsed"]
-    },
-    {
-      "id": "fact-setup-part-set",
-      "subject": "harness-setup",
-      "relation": "partOf",
-      "object": "skill-set",
-      "status": "proposed",
-      "basis": ["source-agent"]
-    },
-    {
-      "id": "fact-intent-part-set",
-      "subject": "intent-modeling",
-      "relation": "partOf",
-      "object": "skill-set",
-      "status": "proposed",
-      "basis": ["source-agent"]
-    },
-    {
-      "id": "fact-plan-part-set",
-      "subject": "harness-plan",
-      "relation": "partOf",
-      "object": "skill-set",
-      "status": "proposed",
-      "basis": ["source-agent"]
-    },
-    {
-      "id": "fact-verify-part-set",
-      "subject": "harness-verify",
-      "relation": "partOf",
-      "object": "skill-set",
-      "status": "proposed",
-      "basis": ["source-agent"]
-    },
-    {
-      "id": "fact-evolve-part-set",
-      "subject": "harness-evolve",
-      "relation": "partOf",
-      "object": "skill-set",
-      "status": "proposed",
-      "basis": ["source-agent"]
-    },
-    {
-      "id": "fact-setup-builds",
-      "subject": "harness-setup",
-      "relation": "builds",
-      "object": "harness-system",
-      "status": "proposed",
-      "basis": ["source-agent"]
-    },
-    {
-      "id": "fact-intent-guides",
-      "subject": "intent-modeling",
-      "relation": "guides",
-      "object": "model-intent",
-      "status": "proposed",
-      "basis": ["source-agent"]
-    },
-    {
-      "id": "fact-plan-guides",
-      "subject": "harness-plan",
-      "relation": "guides",
-      "object": "plan",
-      "status": "proposed",
-      "basis": ["source-agent"]
-    },
-    {
-      "id": "fact-verify-guides",
-      "subject": "harness-verify",
-      "relation": "guides",
-      "object": "verify",
-      "status": "proposed",
-      "basis": ["source-agent"]
-    },
-    {
-      "id": "fact-evolve-guides",
-      "subject": "harness-evolve",
-      "relation": "guides",
-      "object": "improve-harness",
-      "status": "proposed",
-      "basis": ["source-agent"]
-    },
-    {
-      "id": "fact-setup-creates-checks",
-      "subject": "harness-setup",
-      "relation": "creates",
-      "object": "project-checks",
-      "status": "proposed",
-      "basis": ["source-agent"]
-    },
-    {
-      "id": "fact-setup-creates-guide",
-      "subject": "harness-setup",
-      "relation": "creates",
-      "object": "project-verification-guide",
-      "status": "proposed",
-      "basis": ["source-agent"]
-    },
-    {
-      "id": "fact-checks-part-harness",
-      "subject": "project-checks",
-      "relation": "partOf",
-      "object": "harness-system",
-      "status": "proposed",
-      "basis": ["source-agent"]
-    },
-    {
-      "id": "fact-model-part-harness",
-      "subject": "intent-model",
-      "relation": "partOf",
-      "object": "harness-system",
-      "status": "proposed",
-      "basis": ["source-agent"]
-    },
-    {
-      "id": "fact-harness-skill-led",
-      "subject": "harness-system",
-      "relation": "constrainedBy",
-      "object": "constraint-skill-led",
-      "status": "stated",
-      "basis": ["source-skill-set"]
-    },
-    {
-      "id": "fact-harness-human-gates",
-      "subject": "harness-system",
-      "relation": "constrainedBy",
-      "object": "constraint-human-gates",
-      "status": "endorsed",
-      "basis": ["source-endorsed"]
-    },
-    {
-      "id": "fact-harness-lasting",
-      "subject": "harness-system",
-      "relation": "constrainedBy",
-      "object": "constraint-lasting-parts",
-      "status": "endorsed",
-      "basis": ["source-endorsed"]
-    },
-    {
-      "id": "fact-set-language",
-      "subject": "skill-set",
-      "relation": "constrainedBy",
-      "object": "constraint-language-neutral",
-      "status": "stated",
-      "basis": ["source-language"]
-    },
-    {
-      "id": "fact-verify-independent",
-      "subject": "verify",
-      "relation": "constrainedBy",
-      "object": "constraint-independent-verify",
-      "status": "endorsed",
-      "basis": ["source-endorsed"]
-    },
-    {
-      "id": "fact-set-fill-gaps",
-      "subject": "skill-set",
-      "relation": "constrainedBy",
-      "object": "constraint-fill-gaps",
-      "status": "stated",
-      "basis": ["source-gap-fill"]
-    },
-    {
-      "id": "fact-setup-creates-glossary",
-      "subject": "harness-setup",
-      "relation": "creates",
-      "object": "glossary",
-      "status": "stated",
-      "basis": ["source-gap-fill"]
-    },
-    {
-      "id": "fact-glossary-complements-intent",
-      "subject": "glossary",
-      "relation": "aimsAt",
-      "object": "intent-model",
-      "status": "stated",
-      "basis": ["source-glossary-complement"]
-    }
-  ],
-  "negativeFacts": [
-    {
-      "id": "negative-glossary-replaces",
-      "type": "NegativeObjectPropertyAssertion",
-      "subject": "glossary",
-      "relation": "replaces",
-      "object": "intent-model",
-      "status": "stated",
-      "basis": ["source-glossary"]
-    }
-  ],
-  "reviewQuestions": [
-    "Which Means, including inferred ones, have no recorded or inferred aimsAt path to an Outcome?",
-    "Which Outcomes have no recorded or inferred aimsAt path from a Means?",
-    "Does precedes form a loop?",
-    "Which proposed claims would a decision rely on?",
-    "Which open questions could change the decision?",
-    "Does any summary have a different meaning from the source quote?"
-  ],
-  "openQuestions": [
-    {
-      "id": "question-skill-boundary",
-      "text": "Which parts of the harness may need a skill during normal work, and which must work without one?",
-      "decider": "owner",
-      "affects": [
-        "harness-system",
-        "skill-set",
-        "constraint-skill-led",
-        "constraint-lasting-parts",
-        "project-checks",
-        "intent-model"
-      ],
-      "basis": ["source-skill-set", "source-endorsed"]
-    },
-    {
-      "id": "question-skill-split",
-      "text": "Does the owner accept the five proposed skills and their responsibilities?",
-      "decider": "owner",
-      "affects": ["harness-setup", "intent-modeling", "harness-plan", "harness-verify", "harness-evolve"],
-      "basis": ["source-agent"]
-    },
-    {
-      "id": "question-effect",
-      "text": "Do these means produce the intended outcomes in real projects?",
-      "decider": "evidence from real projects",
-      "affects": [
-        "outcome-any-project",
-        "outcome-stable-verification",
-        "outcome-less-attention",
-        "outcome-no-more-escapes",
-        "outcome-team-use",
-        "outcome-right-plan",
-        "outcome-function-correct",
-        "outcome-structure-correct",
-        "outcome-agent-reasoning"
-      ],
-      "basis": ["source-agent"]
-    },
-    {
-      "id": "question-verification-guide",
-      "text": "Should setup create the project verification guide, or rely on existing skills that already do this?",
-      "decider": "owner",
-      "affects": ["project-verification-guide", "harness-setup", "constraint-fill-gaps"],
-      "basis": ["source-gap-fill", "source-agent"]
+      "basis": ["source-endorsed"],
+      "reason": null
     }
   ]
 }

@@ -1,0 +1,35 @@
+{
+  "note": "Real-agent trigger cases. 'skip' cases are near misses that the skill must leave alone.",
+  "cases": [
+    {
+      "id": "say-it-back",
+      "request": "Before we continue, tell me in your own words what I am really trying to achieve: I want customers to stop asking support where their order is, and someone suggested a chatbot.",
+      "expect": "trigger"
+    },
+    {
+      "id": "solution-without-outcome",
+      "request": "We keep adding dashboards because managers ask for them, but nobody uses them. Now they want another one. Help me work out what they really need before we build it.",
+      "expect": "trigger"
+    },
+    {
+      "id": "update-intent-file",
+      "request": "Our project has an INTENT file with its outcomes, scope and constraints. Help me decide whether it needs to change after this epic. Users can now reset their own passwords, as planned.",
+      "expect": "trigger"
+    },
+    {
+      "id": "clear-edit",
+      "request": "Change this button label from 'Send' to 'Submit': <button>Send</button>",
+      "expect": "skip"
+    },
+    {
+      "id": "define-term",
+      "request": "Write a one-sentence glossary definition of 'invoice'.",
+      "expect": "skip"
+    },
+    {
+      "id": "explain-code",
+      "request": "What does this code do? const total = items.reduce((sum, item) => sum + item.price, 0);",
+      "expect": "skip"
+    }
+  ]
+}

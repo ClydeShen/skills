@@ -1,0 +1,73 @@
+# Writing rules
+
+Apply these rules to content that agents write in this project.
+
+<!-- Template: match the paths, languages and content types to the project. Remove anything that does not apply, and remove this comment. -->
+
+## All content
+
+1. Write for the person or agent who will use the content.
+2. Use each term as `GLOSSARY.md` defines it. Use one term for one idea.
+3. Separate facts, decisions and assumptions. Give evidence for each important fact.
+4. Keep each fact or rule in one source, and link to it.
+5. Write down what the reader cannot find quickly in code or configuration. Link to the rest.
+6. Write dates as `YYYY-MM-DD`.
+7. Replace outdated content. Keep decision records as history.
+8. Keep secrets, unnecessary personal data and details of one machine out of project files.
+
+## Instructions for agents
+
+Use these rules for steps, rules and acceptance conditions. They use ideas from ASD-STE100 but do not claim full compliance. ASD-STE100 covers English. In another language, use the same ideas without its English word list or word limits.
+
+1. Use the active voice and a direct command.
+2. Put one instruction in each sentence. In English, try to use 20 words or fewer.
+3. Put the condition before the action: "If the check fails, correct the work."
+4. Use one word for one meaning.
+5. State the required action. Use a prohibition only for a hard limit, and also give the required action.
+6. Put a warning before the step that needs it. State the possible result.
+7. End each procedure with a condition that the reader can check. Say which items it covers.
+8. Give a reason only when it helps the reader to decide.
+
+Where the reader must judge, give the goal, evidence and limits. Leave the method open. Use a short example when it makes a difference clear.
+
+Give each rule these three parts:
+
+> **When:** You change a public API.
+>
+> **Do:** Update its contract test in the same change.
+>
+> **Check:** The contract test fails if the API and the contract differ.
+
+If no tool can check a rule, name its reviewer under **Check**. When a connected and proved check fully covers a rule, remove the rule's text. Put what is wrong, why it matters and how to fix it in the check's error message.
+
+## Lessons
+
+Use one entry for each cause:
+
+- **Problem:** what happened
+- **Evidence:** the date and link for each separate event
+- **Cause:** the confirmed cause, or "not confirmed"
+- **Prevention:** what stops a repeat, or the reason that nothing was added
+- **Result:** open, waiting for an owner, prevented by a named change, check or rule, or accepted
+
+Describe the event and its cause, not a person's fault or the whole session.
+
+## Other content
+
+| Content            | Write                                                                                                                       |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| Decision record    | The decision, then its reason, important alternatives and effects. Mark a replaced record and link to the new one.          |
+| As-build document  | A clear description of what exists now, with a structure that people can read easily.                                       |
+| Artifact           | The purpose, date and result first. Then give its limits and the source of each decision or ticket.                         |
+| INTENT             | Stable outcomes, reasons, scope and constraints, with sources and status. The intent owner confirms each change of meaning. |
+| Agent instructions | Necessary rules, commands that are hard to find, and each linked file with a clear condition for reading it.                |
+| Code               | Clear names and structure. Delete comments by default. Keep a comment when a project rule requires it.                      |
+
+## Finish
+
+1. Read the changed content as its user would.
+2. Remove repeats, outdated text and sentences that do not change what the reader does or understands.
+3. Run the required checks.
+4. Review each rule that a tool cannot check.
+
+Writing is **done** when each changed file follows the rules for its content type, and each unchecked rule is reported.

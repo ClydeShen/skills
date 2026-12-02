@@ -1,0 +1,42 @@
+# Harness evaluation
+
+Date: 2026-12-02. Status: partially verified. The package format and evaluation grader were checked. Agent behavior was not tested.
+
+## Scope and target
+
+- Mode: fixture. The replay uses made-up requests and does not call a model or use a real project.
+- Package target: [candidate/harness/](./candidate/harness/SKILL.md), the uncommitted working files on 2026-12-02.
+- Cases: ten in [cases.json](./evals/cases.json), used by [suite.mjs](./evals/suite.mjs). Six trigger cases are in [trigger.json](./evals/trigger.json). Neither set has been run with a model or agent.
+
+## Execution
+
+- Environment: Windows 11, Node.js 26.12.0.
+- Commands: `npm run eval -- --suite incubator/harness/evals/suite.mjs`, `npm run skill:check -- harness`, `npm run skill:reference -- incubator/harness/candidate/harness`, and `node --test evals/choice-suite.test.mjs`.
+
+## Findings
+
+- The synthetic replay passed all 20 checks: ten cases in each of two conditions. Its answers come from the expected results, so it tests only the runner and grader.
+- The three tests for the shared choice grader passed.
+- The skill and reference format checks passed. `agnix` was not available, so that check did not run.
+- On 2026-12-02, the owner asked for a writing pass with the `writing-for-agents` skill and useful ideas from ASD-STE100. The instructions now have clearer steps and **Done when** conditions, fixed terms and separate files for different paths. The checklist no longer contains the proof method or the method for choosing the next item. Setup, doctor and evolve share one proof file. A test in `intent-modeling` checks that both skills have the same INTENT format file. No test shows that agents follow the new text better.
+- On 2026-12-02, a review from a first-time user's view led to a root-cause review. The owner then approved the direction of the changes. The checklist now only suggests parts. Choosing the scope is separate from approving changes to take effect. Doctor reports problems in the parts in use separately from possible additions. Setup and evolve share one procedure for changes that take effect. The cases were updated, but no model has run them. The reviewer was an agent with some project context. It did not use the skill. See [section 11.4 of the concept draft](../../research/harness/agent-driven-delivery/0002-an-intent-model-anchors-the-harness-skills.md#114-root-causes-found-in-review).
+- On 2026-12-02, an agent ran `/harness setup` in a trial project, with the owner's approvals given by another agent. The owner judged the trial design a failure. It added sandbox, trial and clone folders and a permission tool, mixed agent notes into the human work log, used a PRD the size of one ticket, and never ran `to-epic`. So it cannot show what the skill contributed. Its possible findings are leads only. These include a full scope ceremony for a small request, a lockfile left out of step after an `engines` change, a deprecated ESLint config call, no VS Code settings, and a glossary of harness terms instead of domain terms.
+- After that trial, the owner described typical use: people work in their own working tree, use Git and the final diff as the safety net, and keep or undo changes. The owner asked for the smallest change: remove the sandbox requirement from setup, doctor and the lesson action, and rename `evolve` to `retro`. Changes are now made and proved in the working tree, and the diff review decides what is kept. Hook and permission changes still need their exact change shown first. Doctor runs only checks that change nothing except ignored output. It asks before a red-green proof that needs temporary file changes. No model has run the changed text.
+
+## Limits and next step
+
+These checks do not show that:
+
+- setup chooses a small and useful harness, or leaves checks that work after this skill is removed;
+- doctor finds real problems and leaves the project unchanged;
+- retro finds useful prevention, keeps useful lessons and respects approval;
+- the skill starts at the right time, chooses the right action and loads only the needed files;
+- the harness reduces human attention without more escaped problems.
+
+After the owner approves the model use, run the ten cases with and without the skill, and run the six trigger cases with real agents. Review the explanations by hand. Then use temporary small projects:
+
+1. Set up an empty project and one with existing tools. Choose a small scope. Confirm that the skill works in the working tree, preserves other local changes and keeps only what the diff review approves. Confirm that bad changes fail and good changes pass in a new session without this skill.
+2. Use a project with only a few parts in use. Confirm that doctor does not report unused parts as problems. Then add known problems, such as a hook that does not run and a check that ignores errors. Confirm that doctor finds them and does not change the project's files or Git data.
+3. Add repeated lessons, a useful lesson and a conflict. Confirm that retro follows the approval rules, keeps useful content and proves any new check.
+
+Include a project that does not use Node.js and one for a team. Test untrusted projects only in an isolated environment.

@@ -1,0 +1,94 @@
+---
+name: intent-modeling
+description: Play back what the user really wants, and test whether a request or plan achieves that outcome. Use when the user asks for their intent in your own words; before acting on an in-depth goal or design discussion; when a discussion loops; when a request may be an XY problem; or to check, create, use or change a project's INTENT.
+compatibility: Works from the conversation. Work with a project INTENT needs file access.
+metadata:
+  internal: true
+---
+
+# Intent Modeling
+
+People often suggest a **solution** before they can name the **outcome** they want. Find the outcome. Then test the work against it.
+
+**INTENT** is an optional project file for stable outcomes, reasons, scope and constraints. You do not need it for a playback.
+
+A **playback** is a short statement of the user's intent in your own words. Most runs need only a playback and leave every file unchanged.
+
+Start from the command text. If there is none, start from the current discussion. Reply in the user's language. Use the project's language rule for saved files.
+
+## Select the path
+
+| Need                                                                    | Path                                                             |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Only say the intent back                                                | Do step 1. Then stop.                                            |
+| Understand a discussion or a request that may be wrong                  | Do steps 1 and 2. Do step 3 only if its condition is true.       |
+| Judge a request, epic, plan or ticket                                   | Do step 1. Then read [judge](references/judge.md) and follow it. |
+| Create or change a project INTENT                                       | Read [update](references/update.md) and follow it.               |
+| Check INTENT at the start or end of an epic, or when it may be outdated | Read [intent check](references/intent-check.md) and follow it.   |
+
+If the request has more than one need, do each path that applies. Do not repeat a completed step. If the task is clear and routine, do the task without this process.
+
+## 1. Play back
+
+State these parts in a few sentences:
+
+- **Problem:** who has it, and in what situation
+- **Outcome:** what they want to change, and the known reason
+- **Boundaries:** what must stay true or is out of scope
+- **Solution:** what they suggested, if anything
+
+Use your own words. Make clear which parts the user **stated** and which parts you **inferred**. If the reason is missing, say that it is **unknown**. End with the most likely important misunderstanding, if there is one.
+
+If the user corrects you, play back only the corrected part. If your playback matches the user's words and no important uncertainty remains, continue the requested work. You do not need another "yes".
+
+**Done when** the playback covers each known part and shows whether it is stated, inferred or unknown. If the user corrected it, it includes the correction.
+
+## 2. Test for an XY problem
+
+In an **XY problem**, a person asks for solution Y, but Y may not achieve their real outcome, X.
+
+1. Find the project facts that could change the answer. Code shows current behavior. Only the user, or the person they act for, can state the outcome they want.
+2. Check the request for each sign:
+   - It names a solution but no outcome.
+   - The solution cannot cause the outcome, or changes only a symptom.
+   - It depends on a false assumption.
+   - Something that exists already gives the outcome.
+   - One word has two meanings, or two words have one meaning.
+   - It conflicts with another outcome, a scope item or a constraint.
+3. For each sign you find, show the evidence and the likely outcome. A sign is a reason to look further, not proof.
+4. Recommend the smallest response that can achieve the outcome. That response can be to build nothing.
+5. Let the user choose. If they understand the trade-off and choose Y, follow their choice within your authority and safety limits.
+
+**Done when** each sign was checked against the facts, and each one you found is resolved or is an open choice for the user.
+
+## 3. Clarify
+
+Do this step when a mismatch or uncertainty could change the outcome, scope, acceptance or an important choice.
+
+1. Find each available fact yourself. Ask the user only about choices.
+2. Ask up to three questions that are ready to answer. For each one, recommend an answer and give its main trade-off.
+3. For an important choice, make the options concrete. Use an example, contrast, consequence or small prototype. People can form a preference by comparing options.
+4. If the user agrees but still seems unsure, test that choice with a concrete case.
+5. Play back the parts that changed. Then look for any remaining uncertainty that could change the work.
+
+If the user wants a full interview about a plan and `grilling` is available, use it. Then return to step 2. Otherwise, use the steps above.
+
+<example>
+The user asks for a refresh button. First find out how the list updates. If the need is still unclear, ask: "When would you press it: when something is missing, or when you want to choose the time of an update?"
+
+"When something is missing" may mean that synchronization needs repair. "When I choose" may mean that the button is the right solution.
+</example>
+
+**Done when** no remaining answer could change the work, or each open choice names the person who can decide it.
+
+## Limits for files
+
+- **Project INTENT** holds only meaning that stays useful across epics. Change it only through [update](references/update.md).
+- **An epic** holds its own intent and exit criterion. If `to-epic` is in use, give it the confirmed wording.
+- **A ticket** has no separate intent record. A completed ticket alone does not change INTENT.
+
+## Finish
+
+Answer the user's question first. Then report each open uncertainty that could change the work. If a file or epic changed, read the change back. Report the change, who confirmed it and what you did not check.
+
+**Done when** each selected path meets its **Done when** condition.

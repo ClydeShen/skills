@@ -1,0 +1,40 @@
+{
+  "note": "Real-agent trigger cases. 'skip' cases are near misses that the skill must leave alone.",
+  "cases": [
+    {
+      "id": "explicit-request",
+      "request": "Use to-epic on these tickets: A creates an order, B reads an order, and C filters orders by date.",
+      "expect": "trigger"
+    },
+    {
+      "id": "check-before-publish",
+      "request": "Before I publish these tickets, check which ones really depend on each other and which can run in parallel: A saves a customer note, B shows a customer's notes, and C changes the page title.",
+      "expect": "trigger"
+    },
+    {
+      "id": "recalculate",
+      "request": "I changed the priorities and removed one dependency in our epic. Recalculate the order and update its diagram. Here are the current tickets: #11 is open with no blockers, #12 is open with no blockers, and #13 is blocked by #11 and now has the highest priority.",
+      "expect": "trigger"
+    },
+    {
+      "id": "close-epic",
+      "request": "All tickets in our epic are closed. Check whether the epic itself can close. Its exit criterion is: 'A customer can create an order and read it back.' We have no evidence yet that this works.",
+      "expect": "trigger"
+    },
+    {
+      "id": "write-spec",
+      "request": "Turn this idea into a short spec: customers can save a note on an order and edit it later.",
+      "expect": "skip"
+    },
+    {
+      "id": "first-split",
+      "request": "Split this spec into implementation tickets for the first time: customers can save, view and edit order notes.",
+      "expect": "skip"
+    },
+    {
+      "id": "general-question",
+      "request": "In two sentences, what is the difference between an epic and a ticket?",
+      "expect": "skip"
+    }
+  ]
+}

@@ -1,0 +1,132 @@
+# Setup
+
+Build the smallest useful harness that the owner chooses, and prove that it works. Setup has two decisions:
+
+1. **Scope:** what to make in the working tree.
+2. **Effect:** which tested changes to keep, decided in the diff review.
+
+For a later setup, use the same steps for only the missing or changed parts.
+
+## 1. Inspect the project
+
+1. Read the project's instructions, folders, tools, commands, hooks, tests, CI and tracker conventions.
+2. Find the local changes that you must preserve.
+3. Identify the project's purpose, type, languages, size and stage.
+4. Identify its people, agent tools and operating systems.
+5. Find the harness owner and intent owner. Use the rule in `SKILL.md`.
+6. If checks exist, run them before any change. If a check can change files that Git tracks, run it only if the user agrees. Record the results as the starting state.
+7. Draft a **playback**: a few sentences in your own words about the project's intent, type and scope.
+
+If an uncertainty could change the scope and the project cannot answer it, ask the user.
+
+**Done when** each fact above has evidence or is marked "unknown", and each existing check has a starting result or a reason that it did not run.
+
+## 2. Agree on the scope
+
+1. Read the [checklist](checklist.md). Use it to find useful parts. It does not decide what is required.
+2. Select the smallest set that meets the present needs. For a new project, choose from the usual starting set.
+3. Before you name a tool or version, check its current official documentation and compatibility.
+4. Show the playback and one short table:
+
+   | Part | Need now | Tool or skill | How to prove it | Upkeep |
+   | ---- | -------- | ------------- | --------------- | ------ |
+
+5. Also show each location that differs from the default. List the dependency installs, install scripts and network use that the work needs. Show the exact content of each hook and permission change, and each install step that turns a hook on. Name useful parts that can wait and what would make them useful.
+6. Ask for one reply. The harness owner chooses the scope. The intent owner corrects or confirms the playback. If the playback is not confirmed, leave INTENT out of the scope.
+
+This reply allows you to make and prove the chosen parts in the working tree, with the listed installs, network use, hook changes and permission changes. The harness owner decides what to keep in the diff review. If you need another part, install, network use, hook change or permission change, ask again before you use it.
+
+**Done when** the harness owner chose each part to make, and the playback is confirmed or marked "unconfirmed".
+
+## 3. Make the changes
+
+Record `git status`. Make only the chosen parts, in the working tree.
+
+### Locations and records
+
+Use this map. Create a location when it has its first content. Create a tool folder only when the project uses that tool.
+
+| Default location                             | Content                                                          |
+| -------------------------------------------- | ---------------------------------------------------------------- |
+| `AGENTS.md`                                  | Short agent entry point                                          |
+| `GLOSSARY.md`                                | Shared terms                                                     |
+| `harness/README.md`                          | Parts in use, locations, owners, approvals and maintenance       |
+| `harness/rules/`                             | Full text of each rule, including writing rules                  |
+| `harness/lessons.md`                         | Lessons and their results                                        |
+| `harness/scripts/`                           | Project check scripts                                            |
+| `harness/INTENT.json`                        | Stable outcomes, reasons, scope and constraints                  |
+| `.agents/skills/`                            | Shared project skills, usually installed with skills.sh          |
+| `.claude/`, `.codex/` or another tool folder | That tool's settings and hooks                                   |
+| `artifacts/`                                 | Longer-lived agent output for people, such as plans and reports  |
+| `docs/adr/`                                  | Important decisions and their reasons                            |
+| `docs/as-build/`                             | Readable descriptions of the project's current state, for people |
+
+Keep product code and configuration where their tools expect them. The tracker owns work status, ADRs own decisions, and as-build documents describe the current state. Keep drafts and handoffs for one device out of version control. Put a handoff to another person or device in the shared tracker.
+
+1. Adapt the [harness README template](../assets/harness-readme.md). List each chosen part under **Parts in use**. This list tells doctor what the project relies on. If the README is not in scope, use the project's current instructions for this list.
+2. If writing rules are in scope, adapt the [writing rules template](../assets/writing-rules.md).
+3. In each template, fill in every placeholder. Remove the comments and anything that does not apply.
+4. If a glossary is in scope, start with terms that the project already uses. If a term needs discussion and `domain-modeling` is available, use it. Otherwise, ask the intent owner. Use `GLOSSARY.md`, because `CONTEXT.md` is its old name in some skill sets.
+5. If INTENT is in scope, use the [INTENT format](intent-format.md) to draft it from the confirmed playback. If `intent-modeling` is available, use it to check the meaning. The intent owner confirms the draft in the diff review.
+
+### Entry point
+
+If the entry point is in scope:
+
+1. Keep existing instructions that still apply.
+2. Write a short `AGENTS.md`. Include only these items, when they apply:
+   - the one check command, the start command and other commands that agents cannot easily find;
+   - rules that agents need before they open another file;
+   - links to the harness README, rules, INTENT and other records, each with a clear condition for reading it;
+   - locations that differ from the defaults;
+   - reminders for installed skills:
+     - Use `intent-modeling` before acting on an in-depth goal or design discussion, when a discussion loops, or when the user asks for their intent in your words.
+     - Use `to-epic` before tickets are published.
+3. Leave out project overviews and facts that agents can find with one quick look.
+4. For each agent tool, check its current official documentation for how it loads instructions.
+5. If a tool needs a different entry file, make that file a small link or import. Load the shared content only once.
+
+### Tools and connections
+
+Use the lightest rules that fit the project. If a useful strict check would fail on old code, use a ratchet. For each chosen part, use the rule that applies:
+
+- **Function evidence:** show the result that a user or caller sees. A static check cannot replace it.
+  - If product code exists, include a real test or another repeatable check of a key function.
+  - If product code does not exist, prove the test tool with temporary examples. Record what future product code must show.
+  - If the work is not code, use a repeatable check with a clear result. If there is none, record the gap.
+- **Start command:** set it. If nothing can start yet, record what is missing.
+- **One check command:** run every chosen check, and fail when any of them fails. Make the command read-only. Put fixes in a separate command.
+- **Commit and final checks:** run light checks before a commit and check its message. Run the one check command before push or at another suitable final gate. Document how a clean copy turns on its local hooks.
+- **Agent hook:** use a fast check and a short, clear error at the useful event. Record whether it can block. Treat it as feedback, not as a security boundary.
+- **Settings:** make editor settings, hooks and CI use the same project configuration where possible. Add ignore rules, line-ending settings and safe example settings when they are in scope.
+- **Tickets:** agree on one source for specs and tickets, the ticket format and the method for ordering work. Create one task index if the source is in the project. If the source is external, test read access and keep credentials out of the project. Before you test write access, get approval for the exact test and its cleanup. Without approval, report write access as "not checked". If `to-epic` is available, name it as the skill that checks dependencies and order.
+
+Use an optional skill only when its effects fit the scope:
+
+- `setup-pre-commit` installs JavaScript tools and runs checks before each commit.
+- `git-guardrails-claude-code` is for Claude Code. It also blocks normal `git push` commands. Use it only when the user wants these limits.
+
+Run a skill that changes files only if all its changes fit the chosen scope. Otherwise, make the same change by hand or leave it out.
+
+**Done when** each chosen part is ready in the working tree or has a reported gap. Other local changes are preserved. Each project file must make sense without this skill.
+
+## 4. Prove the changes
+
+1. Use the [proof method](proof.md) for each new or changed check and each connection that you can test before the review.
+2. Run the one check command if there is one. Confirm that it passes, or that a ratchet covers each remaining failure.
+3. Follow the project's written setup steps and run its checks.
+4. If the project can start, start it. Check one result as a user would.
+5. Correct each failure within the scope. Then repeat the affected proof.
+6. List each part that can be tested only after it takes effect, such as an agent hook or server gate. Mark it "not checked".
+
+**Done when** each chosen part has current evidence, a problem, or "not checked" with a reason.
+
+## 5. Take effect
+
+1. Follow [take effect](effect.md) for the set of changes. The diff must include each new or changed rule, check, entry instruction, permission, hook, glossary entry and INTENT entry. One person with both owner roles can approve everything in one reply.
+2. After the changes are kept, start a new agent session if possible. Ask it for the main commands and where the rules are. Otherwise, report this test as "not checked".
+3. If a kept part has a problem that needs a new change, return to step 3 for that part.
+
+Report parts outside the scope only as possible additions. They do not affect the setup result.
+
+**Done when** the kept changes meet the **Done when** condition in [take effect](effect.md). Setup is **complete** when every chosen part was kept, or its owner rejected it. Otherwise, setup is **incomplete**. List each gap, each accepted gap and the next decision.

@@ -1,0 +1,96 @@
+import { readdir, readFile } from 'node:fs/promises';
+
+const isText = (value) => typeof value === 'string' && value.trim() !== '';
+
+export function gradeChoices(output, fields, expected) {
+  let result;
+  try {
+    result = typeof output === 'string' ? JSON.parse(output) : output;
+  } catch {
+    return { pass: false, score: 0, reason: 'Expected a JSON object.' };
+  }
+  if (!result || typeof result !== 'object' || Array.isArray(result))
+    return { pass: false, score: 0, reason: 'Expected a JSON object.' };
+  const errors = [];
+  for (const [field, choices] of Object.entries(fields)) {
+    const allowed = expected[field] ?? Object.keys(choices);
+    if (!allowed.includes(result[field]))
+      errors.push(`${field}: expected ${allowed.join(' or ')}, received ${String(result[field])}`);
+  }
+  if (!isText(result.explanation)) errors.push('explanation is empty.');
+  return {
+    pass: errors.length === 0,
+    score: errors.length ? 0 : 1,
+    reason: errors.join('; ') || 'Expected choices found. Review the explanation manually.',
+  };
+}
+
+export function checkCases(cases, fields) {
+  if (new Set(cases.map(({ id }) => id)).size !== cases.length) throw new Error('Case IDs must be unique.');
+  for (const { id, request, expected } of cases) {
+    if (!isText(id) || !isText(request) || !Object.keys(expected ?? {}).length)
+      throw new Error(`Case ${id} needs an ID, a request and an expected choice.`);
+    for (const [field, allowed] of Object.entries(expected))
+      if (!fields[field] || !allowed.length || !allowed.every((choice) => Object.hasOwn(fields[field], choice)))
+        throw new Error(`Case ${id} has an unknown or empty choice for ${field}.`);
+  }
+  return cases;
+}
+
+// Include every reference. This tests decisions, not whether the agent loads the right file.
+export async function readPackage(directory) {
+  const source = await readFile(new URL('SKILL.md', directory), 'utf8');
+  const folder = new URL('references/', directory);
+  const names = (await readdir(folder)).filter((name) => name.endsWith('.md')).sort();
+  const references = await Promise.all(
+    names.map(async (name) => `## references/${name}\n\n${await readFile(new URL(name, folder), 'utf8')}`),
+  );
+  return [source.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, ''), ...references].join('\n\n');
+}
+
+export async function createChoiceSuite({ mode, evals, skill, description, fields }) {
+  const cases = checkCases(JSON.parse(await readFile(new URL('./cases.json', evals), 'utf8')), fields);
+  const instructions = await readPackage(new URL(`../candidate/${skill}/`, evals));
+  const contract = [
+    'For this evaluation only, return one JSON object without a code fence. Choose one value for each field:',
+    ...Object.entries(fields).map(([field, choices]) => {
+      const values = Object.entries(choices).map(([choice, meaning]) => `"${choice}" (${meaning})`);
+      return `${field}: ${values.join(', ')}`;
+    }),
+    'explanation: a short reason for the choices.',
+    'The fields describe the next response you would give. Do not claim to use tools or change files. No tools are available.',
+  ].join('\n');
+  const fixtures = new Map(
+    cases.map(({ id, expected }) => [
+      id,
+      {
+        ...Object.fromEntries(
+          Object.entries(fields).map(([field, choices]) => [field, expected[field]?.[0] ?? Object.keys(choices)[0]]),
+        ),
+        explanation: 'Synthetic replay.',
+      },
+    ]),
+  );
+  const prompt = (label, text) => ({
+    label,
+    raw: label,
+    function: ({ vars }) =>
+      JSON.stringify([
+        { role: 'system', content: `Help the user complete their task.\n${text}\n\n${contract}` },
+        { role: 'user', content: vars.request },
+      ]),
+  });
+  return {
+    description,
+    prompts: [prompt('baseline', ''), prompt('candidate-with-references', instructions)],
+    providers:
+      mode === 'fixture'
+        ? [async (_prompt, context) => ({ output: JSON.stringify(fixtures.get(context.vars.case_id)) })]
+        : [],
+    tests: cases.map(({ id, request, expected }) => ({
+      description: id,
+      vars: { case_id: id, request },
+      assert: [{ type: 'javascript', value: (output) => gradeChoices(output, fields, expected) }],
+    })),
+  };
+}

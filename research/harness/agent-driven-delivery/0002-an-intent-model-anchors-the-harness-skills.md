@@ -1,6 +1,6 @@
 # Working draft: an intent model anchors the harness skills
 
-Date: 2026-12-01, updated 2026-12-02. Question: what must a collection of harness skills achieve, and which ideas should shape it? Context: this draft records a design discussion between the owner and an agent. Authority: the owner asked for this draft; they have not reviewed the document. Section 11 proposes a skill split, but the owner has not decided it. This draft does not authorize a skill package.
+Date: 2026-12-01, updated 2026-12-02. Question: what must a collection of harness skills achieve, and which ideas should shape it? Context: this draft records a design discussion between the owner and an agent. Authority: the owner asked for this draft; they have not reviewed the document. Section 11 proposes a skill split, but the owner has not decided it. On 2026-12-02, the owner separately asked the agent to write three skills: [`harness`](../../../incubator/harness/README.md), [`intent-modeling`](../../../incubator/intent-modeling/README.md) and [`to-epic`](../../../incubator/to-epic/README.md). Their packages own the current instructions. This draft records the design and its status, and does not authorize a release.
 
 Conclusion: the collection should leave a verification system in the project. The system starts from what the user wants to change, keeps that meaning intact through planning and code, and checks the result in real use. Correctness comes from two interactions that share a plan: plan with implement, and plan with verify. Whether this keeps a project stable over time is the core hypothesis and has not been tested.
 
@@ -228,7 +228,7 @@ The agent gives its reasons and the IDs used. It does not save the inferred resu
 
 The record separates what the user said, what the user confirmed and what an agent suggested. Its history and the confirmation by an authorized person protect changes. An agent cannot prove approval by writing it in the file. The format for other projects, the form of the epic intent and the approval evidence are open.
 
-The current [INTENT.json](../../../knowledge/intent-model/INTENT.json) is an earlier experiment. It also contains general rules, proposed skills, activities and links between them. [measured] Its selected results matched the author's expected results in an OWL 2 RL reasoner. This does not test agent reasoning or show a benefit in real work. The [experiment record](./0004-intent-json-matches-selected-owl-results.md) gives the limits and next test. A smaller version would remove some rules that this experiment tested, so it needs a new test. The owner has not approved changes to the file.
+**Endorsed:** [INTENT.json](../../../knowledge/intent-model/INTENT.json) now follows this smaller design. It keeps outcomes, reasons, scope and constraints, and one type of link between outcomes. A reason without evidence is `null`. The draft [`intent-modeling`](../../../incubator/intent-modeling/README.md) skill holds the judgment steps and change rules. [measured] The structure and selected link results passed a temporary check. With only one recorded link, it supports little logical inference, and scope and constraints depend on agent judgment. The [experiment record](./0004-intent-json-matches-selected-owl-results.md) covers both versions. Agent judgment has not been tested.
 
 ### 3.8 Layers and awareness
 
@@ -251,11 +251,11 @@ The current [INTENT.json](../../../knowledge/intent-model/INTENT.json) is an ear
 The answers below are **Proposed**:
 
 - **Update meaning, not progress.** A completed ticket does not normally change INTENT. Update it only when an authorized person confirms a change to an outcome, reason, scope or constraint. This includes a change that follows from evidence against an assumption. If code and INTENT differ, find out which is wrong. Do not change INTENT to match the code. If work meets its acceptance conditions but not its outcome, check the solution and the assumptions first. After a change, check the open epics that use the changed part.
-- **Check at the end and start of an epic.** At the end, compare INTENT with user decisions and real results. Record "no change", a link to the confirmed update, or what is unresolved in the epic. Before planning the next epic, check for this record and any later change. If the record is missing, catch up before relying on INTENT. This makes a missed check visible but cannot guarantee that every change is found.
-- **Catch up from decisions.** Review user decisions, ADRs and closed epics since the last record. Code and test results can show a mismatch, but not what the user wants. Ask a person about only the parts that may have changed. Until then, do not use those parts to make decisions. Use the user's current explicit words or the confirmed epic intent. If neither is enough, ask before doing the affected work. Unrelated work can continue.
+- **Record a check at the end of an epic.** Compare INTENT with the owner's decisions and real results. Record the result in the epic. Include each question that is still open.
+- **Confirm what is needed now.** At the start of an epic, ask the intent owner about only the parts that it uses. Do this if the most recently closed epic has no check or its record cannot be read, an open question affects these parts, or the evidence conflicts. If no epic has closed and the evidence agrees, use INTENT. Do not use dates to find old epics, and do not check each one again. Review related decisions only when evidence conflicts. Until a part is confirmed, use the owner's current explicit words or the confirmed epic intent. If neither is enough, ask before doing the affected work.
 - **Rebuild or stop.** After two epics in a row cannot resolve the same gap, the authorized person chooses a new, smaller INTENT or only epic intent. If the project INTENT stops, mark it clearly and remove it from the entry file. Two epics is a starting value that has not been tested.
 
-The intent skill owns updates, plan checks before use, and doctor can find closed epics without a record.
+The intent skill owns updates, and `to-epic` checks before use. If intent checks are in use, doctor checks that the most recently closed epic has one.
 
 ## 4. Plan, implement and verify
 
@@ -311,7 +311,7 @@ TDD gives the starting state, DDD gives the behaviors that can produce it, and i
 
 1. **Find.** The agent uses the question to find dependencies. If an unfinished ticket produces the state and there is no credible alternative, that ticket blocks this one. If two tickets need each other for acceptance, put their smallest shared path in one ticket. Give each block a short reason. Ask a person when the business meaning is unclear.
 2. **Calculate.** The algorithm uses the dependencies to calculate the default order, find possible parallel work and draw the epic diagram. Parallel work must also have no known change conflict. No known dependency does not prove that parallel work is safe.
-3. **Adjust if needed.** A person can change a dependency or priority in the tracker. The algorithm reads the change and calculates again. Later analysis keeps the person's choice. It can report a loop or an acceptance condition that can no longer be met, but it does not undo the choice.
+3. **Adjust if needed.** A person can change a dependency or priority in the tracker. The algorithm reads the change and calculates again. The live tracker is the source, and later analysis keeps its links. If a link differs from the old generated section, report the difference without guessing its cause. Add a link only after approval. It can report a loop or an acceptance condition that can no longer be met, but it does not undo the choice.
 
 **Endorsed:** the order example uses these slices. A write often needs a read to prove its result, so T1 contains both:
 
@@ -321,7 +321,7 @@ TDD gives the starting state, DDD gives the behaviors that can produce it, and i
 | T2     | Filter and page orders                          | T1         |
 | T3     | Change an order and read the change             | T1         |
 
-**Proposed:** the agent uses OWL-style reasoning when it finds dependencies: a ticket needs a state, a behavior produces that state, so there may be a dependency on the ticket that delivers the behavior. This needs no reasoner, new relations in `INTENT.json` or separate dependency model. Add structure only if real use shows that it is needed.
+**Proposed:** the agent uses OWL-style reasoning when it finds dependencies: a ticket needs a state, a behavior produces that state, so there may be a dependency on the ticket that delivers the behavior. This needs no reasoner, new relations in `INTENT.json` or separate dependency model. Add structure only if real use shows that it is needed. [`to-epic`](../../../incubator/to-epic/README.md) is the first draft of this method. It includes a small script that calculates the order. Its effect has not been tested.
 
 [measured] A temporary OWL test on 2026-12-02 used one handmade order example. A precise state gave the expected dependency, and a vague state gave too many. When a fact was missing, the result had no dependency and no contradiction. The test did not cover agent reasoning or real projects. The script is not stored in the repository.
 
@@ -366,7 +366,7 @@ This table combines the owner's setup process (Stated) with the location and man
 
 ### 5.2 Minimum setup and order
 
-Setup must leave checks and rules that really run. (Endorsed) **Proposed:** finish the steps below, then use doctor to recommend one useful addition at a time. Adding a gate is optional, but once adopted it is enforced.
+Setup must leave checks and rules that really run. (Endorsed) **Proposed:** the harness owner chooses a small scope. Make and prove it in the working tree. Show the diff and evidence, then ask the named owners what to keep. Setup is complete when each chosen part was kept or rejected by its owner, and each kept part has evidence or a gap that its owner accepted. The checklist only suggests parts. Doctor can recommend one useful addition at a time.
 
 **Stated:** the owner's own process creates the folder structure, lint and other common tools for the language, `AGENTS.md`, the ignore file, VS Code settings that follow the project, the testing tool, a start command and a one-command check. Lint starts with the lightest general rules, adjusted to the project. The owner also named a commit convention and its check, GLOSSARY, INTENT, the harness folder and rules for managing that folder as possible parts of the minimum setup.
 
@@ -422,7 +422,9 @@ Each rule also says when it applies and how it is checked. GLOSSARY supplies the
 | Does it work?                             | A deliberate error is stopped                                                 | Run it in isolation          |
 | Are the concepts complete and consistent? | Terms are explained, outcomes have means, and rules do not conflict or repeat | Agent judgment with evidence |
 
-Each item is passed, has a problem, missing, not applicable with a reason, or not checked. Doctor recommends the one item most worth addressing first. A score only helps to choose what to add next and does not measure effectiveness. Normal gates do not depend on doctor. Run doctor after setup, at the end of an epic or after a large harness change.
+**Proposed:** doctor gives two separate answers. For the parts that the project uses, each result is passed, problem or not checked. An absent part that is listed as in use is a problem. For the other checklist items, doctor says whether each could help now or has no known need. These are suggestions, not failures. Doctor recommends at most one next item.
+
+A score only helps to choose an addition and does not measure effectiveness. Normal gates do not depend on doctor. Run doctor after setup, at the end of an epic or after a large harness change. (Endorsed)
 
 ## 6. Connect to the real environment
 
@@ -516,7 +518,7 @@ Evidence from outside the loop is essential. If agents only check their own plan
 
 When a check replaces a written rule, remove the rule from instructions and explain its intent in the check's message. (Endorsed)
 
-**Proposed:** daily work only records lessons. A serious problem can be handled at once. Otherwise, use `harness-evolve` at the end of an epic, when doctor finds a problem, or when the content is hard to use. Do three things:
+**Proposed:** daily work only records lessons. A serious problem can be handled at once. Otherwise, use `/harness retro` at the end of an epic, when doctor finds a problem, or when the content is hard to use. Do three things:
 
 1. **Combine** repeated lessons and report conflicts.
 2. **Turn** repeated or serious problems into a fix, check or short rule.
@@ -567,32 +569,105 @@ The owner asked for generic lessons about common agent mistakes. The agent propo
 
 **Stated:** the skill set only fills the needs of harness setup and team expansion on different projects. It does not build every part of a project's workflow. Implementation has many methods and tools, so no implement skill is needed. A glossary can come from pstack, Matt Pocock's skills or another source, and keeping it is simple record keeping, so it is not glue. Setup should still create the file because it is needed in essence. Later maintenance can be left to other skills and contributors.
 
-[INTENT.json](../../../knowledge/intent-model/INTENT.json) records this as `constraint-fill-gaps`. Apply it before adding a skill: first ask whether the project or an existing skill already does the work well enough. A related open question is whether setup should create a project verification guide or use an existing skill that does so.
+[INTENT.json](../../../knowledge/intent-model/INTENT.json) records this as `scope-fill-gaps`. Apply it before adding a skill: first ask whether the project or an existing skill already does the work well enough. A related open question is whether setup should create a project verification guide or use an existing skill that does so.
 
-This section is **Proposed**. The names and boundaries are not decisions. Skills are separate when their trigger, completion point, authority or context differs. **Stated:** the owner has been considering whether verify and evolve are needed and where their boundaries are. They later said that harness content needs a maintenance procedure.
+**Stated (2026-12-02):** use three commands because their purposes differ:
+
+- `/harness setup`, `/harness doctor` and `/harness retro` form one closed loop. Their purpose is to strengthen and manage the harness system.
+- `/intent-modeling <text>` is a separate skill.
+- `/to-epic` is separate and uses a format similar to `to-spec` and `to-tickets`. Its purpose is not to manage the harness.
+
+The owner then asked the agent to write these skills together. All three packages are at the `draft` stage. On 2026-12-02, the owner also asked for the skills to be improved with the `writing-for-agents` skill, and for some content to use ASD-STE100 ideas for clear instructions. The owner has not reviewed their details. The other boundary details in this section are Proposed, unless marked otherwise.
 
 The owner agreed with the direction of the core problems below. (Endorsed) Remove anything that does not directly help with them. The other columns are Proposed:
 
-| Skill             | Core problem                                                                               | Use it when                                                                         | Complete when                                                                                                          | It does not                                                                                                     |
-| ----------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `harness-setup`   | The project has no checks and rules that really run, so people must keep reminding agents  | A project needs a harness, its conditions change, or it needs a doctor check        | For setup, the chosen checks run and catch known failures. For doctor, the results and one recommended item are given. | Install every possible tool, or change files during a doctor check                                              |
-| `intent-modeling` | Users may not be able to say what they want, so an agent can fully build the wrong request | A trigger in section 3.8 occurs, or intent is needed for an important judgment      | The important meaning is confirmed, or the open question is clear. INTENT changes only when its stable meaning does.   | Store solutions or progress, design the solution, or decide for the user                                        |
-| `harness-plan`    | Tickets may look parallel when they cannot each be truly verified                          | Tickets need a dependency check, or a person changes their dependencies or priority | Each block has a reason, unclear parts are marked, and the order and epic diagram match the current choices            | Write the spec, create the first ticket split, undo a person's choice, change the intent, or write product code |
-| `harness-evolve`  | Lessons accumulate without becoming useful rules or checks, and eventually become a burden | A condition in section 8.1 occurs                                                   | Useful lessons are kept, old or repeated content is handled, and each new check is shown to work                       | Fix the current product problem, or relax a gate without human approval                                         |
+| Skill                         | Core problem                                                                               | Use it when                                                                         | Complete when                                                                                                          | It does not                                                                                                     |
+| ----------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `/harness setup` and `doctor` | The project has no checks and rules that really run, so people must keep reminding agents  | A project needs a harness, its conditions change, or it needs a doctor check        | For setup, the chosen checks run and catch known failures. For doctor, the results and one recommended item are given. | Install every possible tool, or change files during a doctor check                                              |
+| `/intent-modeling`            | Users may not be able to say what they want, so an agent can fully build the wrong request | A trigger in section 3.8 occurs, or intent is needed for an important judgment      | The important meaning is confirmed, or the open question is clear. INTENT changes only when its stable meaning does.   | Store solutions or progress, design the solution, or decide for the user                                        |
+| `/to-epic`                    | Tickets may look parallel when they cannot each be truly verified                          | Tickets need a dependency check, or a person changes their dependencies or priority | Each block has a reason, unclear parts are marked, and the order and epic diagram match the current choices            | Write the spec, create the first ticket split, undo a person's choice, change the intent, or write product code |
+| `/harness retro`              | Lessons accumulate without becoming useful rules or checks, and eventually become a burden | A condition in section 8.1 occurs                                                   | Useful lessons are kept, old or repeated content is handled, and each new check is shown to work                       | Fix the current product problem, or relax a gate without human approval                                         |
 
 Do not create `harness-verify` at first. Test whether an existing review skill such as `code-review`, with project rules and intent, can meet the responsibility of verify in [section 4](#4-plan-implement-and-verify). Existing skills write specs and split tickets.
 
 These boundaries prevent overlap:
 
-- **Intent and plan:** `intent-modeling` performs cross-check 1 and checks whether a plan has moved away from the intent. `harness-plan` reads the intent, and checks the slices and whether the plan can run. If the intent does not explain which behavior matters, it returns the question to someone who can ask the user. The exact division of cross-check 2 is open. Keeping the two skills separate would replace the endorsed suggestion to start with intent modeling inside the plan workflow. The owner has not decided this change.
-- **Setup and evolve:** use `harness-setup` when project conditions change, and `harness-evolve` when results show a problem. If a whole capability is missing, `harness-evolve` gives its evidence to `harness-setup`.
-- **Verify and evolve:** verification, with or without its own skill, examines the current change. It can report a lesson but does not change the rules that it uses. `harness-evolve` improves the harness for later work.
+- **Intent and plan:** `intent-modeling` performs cross-check 1 and checks whether a plan has moved away from the intent. `to-epic` reads the intent, and checks the slices and whether the plan can run. If the intent does not explain which behavior matters, it returns the question to someone who can ask the user. The exact division of cross-check 2 is open. The owner's choice of separate skills replaces the earlier suggestion to start with intent modeling inside the plan workflow.
+- **Setup and retro:** use `setup` when project conditions change, `doctor` to find problems without changing files, and `retro` when results show a problem. If a whole capability is missing, `retro` gives its evidence to `setup`.
+- **Verify and retro:** verification, with or without its own skill, examines the current change. It can report a lesson but does not change the rules that it uses. `retro` improves the harness for later work.
+
+### 11.1 Commands and actions
+
+The owner asked whether skill arguments could simplify commands, and then chose the three commands above. They also want to keep the MVP design and add no extra content to INTENT for now. (Stated)
+
+This is possible in Claude Code:
+
+- [official] Both users and Claude can pass arguments to a skill. If the skill has no placeholder for them, Claude Code adds them to the end of the skill content. Claude Code also documents subcommands for a bundled skill, such as `/claude-api migrate`. The pages read do not describe a general subcommand system for custom skills, so the skill instructions must choose the action.
+- [official] The Agent Skills specification has no argument field or placeholder. [official · summary only] Codex documentation supports explicit `$skill` use, but the summary that was read does not mention arguments. [inference] Text after `$harness` can probably still reach the agent as part of the user's message. This has not been tested.
+- [measured] This repository's skill check rejects `arguments` and `argument-hint`.
+
+**Proposed packaging:**
+
+- `harness` is one skill with three actions. Its `SKILL.md` contains only the action choices and shared rules, and loads one action file when needed, such as `references/setup.md`. `setup` and `retro` change files only when the user asks, and they work in the working tree. `doctor` never changes the project. It runs only checks that change nothing except ignored output. These are instructions, not enforced permissions.
+- `intent-modeling` and `to-epic` are separate skills. Allow model use for `intent-modeling` because conversation can trigger it. Allow it for `to-epic` because an agent may need it before tickets are published.
+- Use the text after a skill name as normal input, such as an action, request, epic or folder. Do not use Claude-specific placeholders or argument fields. Without `argument-hint`, the menu does not show possible input. A normal request can also start a skill or choose an action.
+- If `/harness` has no known action, use the request to choose when it is clear. Otherwise, list the three actions and make no change.
+- The three `harness` actions share a description, release and installation. Test each action. Split one later only if real use shows that it needs a different trigger, permission or release. In a Claude Code plugin, a command includes the plugin name. Check for name conflicts before release.
+
+### 11.2 How the skills connect
+
+The skills are separate and optional. They connect through files and records that the project keeps. (Proposed)
+
+| When                                 | Connection                                                                                                                       |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| Setup                                | `harness` can use `intent-modeling` for a confirmed project INTENT. Without it, setup uses the same small format.                |
+| Before tickets are published         | `to-epic` gives advice without changing the tracker. If the needed INTENT parts must be confirmed, it can use `intent-modeling`. |
+| After tickets are published          | `to-epic` analyzes the live tickets again. After approval, it writes and reads back the links, then creates the epic.            |
+| Daily work                           | The project's own entry file, rules and checks work without these skills.                                                        |
+| When an epic is ready to close       | `to-epic` compares the result with the exit criterion, and suggests an intent check and `harness retro` when they apply.         |
+| When the harness needs to be checked | `harness doctor` checks the harness and recommends one next item, which may use another skill.                                   |
+
+### 11.3 Testing order and shared methods
 
 Implementation uses project instructions, the plan, checks and a project-specific verification guide. Team use is a setup condition supported by the issue tracker, CI and project contract. An orchestrator is a role, not a fixed skill. Judgment and handoff rules belong at the points where skills need them. This does not remove the goal of team use. Create another skill only if testing shows daily team or orchestration work that this design cannot support.
 
 At first, each skill keeps the method files that it needs. Compare a shared skill only after trials show that it meets the [extraction rules](../skill-repository/0004-shared-skills-need-a-project-contract-and-load-checks.md#when-to-extract-a-shared-skill).
 
-Test the smallest complete flow before building all the packages: one unclear request, intent, plan, implementation, verification and one real improvement. Prepare its project files by hand. Add `harness-setup` after the contracts work in practice. This is the order for building the skills. In a real project, the harness still comes before product code.
+**Proposed:** now that the three drafts exist, test the smallest complete flow before adding more: one unclear request, intent, epic, implementation, verification and one real improvement. Then test setup and doctor in a separate small project. Compare the results with the same agent without these skills, and remove instructions that do not help. This is the order for testing the skills. In a real project, the harness still comes before product code.
+
+### 11.4 Root causes found in review
+
+On 2026-12-02, an agent reviewed the skills from a first-time user's view. It had some project context and did not use the skills. Its findings were checked against the files. One script problem was also reproduced. The owner asked for the root causes and high-level need before any fixes. After they saw the analysis, they agreed to make changes in this direction. (Endorsed)
+
+> People decide what they want and what may take effect. Agents use reliable facts. They do not fill missing facts with guesses or promise results without evidence.
+
+The first design focused on one agent finishing one run without problems. The need also covers later sessions, other people and devices, changes made by people, and failed steps. Most design findings came from three causes:
+
+| Cause                                                     | Example                                                             | Design choice                                                                                       |
+| --------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Missing facts were filled with guesses                    | A missing link was treated as a person's choice                     | Name the source of each fact. Report a missing cause as unknown.                                    |
+| Approval followed the process, not its effect             | A setup plan was approved before the exact rules were shown         | Separate the scope from what may take effect. Prove changes before they take effect where possible. |
+| A skill's own limits were treated as the project's limits | Seventeen suggestions became requirements; outside work was ignored | Check what the project uses. Use an epic for order, and all known active work for safety.           |
+
+Some findings were only unclear instructions. Earlier checks tested the chosen design and single decisions. They did not test whether the design was right or what happened across sessions and failures. Clearer wording could not correct those choices.
+
+Before a change, ask these questions. They help people review the design; they are not more steps for the skills:
+
+1. **Fact:** do we know this, or are we guessing?
+2. **Decision:** does a person need to decide this? What takes effect after the decision?
+3. **Promise:** what evidence supports this claim? What was not checked?
+
+If a mechanism causes the problem and can be removed, remove it before adding an exception.
+
+The new design was checked by reasoning through five cases. This was not a real trial. [inference]
+
+| Case                                     | Expected result                                                                                                                                                                       |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Links are only partly written            | Publication stops before it writes the generated section. A new epic without that section is analyzed again. In an existing epic, a new link that failed may need the failure report. |
+| A person removes a link                  | The calculation uses the live link state and reports the difference. The cause is unknown unless there is direct evidence. The skill does not add the link without approval.          |
+| The most recent epic has no intent check | The intent owner confirms only the parts that the new epic needs.                                                                                                                     |
+| A small project uses three parts         | Doctor checks those parts. Other checklist items are only suggestions.                                                                                                                |
+| Outside work in progress conflicts       | A known conflict keeps the open ticket and the work that needs it out of the order. Unknown outside work is not called safe.                                                          |
 
 ## 12. Hypotheses to test
 
@@ -607,7 +682,7 @@ Test the smallest complete flow before building all the packages: one unclear re
 | H7  | Adding agents improves delivery when the parallel-work conditions are met                                              | On comparable tasks, total time, cost or rework is worse than with one agent                                                       |
 | H8  | A shared intent method with a project contract preserves more meaning than one built into each workflow                | Meaning is lost at a similar rate, loading is unreliable, or the total cost outweighs the benefit                                  |
 | H9  | Structured data with change control reduces unintended changes of meaning compared with Markdown and the same controls | Meaning changes at a similar rate, conversion loses more meaning, or the added effort outweighs the benefit                        |
-| H10 | `INTENT.json` helps fresh agents reason more accurately than the same information without its axioms and instructions  | Correct inferences do not increase, unsupported claims do not decrease, or the added cost outweighs the benefit                    |
+| H10 | Replaced by H12. It tested the axioms in version 1 of `INTENT.json`, which version 2 does not have                     | Not applicable                                                                                                                     |
 | H11 | Intent, DDD and TDD together find more real dependencies than ticket splitting alone, without too much extra blocking  | The same dependencies are missed, false dependencies reduce safe parallel work too much, or the added effort outweighs the benefit |
 | H12 | A small project INTENT that changes rarely helps agents make better judgments than no project INTENT                   | Judgments do not improve, agents rely on outdated parts, or its upkeep outweighs the benefit                                       |
 
@@ -615,19 +690,19 @@ Define tasks, measurements, baselines and limits before testing. Count user effo
 
 ## Open decisions
 
-| Topic                    | Decision needed                                                                                                                                                                  | Agent proposal                                                                                                                                                                                                                                                        |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Skill composition        | Does the owner accept the proposed skill split and boundaries?                                                                                                                   | Start with setup, intent, plan and evolve as described in [section 11](#11-proposed-skill-split). Do not create separate verify, team or orchestrator skills at first. The owner has already agreed not to create an implement skill.                                 |
-| Elicitation              | How deep should it go by default? When should it stop? The owner has stated when to start.                                                                                       | Ask only what can change the plan; go deeper for higher risk or uncertainty, or at the user's request                                                                                                                                                                 |
-| Meta Thinking            | How should the new work relate to its existing [intent exploration](../../../knowledge/meta-thinking/meta-thinking-guidance.md#applicability)?                                   | Compare their purpose and triggers before choosing a boundary                                                                                                                                                                                                         |
-| Intent data              | Should the current `INTENT.json` become the smaller record in section 3.7? Is JSON the first format for other projects? Does the epic use structured data? What proves approval? | Keep the current version as evidence for its test, then make and test a smaller version. Use JSON for the first project-level trial. Consider plain YAML if people often edit it directly. Choose the epic form after a trial, and check approval at the shared gate. |
-| Terms                    | Is "intent model" the final term? Does "verifier" replace "reviewer" in this design?                                                                                             | Use "intent model"; combine verifier and reviewer. Change the glossary only after the owner decides.                                                                                                                                                                  |
-| Existing workflow        | How should this verify stage fit with the current reviewer and planner verification after merge?                                                                                 | Compare the stages and handoffs before changing the knowledge                                                                                                                                                                                                         |
-| Learning                 | What starts learning and maintenance? Who may confirm each change that needs a person?                                                                                           | Use the triggers in section 8.1 and the authority rules in section 5.3. The specific people are not proposed.                                                                                                                                                         |
-| Dispatch and integration | Who dispatches and integrates work?                                                                                                                                              | The orchestrator dispatches but does not integrate code; projects choose how to integrate                                                                                                                                                                             |
-| Environments             | Which agent tools and external systems should be supported first?                                                                                                                | Claude Code and Codex first; GitHub, then Jira and a production monitoring tool                                                                                                                                                                                       |
-| Test policy              | When may a regression test be skipped or a flaky check rerun?                                                                                                                    | Not proposed                                                                                                                                                                                                                                                          |
-| External actions         | Who may approve spending, messages and other external actions?                                                                                                                   | Require explicit authorization; the approvers are not proposed                                                                                                                                                                                                        |
+| Topic                    | Decision needed                                                                                                                                                                                                                                                             | Agent proposal                                                                                                                                                                                                                                                                                                                               |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Skill composition        | Which details of the three skill drafts need to change?                                                                                                                                                                                                                     | The owner chose the commands and their purposes. Use the owner's review and real trials of the three drafts to settle the rest. Do not create separate implement, verify, team or orchestrator skills at first.                                                                                                                              |
+| Elicitation              | How deep should it go by default? When should it stop? The owner has stated when to start.                                                                                                                                                                                  | Ask only what can change the plan; go deeper for higher risk or uncertainty, or at the user's request                                                                                                                                                                                                                                        |
+| Meta Thinking            | How should the new work relate to its existing [intent exploration](../../../knowledge/meta-thinking/meta-thinking-guidance.md#applicability)?                                                                                                                              | Compare their purpose and triggers before choosing a boundary                                                                                                                                                                                                                                                                                |
+| Intent data              | Should `scope-fill-gaps` mention `/intent-modeling` and `/to-epic`? It now names only harness setup and team expansion, and `/to-epic` is separate from harness work. Is JSON the first format for other projects? Does the epic use structured data? What proves approval? | Yes, but only after the owner confirms the wording. Until then, do not use the scope alone to reject these two skills, because the owner chose them explicitly. Use JSON for the first project-level trial. Consider plain YAML if people often edit it directly. Choose the epic form after a trial, and check approval at the shared gate. |
+| Terms                    | Is "intent model" the final term? Does "verifier" replace "reviewer" in this design?                                                                                                                                                                                        | Use "intent model"; combine verifier and reviewer. Change the glossary only after the owner decides.                                                                                                                                                                                                                                         |
+| Existing workflow        | How should this verify stage fit with the current reviewer and planner verification after merge?                                                                                                                                                                            | Compare the stages and handoffs before changing the knowledge                                                                                                                                                                                                                                                                                |
+| Learning                 | What starts learning and maintenance? Who may confirm each change that needs a person?                                                                                                                                                                                      | Use the triggers in section 8.1 and the authority rules in section 5.3. The specific people are not proposed.                                                                                                                                                                                                                                |
+| Dispatch and integration | Who dispatches and integrates work?                                                                                                                                                                                                                                         | The orchestrator dispatches but does not integrate code; projects choose how to integrate                                                                                                                                                                                                                                                    |
+| Environments             | Which agent tools and external systems should be supported first?                                                                                                                                                                                                           | Claude Code and Codex first; GitHub, then Jira and a production monitoring tool                                                                                                                                                                                                                                                              |
+| Test policy              | When may a regression test be skipped or a flaky check rerun?                                                                                                                                                                                                               | Not proposed                                                                                                                                                                                                                                                                                                                                 |
+| External actions         | Who may approve spending, messages and other external actions?                                                                                                                                                                                                              | Require explicit authorization; the approvers are not proposed                                                                                                                                                                                                                                                                               |
 
 ## 13. Path to release
 
@@ -663,6 +738,12 @@ Do not use these earlier suggestions from the discussion as requirements:
 - Treating `artifacts/` as partly short-lived files mainly for agents. It holds longer-lived output that people read or use.
 - Storing changing solutions and general reasoning rules in the project INTENT. Keep only stable meaning, and add the work to be judged temporarily.
 - Updating INTENT after every ticket or changing it to match the code. Update it only when the meaning changes.
+- Guessing why a link is missing from an old generated table, or keeping a record of removed links. Use the live tracker and report the difference.
+- Checking every old epic after a missed intent check. Confirm the parts needed now.
+- Treating the harness checklist as requirements. Check the parts in use, and keep suggestions separate.
+- Treating approval of a setup plan as approval for its changes to take effect. Show the exact changes and evidence first.
+- Preparing and proving harness changes in a sandbox, a separate copy of the project. On 2026-12-02 the owner removed this from setup, doctor and the lesson action. Users work in their own working tree, use Git and the final diff as the safety net, and keep or undo changes.
+- The action name `evolve`. On 2026-12-02 the owner renamed it to `retro`.
 - Treating the ordering algorithm as the main value of plan. First find the dependencies that real acceptance needs.
 - A separate dependency model with behavior and state relations in `INTENT.json`, many relationship types, and stored estimates of change areas. The owner found the design too complex.
 
@@ -673,6 +754,8 @@ Do not use these earlier suggestions from the discussion as requirements:
 - The original works on ontology, goal-oriented requirements engineering and domain-driven design. Only search summaries were read.
 - Claude Code behavior on a real device. Documentation was read only as Context7 excerpts. Other agent tools and MCP services still need checks against official sources.
 - Dependency analysis from intent, DDD and TDD on a real epic. The OWL test used one small example made by the agent. It did not test agent reasoning.
+- `harness`, `intent-modeling` and `to-epic` with an agent, project or tracker. Their package formats, evaluation graders and the `to-epic` ordering script were checked. No model has run their cases.
+- Text after a skill name in Claude Code or Codex. The evidence comes from documentation.
 - Team use with several people.
 - The owner's acceptance of each endorsed detail. General agreement does not confirm every item.
 
@@ -683,6 +766,8 @@ Read directly or as documentation excerpts:
 - Owner discussion, 2026-12-01 and 2026-12-02: the requirements, corrections and replies summarized in this draft. The conversation is not stored in the repository.
 - `grill-me` and `grilling`, version 1.3.1 of the `mattpocock-skills` plugin: both installed files were read in full. See the [Matt Pocock skill research](../skill-repository/pocock-skill-design-2026-10-25.md) for an earlier upstream version.
 - Matt Pocock's [`skills` repository](https://github.com/mattpocock/skills/tree/fe3b143d813e0d9f0b22531e4e4c5f239745d643) at `fe3b143d813e0d9f0b22531e4e4c5f239745d643`: the main files of `to-spec`, `to-tickets`, `implement-spec`, `setup-matt-pocock-skills`, `domain-modeling` and `tdd`, plus `domain.md` and `tests.md`. `tests.md` gives an example that verifies a write through a read. The skills were not run.
+- [Claude Code skills](https://code.claude.com/docs/en/skills): argument excerpts were read through Context7 on 2026-12-02. A reader agent read part of the page directly and the rest as a summary. The [Agent Skills specification](https://agentskills.io/specification) was read in full by that agent.
+- [Codex skills](https://developers.openai.com/codex/skills), redirected to [Build skills](https://learn.chatgpt.com/docs/build-skills): a reader agent used a summary for invocation details on 2026-12-02.
 - [Claude Code hooks](https://code.claude.com/docs/en/hooks), [settings example](https://code.claude.com/docs/en/settings-example) and [MCP](https://code.claude.com/docs/en/mcp): read as Context7 excerpts on 2026-12-01; the pages were not opened.
 
 Leads from search summaries; the pages were not opened:
