@@ -1,23 +1,22 @@
 #!/usr/bin/env node
-// Claude Code hook for UserPromptSubmit or PostToolUse. It tells the agent once when the
-// share that context-status.mjs saved reaches WARN, and again after the share falls, such as
-// after compaction. It never blocks.
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const WARN = 75;
+const WARN_AT_PERCENT = 75;
+const usedShareFile = (sessionId) => join(tmpdir(), `context-used-percent-${sessionId}.txt`);
+
 let input = '';
 process.stdin.on('data', (chunk) => (input += chunk));
 process.stdin.on('end', () => {
-  const data = JSON.parse(input || '{}');
-  if (!data.session_id) return;
-  const file = join(tmpdir(), `context-${data.session_id}.txt`);
-  const used = existsSync(file) ? Number(readFileSync(file, 'utf8')) : 0;
-  const told = `${file}.warned`;
-  if (used < WARN) return rmSync(told, { force: true });
-  if (existsSync(told)) return;
-  writeFileSync(told, '');
-  const additionalContext = `This session has used ${used}% of its context window. Finish the current verified step, write the handoff, and suggest a new session.`;
-  console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: data.hook_event_name, additionalContext } }));
+  const hook = JSON.parse(input || '{}');
+  if (!hook.session_id) return;
+  const usedFile = usedShareFile(hook.session_id);
+  const agentWarnedFile = `${usedFile}.agent-warned`;
+  const usedPercent = existsSync(usedFile) ? Number(readFileSync(usedFile, 'utf8')) : 0;
+  if (usedPercent < WARN_AT_PERCENT) return rmSync(agentWarnedFile, { force: true });
+  if (existsSync(agentWarnedFile)) return;
+  writeFileSync(agentWarnedFile, '');
+  const additionalContext = `This session has used ${usedPercent}% of its context window. Finish the current verified step, write the handoff, and suggest a new session.`;
+  console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: hook.hook_event_name, additionalContext } }));
 });

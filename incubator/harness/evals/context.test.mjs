@@ -28,9 +28,9 @@ test('the status line warns at 75%, and the hook tells the agent once until the 
     status(80);
     assert.match(hook(), /used 80%/);
   } finally {
-    const file = join(tmpdir(), `context-${session_id}.txt`);
+    const file = join(tmpdir(), `context-used-percent-${session_id}.txt`);
     rmSync(file, { force: true });
-    rmSync(`${file}.warned`, { force: true });
+    rmSync(`${file}.agent-warned`, { force: true });
   }
 });
 
