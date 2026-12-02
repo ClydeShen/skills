@@ -67,7 +67,7 @@ Keep product code and configuration where their tools expect them. The tracker o
 1. Adapt the [harness README template](../assets/harness-readme.md). List each chosen part under **Parts in use**. This list tells doctor what the project relies on. If the README is not in scope, use the project's current instructions for this list.
 2. If writing rules are in scope, adapt the [writing rules template](../assets/writing-rules.md).
 3. In each template, fill in every placeholder. Remove the comments and anything that does not apply.
-4. If a glossary is in scope, start with terms that the project already uses. If a term needs discussion and `domain-modeling` is available, use it. Otherwise, ask the intent owner. Use `GLOSSARY.md`, because `CONTEXT.md` is its old name in some skill sets.
+4. If a glossary is in scope, start with terms that the project already uses. Write each entry as **Glossary entry** in the writing rules template says. If a term has two meanings, or two terms share one meaning, ask the intent owner. Use `GLOSSARY.md`, because `CONTEXT.md` is its old name in some skill sets.
 5. If INTENT is in scope, use the [INTENT format](intent-format.md) to draft it from the confirmed playback. If `intent-modeling` is available, use it to check the meaning. The intent owner confirms the draft in the diff review.
 
 ### Entry point
@@ -75,15 +75,11 @@ Keep product code and configuration where their tools expect them. The tracker o
 If the entry point is in scope:
 
 1. Keep existing instructions that still apply.
-2. Write a short `AGENTS.md`. Include only these items, when they apply:
-   - the one check command, the start command and other commands that agents cannot easily find;
+2. Write a short `AGENTS.md` by **Always-loaded instructions** in the [writing rules template](../assets/writing-rules.md), also when the writing rules are not in scope. Include only these items, when they apply:
    - rules that agents need before they open another file;
-   - links to the harness README, rules, INTENT and other records, each with a clear condition for reading it;
-   - locations that differ from the defaults;
-   - reminders for installed skills:
-     - Use `intent-modeling` before acting on an in-depth goal or design discussion, when a discussion loops, or when the user asks for their intent in your words.
-     - Use `to-epic` before tickets are published.
-3. Leave out project overviews and facts that agents can find with one quick look.
+   - pointers to the harness README, rules, INTENT and other records;
+   - commands and locations that agents cannot find by looking.
+3. Check each line: an agent needs it before it opens another file, no other project file holds it, and one look cannot find it. Move or remove each line that fails. A skill starts by its own description, so name a skill only for a project case that its description does not cover.
 4. For each agent tool, check its current official documentation for how it loads instructions.
 5. If a tool needs a different entry file, make that file a small link or import. Load the shared content only once.
 
@@ -105,7 +101,7 @@ Use the lightest rules that fit the project. If a useful strict check would fail
   - If a tool offers only built-in status line items, turn on its context item. Then only the person sees the use. Record that the agent gets no warning.
   - A status line setting is often personal. Put the project's copy where people can turn it on, and show the setting in the diff review.
 - **Settings:** make editor settings, hooks and CI use the same project configuration where possible. Add ignore rules, line-ending settings and safe example settings when they are in scope. Set the declared runtime version, such as `engines`, so that it meets the minimum of every tool that the project installs.
-- **Portable files:** a project file must not need a skill, tool or path that exists only on one machine. If the entry point names a skill, keep the skill in the project, such as in `.agents/skills/`, or leave the reminder out.
+- **Portable files:** a project file must not need a skill, tool or path that exists only on one machine. If the entry point names a skill, keep the skill in the project, such as in `.agents/skills/`, or leave the pointer out.
 - **Tickets:** agree on one source for specs and tickets, the ticket format and the method for ordering work. Create one task index if the source is in the project. If the source is external, test read access and keep credentials out of the project. Before you test write access, get approval for the exact test and its cleanup. Without approval, report write access as "not checked". If `to-epic` is available, name it as the skill that checks dependencies and order.
 
 Use an optional skill only when its effects fit the scope:

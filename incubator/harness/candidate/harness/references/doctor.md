@@ -37,6 +37,7 @@ Check these stages in order for each selected part. Skip a stage only when it ca
    - Does another project record show a way to reach each INTENT outcome? If not, report a question, not a proved problem.
    - Does INTENT contain only stable meaning?
    - Are rules, checks, terms and records current, consistent and free of repeats?
+   - Does each line of the entry point meet **Always-loaded instructions** in the [writing rules template](../assets/writing-rules.md)? Report each line that repeats another file, copies what one look shows, or points without a clear case.
    - Does each rule say when it applies and how it is checked?
    - Is each lesson, rule and check still useful?
    - Does function evidence show the result that a user or caller sees?

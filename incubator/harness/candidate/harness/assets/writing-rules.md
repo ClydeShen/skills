@@ -40,6 +40,18 @@ Give each rule these three parts:
 
 If no tool can check a rule, name its reviewer under **Check**. When a connected and proved check fully covers a rule, remove the rule's text. Put what is wrong, why it matters and how to fix it in the check's error message.
 
+## Always-loaded instructions
+
+Use these rules for files that every agent session loads, such as `AGENTS.md`, and for each line that points to another file.
+
+1. Treat each line as a cost that every session pays. Keep only the rules that an agent needs before it opens another file, and pointers to the rest.
+2. Write a pointer as a key word, the material it leads to, and each case that needs it. Give one trigger for each case. Two names for one case are one trigger.
+3. Keep each fact and rule in one source. Link to it from other files.
+4. Write what the agent cannot find by looking: a convention, the reason for a choice, a trap. Leave out what one command or file shows, such as scripts, configuration and the folder layout. A copy of it goes out of date.
+5. State the behavior you want. A prohibition puts the unwanted behavior in front of the agent. Use one only for a hard limit, and give the wanted action with it.
+6. Remove each sentence that does not change what an agent does by default.
+7. Use one short, well-known word for an idea that repeats, such as _tracer bullet_ or _red_ and _green_, instead of a sentence each time.
+
 ## Lessons
 
 Use one entry for each cause:
@@ -60,7 +72,8 @@ Describe the event and its cause, not a person's fault or the whole session.
 | As-build document  | A clear description of what exists now, with a structure that people can read easily.                                       |
 | Artifact           | The purpose, date and result first. Then give its limits and the source of each decision or ticket.                         |
 | INTENT             | Stable outcomes, reasons, scope and constraints, with sources and status. The intent owner confirms each change of meaning. |
-| Agent instructions | Necessary rules, commands that are hard to find, and each linked file with a clear condition for reading it.                |
+| Agent instructions | Follow **Always-loaded instructions** above.                                                                                |
+| Glossary entry     | The term, one sentence on what it means and what it does not mean, and the words to avoid for the same idea.                |
 | Code               | Clear names and structure. Delete comments by default. Keep a comment when a project rule requires it.                      |
 
 ## Finish
