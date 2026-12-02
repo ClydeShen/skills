@@ -1,6 +1,6 @@
 ---
 name: intent-modeling
-description: Play back what the user really wants, test whether a request or plan achieves that outcome, and grill a plan or design in a relentless interview that records glossary terms and decisions as they settle. Use when the user asks for their intent in your own words; before acting on an in-depth goal or design discussion; when a discussion loops; when a request may be an XY problem; when the user wants a plan, decision or idea grilled or stress-tested; or to check, create, use or change a project's INTENT.
+description: Play back what the user really wants, test whether a request or plan achieves that outcome, and grill a plan or design in a relentless interview that records glossary terms and decisions as they settle. Use when the user asks for their intent in your own words; before acting on an in-depth goal or design discussion; when a discussion loops; when a request may be an XY problem; when the user wants a plan, decision or idea grilled or stress-tested; when terms in a discussion need sharpening against the glossary; or to check, create, use or change a project's INTENT.
 compatibility: Works from the conversation. Work with a project INTENT needs file access.
 metadata:
   internal: true

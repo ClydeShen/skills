@@ -22,6 +22,11 @@
       "expect": "trigger"
     },
     {
+      "id": "sharpen-terms",
+      "request": "In our discussion we keep saying 'claim', 'case' and 'file' for what might be the same thing. Our project has a glossary. Help me sharpen these terms before we plan.",
+      "expect": "trigger"
+    },
+    {
       "id": "clear-edit",
       "request": "Change this button label from 'Send' to 'Submit': <button>Send</button>",
       "expect": "skip"

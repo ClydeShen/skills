@@ -1,6 +1,6 @@
 ---
 name: to-epic
-description: Split a spec or PRD into epics and tickets, or turn existing tickets into an epic ordered by what each ticket needs for real acceptance. Use to break a spec into epics and stories; to check a ticket split before publication; to create an epic from published tickets; to recalculate an epic after its tickets, dependencies or priorities change; or to check whether an epic can close.
+description: Break a plan, spec, PRD or the current conversation into epics and tracer-bullet tickets that fit few agent sessions, each with acceptance, a Definition of Done, its blocking edges and suggested orders; or turn existing tickets into an epic ordered by what each ticket needs for real acceptance. Use to split work into epics, stories or issues; to check a ticket split before publication; to create an epic from published tickets; to recalculate an epic after its tickets, dependencies or priorities change; or to check whether an epic can close.
 compatibility: The order script needs Node.js. Published tickets need issue tracker access.
 metadata:
   internal: true

@@ -17,6 +17,16 @@
       "expect": "trigger"
     },
     {
+      "id": "pre-commit-hooks",
+      "request": "Add pre-commit hooks to this TypeScript repo so that formatting, type checks and tests run before each commit.",
+      "expect": "trigger"
+    },
+    {
+      "id": "risky-command-guardrail",
+      "request": "Our agents sometimes run git push and git reset --hard on their own. Set up something that stops these commands before they run.",
+      "expect": "trigger"
+    },
+    {
       "id": "product-bug",
       "request": "This function should return the sum, but it returns the difference. Show the fix: const sum = (a, b) => a - b;",
       "expect": "skip"

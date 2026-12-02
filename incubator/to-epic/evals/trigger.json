@@ -22,6 +22,11 @@
       "expect": "trigger"
     },
     {
+      "id": "plan-to-issues",
+      "request": "We just agreed on the plan in this conversation. Break it into tracer-bullet issues that each declare what blocks them.",
+      "expect": "trigger"
+    },
+    {
       "id": "write-spec",
       "request": "Turn this idea into a short spec: customers can save a note on an order and edit it later.",
       "expect": "skip"

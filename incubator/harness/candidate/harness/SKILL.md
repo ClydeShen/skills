@@ -1,6 +1,6 @@
 ---
 name: harness
-description: Set up, diagnose or improve a project's agent harness, meaning its instructions, rules, checks, hooks and lessons. Use setup when a harness part is missing or project conditions change; doctor when the user asks whether the harness works (read-only); retro when the user asks to turn lessons into prevention or prune harness content.
+description: Set up, diagnose or improve a project's agent harness, meaning its AGENTS.md or CLAUDE.md, rules, glossary, lint, format, type and test checks, commit and push hooks, guardrails for risky commands, context warnings and lessons. Use setup when the user wants a project ready for agents, wants to add a check, hook, rule or guardrail, or project conditions change; doctor when the user asks whether the harness works (read-only); retro when the user asks to turn lessons from past work into prevention or prune harness content.
 compatibility: Needs project file and terminal access. Setup may need network access to install approved tools.
 metadata:
   internal: true

@@ -7,7 +7,7 @@ Date: 2026-12-02. Status: partially verified. The script and package format were
 - Mode: fixture. The tests and replay use made-up tickets and do not call a model or tracker.
 - Package target: [candidate/to-epic/](./candidate/to-epic/SKILL.md), the uncommitted working files on 2026-12-02.
 - Script and grader tests: [order.test.mjs](./evals/order.test.mjs) and [suite.test.mjs](./evals/suite.test.mjs).
-- Model cases: eight in [cases.json](./evals/cases.json), used by [suite.mjs](./evals/suite.mjs). Eight trigger cases are in [trigger.json](./evals/trigger.json). Neither set has been run with a model or agent.
+- Model cases: eight in [cases.json](./evals/cases.json), used by [suite.mjs](./evals/suite.mjs). Nine trigger cases are in [trigger.json](./evals/trigger.json). Neither set has been run with a model or agent.
 
 ## Execution
 
@@ -27,6 +27,7 @@ Date: 2026-12-02. Status: partially verified. The script and package format were
 - On 2026-12-02, a review from a first-time user's view led to a root-cause review. The owner then approved the direction of the changes. The skill now uses live links and does not guess why a link is missing. Advice leaves the tracker unchanged. During publication, it reads the links back before it calculates and writes the generated section. The script now handles conflicts with outside work in progress. Recalculation loads only its conflict check, calculation and write rules unless tickets or links must change. The cases were updated, but no model has run them. The reviewer was an agent with some project context. It did not use the skill. See [section 11.4 of the concept draft](../../research/harness/agent-driven-delivery/0002-an-intent-model-anchors-the-harness-skills.md#114-root-causes-found-in-review).
 
 - On 2026-12-02, the first clean trial ran all three draft skills in one new project with an enterprise-size PRD. The agent ran on Sonnet, and the trial log took the view of a typical user. `to-epic` refused to split the PRD and pointed to another skill. After the owner chose that path, it wrote three epics and 21 tickets with a calculated order. Every dependency was a block, because the analysis removed each relation that was not a block. The owner then asked for four changes: split a spec into epics and tickets; tell hard dependencies from suggested orders, which never block and appear as dashed arrows; use the definitions of ready, blocked and done; and give each ticket a context cost in context windows, with a split above 6 CW. The defaults for the cost come from the owner's earlier projects, and [research note 0005](../../research/harness/agent-driven-delivery/0005-size-stories-by-peak-context-tokens-with-half-window-headroom.md) holds the evidence. After the changes, all 17 script tests and 5 grader tests passed, and the synthetic replay passed all 16 checks. A new case covers an order that a fixed contract and a mock make parallel. No model has run it, and no case checks the spec split or the context cost.
+- On 2026-12-02, the owner asked each skill to turn the descriptions of well-known skills into actions in its own description, without naming those skills. The description now covers breaking a plan or the current conversation into tracer-bullet tickets that declare their blocking edges and fit few agent sessions. One trigger case covers it.. No agent has run the new trigger cases.
 
 ## Limits and next step
 
@@ -37,4 +38,4 @@ These checks do not show that:
 - the skill updates a real tracker safely or keeps changes after a partial failure and a new session;
 - people find the diagram clear, or the skill reduces rework or unsafe parallel work.
 
-Run the eight cases with a real model and the eight trigger cases with real agents, after the owner approves the model use. Compare the cases with and without the skill, and review the reasons by hand. Then use a test tracker. Make one link update fail, start a new session and recalculate. Also remove a link by hand, change a priority and add outside work that conflicts. Cases for conflicts, unclear business meaning and tracker updates are still needed.
+Run the eight cases with a real model and the nine trigger cases with real agents, after the owner approves the model use. Compare the cases with and without the skill, and review the reasons by hand. Then use a test tracker. Make one link update fail, start a new session and recalculate. Also remove a link by hand, change a priority and add outside work that conflicts. Cases for conflicts, unclear business meaning and tracker updates are still needed.
