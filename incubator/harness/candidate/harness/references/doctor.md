@@ -41,7 +41,7 @@ Check these stages in order for each selected part. Skip a stage only when it ca
    - Is each lesson, rule and check still useful?
    - Does function evidence show the result that a user or caller sees?
    - If intent checks are in use, does the most recently closed epic have one?
-   - If the context warning log is in use, is it smaller than 500 KB? Old sessions are rarely needed. If it is larger, report it, and offer `node context-window.mjs prune`, which keeps the last 7 days. The log is outside the project, but run the command only if the user agrees.
+   - If the context warning log is in use, is it smaller than 1 MB? Old sessions are rarely needed. If it is larger, report it, and offer `node context-window.mjs prune`, which keeps the last 7 days. The log is outside the project, but run the command only if the user agrees.
 
 Diagnose the harness only. Do not judge the whole product or plan. If a product test fails, report a product failure. Diagnose the test tool separately.
 
