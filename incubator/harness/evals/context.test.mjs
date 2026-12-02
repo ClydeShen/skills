@@ -62,16 +62,13 @@ test('the log has one line per change in use, and each warning', () =>
     assert.ok(records().every(({ at }) => !Number.isNaN(Date.parse(at))));
   }));
 
-test('a large log keeps only the last 7 days, and a broken line is skipped', () =>
+test('prune keeps the last 7 days, and a broken line is skipped', () =>
   withLog(({ run, log, records }) => {
-    const old = JSON.stringify({
-      session: 'old',
-      usedPercent: 50,
-      at: '2020-01-01T00:00:00Z',
-      padding: 'x'.repeat(1_000_000),
-    });
+    const old = JSON.stringify({ session: 'old', usedPercent: 50, at: '2020-01-01T00:00:00Z' });
     writeFileSync(log, `${old}\n{broken\n`);
     run('status', { session_id: 'A', context_window: { used_percentage: 5 } });
+    assert.equal(readFileSync(log, 'utf8').trim().split('\n').length, 3);
+    assert.equal(run('prune', {}).stdout.trim(), 'kept 1 of 2 records from the last 7 days');
     assert.deepEqual(
       records().map(({ session }) => session),
       ['A'],
