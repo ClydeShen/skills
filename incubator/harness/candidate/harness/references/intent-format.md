@@ -42,6 +42,7 @@ The **intent owner** is the person who may confirm the project's intent.
 - **`basis`:** list one or more source IDs.
 - **`reason`:** give its `text`, `status` and `basis`. If the reason is unknown, use `null`.
 - **`supports`:** add a link only when a source says that one outcome is intended to help achieve another. Each link has `outcome`, `status` and `basis`.
+- **Rejected request:** when the intent owner rejects a requested feature, record a scope item whose `meaning` says what the project does not do, with a lasting reason. "Not now" is a deferral and belongs in the tracker. Add `requests`: links to each request for the same idea. When a new request matches it by meaning, not wording, quote the item and its reason, and ask whether the decision still holds. If it holds, add the link. If not, change or remove the item. Do not record a request that was closed because the feature already exists.
 
 | Evidence                                        | Source `kind`       | Source text | Status     |
 | ----------------------------------------------- | ------------------- | ----------- | ---------- |

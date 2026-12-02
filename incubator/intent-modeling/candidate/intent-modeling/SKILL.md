@@ -55,7 +55,7 @@ In an **XY problem**, a person asks for solution Y, but Y may not achieve their 
    - It depends on a false assumption.
    - Something that exists already gives the outcome.
    - One word has two meanings, or two words have one meaning. If the glossary defines the word, quote its meaning and ask which one the user means.
-   - It conflicts with another outcome, a scope item or a constraint.
+   - It conflicts with another outcome, a scope item or a constraint. A scope item can record a rejected request; quote its reason and ask whether the decision still holds.
 3. For each sign you find, show the evidence and the likely outcome. A sign is a reason to look further, not proof.
 4. Recommend the smallest response that can achieve the outcome. That response can be to build nothing.
 5. Let the user choose. If they understand the trade-off and choose Y, follow their choice within your authority and safety limits.
