@@ -44,9 +44,9 @@ If a fact is missing or unclear, report it as **unknown**.
 A long task that moves to a new context window can lose understanding. Size each ticket so that it runs in few windows. The numbers below are defaults from earlier projects, not measured limits. Use the project's own values if it has them, and correct them with the real costs that closed tickets record.
 
 - **Context window (CW):** the token limit of one agent session. Use the project's setting from its agent instructions. If there is none, use 400,000 tokens.
-- **One CW:** about 20% to read and plan, 40% to do the work, 20% to review and verify, 5% for the handoff, and 15% as reserve.
+- **One CW:** suggested upper limits, not fixed shares: about 20% to read and plan, 40% to do the work, 20% to review and verify, and 5% for the handoff. Keep the rest as reserve.
 - **Size:** S needs at most 1 CW, M 1 to 2, L 2 to 4, and XL 4 to 6. A ticket that needs more than 6 CW must be split.
-- **Handoff:** a ticket of more than 1 CW changes session only after a step that passed its check. The handoff gives the goal and intent, the decisions and their sources, the paths that failed, the state of each item, the check results, the files and commits, and the next step.
+- **Handoff:** a ticket of more than 1 CW changes session only after a step that passed its check. Name these steps in the ticket, so that a session that nears its limit can stop at one of them. If the project has a context warning or a handoff format, use it. The handoff gives the goal and intent, the decisions and their sources, the paths that failed, the state of each item, the check results, the files and commits, and the next step.
 
 Use the project's definitions of ready, blocked and done if it has them. Otherwise, use these:
 
