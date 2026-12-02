@@ -53,3 +53,16 @@ test('the grader rejects a cause without evidence and a missing cause', () => {
   assert.equal(passes('unknown', {}), false);
   assert.equal(passes(undefined, {}), false);
 });
+
+test('the grader checks an expected suggested order and keeps it apart from blocks', () => {
+  const expected = { combine: [], blocks: [], after: [['B', 'A']] };
+  const run = (blocks, after) =>
+    gradeSplit(
+      JSON.stringify({ combine: [], blocks, after, difference_cause: 'none', explanation: 'A reason.' }),
+      expected,
+    ).pass;
+  assert.equal(run([], [{ ticket: 'B', after: 'A', reason: 'use the mock' }]), true);
+  assert.equal(run([], []), false);
+  assert.equal(run([link('B', 'A')], []), false);
+  assert.equal(run([], [{ ticket: 'B' }]), false);
+});

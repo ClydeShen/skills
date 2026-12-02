@@ -8,32 +8,61 @@ const END = '<!-- to-epic:end -->';
 
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
 
+function links(id, field, noun, list) {
+  const found = new Map();
+  for (const link of list) {
+    if (!isText(link?.id)) throw new Error(`${id}: each ${field} entry needs a text id`);
+    if (found.has(link.id)) throw new Error(`${id}: duplicate ${noun} ${link.id}`);
+    if (link.reason !== undefined && link.reason !== null && typeof link.reason !== 'string')
+      throw new Error(`${id}: the reason for ${link.id} must be text`);
+    found.set(link.id, link.reason?.trim() || null);
+  }
+  return found;
+}
+
 export function parse(input) {
   if (!Array.isArray(input?.tickets) || input.tickets.length === 0) throw new Error('tickets must be a non-empty list');
   const tickets = new Map();
   for (const raw of input.tickets) {
     if (!isText(raw?.id)) throw new Error('each ticket needs a text id');
-    const { id, title, state, blockedBy = [], conflicts = [], priority = null, alone = false, external = false } = raw;
+    const {
+      id,
+      title,
+      state,
+      blockedBy = [],
+      after = [],
+      conflicts = [],
+      priority = null,
+      alone = false,
+      external = false,
+    } = raw;
     if (tickets.has(id)) throw new Error(`duplicate ticket: ${id}`);
     if (!isText(title)) throw new Error(`${id}: title must be text`);
     if (!STATES.includes(state)) throw new Error(`${id}: state must be one of ${STATES.join(', ')}`);
     if (priority !== null && !Number.isFinite(priority)) throw new Error(`${id}: priority must be a number`);
     if (typeof alone !== 'boolean' || typeof external !== 'boolean')
       throw new Error(`${id}: alone and external must be true or false`);
-    if (!Array.isArray(blockedBy) || !Array.isArray(conflicts))
-      throw new Error(`${id}: blockedBy and conflicts must be lists`);
-    const blockers = new Map();
-    for (const link of blockedBy) {
-      if (!isText(link?.id)) throw new Error(`${id}: each blockedBy entry needs a text id`);
-      if (blockers.has(link.id)) throw new Error(`${id}: duplicate blocker ${link.id}`);
-      if (link.reason !== undefined && link.reason !== null && typeof link.reason !== 'string')
-        throw new Error(`${id}: the reason for ${link.id} must be text`);
-      blockers.set(link.id, link.reason?.trim() || null);
-    }
-    tickets.set(id, { id, title, state, blockers, conflicts: new Set(conflicts), priority, alone, external });
+    if (!Array.isArray(blockedBy) || !Array.isArray(after) || !Array.isArray(conflicts))
+      throw new Error(`${id}: blockedBy, after and conflicts must be lists`);
+    const blockers = links(id, 'blockedBy', 'blocker', blockedBy);
+    const suggested = links(id, 'after', 'suggested order', after);
+    for (const other of suggested.keys())
+      if (blockers.has(other)) throw new Error(`${id}: ${other} cannot be both in blockedBy and in after`);
+    tickets.set(id, {
+      id,
+      title,
+      state,
+      blockers,
+      suggested,
+      conflicts: new Set(conflicts),
+      priority,
+      alone,
+      external,
+    });
   }
   for (const ticket of tickets.values()) {
-    for (const id of [...ticket.blockers.keys(), ...ticket.conflicts])
+    if (ticket.suggested.has(ticket.id)) throw new Error(`${ticket.id}: a ticket cannot come after itself`);
+    for (const id of [...ticket.blockers.keys(), ...ticket.suggested.keys(), ...ticket.conflicts])
       if (!tickets.has(id)) throw new Error(`${ticket.id}: unknown ticket ${id}`);
     if (ticket.conflicts.has(ticket.id)) throw new Error(`${ticket.id}: a ticket cannot conflict with itself`);
     for (const id of ticket.conflicts) tickets.get(id).conflicts.add(ticket.id);
@@ -77,11 +106,17 @@ export function plan(tickets) {
     loops.push(loop);
   }
 
-  // A blocker is at least as urgent as the work that waits for it.
+  // A blocker, or work suggested to come first, is at least as urgent as the work after it.
   const urgency = new Map([...upstream.keys()].map((id) => [id, tickets.get(id).priority ?? Infinity]));
-  for (const [id, ids] of upstream) {
+  const before = (id) =>
+    reach(id, (other) =>
+      [...tickets.get(other).blockers.keys(), ...tickets.get(other).suggested.keys()].filter((next) =>
+        upstream.has(next),
+      ),
+    );
+  for (const id of upstream.keys()) {
     const own = tickets.get(id).priority ?? Infinity;
-    for (const blocker of ids) urgency.set(blocker, Math.min(urgency.get(blocker), own));
+    for (const earlier of before(id)) urgency.set(earlier, Math.min(urgency.get(earlier), own));
   }
 
   const position = new Map([...tickets.keys()].map((id, index) => [id, index]));
@@ -102,7 +137,9 @@ export function plan(tickets) {
     const available = remaining.filter(({ blockers }) => [...blockers.keys()].every((id) => done.has(id)));
     const stillRunning = remaining.filter(({ state }) => state === 'in-progress');
     const step = [];
-    for (const ticket of available.sort(compare)) {
+    // A suggested order never blocks. It decides which ticket goes first when two cannot run together.
+    const early = (ticket) => ([...ticket.suggested.keys()].every((id) => done.has(id)) ? 0 : 1);
+    for (const ticket of available.sort((a, b) => early(a) - early(b) || compare(a, b))) {
       const free = [...outsideRunning, ...stillRunning, ...step].every(
         (other) => other === ticket || !clash(ticket, other),
       );
@@ -157,8 +194,10 @@ function diagram(tickets, { steps, unscheduled }) {
     for (const id of ids) lines.push(`        ${node.get(id)}["${label(`${id} ${tickets.get(id).title}`)}"]`);
     lines.push('    end');
   }
-  for (const ticket of tickets.values())
+  for (const ticket of tickets.values()) {
     for (const id of ticket.blockers.keys()) lines.push(`    ${node.get(id)} ==> ${node.get(ticket.id)}`);
+    for (const id of ticket.suggested.keys()) lines.push(`    ${node.get(id)} -.-> ${node.get(ticket.id)}`);
+  }
   const color = ({ id, state }) => {
     if (state === 'closed') return 'done';
     if (state === 'in-progress') return 'progress';
@@ -220,11 +259,23 @@ export function render(tickets, result) {
   }
   if (apart.length) lines.push('', '## Do not run together', '', ...apart);
 
-  const links = [...tickets.values()].flatMap(({ id, blockers }) =>
-    [...blockers].map(([blocker, reason]) => `| ${cell(id)} | ${cell(blocker)} | ${cell(reason ?? 'Not recorded')} |`),
-  );
-  if (links.length)
-    lines.push('', '## Dependencies', '', '| Ticket | Blocked by | Reason |', '| --- | --- | --- |', ...links);
+  const row =
+    (id, kind) =>
+    ([other, reason]) =>
+      `| ${cell(id)} | ${cell(other)} | ${kind} | ${cell(reason ?? 'Not recorded')} |`;
+  const dependencies = [...tickets.values()].flatMap(({ id, blockers, suggested }) => [
+    ...[...blockers].map(row(id, 'blocks')),
+    ...[...suggested].map(row(id, 'suggested order')),
+  ]);
+  if (dependencies.length)
+    lines.push(
+      '',
+      '## Dependencies',
+      '',
+      '| Ticket | After | Kind | Reason |',
+      '| --- | --- | --- | --- |',
+      ...dependencies,
+    );
 
   lines.push(
     '',
@@ -234,7 +285,7 @@ export function render(tickets, result) {
     diagram(tickets, result),
     '```',
     '',
-    'Green: closed. Orange: in progress. Blue: first open work in this order. Gray: later, waiting or outside this epic. An arrow points from a blocker to the ticket that waits for it.',
+    'Green: closed. Orange: in progress. Blue: first open work in this order. Gray: later, waiting or outside this epic. A solid arrow points from a blocker to the ticket that waits for it. A dashed arrow is a suggested order: the later ticket can start in parallel, as its reason says.',
     '',
     END,
   );

@@ -45,6 +45,33 @@ test('priority does not move work ahead of its blocker', () => {
   assert.deepEqual(result.steps, [['A', 'C'], ['B']]);
 });
 
+test('a suggested order never blocks, but decides which conflicting ticket goes first', () => {
+  const after = (id, extra = {}) => ({ after: [{ id, reason: 'can use a fake until it is done' }], ...extra });
+  assert.deepEqual(order(ticket('A'), ticket('B', [], after('A'))).steps, [['A', 'B']]);
+  assert.deepEqual(order(ticket('B', [], after('A', { conflicts: ['A'] })), ticket('A')).steps, [['A'], ['B']]);
+  const looped = order(ticket('A', [], after('B')), ticket('B', [], after('A')));
+  assert.deepEqual([looped.loops, looped.steps], [[], [['A', 'B']]]);
+  const priority = order(
+    ticket('A', [], { conflicts: ['B'] }),
+    ticket('B'),
+    ticket('C', [], after('B', { priority: 1 })),
+  );
+  assert.deepEqual(priority.steps, [['B', 'C'], ['A']]);
+});
+
+test('the generated section draws a suggested order as a dashed arrow with its kind and reason', () => {
+  const tickets = load(
+    ticket('A'),
+    ticket('B', ['A']),
+    ticket('C', [], { after: [{ id: 'A', reason: 'use the contract' }] }),
+  );
+  const output = render(tickets, plan(tickets));
+  assert.match(output, /n0 ==> n1/);
+  assert.match(output, /n0 -\.-> n2/);
+  assert.match(output, /\| B \| A \| blocks \| needs its result \|/);
+  assert.match(output, /\| C \| A \| suggested order \| use the contract \|/);
+});
+
 test('work that must run alone has its own step', () => {
   assert.deepEqual(order(ticket('A'), ticket('B', [], { alone: true }), ticket('C')).steps, [['A', 'C'], ['B']]);
 });
@@ -143,6 +170,10 @@ test('invalid input is rejected', () => {
     [{ tickets: [ticket('A', ['B', 'B']), ticket('B')] }, /duplicate blocker/],
     [{ tickets: [ticket('A', [], { priority: 'high' })] }, /priority must be/],
     [{ tickets: [ticket('A', [], { alone: 'yes' })] }, /true or false/],
+    [{ tickets: [ticket('A', ['B'], { after: [{ id: 'B' }] }), ticket('B')] }, /both in blockedBy and in after/],
+    [{ tickets: [ticket('A', [], { after: [{ id: 'A' }] })] }, /after itself/],
+    [{ tickets: [ticket('A', [], { after: [{ id: 'C' }] })] }, /unknown ticket C/],
+    [{ tickets: [ticket('A', [], { after: 'B' })] }, /must be lists/],
   ];
   for (const [input, message] of invalid) assert.throws(() => parse(input), message);
 });
@@ -158,8 +189,8 @@ test('ticket text cannot break the generated section', () => {
   assert.equal(output.match(/<!-- to-epic:end -->/g).length, 1);
   assert.equal(output.match(/^```/gm).length, 2);
   assert.match(output, /n0\["#35;1 Read #quot;C#35;#quot; #lt;!-- to-epic:end --#gt; #96;#96;#96;"\]/);
-  assert.match(output, /\| #2 \| #1 \| a \\\| b &lt;!-- to-epic:end --> \|/);
-  assert.match(output, /\| #3 \| #1 \| Not recorded \|/);
+  assert.match(output, /\| #2 \| #1 \| blocks \| a \\\| b &lt;!-- to-epic:end --> \|/);
+  assert.match(output, /\| #3 \| #1 \| blocks \| Not recorded \|/);
   assert.match(output, /n0 ==> n1/);
 });
 

@@ -32,6 +32,15 @@
     }
   },
   {
+    "id": "contract-allows-parallel",
+    "request": "Check this draft split before I publish it. The team approved the order API contract, an OpenAPI file in the repository, and it will not change. The project already generates a mock server from that file. A: implement the create-order API. Acceptance: a contract test against the real API passes, and a created order is stored. B: build the order form in the web app. Acceptance: against the mock server, the form sends a request that matches the contract and shows the returned order number. C: end-to-end check. Acceptance: a person creates an order through the real form and the real API, and the order is stored. The tickets change different files, and all decisions are made.",
+    "expected": {
+      "combine": [],
+      "blocks": [["C", "A"], ["C", "B"]],
+      "after": [["B", "A"]]
+    }
+  },
+  {
     "id": "missing-link-unknown-cause",
     "request": "This is a new session. Recalculate epic #10. The live tracker shows that #11 'Create an order and read it back' and #12 'Filter orders' are open and have no blockers. Their content has not changed since the last calculation. The old generated table says that #12 is blocked by #11 because it 'needs stored orders that can be read'. There is no tracker history, message or other evidence that shows why the link is missing. I have not asked for any link to be added. In blocks, return only the links to use in this calculation.",
     "expected": {

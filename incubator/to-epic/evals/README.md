@@ -2,13 +2,13 @@
 
 The cases and tests for the skill. The shared runner is in the root [evals](../../../evals) folder.
 
-| Path             | What it holds                                                                                                                    |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `suite.mjs`      | Compares no skill with the full instructions and references, and checks the ticket groups, blocks and cause of a link difference |
-| `cases.json`     | Seven cases, including missed dependencies, unnecessary blocks and a missing link with different evidence about its cause        |
-| `trigger.json`   | Cases that check when the skill starts, for `npm run eval:trigger`                                                               |
-| `suite.test.mjs` | Tests for the grader                                                                                                             |
-| `order.test.mjs` | Tests for the ordering script                                                                                                    |
+| Path             | What it holds                                                                                                                                                      |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `suite.mjs`      | Compares no skill with the full instructions and references, and checks the ticket groups, blocks, suggested orders and cause of a link difference                 |
+| `cases.json`     | Eight cases, including missed dependencies, unnecessary blocks, an order that a contract makes parallel and a missing link with different evidence about its cause |
+| `trigger.json`   | Cases that check when the skill starts, for `npm run eval:trigger`                                                                                                 |
+| `suite.test.mjs` | Tests for the grader                                                                                                                                               |
+| `order.test.mjs` | Tests for the ordering script                                                                                                                                      |
 
 Run the synthetic replay:
 

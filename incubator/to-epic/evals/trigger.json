@@ -29,7 +29,12 @@
     {
       "id": "first-split",
       "request": "Split this spec into implementation tickets for the first time: customers can save, view and edit order notes.",
-      "expect": "skip"
+      "expect": "trigger"
+    },
+    {
+      "id": "prd-to-epics",
+      "request": "Here is our PRD with three phases. Break it into epics and stories that engineers can start on, with dependencies and an order.",
+      "expect": "trigger"
     },
     {
       "id": "general-question",

@@ -31,8 +31,9 @@ If an uncertainty could change the scope and the project cannot answer it, ask t
    | Part | Need now | Tool or skill | How to prove it | Upkeep |
    | ---- | -------- | ------------- | --------------- | ------ |
 
-5. Also show each location that differs from the default. List the dependency installs, install scripts and network use that the work needs. Show the exact content of each hook and permission change, and each install step that turns a hook on. Name useful parts that can wait and what would make them useful.
-6. Ask for one reply. The harness owner chooses the scope. The intent owner corrects or confirms the playback. If the playback is not confirmed, leave INTENT out of the scope.
+5. Under the table, list each part of the usual starting set that you did not choose, with the reason. For language checks, name each tool and what it finds, so that the owner can see what is missing.
+6. Also show each location that differs from the default. List the dependency installs, install scripts and network use that the work needs. Show the exact content of each hook and permission change, and each install step that turns a hook on. Name useful parts that can wait and what would make them useful.
+7. Ask for one reply. The harness owner chooses the scope. The intent owner corrects or confirms the playback. If the playback is not confirmed, leave INTENT out of the scope.
 
 This reply allows you to make and prove the chosen parts in the working tree, with the listed installs, network use, hook changes and permission changes. The harness owner decides what to keep in the diff review. If you need another part, install, network use, hook change or permission change, ask again before you use it.
 
@@ -98,7 +99,8 @@ Use the lightest rules that fit the project. If a useful strict check would fail
 - **One check command:** run every chosen check, and fail when any of them fails. Make the command read-only. Put fixes in a separate command.
 - **Commit and final checks:** run light checks before a commit and check its message. Run the one check command before push or at another suitable final gate. Document how a clean copy turns on its local hooks.
 - **Agent hook:** use a fast check and a short, clear error at the useful event. Record whether it can block. Treat it as feedback, not as a security boundary.
-- **Settings:** make editor settings, hooks and CI use the same project configuration where possible. Add ignore rules, line-ending settings and safe example settings when they are in scope.
+- **Settings:** make editor settings, hooks and CI use the same project configuration where possible. Add ignore rules, line-ending settings and safe example settings when they are in scope. Set the declared runtime version, such as `engines`, so that it meets the minimum of every tool that the project installs.
+- **Portable files:** a project file must not need a skill, tool or path that exists only on one machine. If the entry point names a skill, keep the skill in the project, such as in `.agents/skills/`, or leave the reminder out.
 - **Tickets:** agree on one source for specs and tickets, the ticket format and the method for ordering work. Create one task index if the source is in the project. If the source is external, test read access and keep credentials out of the project. Before you test write access, get approval for the exact test and its cleanup. Without approval, report write access as "not checked". If `to-epic` is available, name it as the skill that checks dependencies and order.
 
 Use an optional skill only when its effects fit the scope:
@@ -108,13 +110,13 @@ Use an optional skill only when its effects fit the scope:
 
 Run a skill that changes files only if all its changes fit the chosen scope. Otherwise, make the same change by hand or leave it out.
 
-**Done when** each chosen part is ready in the working tree or has a reported gap. Other local changes are preserved. Each project file must make sense without this skill.
+**Done when** each chosen part is ready in the working tree or has a reported gap. Other local changes are preserved. Each project file must make sense without this skill and without anything that exists only on this machine.
 
 ## 4. Prove the changes
 
 1. Use the [proof method](proof.md) for each new or changed check and each connection that you can test before the review.
 2. Run the one check command if there is one. Confirm that it passes, or that a ratchet covers each remaining failure.
-3. Follow the project's written setup steps and run its checks.
+3. Follow the project's written setup steps and run its checks. Check the clean copy with the [proof method](proof.md).
 4. If the project can start, start it. Check one result as a user would.
 5. Correct each failure within the scope. Then repeat the affected proof.
 6. List each part that can be tested only after it takes effect, such as an agent hook or server gate. Mark it "not checked".

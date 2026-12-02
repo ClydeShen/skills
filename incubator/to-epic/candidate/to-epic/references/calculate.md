@@ -11,6 +11,7 @@
          "title": "Filter and page orders",
          "state": "open",
          "blockedBy": [{ "id": "#11", "reason": "needs stored orders that can be read" }],
+        "after": [{ "id": "#13", "reason": "shares the order form; starts with a stub of it" }],
          "conflicts": ["#13"],
          "priority": 1
        },
@@ -26,7 +27,8 @@
    | `id`        | Required. The ticket ID, as text. For outside work, use a clear ID, such as `PR #45`.                                                                                |
    | `title`     | Required. The ticket title                                                                                                                                           |
    | `state`     | Required. `open`, `in-progress` or `closed`                                                                                                                          |
-   | `blockedBy` | Each blocker's `id`. Add its `reason` if it is known.                                                                                                                |
+   | `blockedBy` | Each hard dependency's `id`. Add its `reason` if it is known.                                                                                                        |
+   | `after`     | Each suggested order's `id` and `reason`. It never blocks. It decides which ticket goes first when two cannot run together.                                          |
    | `conflicts` | IDs of tickets that must not run at the same time                                                                                                                    |
    | `priority`  | A number chosen by a person. The lowest number comes first.                                                                                                          |
    | `alone`     | `true` when the ticket must not run with any other work in the input                                                                                                 |

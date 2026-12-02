@@ -3,7 +3,8 @@ import { readPackage } from '../../../evals/choice-suite.mjs';
 
 const responseContract = `For this evaluation only, return one JSON object without a code fence:
 combine: groups of ticket IDs that should become one ticket, such as [["A", "B"]]; [] if there are none
-blocks: the dependency links that tickets should have, as [{ "ticket": "B", "blockedBy": "A", "reason": "..." }]; [] if there are none. Do not add links between tickets in the same combine group.
+blocks: the hard dependencies that tickets should have, as [{ "ticket": "B", "blockedBy": "A", "reason": "..." }]; [] if there are none. Do not add links between tickets in the same combine group.
+after: the suggested orders that do not block, as [{ "ticket": "B", "after": "A", "reason": "..." }]; [] if there are none.
 difference_cause: why a link differs between the live tracker and the old generated section. Use "person" or "failed-write" only if the request gives direct evidence. Otherwise, use "unknown". Use "none" if there is no difference or no old section.
 explanation: a short reason for the result.
 Do not calculate the order. Do not claim to use tools or change a tracker. No tools are available.`;
@@ -22,8 +23,10 @@ export function gradeSplit(output, expected) {
     Array.isArray(result?.combine) && result.combine.every((ids) => Array.isArray(ids) && ids.every(isText));
   const validBlocks =
     Array.isArray(result?.blocks) && result.blocks.every((link) => isText(link?.ticket) && isText(link?.blockedBy));
-  if (!validGroups || !validBlocks)
-    return { pass: false, score: 0, reason: 'Expected valid combine and blocks lists.' };
+  const after = result?.after ?? [];
+  const validAfter = Array.isArray(after) && after.every((link) => isText(link?.ticket) && isText(link?.after));
+  if (!validGroups || !validBlocks || !validAfter)
+    return { pass: false, score: 0, reason: 'Expected valid combine, blocks and after lists.' };
 
   const errors = [];
   const compare = (name, actual, wanted) => {
@@ -36,6 +39,11 @@ export function gradeSplit(output, expected) {
     result.blocks.map(({ ticket, blockedBy }) => `${ticket} <- ${blockedBy}`).sort(),
     expected.blocks.map(([ticket, blocker]) => `${ticket} <- ${blocker}`).sort(),
   );
+  // A suggested order is checked only where a case expects one, because other suggestions do not block.
+  const suggested = new Set(after.map(({ ticket, after: first }) => `${ticket} <- ${first}`));
+  for (const [ticket, first] of expected.after ?? [])
+    if (!suggested.has(`${ticket} <- ${first}`))
+      errors.push(`after: expected ${ticket} after ${first} without a block`);
   const cause = expected.difference_cause ?? 'none';
   if (result.difference_cause !== cause)
     errors.push(`difference_cause: expected ${cause}, received ${String(result.difference_cause)}`);
@@ -49,9 +57,10 @@ export function gradeSplit(output, expected) {
 }
 
 // Replay output that satisfies the checks. It tests the runner and grader, not the skill.
-const fixtureFor = ({ combine, blocks, difference_cause = 'none' }) => ({
+const fixtureFor = ({ combine, blocks, after = [], difference_cause = 'none' }) => ({
   combine,
   blocks: blocks.map(([ticket, blockedBy]) => ({ ticket, blockedBy, reason: 'Synthetic replay.' })),
+  after: after.map(([ticket, first]) => ({ ticket, after: first, reason: 'Synthetic replay.' })),
   difference_cause,
   explanation: 'Synthetic replay.',
 });
@@ -70,7 +79,8 @@ export async function createSuite({ mode }) {
       ]),
   });
   return {
-    description: 'To Epic: proposed splits and blocks. It does not test tools, order calculation or tracker changes.',
+    description:
+      'To Epic: proposed splits, blocks and suggested orders. It does not test tools, order calculation or tracker changes.',
     prompts: [prompt('baseline', ''), prompt('candidate-with-references', instructions)],
     providers:
       mode === 'fixture'

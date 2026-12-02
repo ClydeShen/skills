@@ -1,6 +1,6 @@
 # Publish the epic
 
-First complete [analyze](analyze.md) for the published tickets.
+First complete [analyze](analyze.md) for the published tickets, or [split](split.md) for approved drafts.
 
 ## 1. Get approval
 
@@ -22,7 +22,7 @@ First complete [analyze](analyze.md) for the published tickets.
    - If the tickets have one current parent, use that parent.
    - If there is more than one possible parent, ask the user.
    - If there is no parent, create the approved epic with its intent and exit criterion. Add approved priorities if the tracker has no priority field. Leave out the generated section.
-3. Make the approved changes to published tickets. Then add the approved parent and dependency links. Use the tracker's native links. If it has none, use the project's text convention.
+3. Create the approved draft tickets, and make the approved changes to published tickets. Then add the approved parent and dependency links. Use the tracker's native blocking links only for hard dependencies. Write each suggested order as text in the later ticket, with its reason, so that it does not block. If the tracker has no links, use the project's text convention.
 4. Read every change back from the tracker.
 
 If a change failed or does not match, keep the epic's current generated section unchanged. Report each saved change and each remaining change. Then stop with the result **incomplete**. Read the live state again before the next attempt.
