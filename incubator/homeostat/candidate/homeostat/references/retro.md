@@ -1,6 +1,6 @@
 # Retro
 
-Turn lessons into **prevention**, and prune what no longer helps. Use normal product work for a product fix.
+Conduct a retrospective on the coding sessions since the last retro, or on the range that the user names. Turn lessons into **prevention**, and prune what no longer helps. Use normal product work for a product fix.
 
 Use retro for a serious problem, the end of an epic, a doctor finding, or rules, checks and lessons that are hard to use. If the project has no `harness/` folder, recommend `setup` and stop.
 
@@ -32,7 +32,7 @@ Formats: lesson states in [loop](loop.md#lesson-states), lesson format and signa
 
 ## 3. Choose prevention
 
-For each repeated or serious problem, apply the decision order in [`SKILL.md`](../SKILL.md#rules-for-every-action). Record the rungs that you considered in the lesson's `Prevention` field only.
+Find the mistakes that agents keep repeating, and make each one impossible where a mechanism can. For each repeated or serious problem, apply the decision order in [`SKILL.md`](../SKILL.md#rules-for-every-action). Record the rungs that you considered in the lesson's `Prevention` field only.
 
 If a `strong` lesson's class happens again (`recurred-after-prevention`), set it to `recurring`. Move its prevention one rung higher in the decision order. Do not add a second rule at the same rung.
 

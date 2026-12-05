@@ -93,6 +93,10 @@ Follow this table at the start, during and at the end of each action. `loop-chec
 
 Before you add or change a lesson or registry entry, read the signals and the lesson format in [capture](assets/capture.md), the [lesson states](references/loop.md#lesson-states) and the [registry format](references/loop.md#registry).
 
+If you resume unfinished work of an action, first rebuild recent working context: check each claim of the handoff or earlier report against the live state, such as Git, the tracker and check results. Then hand back a current-state brief before you continue.
+
+During setup and retro, keep a reviewable decision trail of only the decisions that you make yourself and that differ from the chosen scope or fill a gap that it leaves. Skip routine steps and small choices. If the project uses the decision trail, add a row with its writer. Otherwise, list each such decision in the report under **Done**.
+
 ## Report
 
 Report in the user's language. Start with the result.
@@ -102,3 +106,5 @@ Report in the user's language. Start with the result.
 - **Your action:** each decision or step that needs the user
 
 Call the work complete only when the action's final **Done when** condition is met.
+
+If the action is incomplete and the work will continue in another session, compact the current conversation into a handoff document for another agent to pick up. Use at most five points on where the work stands, each open thread with one state, the problems that keep returning, the next step, and links to tickets, decisions, commits and diffs instead of copies. Leave out secrets and personal data. Keep the handoff out of version control. For another person or device, put it in the shared tracker.

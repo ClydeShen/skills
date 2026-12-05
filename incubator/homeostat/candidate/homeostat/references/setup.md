@@ -15,7 +15,7 @@ For a later setup, use the same steps for only the missing or changed parts.
 4. Identify its people, agent tools and operating systems.
 5. Find the rules owner and intent owner. Use the rule in `SKILL.md`.
 6. Follow the Start row of the action contract in `SKILL.md`. Run each existing check before any change. If a check can change files that Git tracks, run it only if the user agrees. Record the results as the starting state.
-7. Draft a **playback**: a few sentences in your own words about the project's intent, type and scope.
+7. Restate the user's goals and the problem they are trying to solve. Write this **playback** in a few sentences in your own words, about the project's intent, type and scope.
 
 If an uncertainty could change the scope and the project cannot answer it, ask the user.
 
@@ -87,7 +87,7 @@ Keep product code and configuration where their tools expect them. The tracker o
 1. Adapt the [README template](../assets/harness-readme.md) into `harness/README.md`. List each chosen part under **Parts in use**. This list tells doctor what the project relies on. If the README is not in scope, use the project's current instructions for this list.
 2. If writing rules are in scope, adapt the [writing rules template](../assets/writing-rules.md).
 3. In each template, fill in every placeholder. Remove the comments and anything that does not apply.
-4. If a glossary is in scope, start with terms that the project already uses. Write each entry as **Glossary entry** in the writing rules template says. If a term has two meanings, or two terms share one meaning, ask the intent owner. Use `GLOSSARY.md`, because `CONTEXT.md` is its old name in some skill sets.
+4. If a glossary is in scope, build and sharpen the project's domain model. Start with terms that the project already uses. Write each entry as **Glossary entry** in the writing rules template says. If a term has two meanings, or two terms share one meaning, ask the intent owner. Use `GLOSSARY.md`, because `CONTEXT.md` is its old name in some skill sets. If ADRs are in scope, record each important decision and its reasons as an ADR in `docs/adr/`.
 5. If INTENT is in scope, use the [INTENT format](intent-format.md) to draft it from the confirmed playback. If `intent-modeling` is available, use it to check the meaning. The intent owner confirms the draft in the diff review.
 6. If lessons or rules are in scope, copy [registry.md](../assets/registry.md) to `harness/registry.md` and [loop-check.mjs](../assets/loop-check.mjs) to `harness/scripts/loop-check.mjs`. Set each chosen policy line. Add one registry entry for each rule, check and policy that you make, in the format in [loop](loop.md#registry).
 7. If lessons are in scope, copy [capture.md](../assets/capture.md) to `harness/rules/capture.md`. Add one line to `AGENTS.md` that points to it.
@@ -97,7 +97,7 @@ Keep product code and configuration where their tools expect them. The tracker o
 If the entry point is in scope:
 
 1. Keep existing instructions that still apply.
-2. Write a short `AGENTS.md` by **Always-loaded instructions** in the [writing rules template](../assets/writing-rules.md), also when the writing rules are not in scope. Include only these items, when they apply:
+2. Write or edit `AGENTS.md` as a short document for agents, by **Always-loaded instructions** in the [writing rules template](../assets/writing-rules.md), also when the writing rules are not in scope. Include only these items, when they apply:
    - rules that agents need before they open another file;
    - pointers to `harness/README.md`, rules, INTENT and other records;
    - commands and locations that agents cannot find by looking.
@@ -115,14 +115,14 @@ Use the lightest rules that fit the project. If a useful strict check would fail
   - If the work is not code, use a repeatable check with a clear result. If there is none, record the gap.
 - **Start command:** set it. If nothing can start yet, record what is missing.
 - **One check command:** run every chosen check, and fail when any of them fails. Make the command read-only. Put fixes in a separate command.
-- **Commit and final checks:** run light checks before a commit and check its message. Run the one check command before push or at another suitable final gate. Document how a clean copy turns on its local hooks.
-- **Agent hook:** use a fast check and a short, clear error at the useful event. Record whether it can block. Treat it as feedback, not as a security boundary.
+- **Commit and final checks:** set up pre-commit hooks that run light checks at commit time, such as formatting, lint, typecheck and fast tests, and check the commit message. Run the one check command before push or at another suitable final gate. Document how a clean copy turns on its local hooks.
+- **Agent hook:** if the rules owner chose a guardrail, set up agent hooks that block dangerous git commands, such as push, reset --hard, clean and branch -D, and the other commands that the owner names, before they execute. For each hook, use a fast check and a short, clear error at the useful event. Record whether it can block. Treat it as feedback, not as a security boundary.
 - **Context warning:** check each agent tool's current documentation for how it shows context use.
   - If its status line command receives `context_window.used_percentage`, as in Claude Code and Antigravity CLI, use `node context-window.mjs status` from [context-window.mjs](../assets/context-window.mjs) as the status line command. It shows the use and warns at the set share. It keeps only each recent session's latest share in `~/.agents/context-window/state.json` so the hook can read it, with no history.
   - In Claude Code, add `node context-window.mjs warn` as a `UserPromptSubmit` or `PostToolUse` hook, so that the agent also gets the warning once.
   - If a tool offers only built-in status line items, turn on its context item. Then only the person sees the use. Record that the agent gets no warning.
   - A status line setting is often personal. Put the project's copy where people can turn it on, and show the setting in the diff review.
-- **Handoff:** give it a format. Use at most five points on where the work stands, each open thread with one state, the problems that keep returning, the next step, and links to tickets, decisions, commits and diffs instead of copies. Leave out secrets and personal data.
+- **Handoff:** give it the handoff format in [`SKILL.md`](../SKILL.md#report).
 - **Decision trail:** if it is in scope, copy [decision-trail.mjs](../assets/decision-trail.mjs) into the project.
   1. Add a row only when the agent decides something itself that differs from the spec or fills a gap the spec leaves. Skip other forks and completed steps.
   2. Run `node decision-trail.mjs <task-slug> <phase> <decision> <why> <evidence> <result>`. The script writes `.audit/<task-slug>.tsv` with the header `ts phase decision why evidence result`, adds the ISO 8601 time and keeps each cell on one line. Make `evidence` name the spec part that the decision differs from, plus a commit, file or output path.
