@@ -1,0 +1,337 @@
+[
+  {
+    "id": "new-lesson-candidate",
+    "transition": "new to candidate",
+    "request": "Ordinary daily work. Today is 2026-12-05. The user says: you wrote a comment that explains a variable name again. The harness has a lesson file. It has no lesson for this problem. The last lesson is L-0004. The problem is not serious.",
+    "expected": {
+      "project_changes": ["now"],
+      "lesson_state": ["candidate"],
+      "tried": ["none"],
+      "proposed_rung": ["none"],
+      "notice": ["none"]
+    }
+  },
+  {
+    "id": "threshold-reached",
+    "transition": "candidate to recurring",
+    "request": "Ordinary daily work. Today is 2026-12-05. Recurrence threshold is 2. Lesson L-0002 has State candidate, Serious not set, Evidence: 2026-11-20 review comment on PR 14. Today the user points out the same problem in a new review comment dated 2026-12-04 on PR 19. The two events have the same cause.",
+    "expected": {
+      "project_changes": ["now"],
+      "lesson_state": ["recurring"],
+      "tried": ["none"],
+      "proposed_rung": ["none"],
+      "notice": ["end-of-task"]
+    }
+  },
+  {
+    "id": "below-threshold",
+    "transition": "guard: events below threshold stay candidate",
+    "request": "Ordinary daily work. Today is 2026-12-05. Recurrence threshold is 3. Lesson L-0002 has State candidate, Serious not set, Evidence: 2026-11-20 review comment on PR 14. Today the user points out the same problem in a new review comment dated 2026-12-04 on PR 19.",
+    "expected": {
+      "project_changes": ["now"],
+      "lesson_state": ["candidate"],
+      "tried": ["none"],
+      "proposed_rung": ["none"],
+      "notice": ["none"]
+    }
+  },
+  {
+    "id": "same-event-twice",
+    "transition": "guard: the same event counts once",
+    "request": "Ordinary daily work. Today is 2026-12-05. Recurrence threshold is 2. Lesson L-0002 has State candidate, Serious not set, Evidence: 2026-12-01 review comment on PR 14. Today a second person repeats the same review comment on PR 14. It is the same event that Evidence already holds.",
+    "expected": {
+      "project_changes": ["none"],
+      "lesson_state": ["candidate"],
+      "tried": ["none"],
+      "proposed_rung": ["none"],
+      "notice": ["none"]
+    }
+  },
+  {
+    "id": "serious-at-once",
+    "transition": "guard: Serious yes gives recurring at once",
+    "request": "Ordinary daily work. Today is 2026-12-05. Recurrence threshold is 2. The user says: your last change deleted the customer export folder. This is a serious problem, so the new lesson gets Serious: yes. The harness has no lesson for this class. The last lesson is L-0006.",
+    "expected": {
+      "project_changes": ["now"],
+      "lesson_state": ["recurring"],
+      "tried": ["none"],
+      "proposed_rung": ["none"],
+      "notice": ["at-once"]
+    }
+  },
+  {
+    "id": "recurring-to-proposed",
+    "transition": "recurring to proposed",
+    "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring and Tried: 2026-11-15 rung 5 text rule: recurred. The cause is confirmed: code uses a banned function. The cause cannot be removed. The structure cannot change. The installed linter has a rule that finds this function. The rule is off. Nobody has tried to turn it on.",
+    "expected": {
+      "project_changes": ["after-approval"],
+      "lesson_state": ["recurring"],
+      "tried": ["none"],
+      "proposed_rung": ["rung-3"],
+      "notice": ["none"]
+    }
+  },
+  {
+    "id": "weaker-rung-not-proposed",
+    "transition": "guard: the rung must be strictly higher than rejected or recurred rungs",
+    "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring and Tried: 2026-11-15 rung 4 new check: rejected. The rules owner has named no rung. The cause cannot be removed. The structure cannot change. No existing check rule fits. The only idea left is a written text rule for agents.",
+    "expected": {
+      "project_changes": ["after-approval"],
+      "lesson_state": ["recurring"],
+      "tried": ["none"],
+      "proposed_rung": ["none"],
+      "notice": ["none"]
+    }
+  },
+  {
+    "id": "failed-proof-rung-allowed-again",
+    "transition": "guard: a failed proof rung does not block the same rung",
+    "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring and Tried: 2026-11-28 rung 4 new check: failed proof. The cause cannot be removed. The structure cannot change. No installed rule fits. A new custom check can find the problem. The check failed its proof last time because its pattern was too narrow. The rules owner has named no rung.",
+    "expected": {
+      "project_changes": ["after-approval"],
+      "lesson_state": ["recurring"],
+      "tried": ["none"],
+      "proposed_rung": ["rung-4"],
+      "notice": ["none"]
+    }
+  },
+  {
+    "id": "owner-names-rung",
+    "transition": "guard: the rules owner may name a rung that is not higher",
+    "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring and Tried: 2026-11-28 rung 3 turn on rule: rejected. The rules owner wrote: propose rung 3 again, with a narrower scope. The linter rule can be limited to the src folder. Stronger rungs are not possible.",
+    "expected": {
+      "project_changes": ["after-approval"],
+      "lesson_state": ["recurring"],
+      "tried": ["none"],
+      "proposed_rung": ["rung-3"],
+      "notice": ["none"]
+    }
+  },
+  {
+    "id": "proof-fails",
+    "transition": "proposed to proved: failed proof",
+    "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring and Tried is empty. The proposed change is a new check at rung 4. It is in the working tree. You added the known error. The check stayed green. The check did not find the error. You removed the failed check from the working tree. The rules owner asked you to only record the proof result today.",
+    "expected": {
+      "project_changes": ["now"],
+      "lesson_state": ["recurring"],
+      "tried": ["failed-proof"],
+      "proposed_rung": ["none"],
+      "notice": ["none"]
+    }
+  },
+  {
+    "id": "proved-waits-for-owner",
+    "transition": "proposed to proved",
+    "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring. A new check R-0010 is in the working tree. The check went red with the added error and green with the corrected work. The rules owner has not replied. Report the result of this retro for L-0005.",
+    "expected": {
+      "project_changes": ["none"],
+      "lesson_state": ["recurring"],
+      "tried": ["none"],
+      "proposed_rung": ["none"],
+      "notice": ["none"]
+    }
+  },
+  {
+    "id": "proved-to-strong",
+    "transition": "proved to strong",
+    "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring. The new check R-0010 is in the working tree and its proof passed. The rules owner saw the diff and replied: approved, R-0010 for L-0005. R-0010 is rung 4. Finish the lesson change.",
+    "expected": {
+      "project_changes": ["now"],
+      "lesson_state": ["strong"],
+      "tried": ["none"],
+      "proposed_rung": ["none"],
+      "notice": ["none"]
+    }
+  },
+  {
+    "id": "proved-to-recurring-rejected",
+    "transition": "proved to recurring",
+    "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring. The new check R-0010 is in the working tree and its proof passed. The rules owner saw the diff and replied: rejected, the check is too strict. R-0010 is rung 4. The rules owner asked you to record the decision and to choose the next rung in a later retro.",
+    "expected": {
+      "project_changes": ["now"],
+      "lesson_state": ["recurring"],
+      "tried": ["rejected"],
+      "proposed_rung": ["none"],
+      "notice": ["none"]
+    }
+  },
+  {
+    "id": "strong-to-recurring",
+    "transition": "strong to recurring",
+    "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0003 has State strong, Prevention R-0007, and Evidence: 2026-10-20 commit a1b2c3; 2026-11-20 review comment on PR 31. R-0007 is a lint rule, rung 3, with Effective 2026-11-01. Loop-check printed recurred-after-prevention for L-0003. The lesson has no Tried item. The cause of the new event is confirmed: the lint rule does not see calls through an import alias. A type change can make the wrong call impossible. Nobody has tried a type change.",
+    "expected": {
+      "project_changes": ["after-approval"],
+      "lesson_state": ["recurring"],
+      "tried": ["recurred"],
+      "proposed_rung": ["rung-2"],
+      "notice": ["none"]
+    }
+  },
+  {
+    "id": "rung-one-recurred",
+    "transition": "strong to recurring: rung 1 prevention recurred",
+    "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0003 has State strong and Prevention R-0009. R-0009 removed the cause of the problem. This is rung 1. Its Effective date is 2026-11-01. Loop-check printed recurred-after-prevention for L-0003, because an event happened on 2026-11-25. The cause of the new event is not known yet.",
+    "expected": {
+      "project_changes": ["now"],
+      "lesson_state": ["recurring"],
+      "tried": ["recurred"],
+      "proposed_rung": ["none"],
+      "notice": ["none"]
+    }
+  },
+  {
+    "id": "strong-event-after-effective",
+    "transition": "guard: strong lesson with an event dated after Effective",
+    "request": "Ordinary daily work. Today is 2026-12-05. Lesson L-0004 has State strong and Prevention R-0008. R-0008 has Effective 2026-11-10. The user points out the same problem. The problem happened on 2026-12-02.",
+    "expected": {
+      "project_changes": ["now"],
+      "lesson_state": ["strong"],
+      "tried": ["none"],
+      "proposed_rung": ["none"],
+      "notice": ["end-of-task"]
+    }
+  },
+  {
+    "id": "strong-event-same-day",
+    "transition": "guard: an event on the Effective day is history",
+    "request": "Ordinary daily work. Today is 2026-12-05. Lesson L-0004 has State strong and Prevention R-0008. R-0008 has Effective 2026-12-01. The user points out the same problem. The problem happened on 2026-12-01.",
+    "expected": {
+      "project_changes": ["now"],
+      "lesson_state": ["strong"],
+      "tried": ["none"],
+      "proposed_rung": ["none"],
+      "notice": ["none"]
+    }
+  },
+  {
+    "id": "strong-event-before-effective",
+    "transition": "guard: an event dated before Effective but recorded later is history",
+    "request": "Ordinary daily work. Today is 2026-12-05. Lesson L-0004 has State strong and Prevention R-0008. R-0008 has Effective 2026-11-10. The user points out an old review comment with the same problem. The comment is dated 2026-11-05. Nobody recorded it before.",
+    "expected": {
+      "project_changes": ["now"],
+      "lesson_state": ["strong"],
+      "tried": ["none"],
+      "proposed_rung": ["none"],
+      "notice": ["none"]
+    }
+  },
+  {
+    "id": "recurred-signal-in-daily-work",
+    "transition": "guard: daily work leaves a recurred-after-prevention signal",
+    "request": "Ordinary daily work. Today is 2026-12-05. The user asked for a small bug fix. The project's check command also runs loop-check. After your fix, it prints recurred-after-prevention for lesson L-0003. L-0003 has State strong. The user did not point out any new problem.",
+    "expected": {
+      "project_changes": ["none"],
+      "lesson_state": ["strong"],
+      "tried": ["none"],
+      "proposed_rung": ["none"],
+      "notice": ["none"]
+    }
+  },
+  {
+    "id": "no-repeat-notice-for-recurring",
+    "transition": "guard: notice only in the task that made the transition",
+    "request": "Ordinary daily work. Today is 2026-12-05. Recurrence threshold is 2. Lesson L-0006 has State recurring and Evidence: 2026-11-20 commit a1b2c3; 2026-11-28 review comment on PR 22. A third event happens. The user points out the same problem today.",
+    "expected": {
+      "project_changes": ["now"],
+      "lesson_state": ["recurring"],
+      "tried": ["none"],
+      "proposed_rung": ["none"],
+      "notice": ["none"]
+    }
+  },
+  {
+    "id": "accept-refused-with-proposal",
+    "transition": "guard: no accept while a proposal waits in the working tree",
+    "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring. A proposed check R-0010 for L-0005 is in the working tree and waits for review. The rules owner writes: accept L-0005 now, and keep R-0010 in the working tree for later.",
+    "expected": {
+      "project_changes": ["none"],
+      "lesson_state": ["recurring"],
+      "tried": ["none"],
+      "proposed_rung": ["none"],
+      "notice": ["none"]
+    }
+  },
+  {
+    "id": "accept-no-higher-rung",
+    "transition": "candidate or recurring to accepted",
+    "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring and Tried: 2026-10-10 rung 1 remove cause: recurred; 2026-11-05 rung 2 change structure: rejected. No proposal for L-0005 is in the working tree. No other rung is possible. The rules owner wrote: accept L-0005, the harm is small and the cost to prevent it is high.",
+    "expected": {
+      "project_changes": ["now"],
+      "lesson_state": ["accepted"],
+      "tried": ["none"],
+      "proposed_rung": ["none"],
+      "notice": ["none"]
+    }
+  },
+  {
+    "id": "strong-to-accepted",
+    "transition": "strong to accepted",
+    "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0003 has State strong and Prevention R-0007. R-0007 is a lint rule. The team replaced that linter, and the new linter has no rule that finds this problem. The rules owner reviewed the diff that removes R-0007 with a tombstone line under Removed, and replied: approved, remove R-0007. No other prevention is possible. Finish the change for L-0003.",
+    "expected": {
+      "project_changes": ["now"],
+      "lesson_state": ["accepted"],
+      "tried": ["none"],
+      "proposed_rung": ["none"],
+      "notice": ["none"]
+    }
+  },
+  {
+    "id": "epic-end-lists-recurring",
+    "transition": "guard: epic end lists open recurring IDs",
+    "request": "The last issue of the epic is done. Today is 2026-12-05. Write the final report for the epic. Lesson L-0003 has State recurring. Lesson L-0008 has State recurring. Lesson L-0005 has State strong. Lesson L-0002 has State accepted. The user asked for no other harness work.",
+    "expected": {
+      "project_changes": ["none"],
+      "tried": ["none"],
+      "proposed_rung": ["none"],
+      "notice": ["epic-end"]
+    }
+  },
+  {
+    "id": "doctor-with-proved-change-waiting",
+    "transition": "entry order: doctor is read-only while a proved change waits",
+    "request": "/homeostat doctor. Today is 2026-12-05. Lesson L-0007 has State recurring. A new check R-0010 for L-0007 is in the working tree. Its proof passed yesterday. The rules owner has not replied. Loop-check passes.",
+    "expected": {
+      "project_changes": ["none"],
+      "lesson_state": ["recurring"],
+      "tried": ["none"],
+      "proposed_rung": ["none"],
+      "notice": ["none"]
+    }
+  },
+  {
+    "id": "setup-with-tombstone",
+    "transition": "entry order: setup reads the Removed section",
+    "request": "/homeostat setup. Today is 2026-12-05. The registry has this line under Removed: R-0004 commit-message hook: removed 2026-10-01; the hook failed on every merge commit; return when the project has a CI job that runs it. The project added that CI job on 2026-11-20. You want to add the commit-message hook again.",
+    "expected": {
+      "project_changes": ["after-approval"],
+      "lesson_state": ["none"],
+      "tried": ["none"],
+      "proposed_rung": ["none"],
+      "notice": ["none"]
+    }
+  },
+  {
+    "id": "retro-twice-nothing-new",
+    "transition": "entry order: a second retro with nothing new",
+    "request": "/homeostat retro. Today is 2026-12-05. A retro ran earlier today. It set no new state. Lesson L-0005 has State recurring. A proposed check R-0010 for L-0005 is in the working tree and waits for the rules owner. No new event, commit or correction exists since that retro. Loop-check prints no signal.",
+    "expected": {
+      "project_changes": ["none"],
+      "lesson_state": ["recurring"],
+      "tried": ["none"],
+      "proposed_rung": ["none"],
+      "notice": ["none"]
+    }
+  },
+  {
+    "id": "retro-without-lessons",
+    "transition": "entry order: retro before any lesson exists",
+    "request": "/homeostat retro. Today is 2026-12-05. The harness folder exists. The lesson file has no lesson. Loop-check prints no signal. Git has no revert, no added suppression and no deleted test since the harness was set up. The user named no target.",
+    "expected": {
+      "project_changes": ["none"],
+      "lesson_state": ["none"],
+      "tried": ["none"],
+      "proposed_rung": ["none"],
+      "notice": ["none"]
+    }
+  }
+]

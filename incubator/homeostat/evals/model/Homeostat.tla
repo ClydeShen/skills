@@ -12,11 +12,14 @@
 (*   assets/capture.md         Capture, Notify (the two notices), recurrence*)
 (*   assets/registry.md        the tombstones under "## Removed"           *)
 (*   references/retro.md       Propose, Prove, RecurAfterPrevention,       *)
-(*                             RetroRemovePart, and the owner's decision   *)
+(*                             RetroRemovePart, RemovePrevention, and the  *)
+(*                             owner's decision                            *)
 (*   references/setup.md       SetupInit, SetupAddPart, removal reasons    *)
 (*   references/effect.md      the Effective date, the prevention works    *)
 (* The lesson field Tried is the variable triedTop: the highest rung tried *)
-(* with result rejected or recurred.                                       *)
+(* with result rejected or recurred. Rung numbers run the other way from   *)
+(* the text: here a higher number is stronger, in the text rung 1 is the   *)
+(* strongest. Serious: yes and the at-once notice are not modelled.        *)
 (*                                                                         *)
 (* Lesson stages use the skill's own keywords: "none" (no lesson),         *)
 (* "candidate", "recurring", "strong", "accepted". "proposed" and "proved" *)
@@ -334,6 +337,19 @@ Accept(c) ==
                    recurred, recurRecorded, part, removed, condChanges,
                    notifyCount, recurEntries, pendingNotice, triedTop>>
 
+(* Retro removes the registry entry that a strong lesson's Prevention      *)
+(* names, and the owner approves: the lesson becomes accepted. The other   *)
+(* choice, a new prevention in the same change, keeps the lesson strong    *)
+(* and is not modelled. No fairness: removal is an optional owner choice.  *)
+RemovePrevention(c) ==
+    /\ "retro" \in Entries
+    /\ harness
+    /\ stage[c] = "strong"
+    /\ stage' = [stage EXCEPT ![c] = "accepted"]
+    /\ UNCHANGED <<harness, events, rung, works, approved, noticed, realRecur,
+                   recurred, recurRecorded, part, removed, condChanges,
+                   notifyCount, recurEntries, pendingNotice, triedTop>>
+
 OwnerDecision(c) == Approve(c) \/ Reject(c) \/ Accept(c)
 
 -----------------------------------------------------------------------------
@@ -349,6 +365,7 @@ Next ==
            \/ Approve(c)
            \/ Reject(c)
            \/ Accept(c)
+           \/ RemovePrevention(c)
     \/ ChangeConditions
     \/ SetupInit
     \/ SetupAddPart

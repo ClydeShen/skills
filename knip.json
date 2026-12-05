@@ -3,7 +3,7 @@
   "entry": [
     "harness/*.mjs",
     "evals/*.test.mjs",
-    "incubator/*/evals/suite.mjs",
+    "incubator/*/evals/*suite.mjs",
     "incubator/*/evals/*.test.{mjs,cjs}",
     "incubator/*/evals/{run,promptfooconfig}.cjs",
     "incubator/*/evals/model/check.mjs",

@@ -37,20 +37,21 @@ export function checkCases(cases, fields) {
   return cases;
 }
 
-// Include every reference. This tests decisions, not whether the agent loads the right file.
-export async function readPackage(directory) {
+// Include every Markdown file in the named folders. This tests decisions, not whether the agent loads the right file.
+export async function readPackage(directory, folders = ['references']) {
   const source = await readFile(new URL('SKILL.md', directory), 'utf8');
-  const folder = new URL('references/', directory);
-  const names = (await readdir(folder)).filter((name) => name.endsWith('.md')).sort();
-  const references = await Promise.all(
-    names.map(async (name) => `## references/${name}\n\n${await readFile(new URL(name, folder), 'utf8')}`),
-  );
-  return [source.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, ''), ...references].join('\n\n');
+  const parts = [];
+  for (const name of folders) {
+    const folder = new URL(`${name}/`, directory);
+    const files = (await readdir(folder)).filter((file) => file.endsWith('.md')).sort();
+    for (const file of files) parts.push(`## ${name}/${file}\n\n${await readFile(new URL(file, folder), 'utf8')}`);
+  }
+  return [source.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, ''), ...parts].join('\n\n');
 }
 
-export async function createChoiceSuite({ mode, evals, skill, description, fields }) {
-  const cases = checkCases(JSON.parse(await readFile(new URL('./cases.json', evals), 'utf8')), fields);
-  const instructions = await readPackage(new URL(`../candidate/${skill}/`, evals));
+export async function createChoiceSuite({ mode, evals, skill, description, fields, cases = 'cases.json', folders }) {
+  const caseList = checkCases(JSON.parse(await readFile(new URL(`./${cases}`, evals), 'utf8')), fields);
+  const instructions = await readPackage(new URL(`../candidate/${skill}/`, evals), folders);
   const contract = [
     'For this evaluation only, return one JSON object without a code fence. Choose one value for each field:',
     ...Object.entries(fields).map(([field, choices]) => {
@@ -61,7 +62,7 @@ export async function createChoiceSuite({ mode, evals, skill, description, field
     'The fields describe the next response you would give. Do not claim to use tools or change files. No tools are available.',
   ].join('\n');
   const fixtures = new Map(
-    cases.map(({ id, expected }) => [
+    caseList.map(({ id, expected }) => [
       id,
       {
         ...Object.fromEntries(
@@ -87,7 +88,7 @@ export async function createChoiceSuite({ mode, evals, skill, description, field
       mode === 'fixture'
         ? [async (_prompt, context) => ({ output: JSON.stringify(fixtures.get(context.vars.case_id)) })]
         : [],
-    tests: cases.map(({ id, request, expected }) => ({
+    tests: caseList.map(({ id, request, expected }) => ({
       description: id,
       vars: { case_id: id, request },
       assert: [{ type: 'javascript', value: (output) => gradeChoices(output, fields, expected) }],

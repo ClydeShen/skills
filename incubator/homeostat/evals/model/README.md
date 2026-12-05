@@ -22,17 +22,17 @@ Each fix in the skill text has a switch in `Homeostat.tla`. `text*.cfg` and `set
 
 ## Mapping
 
-| Model                                                                                                | Skill                                                                      |
-| ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| stages `none`, `candidate`, `recurring`, `strong`, `accepted`                                        | lesson `State` in the Lesson loop table of `assets/harness-readme.md`      |
-| stages `proposed`, `proved`                                                                          | a change in the working tree while the lesson still says `recurring`       |
-| `Capture`, `Notify` (daily work, any capture entry; two notifying transitions)                       | `assets/capture.md`                                                        |
-| `SetupInit`, `SetupAddPart` (setup)                                                                  | `references/setup.md`                                                      |
-| `Doctor` (doctor, read-only)                                                                         | `references/doctor.md`                                                     |
-| `Propose`, `Prove`, `RecurAfterPrevention`, `RetroRemovePart`, `Approve`, `Reject`, `Accept` (retro) | `references/retro.md`, the Lesson loop table of `assets/harness-readme.md` |
-| `triedTop`, `RejectRaisesRung`                                                                       | lesson field `Tried`; the next proposal goes above the highest tried rung  |
-| `removed`, `ChangeConditions`, `SetupReadsRemovals`                                                  | tombstones under `## Removed` in `assets/registry.md`                      |
-| `noticed` before/after, `DateCheck`                                                                  | the Effective date in `references/effect.md`                               |
+| Model                                                                                                                    | Skill                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| stages `none`, `candidate`, `recurring`, `strong`, `accepted`                                                            | lesson `State` in the Lesson loop table of `assets/harness-readme.md`                                                                       |
+| stages `proposed`, `proved`                                                                                              | a change in the working tree while the lesson still says `recurring`                                                                        |
+| `Capture`, `Notify` (daily work, any capture entry; two notifying transitions)                                           | `assets/capture.md`                                                                                                                         |
+| `SetupInit`, `SetupAddPart` (setup)                                                                                      | `references/setup.md`                                                                                                                       |
+| `Doctor` (doctor, read-only)                                                                                             | `references/doctor.md`                                                                                                                      |
+| `Propose`, `Prove`, `RecurAfterPrevention`, `RetroRemovePart`, `RemovePrevention`, `Approve`, `Reject`, `Accept` (retro) | `references/retro.md`, the Lesson loop table of `assets/harness-readme.md`                                                                  |
+| `triedTop`, `RejectRaisesRung`, `rung`                                                                                   | lesson field `Tried`; the next proposal goes above the highest tried rung. A higher model rung is stronger; in the text rung 1 is strongest |
+| `removed`, `ChangeConditions`, `SetupReadsRemovals`                                                                      | tombstones under `## Removed` in `assets/registry.md`                                                                                       |
+| `noticed` before/after, `DateCheck`                                                                                      | the Effective date in `references/effect.md`                                                                                                |
 
 ## What it cannot prove
 

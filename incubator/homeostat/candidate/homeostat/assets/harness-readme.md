@@ -27,17 +27,17 @@ This list is the source for what this project relies on. Update it in the same a
 - **Rules owner:** `<role or person>`
 - **Intent owner:** `<role or person>`
 
-| Change                                                                         | Authority                                                                                                    |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| Record a lesson, add evidence to it, or set a lesson to `recurring` at capture | Agent                                                                                                        |
-| Organize agent output without losing useful content                            | Agent                                                                                                        |
-| Add a rule, check or registry entry                                            | Agent makes it in the working tree and proves a new check there. Rules owner approves it in the diff review. |
-| Change or remove a rule                                                        | Rules owner. Agent may remove an exact repeat, or text that a connected and proved check fully covers.       |
-| Change or remove a registry entry                                              | Rules owner, in the diff review. Only the **Maintain rules and checks** steps make this change.              |
-| Change or remove a check, its configuration, exceptions or baseline            | Rules owner                                                                                                  |
-| Merge lessons, set a lesson to `strong` or `accepted`, or remove a lesson      | Rules owner approves in the diff review. Only the **Maintain rules and checks** steps make this change.      |
-| Change the meaning of the glossary or INTENT                                   | Intent owner                                                                                                 |
-| Change agent permissions or hooks                                              | Rules owner, after seeing the exact change and its effect. Make the change only after that.                  |
+| Change                                                                                                       | Authority                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Record a lesson, add evidence to it, write a `Tried` item, or set a lesson to `recurring` by the lesson loop | Agent                                                                                                        |
+| Organize agent output without losing useful content                                                          | Agent                                                                                                        |
+| Add a rule, check or registry entry                                                                          | Agent makes it in the working tree and proves a new check there. Rules owner approves it in the diff review. |
+| Change or remove a rule                                                                                      | Rules owner. Agent may remove an exact repeat, or text that a connected and proved check fully covers.       |
+| Change or remove a registry entry                                                                            | Rules owner, in the diff review. Only the **Maintain rules and checks** steps make this change.              |
+| Change or remove a check, its configuration, exceptions or baseline                                          | Rules owner                                                                                                  |
+| Merge lessons, set a lesson to `strong` or `accepted`, or remove a lesson                                    | Rules owner approves in the diff review. Only the **Maintain rules and checks** steps make this change.      |
+| Change the meaning of the glossary or INTENT                                                                 | Intent owner                                                                                                 |
+| Change agent permissions or hooks                                                                            | Rules owner, after seeing the exact change and its effect. Make the change only after that.                  |
 
 Approval is an explicit reply that names the change.
 
@@ -69,7 +69,7 @@ Choose how to prevent a problem, or how to turn text or comments into checks, in
    3. Turn on an existing check rule.
    4. Add a new check.
    5. Write a text rule. Name in the registry the check that would replace it (`Interim for`).
-   6. Accept.
+   6. Accept: no prevention. The lesson becomes `accepted` by the [lesson loop](#lesson-loop), not by a proposal.
 
    "Higher" means one step toward rung 1. Registry `Level` maps to rungs: `structure` and `type` are rung 1 or 2; `lint`, `test`, `hook`, `ci` and `script` are rung 3 or 4; `text` and `review` are rung 5.
 
@@ -80,21 +80,22 @@ Choose how to prevent a problem, or how to turn text or comments into checks, in
 
 A lesson is an entry with an ID in `harness/lessons.md`. `harness/rules/capture.md` has the signals, the recording steps and the lesson format.
 
-| Transition                               | When                                                                                                                                                                  | Who                                                   |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| new to `candidate`                       | A person points out a problem (capture).                                                                                                                              | Any agent                                             |
-| `candidate` to `recurring`               | Events reach `Recurrence threshold`, or the lesson has `Serious: yes`. Capture sets it in the same step.                                                              | Any agent                                             |
-| `recurring` to proposed                  | The rung is strictly higher than every rung in `Tried` with result `rejected` or `recurred`, unless the rules owner names the rung. Show the rung in the diff review. | The maintenance steps                                 |
-| proposed to proved                       | The red-green proof passes. If the proof fails, add a `failed proof` item to `Tried`. The lesson stays `recurring`.                                                   | The maintenance steps                                 |
-| proved to `strong`                       | The rules owner approves the change in the diff review. Its registry entry gets `Effective`. `Prevention` names its ID.                                               | The maintenance steps, after the rules owner approves |
-| proved to `recurring`                    | The rules owner rejects the change. Add a `rejected` item to `Tried`.                                                                                                 | The maintenance steps                                 |
-| `strong` to `recurring`                  | loop-check prints `recurred-after-prevention`. Add a `recurred` item to `Tried`. If the prevention was rung 1, trace the cause again before any proposal.             | The maintenance steps                                 |
-| `candidate` or `recurring` to `accepted` | No proposal for the lesson waits in the working tree. When no higher rung is left, the rules owner accepts the lesson, or keeps it `recurring` with a reason.         | The maintenance steps, after the rules owner approves |
+| Transition                               | When                                                                                                                                                                                                                                               | Who                                                   |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| new to `candidate`                       | A person points out a problem (capture).                                                                                                                                                                                                           | Any agent                                             |
+| `candidate` to `recurring`               | Events reach `Recurrence threshold`, or the lesson has `Serious: yes`. Capture sets it in the same step.                                                                                                                                           | Any agent                                             |
+| `recurring` to proposed                  | The rung is strictly higher than every rung in `Tried` with result `rejected` or `recurred`, unless the rules owner names the rung. Show the rung in the diff review.                                                                              | The maintenance steps                                 |
+| proposed to proved                       | The red-green proof passes. If the proof fails, add a `failed proof` item to `Tried`. The lesson stays `recurring`.                                                                                                                                | The maintenance steps                                 |
+| proved to `strong`                       | The rules owner approves the change in the diff review. Its registry entry gets `Effective`. `Prevention` names its ID.                                                                                                                            | The maintenance steps, after the rules owner approves |
+| proved to `recurring`                    | The rules owner rejects the change. Add a `rejected` item to `Tried`.                                                                                                                                                                              | The maintenance steps                                 |
+| `strong` to `recurring`                  | loop-check prints `recurred-after-prevention`. Add a `recurred` item to `Tried`. If the prevention was rung 1, the cause was not the one removed: trace the cause again before any proposal or accept, and the rung rule ignores that rung 1 item. | The maintenance steps                                 |
+| `candidate` or `recurring` to `accepted` | No proposal for the lesson waits in the working tree. The rules owner accepts the lesson. When no higher rung is left, prepare this change, and the rules owner approves it or keeps the lesson `recurring` with a reason.                         | The maintenance steps, after the rules owner approves |
+| `strong` to `accepted`                   | The maintenance steps remove the registry entry that `Prevention` names, and the rules owner approves the removal. Set `Prevention` to `none`. To keep the lesson `strong`, name a new prevention in the same change instead.                      | The maintenance steps, after the rules owner approves |
 
 Proposed and proved are stages of the change in the working tree. The lesson's `State` stays `recurring` until the change takes effect. A `strong` lesson with a later event keeps its `State` until the maintenance steps run.
 
 - **Fields.** `Prevention` holds only registry IDs or `none`. `Tried` is optional: `; `-separated items `YYYY-MM-DD rung <n> <short name>: <result>`, where the result is `rejected`, `failed proof` or `recurred`. The maintenance steps write a `Tried` item when the rules owner rejects a proposal, when a proof fails and when they handle `recurred-after-prevention`. The proposal in the diff review states the rungs you considered and why stronger rungs failed.
-- **Notices.** Only the task whose action made the transition says it, in one line at the end of its report. Exactly two transitions notify: a lesson becomes `recurring`, and capture records an event dated after the prevention's `Effective`. Tell the rules owner at once only for `Serious: yes`. At the end of an epic, list the open `recurring` IDs in one line.
+- **Notices.** Only the task whose action made the transition says it, in one line at the end of its report. Exactly two capture steps notify: capture sets a lesson to `recurring`, and capture records an event dated after the prevention's `Effective`. Other moves to `recurring` do not notify. For a lesson with `Serious: yes`, tell the rules owner at once instead of the line at the end. At the end of an epic, list the open `recurring` IDs in one line.
 - **Dates.** "After" means a later calendar date than `Effective`. An event on the same day is history: a same-day recurrence waits for the next event. Change `Effective` only when the prevention's behavior changes, not for wording edits.
 - **Closed.** A lesson is closed when its `State` is `strong` with a proved prevention, or `accepted`.
 
@@ -106,7 +107,7 @@ Review when an epic ends, after a serious problem, when a `recurring` lesson has
 2. For each `recurring` lesson, choose a prevention by the [decision order](#decision-order). Move the lesson through the [lesson loop](#lesson-loop).
 3. Merge lessons that have the same `Class`.
 4. Create and prove each other change in the working tree. Get its approval in the diff review.
-5. For each removed registry entry, write one tombstone line under `## Removed` in `harness/registry.md` ([format](registry.md)). If a `strong` lesson names the entry, set that lesson to `accepted` with the reason in the same change, or name its new prevention.
+5. For each removed registry entry, write one tombstone line under `## Removed` in `harness/registry.md` ([format](registry.md)). If a `strong` lesson names the entry, move it in the same change by the [lesson loop](#lesson-loop).
 6. Update **Parts in use** in the same change. Run `node harness/scripts/loop-check.mjs` and the check command.
 
 Maintenance is **complete** when each reviewed item is changed, pruned, rejected or waiting for an owner, and the results of loop-check and the check command are reported.
