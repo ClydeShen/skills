@@ -121,6 +121,8 @@ export function modelProvider(env, selection = 'auto') {
         temperature: 1,
         top_p: 0.95,
         max_tokens: maxTokens,
+        // Grade only the final content: promptfoo otherwise prefixes the reasoning as "Thinking: ...".
+        showThinking: false,
         passthrough: { stream: false, ...(effort ? { reasoning_effort: effort } : {}) },
       },
     };

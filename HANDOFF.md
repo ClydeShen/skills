@@ -1,4 +1,4 @@
-# Handoff: homeostat lesson loop eval (2026-12-05, sixth session)
+# Handoff: homeostat lesson loop eval (2026-12-06, sixth session)
 
 ## Read first
 
@@ -16,7 +16,7 @@
 
 ## Git state
 
-- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `9de6589`. Pushed; working tree clean after that commit.
+- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `8a54413`. Pushed; working tree clean after that commit.
 
 ## Done so far
 
@@ -27,7 +27,7 @@
 
 ## Next steps
 
-1. **Approved by the owner:** one comparison run with reasoning on. Set `NVIDIA_REASONING_EFFORT=low` for this run only, then run `npm run eval:model -- --suite incubator/homeostat/evals/loop-suite.mjs --repeat 3` (168 calls under `NVIDIA_RPM=36`). Compare per case and per field with run 4 (`evals/.local/model-2026-12-05T09-13-29-716Z.json`), the two rewritten cases apart. Write a scratch analysis script (not in the repository) that prints the pass rate per case and per field for each condition.
+1. **Waits for the owner's approval of a rerun.** The first reasoning run (`evals/.local/model-2026-12-05T11-51-24-902Z.json`) was invalid: reasoning was in the graded output (now fixed with `showThinking: false`) and the local `EVAL_MAX_TOKENS=4096` truncated 57 answers. Rerun with `NVIDIA_REASONING_EFFORT=low EVAL_MAX_TOKENS=16384 npm run eval:model -- --suite incubator/homeostat/evals/loop-suite.mjs --repeat 3` (168 calls under `NVIDIA_RPM=36`). Check first that answers are JSON. Compare per case and per field with run 4 (`evals/.local/model-2026-12-05T09-13-29-716Z.json`), the two rewritten cases apart; a scratch script for this is not in the repository: rewrite it if needed (parse the JSON, skip fields a case does not expect).
 2. Classify each remaining failure as a text defect, case defect or model limit. **Change the skill only for a text defect that the text itself shows**, never to raise a score: a model limit stays. Before changing the text, tell the owner about any new misalignment with the model and agree first; do not change model content without the owner. Open leads: `accept-refused-with-proposal` (0/3), the `strong-event-*` notices and states, prose instead of JSON in `strong-to-recurring`.
 3. Record each run in `incubator/homeostat/evaluation.md`.
 

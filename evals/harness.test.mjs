@@ -116,6 +116,7 @@ test('NVIDIA preset uses only its key at the fixed endpoint and records explicit
   assert.equal(nvidia.config.apiKey, env.NVIDIA_API_KEY);
   assert.equal(nvidia.config.passthrough.reasoning_effort, 'none');
   assert.equal(nvidia.config.max_tokens, 4096);
+  assert.equal(nvidia.config.showThinking, false);
   assert.equal(modelProvider({ ...env, NVIDIA_REASONING_EFFORT: 'low' }).config.max_tokens, 16384);
   assert.equal(modelProvider({ ...env, NVIDIA_MODEL: 'another-model' }).id, 'openai:chat:another-model');
   assert.equal(modelProvider({ ...env, NVIDIA_MODEL: 'another-model' }).config.passthrough.reasoning_effort, undefined);
