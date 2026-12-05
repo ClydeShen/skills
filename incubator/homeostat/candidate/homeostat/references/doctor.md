@@ -103,7 +103,7 @@ Choose the action that owns the next item:
 3. Report in this order:
    - one sentence with the result for the parts in use;
    - the next item, its reason, evidence, action and the person who can approve it;
-   - **Signals**: each loop-check signal and each signal you found, in the lesson format of [loop](loop.md). Write them to no file;
+   - **Signals**: each loop-check signal and each signal you found, in the lesson format of [capture](../assets/capture.md). Write them to no file;
    - **Parts in use**, grouped by result. Put problems and parts that were not checked first;
    - **Coverage**, kept brief and separate from the results;
    - reused evidence and other limits.

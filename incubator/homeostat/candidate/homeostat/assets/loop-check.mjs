@@ -138,7 +138,7 @@ for (const entry of registry.list) {
     const expiry = /expires ([^\s,]+)/.exec(item)?.[1];
     if (!expiry) continue;
     checkDate(entry, 'Exceptions', expiry);
-    if (isDate(expiry) && expiry < today) fail(entry.id, `exception expired ${expiry}`);
+    if (isDate(expiry) && expiry < today) signal('exception-expired', entry.id, `exception expired ${expiry}`);
   }
   if (isDate(review) && review < today) {
     if (fired === 'never') signal('never-fired', entry.id, `past Review by ${review} and never fired`);

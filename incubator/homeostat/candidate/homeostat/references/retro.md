@@ -4,7 +4,7 @@ Turn lessons into **prevention**, and prune what no longer helps. Use normal pro
 
 Use retro for a serious problem, the end of an epic, a doctor finding, or rules, checks and lessons that are hard to use. If the project has no `harness/` folder, recommend `setup` and stop.
 
-Only retro merges lessons, sets a lesson to `strong` or `accepted`, removes lessons, and changes or removes registry entries. Lesson and registry formats are in [loop](loop.md).
+Formats: lesson states in [loop](loop.md#lesson-states), lesson format and signals in [capture](../assets/capture.md), registry in [loop](loop.md#registry).
 
 ## 1. Select and trace the lessons
 
@@ -33,14 +33,9 @@ Only retro merges lessons, sets a lesson to `strong` or `accepted`, removes less
 
 For each repeated or serious problem, apply the decision order in [`SKILL.md`](../SKILL.md#rules-for-every-action). Record the rungs that you considered in the lesson's `Prevention` field or in the decision trail.
 
-If a `strong` lesson's class happens again, set it to `recurring`. Move its prevention up the decision order. Do not add a second rule at the same rung.
+If a `strong` lesson's class happens again (`recurred-after-prevention`), set it to `recurring`. Move its prevention one rung higher in the decision order. Do not add a second rule at the same rung.
 
-Set a lesson's state only by these steps:
-
-- `candidate` to `recurring`: the event count reached `Recurrence threshold`, or the event is serious.
-- `recurring` to `strong`: the prevention is proved and approved, and it has a registry entry. Put its ID in `Prevention`.
-- `strong` to `recurring`: the class happened again.
-- `accepted`: the owner accepts the problem.
+Set a lesson's state only by the transitions in [loop](loop.md#lesson-states). For `strong`, put the registry ID in `Prevention`.
 
 For removing the cause or changing the structure, propose the product change and its acceptance condition. Change the product only if the user also requested that work. Keep the lesson open until the result is confirmed.
 
@@ -55,7 +50,7 @@ For a new check:
 
 Use a text rule when no reliable check can make the decision. Put such a judgment rule where the reviewer reads it, because the reviewer holds a diff and less context than the implementer. If a one-time problem is not serious, keep its lesson or explain why it has no further use.
 
-**Done when** each selected problem has one chosen rung and its evidence, or a reason to wait. Each proposed check is proved or marked "not checked". Each rule, check and policy has a registry entry in its proposal. Each proposal includes its ready diff, so one approval reply can take effect.
+**Done when** each selected problem has one chosen rung and its evidence, or a reason to wait. Each proposed check is proved or marked "not checked". Each rule, check and policy has a registry entry in its proposal. Each proposal carries its ready diff, so one approval reply can take effect.
 
 ## 4. Find what to prune
 
@@ -71,7 +66,9 @@ Mark content for pruning only when its condition is met:
 | Never-fired entry    | It passed `Review by` with `Last fired: never`. Confirm its `Reason` first. If the reason is unknown, remove it only as a reversible trial with restore steps.        |
 | Overlap              | Two entries cover the same class. Keep the one that is proved and cheaper; propose the other for removal.                                                             |
 
-Apply the signals `covered-text`, `overlap`, `never-fired`, `baseline-shrank` and `exception-expired` from loop-check. Removing an entry needs the same approval as adding it. Record each removed entry's ID, reason and restore steps in the decision trail. If the registry is over budget, a proposal that adds an entry names one removal candidate.
+Loop-check prints `never-fired`, `review-due`, `over-budget` and `exception-expired`. `covered-text`, `overlap` and `baseline-shrank` come from doctor's report, or from reading the registry and the check output. Mark each entry that has `covered-text`, `overlap` or `review-due` as keep, change or remove, with evidence.
+
+Removing an entry needs the same approval as adding it. Record each removed entry's ID, reason and restore steps in the decision trail. If the registry is over budget, each proposal that adds an entry names one removal candidate.
 
 Keep a record when evidence, an approved decision, the law or another requirement still needs it. If version history does not keep the old content, get approval before any useful information is removed.
 
@@ -85,4 +82,4 @@ Keep a record when evidence, an approved decision, the law or another requiremen
 4. Run loop-check again. It must pass.
 5. If a kept change causes a problem that needs a new change, return to section 3 of this file.
 
-**Done when** each change is kept as approved, rejected or waiting. Each selected lesson has a result or a reason to wait, useful lessons remain, and each approved prune is complete. Kept changes meet the **Done when** condition in [take effect](effect.md). If no change is useful, give the evidence.
+**Done when** each change is kept as approved, rejected or waiting. Each selected lesson has a result or a reason to wait, useful lessons remain, and each approved prune is complete. Kept changes meet the **Done when** of [take effect](effect.md#2-keep-and-confirm). If no change is useful, give the evidence.

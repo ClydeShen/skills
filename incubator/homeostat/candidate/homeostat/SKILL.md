@@ -37,7 +37,7 @@ Use each term with this meaning only.
 - **Take effect:** the named authority keeps a change after reviewing its diff. Until then, a change in the working tree is a proposal that Git can undo. A change to agent permissions or hooks, or an action outside the files such as an install or a Git setting, affects work at once. Make it only after its authority has seen the exact change.
 - **Rules owner:** the person who may approve changes to rules, checks, hooks and permissions.
 - **Intent owner:** the person who may confirm the project's intent and the meaning of its terms.
-- **Signal:** an event from the signal list in [loop](references/loop.md).
+- **Signal:** an event from the signal list in [capture](assets/capture.md).
 - **Lesson:** an entry with an ID in `harness/lessons.md`. An **open lesson** is a lesson in state `candidate` or `recurring`.
 - **Registry:** `harness/registry.md`. It has one entry per rule, check and policy, for people who later change or remove it. It records; it does not state rule text.
 
@@ -65,31 +65,33 @@ Find the owners in the project's instructions or `harness/README.md`. If the pro
 
 Apply this table. If the project has a stricter rule, apply that rule. Only the rules owner may relax a project rule.
 
-| Change                                                                 | Authority                                                                                                    |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Record a lesson or organize agent output without losing useful content | Agent. The agent may set a `candidate` lesson to `recurring` at the threshold and update `Last fired`.       |
-| Add a rule, check or registry entry                                    | Agent makes it in the working tree and proves a new check there. Rules owner approves it in the diff review. |
-| Change or remove a rule                                                | Rules owner. Agent may remove an exact repeat, or text that a connected and proved check fully covers.       |
-| Change or remove a check, its configuration, exceptions or baseline    | Rules owner                                                                                                  |
-| Change or remove a registry entry                                      | Same authority as adding it: the rules owner approves it in the diff review.                                 |
-| Change the meaning of the glossary or INTENT                           | Intent owner                                                                                                 |
-| Change agent permissions or hooks                                      | Rules owner, after seeing the exact change and its effect. Make the change only after that.                  |
+| Change                                                                                                                                   | Authority                                                                                                    |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Record a lesson, add evidence to it, set a `candidate` lesson to `recurring` at the threshold, or update a registry entry's `Last fired` | Agent                                                                                                        |
+| Organize agent output without losing useful content                                                                                      | Agent                                                                                                        |
+| Add a rule, check or registry entry                                                                                                      | Agent makes it in the working tree and proves a new check there. Rules owner approves it in the diff review. |
+| Change or remove a rule                                                                                                                  | Rules owner. Agent may remove an exact repeat, or text that a connected and proved check fully covers.       |
+| Change or remove a registry entry                                                                                                        | Rules owner, in the diff review. Only retro makes this change.                                               |
+| Change or remove a check, its configuration, exceptions or baseline                                                                      | Rules owner                                                                                                  |
+| Merge lessons, set a lesson to `strong` or `accepted`, or remove a lesson                                                                | Rules owner approves in the diff review. Only retro makes this change.                                       |
+| Change the meaning of the glossary or INTENT                                                                                             | Intent owner                                                                                                 |
+| Change agent permissions or hooks                                                                                                        | Rules owner, after seeing the exact change and its effect. Make the change only after that.                  |
 
-Choosing the scope allows you to make and prove the chosen changes in the working tree. Then follow [take effect](references/effect.md). Group related changes into one decision. A request to run an action is not approval for a change to take effect.
+When the rules owner has chosen the scope, make and prove the chosen changes in the working tree. Then follow [take effect](references/effect.md). Group related changes into one decision. A request to run an action is not approval for a change to take effect.
 
 If owners or instructions conflict, show the conflict and ask the responsible owner.
 
 ## Action contract
 
-Run this at the start and end of each action. `loop-check` is `node harness/scripts/loop-check.mjs`.
+Follow this table at the start, during and at the end of each action. `loop-check` is `node harness/scripts/loop-check.mjs`.
 
-| Moment | setup                                                                                                                                                             | doctor                                                          | retro                                                                                                                                                    |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Start  | Run `loop-check` if it exists. Report its errors and signals. Count open lessons by state.                                                                        | Same. The script is read-only.                                  | Same. Read every `recurring` lesson first.                                                                                                               |
-| During | When you see a signal, add or update a lesson (state `candidate`, or `recurring` at the threshold). Add a registry entry for each rule, check or policy you make. | List each signal in the report in lesson format. Write nothing. | Only retro merges lessons, changes a lesson to `strong` or `accepted`, removes lessons, and changes or removes registry entries other than `Last fired`. |
-| End    | Run `loop-check` again. It must pass.                                                                                                                             | Confirm the project is unchanged.                               | Run `loop-check` again. It must pass.                                                                                                                    |
+| Moment | setup                                                                                                                                                             | doctor                                                          | retro                                                        |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------ |
+| Start  | Run `loop-check` if it exists. Report its errors, signals and counts.                                                                                             | Same. The script is read-only.                                  | Same. Read every `recurring` lesson first.                   |
+| During | When you see a signal, add or update a lesson (state `candidate`, or `recurring` at the threshold). Add a registry entry for each rule, check or policy you make. | List each signal in the report in lesson format. Write nothing. | Make the changes that the approval table reserves for retro. |
+| End    | Run `loop-check` again. It must pass.                                                                                                                             | Confirm the project is unchanged.                               | Run `loop-check` again. It must pass.                        |
 
-Read [loop](references/loop.md) for the signal list, the lesson and registry formats and the state rules, before you add or change a lesson or registry entry.
+Before you add or change a lesson or registry entry, read the signals and the lesson format in [capture](assets/capture.md), the [lesson states](references/loop.md#lesson-states) and the [registry format](references/loop.md#registry).
 
 ## Report
 

@@ -166,17 +166,26 @@ test('text and review levels need Interim for', () => {
   );
 });
 
-test('an expired exception is an error, and --today moves the line', () => {
+test('an expired exception is a signal, and --today moves the line', () => {
   const registry = entry('R-0001', {
     Exceptions:
       'src/a.ts, legacy, expires 2026-12-01, approved by Sam; src/b.ts, old, expires 2027-01-01, approved by Sam',
   });
-  expectError({ registry }, 'R-0001', /exception expired 2026-12-01/);
   inProject({ registry }, (run) => {
-    assert.equal(run('--today', '2026-11-01').status, 0);
-    assert.equal(run('--today', '2027-02-01').status, 1);
+    const result = run();
+    assert.equal(result.status, 0);
+    assert.deepEqual(signalsOf(result), [['signal', 'exception-expired', 'R-0001', 'exception expired 2026-12-01']]);
+    assert.equal(signalsOf(run('--today', '2026-11-01')).length, 0);
+    assert.equal(signalsOf(run('--today', '2027-02-01')).length, 2);
   });
 });
+
+test('a malformed exception expiry date is still an error', () =>
+  expectError(
+    { registry: entry('R-0001', { Exceptions: 'src/a.ts, legacy, expires soon, approved by Sam' }) },
+    'R-0001',
+    /malformed date in Exceptions/,
+  ));
 
 test('a candidate that reaches the threshold prints a signal and still exits 0', () =>
   inProject(

@@ -14,7 +14,7 @@ For a later setup, use the same steps for only the missing or changed parts.
 3. Identify the project's purpose, type, languages, size and stage.
 4. Identify its people, agent tools and operating systems.
 5. Find the rules owner and intent owner. Use the rule in `SKILL.md`.
-6. Run `node harness/scripts/loop-check.mjs` if it exists, and follow the start row of the action contract in `SKILL.md`. If checks exist, run them before any change. If a check can change files that Git tracks, run it only if the user agrees. Record the results as the starting state.
+6. Follow the Start row of the action contract in `SKILL.md`. Run each existing check before any change. If a check can change files that Git tracks, run it only if the user agrees. Record the results as the starting state.
 7. Draft a **playback**: a few sentences in your own words about the project's intent, type and scope.
 
 If an uncertainty could change the scope and the project cannot answer it, ask the user.
@@ -23,38 +23,35 @@ If an uncertainty could change the scope and the project cannot answer it, ask t
 
 ## 2. Agree on the scope
 
-1. Read the [checklist](checklist.md). Use it to find useful parts. It does not decide what is required.
-2. Select the smallest set that meets the present needs. For a new project, choose from the usual starting set.
-3. Before you name a tool or version, check its current official documentation and compatibility.
-4. If the project has existing text rules or comments to convert, apply the whole-class step of the decision order in `SKILL.md`. Show a class table before any change:
+1. Read the [checklist](checklist.md). Use it to find useful parts. It does not decide what is required. Select the smallest set that meets the present needs. For a new project, choose from the usual starting set.
+2. Before you name a tool or version, check its current official documentation and compatibility.
+3. If the project has existing text rules or comments to convert, apply the whole-class step of the decision order in `SKILL.md`. Choose one measure per class from the decision order. Handle what remains with a baseline or by hand. Show a class table before any change:
 
    | Class | Count | Example | Measure |
    | ----- | ----- | ------- | ------- |
 
-   Choose one measure per class from the decision order. Handle what remains with a baseline or by hand.
+4. Show one proposal with these items, in this order:
+   1. The playback and a parts table:
 
-5. Show the playback and one short table:
+      | Part | Need now | Tool or skill | How to prove it | Upkeep |
+      | ---- | -------- | ------------- | --------------- | ------ |
 
-   | Part | Need now | Tool or skill | How to prove it | Upkeep |
-   | ---- | -------- | ------------- | --------------- | ------ |
+   2. A tool table. Recommend a set. Install nothing that the rules owner did not confirm by name.
 
-6. Show each tool you recommend in a second table. Recommend a set. Install nothing that the rules owner did not confirm by name.
+      | Tool | What it does, in plain words | Say yes when | Install and network | Alternative |
+      | ---- | ---------------------------- | ------------ | ------------------- | ----------- |
 
-   | Tool | What it does, in plain words | Say yes when | Install and network | Alternative |
-   | ---- | ---------------------------- | ------------ | ------------------- | ----------- |
+   3. A strictness options table. Each option is off by default and the rules owner chooses it. A chosen option becomes a policy line and an entry with its check in `harness/registry.md`:
 
-7. Show the strictness options table. Each option is off by default and the rules owner chooses it:
+      | Option                               | Benefit                                                                            | Cost                                                                                                                 | Enforce with                                                                                      |
+      | ------------------------------------ | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+      | `Comment policy: none-in-code`       | Comments cannot drift from code. Code lessons go to tests, checks or the registry. | Tool directives such as suppression comments with a reason, and license headers, stay. Old comments need a baseline. | The linter's comment rules plus a baseline                                                        |
+      | `Lint severity policy: off-or-error` | Every rule is off or error, so no warning goes unread.                             | Old violations need a baseline.                                                                                      | A config scan, or the tool's zero-warning flag such as ESLint `--max-warnings 0`, plus a baseline |
 
-   | Option                               | Benefit                                                                            | Cost                                                                                                                 | Enforce with                                                                                      |
-   | ------------------------------------ | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-   | `Comment policy: none-in-code`       | Comments cannot drift from code. Code lessons go to tests, checks or the registry. | Tool directives such as suppression comments with a reason, and license headers, stay. Old comments need a baseline. | The linter's comment rules plus a baseline                                                        |
-   | `Lint severity policy: off-or-error` | Every rule is off or error, so no warning goes unread.                             | Old violations need a baseline.                                                                                      | A config scan, or the tool's zero-warning flag such as ESLint `--max-warnings 0`, plus a baseline |
+   4. Each part of the usual starting set that you did not choose, with the reason. For language checks, name each tool and what it finds, so that the owner can see what is missing. Name useful parts that can wait and what would make them useful.
+   5. Each location that differs from the default, each dependency install, install script and network use, the exact content of each hook and permission change, and each install step that turns a hook on.
 
-   A chosen option becomes a policy line and an entry with its check in `harness/registry.md`.
-
-8. Under the table, list each part of the usual starting set that you did not choose, with the reason. For language checks, name each tool and what it finds, so that the owner can see what is missing.
-9. Also show each location that differs from the default. List the dependency installs, install scripts and network use that the work needs. Show the exact content of each hook and permission change, and each install step that turns a hook on. Name useful parts that can wait and what would make them useful.
-10. Ask for one reply. The rules owner chooses the scope and confirms each tool by name. The intent owner corrects or confirms the playback. If the playback is not confirmed, leave INTENT out of the scope.
+5. Ask for one reply. The rules owner chooses the scope and confirms each tool by name. The intent owner corrects or confirms the playback. If the playback is not confirmed, leave INTENT out of the scope.
 
 This reply allows you to make and prove the chosen parts in the working tree, with the listed installs, network use, hook changes and permission changes. The rules owner decides what to keep in the diff review. If you need another part, install, network use, hook change or permission change, ask again before you use it.
 
@@ -92,8 +89,8 @@ Keep product code and configuration where their tools expect them. The tracker o
 3. In each template, fill in every placeholder. Remove the comments and anything that does not apply.
 4. If a glossary is in scope, start with terms that the project already uses. Write each entry as **Glossary entry** in the writing rules template says. If a term has two meanings, or two terms share one meaning, ask the intent owner. Use `GLOSSARY.md`, because `CONTEXT.md` is its old name in some skill sets.
 5. If INTENT is in scope, use the [INTENT format](intent-format.md) to draft it from the confirmed playback. If `intent-modeling` is available, use it to check the meaning. The intent owner confirms the draft in the diff review.
-6. If lessons or rules are in scope, copy [registry.md](../assets/registry.md) to `harness/registry.md` and [loop-check.mjs](../assets/loop-check.mjs) to `harness/scripts/loop-check.mjs`. Set each chosen policy line. Add one registry entry for each rule, check and policy that you make, in the format in [loop](loop.md).
-7. If lessons are in scope, write `harness/rules/capture.md` with this daily-work rule: when a signal from the list in [loop](loop.md) happens, add a lesson, or add evidence to the open lesson with the same class. Never change a state beyond `recurring`. Never remove lessons or registry entries. Add one line to `AGENTS.md` that points to the file.
+6. If lessons or rules are in scope, copy [registry.md](../assets/registry.md) to `harness/registry.md` and [loop-check.mjs](../assets/loop-check.mjs) to `harness/scripts/loop-check.mjs`. Set each chosen policy line. Add one registry entry for each rule, check and policy that you make, in the format in [loop](loop.md#registry).
+7. If lessons are in scope, copy [capture.md](../assets/capture.md) to `harness/rules/capture.md`. Add one line to `AGENTS.md` that points to it.
 
 ### Entry point
 
@@ -124,9 +121,15 @@ Use the lightest rules that fit the project. If a useful strict check would fail
   - If its status line command receives `context_window.used_percentage`, as in Claude Code and Antigravity CLI, use `node context-window.mjs status` from [context-window.mjs](../assets/context-window.mjs) as the status line command. It shows the use, warns at the set share and logs each change to `~/.agents/context-window/usage.jsonl`. The log also gives the real context cost of past sessions. Doctor checks its size.
   - In Claude Code, add `node context-window.mjs warn` as a `UserPromptSubmit` or `PostToolUse` hook, so that the agent also gets the warning once.
   - If a tool offers only built-in status line items, turn on its context item. Then only the person sees the use. Record that the agent gets no warning.
-  - Give the handoff a format: at most five points on where the work stands, each open thread with one state, the problems that keep returning, the next step, and links to tickets, decisions, commits and diffs instead of copies. Leave out secrets and personal data.
-  - If the decision trail is in scope, copy [decision-log.mjs](../assets/decision-log.mjs) into the project and add each row with `node decision-log.mjs <task-slug> <phase> <decision> <why> <evidence> <result>`. It writes `.audit/<task-slug>.tsv`, adds the header and the ISO 8601 time, keeps each cell on one line and stops a spreadsheet from running a cell as a formula. `evidence` is a commit, file, ticket or output path rather than prose, and `result` is the outcome, such as `checks pass`, `reverted` or `open`. Add `.audit/` to the ignore rules unless the project commits the log. Log forks, completed steps with their check result, reverts and blockers, not every action. Before the handoff, compare the trail with what the session did. Add a row for each missing or wrong decision; never edit old rows. A new session starts its rows with a `start` row and reads the last rows first. The handoff links to the trail.
   - A status line setting is often personal. Put the project's copy where people can turn it on, and show the setting in the diff review.
+- **Handoff:** give it a format. Use at most five points on where the work stands, each open thread with one state, the problems that keep returning, the next step, and links to tickets, decisions, commits and diffs instead of copies. Leave out secrets and personal data.
+- **Decision trail:** if it is in scope, copy [decision-log.mjs](../assets/decision-log.mjs) into the project.
+  1. Add each row with `node decision-log.mjs <task-slug> <phase> <decision> <why> <evidence> <result>`. The script writes `.audit/<task-slug>.tsv`, adds the header and the ISO 8601 time, keeps each cell on one line and stops a spreadsheet from running a cell as a formula.
+  2. Make `evidence` a commit, file, ticket or output path, not prose. Make `result` the outcome, such as `checks pass`, `reverted` or `open`.
+  3. Log forks, completed steps with their check result, reverts and blockers, not every action.
+  4. Before the handoff, compare the trail with what the session did. Add a row for each missing or wrong decision. Never edit old rows.
+  5. Start each new session with a `start` row, and read the last rows first.
+  6. Link the handoff to the trail. Add `.audit/` to the ignore rules unless the project commits the log.
 - **Settings:** make editor settings, hooks and CI use the same project configuration where possible. Add ignore rules, line-ending settings and safe example settings when they are in scope. Set the declared runtime version, such as `engines`, so that it meets the minimum of every tool that the project installs.
 - **Portable files:** a project file must not need a skill, tool or path that exists only on one machine. If the entry point names a skill, keep the skill in the project, such as in `.agents/skills/`, or leave the pointer out.
 - **Tickets:** agree on one source for specs and tickets, the ticket format and the method for ordering work. Create one task index if the source is in the project. If the source is external, test read access and keep credentials out of the project. Before you test write access, get approval for the exact test and its cleanup. Without approval, report write access as "not checked". If `to-epic` is available, name it as the skill that checks dependencies and order.
@@ -141,7 +144,7 @@ If another installed skill would make some of these changes, use it only if all 
 2. Run the one check command if there is one. Confirm that it passes, or that a baseline covers each remaining failure.
 3. Follow the project's written setup steps and run its checks. Check the clean copy with the [proof method](proof.md).
 4. If the project can start, start it. Check one result as a user would.
-5. Run `loop-check` as the end row of the action contract requires. Correct each failure within the scope. Then repeat the affected proof.
+5. Follow the End row of the action contract in `SKILL.md`. Correct each failure within the scope. Then repeat the affected proof.
 6. List each part that can be tested only after it takes effect, such as an agent hook or server gate. Mark it "not checked".
 
 **Done when** each chosen part has current evidence, a problem, or "not checked" with a reason.

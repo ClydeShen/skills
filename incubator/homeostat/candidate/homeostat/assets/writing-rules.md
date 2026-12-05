@@ -57,25 +57,7 @@ Use these rules for files that every agent session loads, such as `AGENTS.md`, a
 
 ## Lessons
 
-Write each lesson in `harness/lessons.md`, one entry for each problem class:
-
-```markdown
-## L-0003: Agents explain unclear names in comments
-
-- Class: comment-explains-name
-- State: candidate
-- Signal: user-correction
-- Evidence: 2026-12-01 src/a.ts review
-- Cause: not confirmed
-- Prevention: none
-```
-
-- `Class` is a lowercase kebab-case name. Two open lessons do not share a class.
-- `State` is `candidate`, `recurring`, `strong` or `accepted`.
-- `Evidence` lists `YYYY-MM-DD <pointer>` items separated by `; `. Count each event once.
-- `Prevention` is a registry ID such as `R-0004`, `none`, or the reason nothing was added.
-
-Describe the event and its cause, not a person's fault or the whole session.
+Write each lesson as `harness/rules/capture.md` says. Describe the event and its cause, not a person's fault or the whole session.
 
 ## Other content
 
