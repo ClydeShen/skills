@@ -8,7 +8,7 @@ Closed tickets show that work ended. The **exit criterion** shows whether the ep
 4. If the result does not meet the criterion, list what is missing. Suggest a new ticket or a decision. Keep the epic open unless the user accepts the exact gap and has authority to do so.
 5. Suggest each item that applies:
    - If the project has INTENT and this epic has no `## Intent check`, suggest an intent check. Use `intent-modeling` if it is available. Otherwise, suggest that the person who may confirm the project's intent does the check.
-   - If the epic has useful lessons, suggest `/harness retro` if `harness` is available. Otherwise, suggest a review of the lessons.
+   - If the epic has useful lessons, suggest `/homeostat retro` if `homeostat` is available. Otherwise, suggest a review of the lessons.
 6. Start a suggested item only when the user asks for it.
 7. Close the epic only when both conditions are true:
    - The user asked you to close it.

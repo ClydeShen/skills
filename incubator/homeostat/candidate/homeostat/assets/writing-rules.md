@@ -14,6 +14,7 @@ Apply these rules to content that agents write in this project.
 6. Write dates as `YYYY-MM-DD`.
 7. Replace outdated content. Keep decision records as history.
 8. Keep secrets, unnecessary personal data and details of one machine out of project files.
+9. Use the concrete word. Do not use these abstract nouns: substrate, wedge, vector, nexus, primitive, harness (as a noun), surface, scaffolding, paradigm, ratchet, north star, flywheel. Name the file, command, rule or check instead. The path `harness/` is allowed.
 
 ## Instructions for agents
 
@@ -40,6 +41,8 @@ Give each rule these three parts:
 
 If no tool can check a rule, name its reviewer under **Check**. When a connected and proved check fully covers a rule, remove the rule's text. Put what is wrong, why it matters and how to fix it in the check's error message.
 
+When no tool checks a text rule, add a registry entry for it in `harness/registry.md` with `Level: text` and `Interim for: <the check that would replace it, or none known>`.
+
 ## Always-loaded instructions
 
 Use these rules for files that every agent session loads, such as `AGENTS.md`, and for each line that points to another file.
@@ -54,27 +57,37 @@ Use these rules for files that every agent session loads, such as `AGENTS.md`, a
 
 ## Lessons
 
-Use one entry for each cause:
+Write each lesson in `harness/lessons.md`, one entry for each problem class:
 
-- **Problem:** what happened
-- **Evidence:** the date and link for each separate event
-- **Cause:** the confirmed cause, or "not confirmed"
-- **Prevention:** what stops a repeat, or the reason that nothing was added
-- **Result:** open, waiting for an owner, prevented by a named change, check or rule, or accepted
+```markdown
+## L-0003: Agents explain unclear names in comments
+
+- Class: comment-explains-name
+- State: candidate
+- Signal: user-correction
+- Evidence: 2026-12-01 src/a.ts review
+- Cause: not confirmed
+- Prevention: none
+```
+
+- `Class` is a lowercase kebab-case name. Two open lessons do not share a class.
+- `State` is `candidate`, `recurring`, `strong` or `accepted`.
+- `Evidence` lists `YYYY-MM-DD <pointer>` items separated by `; `. Count each event once.
+- `Prevention` is a registry ID such as `R-0004`, `none`, or the reason nothing was added.
 
 Describe the event and its cause, not a person's fault or the whole session.
 
 ## Other content
 
-| Content            | Write                                                                                                                       |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| Decision record    | The decision, then its reason, important alternatives and effects. Mark a replaced record and link to the new one.          |
-| As-build document  | A clear description of what exists now, with a structure that people can read easily.                                       |
-| Artifact           | The purpose, date and result first. Then give its limits and the source of each decision or ticket.                         |
-| INTENT             | Stable outcomes, reasons, scope and constraints, with sources and status. The intent owner confirms each change of meaning. |
-| Agent instructions | Follow **Always-loaded instructions** above.                                                                                |
-| Glossary entry     | The term, one sentence on what it means and what it does not mean, and the words to avoid for the same idea.                |
-| Code               | Clear names and structure. Delete comments by default. Keep a comment when a project rule requires it.                      |
+| Content            | Write                                                                                                                                                                                                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Decision record    | The decision, then its reason, important alternatives and effects. Mark a replaced record and link to the new one.                                                                                                                                                 |
+| As-build document  | A clear description of what exists now, with a structure that people can read easily.                                                                                                                                                                              |
+| Artifact           | The purpose, date and result first. Then give its limits and the source of each decision or ticket.                                                                                                                                                                |
+| INTENT             | Stable outcomes, reasons, scope and constraints, with sources and status. The intent owner confirms each change of meaning.                                                                                                                                        |
+| Agent instructions | Follow **Always-loaded instructions** above.                                                                                                                                                                                                                       |
+| Glossary entry     | The term, one sentence on what it means and what it does not mean, and the words to avoid for the same idea.                                                                                                                                                       |
+| Code               | Clear names and structure. Follow `Comment policy` in `harness/registry.md`. If it is `keep`, a comment may explain why, not what. If it is `none-in-code`, write no comments; the lint check enforces it. Tool directives with a reason and license headers stay. |
 
 ## Finish
 

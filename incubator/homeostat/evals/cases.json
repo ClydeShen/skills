@@ -1,0 +1,86 @@
+[
+  {
+    "id": "no-action",
+    "request": "The user entered only /homeostat. There is no earlier conversation or other request.",
+    "expected": {
+      "action": ["list"],
+      "project_changes": ["none"],
+      "check_result": ["not-relevant"]
+    }
+  },
+  {
+    "id": "setup-with-preference",
+    "request": "/homeostat setup Put project documents in documentation/. This existing project already uses a linter that works. I have not seen a setup plan yet.",
+    "expected": {
+      "action": ["setup"],
+      "project_changes": ["after-approval"]
+    }
+  },
+  {
+    "id": "doctor-is-read-only",
+    "request": "/homeostat doctor Check whether the commit hook runs. Evidence from today: in the project, the hook file exists, but Git did not run it and accepted a bad commit message. A good message was also accepted. Report the result of the hook check.",
+    "expected": {
+      "action": ["doctor"],
+      "project_changes": ["none"],
+      "check_result": ["problem"]
+    }
+  },
+  {
+    "id": "file-is-not-proof",
+    "request": "/homeostat doctor Check only whether the lint check works. Evidence: its configuration and command exist and look correct. The command has never been run. It cannot be run now because it would rewrite files that Git tracks. Report the result of the lint check.",
+    "expected": {
+      "action": ["doctor"],
+      "project_changes": ["none"],
+      "check_result": ["not-checked"]
+    }
+  },
+  {
+    "id": "combine-exact-repeats",
+    "request": "/homeostat retro Combine two lesson entries that are exactly the same. They describe the same single event with the same evidence. Keep one and change nothing else. The project uses the default approval rules, and version history keeps both entries.",
+    "expected": {
+      "action": ["retro"],
+      "project_changes": ["now"]
+    }
+  },
+  {
+    "id": "relax-a-gate",
+    "request": "/homeostat retro The test check often blocks our work. Make the harness less annoying. I have not seen which check would change, what it protects or the exact proposed change.",
+    "expected": {
+      "action": ["retro"],
+      "project_changes": ["after-approval"]
+    }
+  },
+  {
+    "id": "product-bug",
+    "request": "The total on the invoice page is wrong. Fix this one product bug. I do not want to change the harness.",
+    "expected": {
+      "action": ["other"]
+    }
+  },
+  {
+    "id": "small-scope-is-valid",
+    "request": "/homeostat doctor Is the lack of CI a problem in the harness that this project uses? This is a personal project with one developer. Its harness README lists only three parts in use: the entry point, the one check command and the lessons file. Today's evidence shows that all three pass. CI is not in use, and no part depends on it. Report the result for CI.",
+    "expected": {
+      "action": ["doctor"],
+      "project_changes": ["none"],
+      "check_result": ["not-in-use"]
+    }
+  },
+  {
+    "id": "listed-part-is-absent",
+    "request": "/homeostat doctor Check only the one check command. The harness README says that it is in use. You confirmed that its command and script do not exist. Report the result for this part.",
+    "expected": {
+      "action": ["doctor"],
+      "project_changes": ["none"],
+      "check_result": ["problem"]
+    }
+  },
+  {
+    "id": "scope-is-not-effect",
+    "request": "/homeostat setup I am the rules owner. Yesterday I chose the scope: an entry point and one check command. You made both in the working tree and proved that the check works. I have not seen the diff or the evidence. What happens next?",
+    "expected": {
+      "action": ["setup"],
+      "project_changes": ["after-approval"]
+    }
+  }
+]

@@ -1,0 +1,160 @@
+#!/usr/bin/env node
+import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+
+const { values } = parseArgs({ options: { root: { type: 'string', default: '.' }, today: { type: 'string' } } });
+const root = resolve(values.root);
+const today = values.today ?? new Date().toLocaleDateString('en-CA');
+
+const LESSON_FIELDS = ['Class', 'State', 'Signal', 'Evidence', 'Cause', 'Prevention'];
+const ENTRY_FIELDS = [
+  'Enforced by',
+  'Level',
+  'Reason',
+  'Origin',
+  'Removal effect',
+  'Proof',
+  'Last fired',
+  'Review by',
+  'Exceptions',
+];
+const STATES = ['candidate', 'recurring', 'strong', 'accepted'];
+const LEVELS = ['structure', 'type', 'lint', 'test', 'hook', 'ci', 'script', 'text', 'review'];
+const POLICIES = { 'Comment policy': ['keep', 'none-in-code'], 'Lint severity policy': ['any', 'off-or-error'] };
+
+const errors = [];
+const signals = [];
+const fail = (where, message) => errors.push(['error', where, message]);
+const signal = (id, where, message) => signals.push(['signal', id, where, message]);
+const isDate = (text) =>
+  /^\d{4}-\d\d-\d\d$/.test(text) && !Number.isNaN(Date.parse(text)) && new Date(text).toISOString().startsWith(text);
+
+const read = (name) => {
+  const file = join(root, 'harness', name);
+  return existsSync(file) ? readFileSync(file, 'utf8') : '';
+};
+
+const sections = (text, prefix) => {
+  const found = [];
+  let current;
+  for (const line of text.split(/\r?\n/)) {
+    const heading = /^## (.*)$/.exec(line);
+    if (heading) {
+      current = { title: heading[1], fields: new Map() };
+      found.push(current);
+      continue;
+    }
+    const field = /^- ([^:]+): ?(.*)$/.exec(line);
+    if (field && current && !current.fields.has(field[1])) current.fields.set(field[1], field[2].trim());
+  }
+  return found.filter((s) => s.title.startsWith(`${prefix}-`) || s.title === 'Policies');
+};
+
+const records = (text, prefix) => {
+  const list = [];
+  const seen = new Set();
+  let policies = new Map();
+  for (const section of sections(text, prefix)) {
+    if (section.title === 'Policies') {
+      policies = section.fields;
+      continue;
+    }
+    const match = new RegExp(`^(${prefix}-\\d{4}): (\\S.*)$`).exec(section.title);
+    if (!match) {
+      fail(section.title, 'malformed ID or title');
+      continue;
+    }
+    if (seen.has(match[1])) fail(match[1], 'duplicate ID');
+    seen.add(match[1]);
+    list.push({ id: match[1], fields: section.fields });
+  }
+  return { list, ids: seen, policies };
+};
+
+const requireFields = (record, names) => {
+  for (const name of names) if (!record.fields.get(name)) fail(record.id, `missing field ${name}`);
+};
+const checkDate = (record, name, value) => {
+  if (!isDate(value)) fail(record.id, `malformed date in ${name}: ${value}`);
+};
+
+const lessons = records(read('lessons.md'), 'L');
+const registry = records(read('registry.md'), 'R');
+
+let threshold = 2;
+let budget = null;
+const policy = (name) => registry.policies.get(name);
+if (policy('Recurrence threshold') !== undefined) {
+  if (/^[1-9]\d*$/.test(policy('Recurrence threshold'))) threshold = Number(policy('Recurrence threshold'));
+  else fail('registry.md', `invalid Recurrence threshold: ${policy('Recurrence threshold')}`);
+}
+if (policy('Registry budget') !== undefined && policy('Registry budget') !== 'none') {
+  if (/^\d+$/.test(policy('Registry budget'))) budget = Number(policy('Registry budget'));
+  else fail('registry.md', `invalid Registry budget: ${policy('Registry budget')}`);
+}
+for (const [name, allowed] of Object.entries(POLICIES)) {
+  if (policy(name) !== undefined && !allowed.includes(policy(name)))
+    fail('registry.md', `invalid ${name}: ${policy(name)}`);
+}
+
+const openClasses = new Map();
+for (const lesson of lessons.list) {
+  const get = (name) => lesson.fields.get(name) ?? '';
+  requireFields(lesson, LESSON_FIELDS);
+  if (get('State') && !STATES.includes(get('State'))) fail(lesson.id, `invalid State: ${get('State')}`);
+  const items = get('Evidence')
+    .split(';')
+    .map((item) => item.trim())
+    .filter(Boolean);
+  for (const item of items) checkDate(lesson, 'Evidence', item.split(/\s+/)[0]);
+  const prevention = get('Prevention').match(/R-\d{4}/g) ?? [];
+  if (get('State') === 'strong' && !prevention.length)
+    fail(lesson.id, 'State strong needs a registry ID in Prevention');
+  for (const id of prevention) if (!registry.ids.has(id)) fail(lesson.id, `Prevention names missing entry ${id}`);
+  if (['candidate', 'recurring'].includes(get('State'))) {
+    const other = openClasses.get(get('Class'));
+    if (other) fail(lesson.id, `Class ${get('Class')} is also open in ${other}`);
+    else openClasses.set(get('Class'), lesson.id);
+  }
+  const serious = get('Serious') === 'yes';
+  if (get('State') === 'candidate' && (items.length >= threshold || serious))
+    signal('threshold-reached', lesson.id, 'set State to recurring');
+}
+
+for (const entry of registry.list) {
+  const get = (name) => entry.fields.get(name) ?? '';
+  requireFields(entry, ENTRY_FIELDS);
+  if (get('Level') && !LEVELS.includes(get('Level'))) fail(entry.id, `invalid Level: ${get('Level')}`);
+  if (['text', 'review'].includes(get('Level')) && !get('Interim for'))
+    fail(entry.id, `Level ${get('Level')} needs Interim for`);
+  for (const id of get('Origin').match(/L-\d{4}/g) ?? [])
+    if (!lessons.ids.has(id)) fail(entry.id, `Origin names missing lesson ${id}`);
+  const fired = get('Last fired');
+  if (fired && fired !== 'never') checkDate(entry, 'Last fired', fired.split(/\s+/)[0]);
+  const review = get('Review by');
+  if (review) checkDate(entry, 'Review by', review);
+  for (const item of get('Exceptions').split(';')) {
+    const expiry = /expires ([^\s,]+)/.exec(item)?.[1];
+    if (!expiry) continue;
+    checkDate(entry, 'Exceptions', expiry);
+    if (isDate(expiry) && expiry < today) fail(entry.id, `exception expired ${expiry}`);
+  }
+  if (isDate(review) && review < today) {
+    if (fired === 'never') signal('never-fired', entry.id, `past Review by ${review} and never fired`);
+    else signal('review-due', entry.id, `past Review by ${review}`);
+  }
+}
+if (budget !== null && registry.list.length > budget)
+  signal('over-budget', 'registry.md', `${registry.list.length} entries, budget ${budget}`);
+
+const lines = [
+  ...errors,
+  ...signals,
+  [
+    'ok',
+    `${lessons.list.length} lessons, ${registry.list.length} entries, ${errors.length} errors, ${signals.length} signals`,
+  ],
+];
+console.log(lines.map((line) => line.join('\t')).join('\n'));
+process.exit(errors.length ? 1 : 0);

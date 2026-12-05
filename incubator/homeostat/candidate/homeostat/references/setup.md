@@ -1,6 +1,6 @@
 # Setup
 
-Build the smallest useful harness that the owner chooses, and prove that it works. Setup has two decisions:
+Build the smallest useful set of rules, checks, hooks and lessons that the owner chooses, and prove that it works. Setup has two decisions:
 
 1. **Scope:** what to make in the working tree.
 2. **Effect:** which tested changes to keep, decided in the diff review.
@@ -13,8 +13,8 @@ For a later setup, use the same steps for only the missing or changed parts.
 2. Find the local changes that you must preserve.
 3. Identify the project's purpose, type, languages, size and stage.
 4. Identify its people, agent tools and operating systems.
-5. Find the harness owner and intent owner. Use the rule in `SKILL.md`.
-6. If checks exist, run them before any change. If a check can change files that Git tracks, run it only if the user agrees. Record the results as the starting state.
+5. Find the rules owner and intent owner. Use the rule in `SKILL.md`.
+6. Run `node harness/scripts/loop-check.mjs` if it exists, and follow the start row of the action contract in `SKILL.md`. If checks exist, run them before any change. If a check can change files that Git tracks, run it only if the user agrees. Record the results as the starting state.
 7. Draft a **playback**: a few sentences in your own words about the project's intent, type and scope.
 
 If an uncertainty could change the scope and the project cannot answer it, ask the user.
@@ -26,18 +26,39 @@ If an uncertainty could change the scope and the project cannot answer it, ask t
 1. Read the [checklist](checklist.md). Use it to find useful parts. It does not decide what is required.
 2. Select the smallest set that meets the present needs. For a new project, choose from the usual starting set.
 3. Before you name a tool or version, check its current official documentation and compatibility.
-4. Show the playback and one short table:
+4. If the project has existing text rules or comments to convert, apply the whole-class step of the decision order in `SKILL.md`. Show a class table before any change:
+
+   | Class | Count | Example | Measure |
+   | ----- | ----- | ------- | ------- |
+
+   Choose one measure per class from the decision order. Handle what remains with a baseline or by hand.
+
+5. Show the playback and one short table:
 
    | Part | Need now | Tool or skill | How to prove it | Upkeep |
    | ---- | -------- | ------------- | --------------- | ------ |
 
-5. Under the table, list each part of the usual starting set that you did not choose, with the reason. For language checks, name each tool and what it finds, so that the owner can see what is missing.
-6. Also show each location that differs from the default. List the dependency installs, install scripts and network use that the work needs. Show the exact content of each hook and permission change, and each install step that turns a hook on. Name useful parts that can wait and what would make them useful.
-7. Ask for one reply. The harness owner chooses the scope. The intent owner corrects or confirms the playback. If the playback is not confirmed, leave INTENT out of the scope.
+6. Show each tool you recommend in a second table. Recommend a set. Install nothing that the rules owner did not confirm by name.
 
-This reply allows you to make and prove the chosen parts in the working tree, with the listed installs, network use, hook changes and permission changes. The harness owner decides what to keep in the diff review. If you need another part, install, network use, hook change or permission change, ask again before you use it.
+   | Tool | What it does, in plain words | Say yes when | Install and network | Alternative |
+   | ---- | ---------------------------- | ------------ | ------------------- | ----------- |
 
-**Done when** the harness owner chose each part to make, and the playback is confirmed or marked "unconfirmed".
+7. Show the strictness options table. Each option is off by default and the rules owner chooses it:
+
+   | Option                               | Benefit                                                                            | Cost                                                                                                                 | Enforce with                                                                                      |
+   | ------------------------------------ | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+   | `Comment policy: none-in-code`       | Comments cannot drift from code. Code lessons go to tests, checks or the registry. | Tool directives such as suppression comments with a reason, and license headers, stay. Old comments need a baseline. | The linter's comment rules plus a baseline                                                        |
+   | `Lint severity policy: off-or-error` | Every rule is off or error, so no warning goes unread.                             | Old violations need a baseline.                                                                                      | A config scan, or the tool's zero-warning flag such as ESLint `--max-warnings 0`, plus a baseline |
+
+   A chosen option becomes a policy line and an entry with its check in `harness/registry.md`.
+
+8. Under the table, list each part of the usual starting set that you did not choose, with the reason. For language checks, name each tool and what it finds, so that the owner can see what is missing.
+9. Also show each location that differs from the default. List the dependency installs, install scripts and network use that the work needs. Show the exact content of each hook and permission change, and each install step that turns a hook on. Name useful parts that can wait and what would make them useful.
+10. Ask for one reply. The rules owner chooses the scope and confirms each tool by name. The intent owner corrects or confirms the playback. If the playback is not confirmed, leave INTENT out of the scope.
+
+This reply allows you to make and prove the chosen parts in the working tree, with the listed installs, network use, hook changes and permission changes. The rules owner decides what to keep in the diff review. If you need another part, install, network use, hook change or permission change, ask again before you use it.
+
+**Done when** the rules owner chose each part to make, each tool and strictness option, and the playback is confirmed or marked "unconfirmed".
 
 ## 3. Make the changes
 
@@ -54,7 +75,9 @@ Use this map. Create a location when it has its first content. Create a tool fol
 | `harness/README.md`                          | Parts in use, locations, owners, approvals and maintenance       |
 | `harness/rules/`                             | Full text of each rule, including writing rules                  |
 | `harness/lessons.md`                         | Lessons and their results                                        |
-| `harness/scripts/`                           | Project check scripts                                            |
+| `harness/registry.md`                        | One entry per rule, check and policy, and the policy lines       |
+| `harness/rules/capture.md`                   | The daily-work rule for lessons                                  |
+| `harness/scripts/`                           | Project check scripts, including `loop-check.mjs`                |
 | `harness/INTENT.json`                        | Stable outcomes, reasons, scope and constraints                  |
 | `.agents/skills/`                            | Shared project skills, usually installed with skills.sh          |
 | `.claude/`, `.codex/` or another tool folder | That tool's settings and hooks                                   |
@@ -64,11 +87,13 @@ Use this map. Create a location when it has its first content. Create a tool fol
 
 Keep product code and configuration where their tools expect them. The tracker owns work status, ADRs own decisions, and as-build documents describe the current state. Keep drafts and handoffs for one device out of version control. Put a handoff to another person or device in the shared tracker.
 
-1. Adapt the [harness README template](../assets/harness-readme.md). List each chosen part under **Parts in use**. This list tells doctor what the project relies on. If the README is not in scope, use the project's current instructions for this list.
+1. Adapt the [README template](../assets/harness-readme.md) into `harness/README.md`. List each chosen part under **Parts in use**. This list tells doctor what the project relies on. If the README is not in scope, use the project's current instructions for this list.
 2. If writing rules are in scope, adapt the [writing rules template](../assets/writing-rules.md).
 3. In each template, fill in every placeholder. Remove the comments and anything that does not apply.
 4. If a glossary is in scope, start with terms that the project already uses. Write each entry as **Glossary entry** in the writing rules template says. If a term has two meanings, or two terms share one meaning, ask the intent owner. Use `GLOSSARY.md`, because `CONTEXT.md` is its old name in some skill sets.
 5. If INTENT is in scope, use the [INTENT format](intent-format.md) to draft it from the confirmed playback. If `intent-modeling` is available, use it to check the meaning. The intent owner confirms the draft in the diff review.
+6. If lessons or rules are in scope, copy [registry.md](../assets/registry.md) to `harness/registry.md` and [loop-check.mjs](../assets/loop-check.mjs) to `harness/scripts/loop-check.mjs`. Set each chosen policy line. Add one registry entry for each rule, check and policy that you make, in the format in [loop](loop.md).
+7. If lessons are in scope, write `harness/rules/capture.md` with this daily-work rule: when a signal from the list in [loop](loop.md) happens, add a lesson, or add evidence to the open lesson with the same class. Never change a state beyond `recurring`. Never remove lessons or registry entries. Add one line to `AGENTS.md` that points to the file.
 
 ### Entry point
 
@@ -77,7 +102,7 @@ If the entry point is in scope:
 1. Keep existing instructions that still apply.
 2. Write a short `AGENTS.md` by **Always-loaded instructions** in the [writing rules template](../assets/writing-rules.md), also when the writing rules are not in scope. Include only these items, when they apply:
    - rules that agents need before they open another file;
-   - pointers to the harness README, rules, INTENT and other records;
+   - pointers to `harness/README.md`, rules, INTENT and other records;
    - commands and locations that agents cannot find by looking.
 3. Check each line: an agent needs it before it opens another file, no other project file holds it, and one look cannot find it. Move or remove each line that fails. A skill starts by its own description, so name a skill only for a project case that its description does not cover.
 4. For each agent tool, check its current official documentation for how it loads instructions.
@@ -85,7 +110,7 @@ If the entry point is in scope:
 
 ### Tools and connections
 
-Use the lightest rules that fit the project. If a useful strict check would fail on old code, use a ratchet. For each chosen part, use the rule that applies:
+Use the lightest rules that fit the project. If a useful strict check would fail on old code, use a baseline. For each chosen part, use the rule that applies:
 
 - **Function evidence:** show the result that a user or caller sees. A static check cannot replace it.
   - If product code exists, include a real test or another repeatable check of a key function.
@@ -108,15 +133,15 @@ Use the lightest rules that fit the project. If a useful strict check would fail
 
 If another installed skill would make some of these changes, use it only if all its changes fit the chosen scope. Otherwise, make the same change by hand or leave it out.
 
-**Done when** each chosen part is ready in the working tree or has a reported gap. Other local changes are preserved. Each project file must make sense without this skill and without anything that exists only on this machine.
+**Done when** each chosen part is ready in the working tree or has a reported gap, and `node harness/scripts/loop-check.mjs` passes if it exists. Other local changes are preserved. Each project file must make sense without this skill and without anything that exists only on this machine.
 
 ## 4. Prove the changes
 
 1. Use the [proof method](proof.md) for each new or changed check and each connection that you can test before the review.
-2. Run the one check command if there is one. Confirm that it passes, or that a ratchet covers each remaining failure.
+2. Run the one check command if there is one. Confirm that it passes, or that a baseline covers each remaining failure.
 3. Follow the project's written setup steps and run its checks. Check the clean copy with the [proof method](proof.md).
 4. If the project can start, start it. Check one result as a user would.
-5. Correct each failure within the scope. Then repeat the affected proof.
+5. Run `loop-check` as the end row of the action contract requires. Correct each failure within the scope. Then repeat the affected proof.
 6. List each part that can be tested only after it takes effect, such as an agent hook or server gate. Mark it "not checked".
 
 **Done when** each chosen part has current evidence, a problem, or "not checked" with a reason.

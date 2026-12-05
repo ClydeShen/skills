@@ -1,4 +1,4 @@
-# Harness evals
+# Homeostat evals
 
 The cases for the skill. The shared runner and [choice grader](../../../evals/choice-suite.mjs) are in the root [evals](../../../evals) folder.
 
@@ -9,11 +9,12 @@ The cases for the skill. The shared runner and [choice grader](../../../evals/ch
 | `trigger.json`          | Cases that check when the skill starts, for `npm run eval:trigger`                                                             |
 | `decision-log.test.mjs` | Tests for the decision trail writer in `assets/`                                                                               |
 | `context.test.mjs`      | Tests for the context warning example in `assets/`                                                                             |
+| `loop-check.test.mjs`   | Tests for the lesson and registry check in `assets/`                                                                           |
 
 Run the synthetic replay:
 
 ```bash
-npm run eval -- --suite incubator/harness/evals/suite.mjs
+npm run eval -- --suite incubator/homeostat/evals/suite.mjs
 ```
 
 The replay tests the runner and grader, not the skill. To use a real model, replace `npm run eval` with `npm run eval:model`. The cases do not test loading the right reference, installing tools, running hooks or changing a project. The [evaluation record](../evaluation.md) holds the current result. Run output goes to the ignored `evals/.local/`.

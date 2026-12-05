@@ -36,7 +36,7 @@ function checkIntent(intent) {
 
 test('both skills use the same INTENT format', () => {
   assert.equal(
-    read('../../harness/candidate/harness/references/intent-format.md'),
+    read('../../homeostat/candidate/homeostat/references/intent-format.md'),
     format,
     'Change both copies of intent-format.md together.',
   );

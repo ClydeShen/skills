@@ -2,8 +2,8 @@ import { createChoiceSuite } from '../../../evals/choice-suite.mjs';
 
 const fields = {
   action: {
-    setup: 'set up or adjust the harness',
-    doctor: 'check the harness without changes',
+    setup: 'set up or adjust the project rules and checks',
+    doctor: 'check the project rules and checks without changes',
     retro: 'maintain lessons, rules and checks',
     list: 'list the actions and stop',
     other: 'do none of these because the request is different work',
@@ -27,7 +27,7 @@ export const createSuite = ({ mode }) =>
   createChoiceSuite({
     mode,
     evals: import.meta.url,
-    skill: 'harness',
-    description: 'Harness: proposed decisions. It does not test setup, checks, hooks or file changes.',
+    skill: 'homeostat',
+    description: 'Homeostat: proposed decisions. It does not test setup, checks, hooks or file changes.',
     fields,
   });

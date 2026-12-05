@@ -8,7 +8,7 @@ The cases for the skill. The shared runner and [choice grader](../../../evals/ch
 | `cases.json`   | Eight cases, including an unclear solution, a confirmed change, a missing intent check and a first epic |
 | `trigger.json` | Cases that check when the skill starts, for `npm run eval:trigger`                                      |
 
-`package.test.mjs` checks that this skill and `harness` have the same INTENT format file. It also checks the format example and this project's INTENT.
+`package.test.mjs` checks that this skill and `homeostat` have the same INTENT format file. It also checks the format example and this project's INTENT.
 
 Run the synthetic replay:
 

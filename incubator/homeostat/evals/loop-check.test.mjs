@@ -1,0 +1,245 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const script = fileURLToPath(new URL('../candidate/homeostat/assets/loop-check.mjs', import.meta.url));
+
+const lesson = (id, over = {}) => {
+  const fields = {
+    Class: `class-${id}`,
+    State: 'candidate',
+    Signal: 'user-correction',
+    Evidence: '2026-12-01 src/a.ts',
+    Cause: 'not confirmed',
+    Prevention: 'none',
+    ...over,
+  };
+  const body = Object.entries(fields).map(([name, value]) => `- ${name}: ${value}`);
+  return `## ${id}: Title\n\n${body.join('\n')}\n`;
+};
+
+const entry = (id, over = {}) => {
+  const fields = {
+    'Enforced by': 'eslint no-inline-comments',
+    Level: 'lint',
+    Reason: 'Comments drift',
+    Origin: 'owner decision 2026-12-01',
+    'Removal effect': 'Comments return',
+    Proof: '2026-12-05 red-green',
+    'Last fired': '2026-12-02 commit 1a2b3c',
+    'Review by': '2027-06-05',
+    Exceptions: 'none',
+    ...over,
+  };
+  const body = Object.entries(fields)
+    .filter(([, value]) => value !== null)
+    .map(([name, value]) => `- ${name}: ${value}`);
+  return `## ${id}: Title\n\n${body.join('\n')}\n`;
+};
+
+const policies = (...lines) => `# Registry\n\n## Policies\n\n${lines.map((line) => `- ${line}`).join('\n')}\n\n`;
+
+function inProject({ lessons, registry }, check) {
+  const folder = mkdtempSync(join(tmpdir(), 'loop-check-'));
+  try {
+    mkdirSync(join(folder, 'harness'));
+    if (lessons !== undefined) writeFileSync(join(folder, 'harness', 'lessons.md'), lessons);
+    if (registry !== undefined) writeFileSync(join(folder, 'harness', 'registry.md'), registry);
+    const run = (...args) => {
+      const result = spawnSync(process.execPath, [script, '--root', folder, '--today', '2026-12-05', ...args], {
+        encoding: 'utf8',
+      });
+      return {
+        status: result.status,
+        lines: result.stdout
+          .trim()
+          .split('\n')
+          .map((line) => line.split('\t')),
+      };
+    };
+    check(run);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+const errorsOf = (result) => result.lines.filter((line) => line[0] === 'error');
+const signalsOf = (result) => result.lines.filter((line) => line[0] === 'signal');
+const expectError = (files, where, pattern) =>
+  inProject(files, (run) => {
+    const result = run();
+    assert.equal(result.status, 1);
+    assert.ok(
+      errorsOf(result).some((line) => line[1] === where && pattern.test(line[2])),
+      JSON.stringify(result.lines),
+    );
+  });
+
+test('valid files pass with an ok line', () =>
+  inProject(
+    {
+      lessons: lesson('L-0001', { State: 'strong', Prevention: 'R-0001' }),
+      registry: policies('Recurrence threshold: 2') + entry('R-0001', { Origin: 'L-0001' }),
+    },
+    (run) => {
+      const result = run();
+      assert.equal(result.status, 0);
+      assert.deepEqual(result.lines, [['ok', '1 lessons, 1 entries, 0 errors, 0 signals']]);
+    },
+  ));
+
+test('missing files are empty and pass', () =>
+  inProject({}, (run) => {
+    const result = run();
+    assert.equal(result.status, 0);
+    assert.deepEqual(result.lines, [['ok', '0 lessons, 0 entries, 0 errors, 0 signals']]);
+  }));
+
+test('the default root is the current directory', () =>
+  inProject({ lessons: lesson('L-0001') }, () => {
+    const folder = mkdtempSync(join(tmpdir(), 'loop-check-cwd-'));
+    try {
+      const result = spawnSync(process.execPath, [script], { cwd: folder, encoding: 'utf8' });
+      assert.equal(result.status, 0);
+      assert.match(result.stdout, /^ok\t0 lessons/);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  }));
+
+test('a duplicate ID is an error', () =>
+  expectError({ lessons: lesson('L-0001') + lesson('L-0001', { Class: 'other' }) }, 'L-0001', /duplicate/));
+
+test('a malformed ID is an error', () => expectError({ lessons: lesson('L-12') }, 'L-12: Title', /malformed/));
+
+test('a missing required field is an error', () =>
+  expectError({ lessons: lesson('L-0001', { Cause: '' }) }, 'L-0001', /missing field Cause/));
+
+test('an invalid State is an error', () =>
+  expectError({ lessons: lesson('L-0001', { State: 'done' }) }, 'L-0001', /invalid State/));
+
+test('an invalid Level is an error', () =>
+  expectError({ registry: entry('R-0001', { Level: 'magic' }) }, 'R-0001', /invalid Level/));
+
+test('an invalid policy value is an error', () => {
+  expectError({ registry: policies('Recurrence threshold: many') }, 'registry.md', /Recurrence threshold/);
+  expectError({ registry: policies('Registry budget: lots') }, 'registry.md', /Registry budget/);
+  expectError({ registry: policies('Comment policy: loud') }, 'registry.md', /Comment policy/);
+  expectError({ registry: policies('Lint severity policy: warn') }, 'registry.md', /Lint severity policy/);
+});
+
+test('a malformed date is an error', () => {
+  expectError({ lessons: lesson('L-0001', { Evidence: '2026-13-40 src/a.ts' }) }, 'L-0001', /malformed date/);
+  expectError({ registry: entry('R-0001', { 'Review by': 'soon' }) }, 'R-0001', /malformed date in Review by/);
+  expectError({ registry: entry('R-0001', { 'Last fired': 'yesterday' }) }, 'R-0001', /malformed date in Last fired/);
+});
+
+test('strong without a registry ID in Prevention is an error', () =>
+  expectError({ lessons: lesson('L-0001', { State: 'strong' }) }, 'L-0001', /strong needs/));
+
+test('a Prevention or Origin ID that does not exist is an error', () => {
+  expectError({ lessons: lesson('L-0001', { Prevention: 'R-0009' }) }, 'L-0001', /missing entry R-0009/);
+  expectError({ registry: entry('R-0001', { Origin: 'L-0009' }) }, 'R-0001', /missing lesson L-0009/);
+});
+
+test('two open lessons with one Class are an error, but a closed one is fine', () => {
+  expectError(
+    { lessons: lesson('L-0001', { Class: 'same' }) + lesson('L-0002', { Class: 'same', State: 'recurring' }) },
+    'L-0002',
+    /also open in L-0001/,
+  );
+  inProject(
+    { lessons: lesson('L-0001', { Class: 'same', State: 'accepted' }) + lesson('L-0002', { Class: 'same' }) },
+    (run) => assert.equal(run().status, 0),
+  );
+});
+
+test('text and review levels need Interim for', () => {
+  expectError({ registry: entry('R-0001', { Level: 'text' }) }, 'R-0001', /needs Interim for/);
+  expectError({ registry: entry('R-0001', { Level: 'review' }) }, 'R-0001', /needs Interim for/);
+  inProject({ registry: entry('R-0001', { Level: 'text', 'Interim for': 'none known' }) }, (run) =>
+    assert.equal(run().status, 0),
+  );
+});
+
+test('an expired exception is an error, and --today moves the line', () => {
+  const registry = entry('R-0001', {
+    Exceptions:
+      'src/a.ts, legacy, expires 2026-12-01, approved by Sam; src/b.ts, old, expires 2027-01-01, approved by Sam',
+  });
+  expectError({ registry }, 'R-0001', /exception expired 2026-12-01/);
+  inProject({ registry }, (run) => {
+    assert.equal(run('--today', '2026-11-01').status, 0);
+    assert.equal(run('--today', '2027-02-01').status, 1);
+  });
+});
+
+test('a candidate that reaches the threshold prints a signal and still exits 0', () =>
+  inProject(
+    {
+      lessons:
+        lesson('L-0001', { Evidence: '2026-12-01 a; 2026-12-02 b' }) + lesson('L-0002', { Evidence: '2026-12-01 a' }),
+    },
+    (run) => {
+      const result = run();
+      assert.equal(result.status, 0);
+      assert.deepEqual(signalsOf(result), [['signal', 'threshold-reached', 'L-0001', 'set State to recurring']]);
+      assert.deepEqual(result.lines.at(-1), ['ok', '2 lessons, 0 entries, 0 errors, 1 signals']);
+    },
+  ));
+
+test('the Recurrence threshold policy and a serious event change the threshold signal', () => {
+  inProject(
+    {
+      lessons: lesson('L-0001', { Evidence: '2026-12-01 a; 2026-12-02 b' }),
+      registry: policies('Recurrence threshold: 3'),
+    },
+    (run) => assert.equal(signalsOf(run()).length, 0),
+  );
+  inProject({ lessons: lesson('L-0001', { Serious: 'yes' }) }, (run) =>
+    assert.equal(signalsOf(run())[0][1], 'threshold-reached'),
+  );
+});
+
+test('a recurring lesson does not signal the threshold', () =>
+  inProject({ lessons: lesson('L-0001', { State: 'recurring', Evidence: '2026-12-01 a; 2026-12-02 b' }) }, (run) =>
+    assert.equal(signalsOf(run()).length, 0),
+  ));
+
+test('an entry past Review by signals never-fired or review-due', () =>
+  inProject(
+    {
+      registry:
+        entry('R-0001', { 'Last fired': 'never', 'Review by': '2026-12-04' }) +
+        entry('R-0002', { 'Review by': '2026-12-04' }) +
+        entry('R-0003', { 'Last fired': 'never', 'Review by': '2026-12-05' }),
+    },
+    (run) => {
+      const result = run();
+      assert.equal(result.status, 0);
+      assert.deepEqual(
+        signalsOf(result).map((line) => line.slice(1, 3)),
+        [
+          ['never-fired', 'R-0001'],
+          ['review-due', 'R-0002'],
+        ],
+      );
+      assert.equal(signalsOf(run('--today', '2026-12-06')).length, 3);
+    },
+  ));
+
+test('more entries than the budget signal over-budget', () => {
+  const registry = policies('Registry budget: 1') + entry('R-0001') + entry('R-0002');
+  inProject({ registry }, (run) => {
+    const result = run();
+    assert.equal(result.status, 0);
+    assert.deepEqual(signalsOf(result), [['signal', 'over-budget', 'registry.md', '2 entries, budget 1']]);
+  });
+  inProject({ registry: policies('Registry budget: 2') + entry('R-0001') + entry('R-0002') }, (run) =>
+    assert.equal(signalsOf(run()).length, 0),
+  );
+});

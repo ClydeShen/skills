@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const script = fileURLToPath(new URL('../candidate/harness/assets/context-window.mjs', import.meta.url));
+const script = fileURLToPath(new URL('../candidate/homeostat/assets/context-window.mjs', import.meta.url));
 
 function withLog(check) {
   const folder = mkdtempSync(join(tmpdir(), 'context-window-'));
