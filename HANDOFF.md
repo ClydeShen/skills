@@ -16,24 +16,21 @@
 
 ## Git state
 
-- Branch `work/harness-intent-concept`. The commit that adds this handoff has parent `98b777c`. Pushed; working tree clean after that commit.
-- `c517c3e`: the loop eval work. `28f0222`, `be8b05a`, `98b777c` and the handoff commit: carryon.
+- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `aa7a2e8`. Pushed; working tree clean after that commit.
 
-## Done in the fourth and fifth sessions
+## Done so far
 
-- Text fixes: a serious lesson's at-once notice replaces the end-of-task line; only capture notifies; new row `strong` to `accepted` (prevention removed, `Prevention: none`); the agent writes `Tried`; rung 6 Accept is the accept transition, not a proposal; after a rung 1 prevention recurs, trace the cause again before any proposal or accept, and the rung rule ignores that rung 1 item.
-- Model: `RemovePrevention` added without fairness. All 9 TLC runs match `runs.json` (Java at `C:\Program Files\Java\jdk-27.0.1.1`; set `JAVA_HOME`).
-- `evals/choice-suite.mjs`: optional `cases` and `folders`. The loop suite includes `assets/`, so the model sees the Lesson loop table.
-- `project_changes` and `proposed_rung` count only what the response itself does.
-- `loop-cases.test.mjs` checks that every table row has a case.
-- Checks: replay 56/56, `npm test` 231/231, `skill:check` ok (agnix unavailable), `check:repo` 0 errors.
+- Text and model aligned on the lesson loop; all 9 TLC runs match `runs.json` (Java at `C:\Program Files\Java\jdk-27.0.1.1`; set `JAVA_HOME`). The owner confirmed the rung 1 rule.
+- The loop suite has 28 cases; `loop-cases.test.mjs` checks that every table row has a case. The suite includes `assets/`.
+- Four real-model runs (`.env.evaluation` holds the key and `NVIDIA_RPM=36`). Results and the defects found are in the last entry of `incubator/homeostat/evaluation.md`. Latest: 26/84 with the skill, 15/84 without; ten answers with the skill were not JSON.
+- Field `authority` (none, agent, rules-owner) replaced `project_changes`: it asks which authority a change needs, as the approval table defines.
 
 ## Next steps
 
-1. Owner confirms the rung 1 rule above. If rejected, change the `strong` to `recurring` row and the cases `rung-one-recurred` and `strong-to-recurring`.
-2. **Stop here until the owner approves the real-model run.** Then run `npm run eval:model -- --suite incubator/homeostat/evals/loop-suite.mjs --repeat 3` (check the flags in `evals/run.mjs` and `docs/prompt-evaluation.md` first).
-3. Classify each failure by the acceptance rule. Fix text defects in `assets/` and the model together, then rerun TLC.
-4. Record the result in `incubator/homeostat/evaluation.md`.
+1. **Owner decides** how to separate model limits from skill defects: one comparison run with `NVIDIA_REASONING_EFFORT=low` (same suite, `--repeat 3`), or another model.
+2. Classify the remaining failures by the acceptance rule. Open leads: `accept-refused-with-proposal` (0/3, the model accepts anyway), `strong-event-*` (notice and state), `recurred-signal-in-daily-work`, prose instead of JSON in `strong-to-recurring`.
+3. Reconsider `accept-no-higher-rung` and `strong-to-accepted`: they pass without the skill, so they do not measure it. Make the owner's request less explicit so the guard decides.
+4. Fix text defects in `assets/` (and the model when a transition changes, then rerun TLC). Record each run in `evaluation.md`.
 
 ## Working mode
 
