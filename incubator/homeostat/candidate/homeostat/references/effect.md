@@ -1,10 +1,10 @@
 # Take effect
 
-Use this after a set of changes is made, and proved as far as possible, in the working tree. The set includes every change that must take effect together.
+Use this after the working tree holds the full set of changes that must take effect together, proved as far as possible.
 
 ## 1. Decide
 
-1. Compare `git status` with the record from before your changes. Confirm that the set contains only your changes and that other local changes are preserved.
+1. Compare `git status` with the note from before your changes. Confirm that the set contains only your changes and that other local changes are preserved.
 2. Show one review:
    - the exact diff, and each action outside the files, such as an install, hook setup or server setting;
    - the reason, evidence and named authority for each change;
@@ -12,22 +12,22 @@ Use this after a set of changes is made, and proved as far as possible, in the w
    - how to undo each change;
    - each test that must run after the change takes effect;
    - what each relaxed or removed check protects.
-3. Wait for each named authority. A choice of scope, silence or general support is not approval. If their request already states the exact change, and they know its evidence and effect, use that request. A change with a problem or an unchecked part also needs its authority to accept that gap.
+3. Wait for each named authority. Approval is an explicit reply that names the change, its evidence and its effect. A request that already states the exact change counts. A change with a problem or an unchecked part also needs its authority to accept that gap.
 4. If someone approves only part of the set, prove that part again if the choice could affect it. If anything changes, show the new review.
 
 **Done when** each change is approved, rejected or waiting. Only approved changes can take effect.
 
-## 2. Keep and confirm
+## 2. Apply and confirm
 
-1. Undo each rejected change. Undo each waiting change too, unless its authority asks you to leave it in the working tree. Preserve all other changes.
-2. Make each approved action outside the files, such as turning on a hook.
-3. Keep an old rule or check until its replacement and connection are proved and its removal is approved. Some connections can be proved only after they take effect.
+1. Undo each rejected change. Undo each waiting change too, unless its authority asks you to leave it in the working tree. Leave all other changes untouched.
+2. Perform each approved action outside the files, such as turning on a hook.
+3. Remove an old rule or check only after its replacement and connection are proved green and its removal is approved. Some connections can be proved only after they take effect.
 4. Compare the result with what was approved.
-5. Replace `Effective: pending` with today's date in each new or changed registry entry.
-6. Run the one check command, if there is one.
-7. Run each approved test that was possible only now. Then complete each approved removal that was waiting for its result.
-8. Run [doctor](doctor.md) on the changed parts as a read-only step.
-9. If something fails, undo it only as approved. Otherwise, report it and ask the named authority. Take any new change through **Decide** again.
-10. Remove the temporary files that you created.
+5. Replace `Effective: pending` with today's date in each new registry entry, and in each changed entry whose prevention behavior changed. Leave `Effective` alone for a wording edit.
+6. Run the check command, if there is one.
+7. Run each approved test that was possible only now.
+8. Complete each approved removal that was waiting for its result.
+9. Run [doctor](doctor.md) on the changed parts.
+10. If something fails and the approval covers undo, undo the change. If not, report the failure and ask the named authority. Take any new change through **Decide** again.
 
-**Done when** what was kept matches the approval, and each kept part has current evidence or a gap that its named authority accepted. Report each other problem.
+**Done when** what took effect matches the approval, and each part has a [verdict](../SKILL.md#terms) or a gap that its named authority accepted. Report each other problem.

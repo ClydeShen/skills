@@ -268,7 +268,7 @@ const strongWith = (evidence, ...effective) => ({
   lessons: lesson('L-0001', {
     State: 'strong',
     Evidence: evidence,
-    Prevention: effective.map((_, index) => `R-000${index + 1}`).join(' '),
+    Prevention: effective.map((_, index) => `R-000${index + 1}`).join(', '),
   }),
   registry: effective.map((date, index) => entry(`R-000${index + 1}`, { Origin: 'L-0001', Effective: date })).join(''),
 });
@@ -314,4 +314,111 @@ test('with a pending and a dated prevention the dated one counts for the signal'
     assert.deepEqual(signalsOf(run()), [
       ['signal', 'recurred-after-prevention', 'L-0001', 'event 2026-12-03 after R-0002 took effect 2026-12-02'],
     ]),
+  ));
+
+test('an event on the day Effective starts is history, not a signal', () =>
+  inProject(strongWith('2026-12-02 a', '2026-12-02'), (run) => assert.equal(signalsOf(run()).length, 0)));
+
+test('Tried is optional and valid items pass', () => {
+  inProject({ lessons: lesson('L-0001') }, (run) => assert.equal(run().status, 0));
+  inProject(
+    {
+      lessons: lesson('L-0001', {
+        Tried:
+          '2026-12-01 rung 3 lint rule: rejected; 2026-12-02 rung 4 hook: failed proof; 2026-12-03 rung 6 text: recurred',
+      }),
+    },
+    (run) => assert.equal(run().status, 0),
+  );
+});
+
+test('a malformed Tried item is an error', () => {
+  for (const tried of [
+    'rung 3 lint: rejected',
+    '2026-12-01 rung 7 lint: rejected',
+    '2026-12-01 rung 3 lint: maybe',
+    '2026-12-01 rung 3: rejected',
+  ])
+    expectError({ lessons: lesson('L-0001', { Tried: tried }) }, 'L-0001', /malformed Tried item/);
+  expectError(
+    { lessons: lesson('L-0001', { Tried: '2026-12-01 rung 3 lint: rejected; nonsense' }) },
+    'L-0001',
+    /malformed Tried item: nonsense/,
+  );
+  expectError(
+    { lessons: lesson('L-0001', { Tried: '2026-13-40 rung 3 lint: rejected' }) },
+    'L-0001',
+    /malformed date in Tried/,
+  );
+});
+
+test('Prevention must be registry IDs or none', () => {
+  inProject(
+    {
+      lessons: lesson('L-0001', { Prevention: 'R-0001, R-0002' }),
+      registry: entry('R-0001') + entry('R-0002'),
+    },
+    (run) => assert.equal(run().status, 0),
+  );
+  for (const prevention of ['a lint rule', 'R-0001 and more', 'R-0001 R-0002', 'R-0001,R-0002'])
+    expectError(
+      { lessons: lesson('L-0001', { Prevention: prevention }), registry: entry('R-0001') + entry('R-0002') },
+      'L-0001',
+      /Prevention must be registry IDs or none/,
+    );
+});
+
+const removedLine = (id = 'R-0004', over = 'removed 2026-12-04; tool was dropped; return when the tool returns') =>
+  `- ${id} no-inline-comments: ${over}`;
+const removedSection = (...lines) => `\n## Removed\n\n${lines.join('\n')}\n`;
+
+test('a valid Removed section passes and is not counted as entries or budget', () =>
+  inProject(
+    {
+      registry: policies('Registry budget: 1') + entry('R-0001') + removedSection(removedLine(), removedLine('R-0005')),
+    },
+    (run) => {
+      const result = run();
+      assert.equal(result.status, 0);
+      assert.deepEqual(result.lines, [['ok', '0 lessons, 1 entries, 0 errors, 0 signals']]);
+    },
+  ));
+
+test('a malformed Removed line is an error', () => {
+  for (const line of [
+    '- R-0004 name: removed 2026-12-04; reason',
+    '- R-0004 name: removed 2026-12-04; return when x',
+    '- R-4 name: removed 2026-12-04; why; return when x',
+    '- R-0004: removed 2026-12-04; why; return when x',
+  ])
+    expectError(
+      { registry: entry('R-0001') + removedSection(line) },
+      'registry.md',
+      new RegExp(`malformed Removed line: ${line.replace(/[()]/g, '\\$&')}`),
+    );
+  expectError(
+    { registry: removedSection(removedLine('R-0004', 'removed 2026-02-31; why; return when x')) },
+    'R-0004',
+    /malformed date in Removed/,
+  );
+});
+
+test('an ID that is both live and removed is an error, in either order', () => {
+  expectError(
+    { registry: entry('R-0001') + removedSection(removedLine('R-0001')) },
+    'R-0001',
+    /R-0001 is both live and removed/,
+  );
+  expectError(
+    { registry: removedSection(removedLine('R-0001')) + entry('R-0001') },
+    'R-0001',
+    /R-0001 is both live and removed/,
+  );
+});
+
+test('a Prevention that names a removed entry is an error', () =>
+  expectError(
+    { lessons: lesson('L-0001', { Prevention: 'R-0004' }), registry: removedSection(removedLine()) },
+    'L-0001',
+    /Prevention names removed entry R-0004/,
   ));

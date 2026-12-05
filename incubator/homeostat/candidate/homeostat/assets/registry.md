@@ -17,7 +17,13 @@
 - Origin: `<L-0001, or owner decision YYYY-MM-DD>`
 - Removal effect: `<what goes wrong when the rule is removed>`
 - Proof: `<YYYY-MM-DD red-green, and where the output is>`
-- Effective: `<pending until the change is kept, then YYYY-MM-DD, the day it was kept after the diff review>`
+- Effective: `<pending until the change takes effect, then YYYY-MM-DD, the day the rules owner approved it>`
 - Interim for: `<check that would replace it, or none known; delete this line unless Level is text or review>`
 - Review by: `<YYYY-MM-DD>`
 - Exceptions: none
+
+## Removed
+
+<!-- One tombstone line per removed entry, in this format. Delete the line when the part returns.
+- R-0004 <name>: removed YYYY-MM-DD; <reason>; return when <condition>
+-->

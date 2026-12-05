@@ -48,7 +48,17 @@ const sections = (text, prefix) => {
     const field = /^- ([^:]+): ?(.*)$/.exec(line);
     if (field && current && !current.fields.has(field[1])) current.fields.set(field[1], field[2].trim());
   }
-  return found.filter((s) => s.title.startsWith(`${prefix}-`) || s.title === 'Policies');
+  return found.filter((s) => s.title.startsWith(`${prefix}-`) || s.title === 'Policies' || s.title === 'Removed');
+};
+
+const removedLines = (text) => {
+  const lines = [];
+  let inside = false;
+  for (const line of text.split(/\r?\n/)) {
+    if (/^## /.test(line)) inside = line.trim() === '## Removed';
+    else if (inside && /^- /.test(line)) lines.push(line.trimEnd());
+  }
+  return lines;
 };
 
 const records = (text, prefix) => {
@@ -60,6 +70,7 @@ const records = (text, prefix) => {
       policies = section.fields;
       continue;
     }
+    if (section.title === 'Removed') continue;
     const match = new RegExp(`^(${prefix}-\\d{4}): (\\S.*)$`).exec(section.title);
     if (!match) {
       fail(section.title, 'malformed ID or title');
@@ -81,6 +92,17 @@ const checkDate = (record, name, value) => {
 
 const lessons = records(read('lessons.md'), 'L');
 const registry = records(read('registry.md'), 'R');
+const removed = new Map();
+for (const line of removedLines(read('registry.md'))) {
+  const match = /^- (R-\d{4}) (\S[^:]*): removed (\S+); (\S.*); return when (\S.*)$/.exec(line);
+  if (!match) {
+    fail('registry.md', `malformed Removed line: ${line}`);
+    continue;
+  }
+  if (!isDate(match[3])) fail(match[1], `malformed date in Removed: ${match[3]}`);
+  removed.set(match[1], match[3]);
+}
+for (const id of removed.keys()) if (registry.ids.has(id)) fail(id, `${id} is both live and removed`);
 
 let threshold = 2;
 let budget = null;
@@ -108,6 +130,16 @@ for (const lesson of lessons.list) {
     .map((item) => item.trim())
     .filter(Boolean);
   for (const item of items) checkDate(lesson, 'Evidence', item.split(/\s+/)[0]);
+  if (get('Prevention') && get('Prevention') !== 'none' && !/^R-\d{4}(, R-\d{4})*$/.test(get('Prevention')))
+    fail(lesson.id, 'Prevention must be registry IDs or none');
+  for (const item of get('Tried')
+    .split(';')
+    .map((part) => part.trim())
+    .filter(Boolean)) {
+    const tried = /^(\S+) rung [1-6] \S.*: (rejected|failed proof|recurred)$/.exec(item);
+    if (!tried) fail(lesson.id, `malformed Tried item: ${item}`);
+    else checkDate(lesson, 'Tried', tried[1]);
+  }
   const prevention = get('Prevention').match(/R-\d{4}/g) ?? [];
   const effectiveOf = (id) => registry.list.find((entry) => entry.id === id)?.fields.get('Effective');
   if (get('State') === 'strong') {
@@ -132,7 +164,10 @@ for (const lesson of lessons.list) {
   }
   if (get('State') === 'strong' && !prevention.length)
     fail(lesson.id, 'State strong needs a registry ID in Prevention');
-  for (const id of prevention) if (!registry.ids.has(id)) fail(lesson.id, `Prevention names missing entry ${id}`);
+  for (const id of prevention) {
+    if (removed.has(id)) fail(lesson.id, `Prevention names removed entry ${id}`);
+    else if (!registry.ids.has(id)) fail(lesson.id, `Prevention names missing entry ${id}`);
+  }
   if (['candidate', 'recurring'].includes(get('State'))) {
     const other = openClasses.get(get('Class'));
     if (other) fail(lesson.id, `Class ${get('Class')} is also open in ${other}`);

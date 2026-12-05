@@ -30,6 +30,11 @@
     "why": "Without one notice per entry, the owner is told more than once for the same entry into recurring."
   },
   {
+    "config": "without-reject-raises-rung.cfg",
+    "expect": "fail",
+    "why": "Without raising the rung after a rejection, retro may propose the same rung again and the owner may reject it forever, so a recurring lesson never resolves."
+  },
+  {
     "config": "without-retro.cfg",
     "expect": "fail",
     "why": "Without retro, a recurring lesson never becomes strong or accepted: the loop closes only through retro."

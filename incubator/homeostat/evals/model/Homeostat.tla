@@ -8,12 +8,15 @@
 (*                                                                         *)
 (* Mapping to the skill (incubator/homeostat/candidate/homeostat):         *)
 (*   SKILL.md                  the action contract: which entry does what  *)
-(*   references/loop.md        the loop transitions table (stages below)   *)
-(*   assets/capture.md         Capture, Notify and the recurrence record   *)
+(*   assets/harness-readme.md  section "Lesson loop": the transitions table*)
+(*   assets/capture.md         Capture, Notify (the two notices), recurrence*)
+(*   assets/registry.md        the tombstones under "## Removed"           *)
 (*   references/retro.md       Propose, Prove, RecurAfterPrevention,       *)
 (*                             RetroRemovePart, and the owner's decision   *)
 (*   references/setup.md       SetupInit, SetupAddPart, removal reasons    *)
 (*   references/effect.md      the Effective date, the prevention works    *)
+(* The lesson field Tried is the variable triedTop: the highest rung tried *)
+(* with result rejected or recurred.                                       *)
 (*                                                                         *)
 (* Lesson stages use the skill's own keywords: "none" (no lesson),         *)
 (* "candidate", "recurring", "strong", "accepted". "proposed" and "proved" *)
@@ -43,7 +46,8 @@ CONSTANTS
     RecordRecurrence,     \* fix: capture persists a recurrence on a strong lesson
     DateCheck,            \* fix: only an event after the Effective date counts
     SetupReadsRemovals,   \* fix: setup skips a part that retro removed
-    NotifyOnce            \* fix: one notice per entry into recurring
+    NotifyOnce,           \* fix: one notice per notifying transition
+    RejectRaisesRung      \* fix: the next proposal goes above every tried rung
 
 ASSUME /\ Threshold \in Nat
        /\ MaxRung \in Nat
@@ -54,6 +58,7 @@ ASSUME /\ Threshold \in Nat
        /\ DateCheck \in BOOLEAN
        /\ SetupReadsRemovals \in BOOLEAN
        /\ NotifyOnce \in BOOLEAN
+       /\ RejectRaisesRung \in BOOLEAN
 
 VARIABLES
     harness,        \* BOOLEAN: setup has run once
@@ -71,11 +76,12 @@ VARIABLES
     condChanges,    \* number of project condition changes so far
     notifyCount,    \* [Classes -> 0..MaxNotify]: notices given (saturating)
     recurEntries,   \* [Classes -> 0..MaxNotify]: entries into recurring (saturating)
-    pendingNotice   \* [Classes -> BOOLEAN]: entry into recurring not yet told
+    pendingNotice,  \* [Classes -> BOOLEAN]: a notifying transition not yet told
+    triedTop        \* [Classes -> 0..MaxRung]: highest rung tried and rejected or recurred
 
 vars == <<harness, stage, events, rung, works, approved, noticed, realRecur,
           recurred, recurRecorded, part, removed, condChanges, notifyCount,
-          recurEntries, pendingNotice>>
+          recurEntries, pendingNotice, triedTop>>
 
 Stages == {"none", "candidate", "recurring", "proposed", "proved",
            "strong", "accepted"}
@@ -102,6 +108,7 @@ TypeOK ==
     /\ notifyCount \in [Classes -> 0..MaxNotify]
     /\ recurEntries \in [Classes -> 0..MaxNotify]
     /\ pendingNotice \in [Classes -> BOOLEAN]
+    /\ triedTop \in [Classes -> 0..MaxRung]
 
 Init ==
     /\ harness = FALSE
@@ -120,6 +127,7 @@ Init ==
     /\ notifyCount = [c \in Classes |-> 0]
     /\ recurEntries = [c \in Classes |-> 0]
     /\ pendingNotice = [c \in Classes |-> FALSE]
+    /\ triedTop = [c \in Classes |-> 0]
 
 -----------------------------------------------------------------------------
 (* Environment: always allowed, no fairness *)
@@ -136,7 +144,7 @@ Occur(c) ==
                         IF stage[c] = "strong" THEN TRUE ELSE realRecur[c]]
     /\ UNCHANGED <<harness, stage, events, rung, works, approved, recurred,
                    recurRecorded, part, removed, condChanges, notifyCount,
-                   recurEntries, pendingNotice>>
+                   recurEntries, pendingNotice, triedTop>>
 
 (* The session ends without capture: session memory is lost. *)
 Forget(c) ==
@@ -144,7 +152,7 @@ Forget(c) ==
     /\ noticed' = [noticed EXCEPT ![c] = "no"]
     /\ UNCHANGED <<harness, stage, events, rung, works, approved, realRecur,
                    recurred, recurRecorded, part, removed, condChanges,
-                   notifyCount, recurEntries, pendingNotice>>
+                   notifyCount, recurEntries, pendingNotice, triedTop>>
 
 (* The project conditions named in a removal reason changed. *)
 ChangeConditions ==
@@ -154,7 +162,7 @@ ChangeConditions ==
     /\ condChanges' = condChanges + 1
     /\ UNCHANGED <<harness, stage, events, rung, works, approved, noticed,
                    realRecur, recurred, recurRecorded, part, notifyCount,
-                   recurEntries, pendingNotice>>
+                   recurEntries, pendingNotice, triedTop>>
 
 -----------------------------------------------------------------------------
 (* Capture: any session that has the capture rule (assets/capture.md) *)
@@ -192,10 +200,14 @@ Capture(c) ==
                   /\ recurRecorded' = IF RecordRecurrence
                                       THEN [recurRecorded EXCEPT ![c] = TRUE]
                                       ELSE recurRecorded
-             ELSE UNCHANGED <<recurred, recurRecorded>>
-          /\ UNCHANGED <<events, stage, recurEntries, pendingNotice>>
+                  /\ recurEntries' = [recurEntries EXCEPT ![c] =
+                                         Min(recurEntries[c] + 1, MaxNotify)]
+                  /\ pendingNotice' = [pendingNotice EXCEPT ![c] = TRUE]
+             ELSE UNCHANGED <<recurred, recurRecorded, recurEntries,
+                              pendingNotice>>
+          /\ UNCHANGED <<events, stage, triedTop>>
     /\ UNCHANGED <<harness, rung, works, approved, realRecur, part, removed,
-                   condChanges, notifyCount>>
+                   condChanges, notifyCount, triedTop>>
 
 (* The end-of-task report tells the owner that a lesson became recurring. *)
 Notify(c) ==
@@ -207,7 +219,7 @@ Notify(c) ==
     /\ pendingNotice' = [pendingNotice EXCEPT ![c] = FALSE]
     /\ UNCHANGED <<harness, stage, events, rung, works, approved, noticed,
                    realRecur, recurred, recurRecorded, part, removed,
-                   condChanges, recurEntries>>
+                   condChanges, recurEntries, triedTop>>
 
 -----------------------------------------------------------------------------
 (* Setup (references/setup.md) *)
@@ -218,7 +230,7 @@ SetupInit ==
     /\ harness' = TRUE
     /\ UNCHANGED <<stage, events, rung, works, approved, noticed, realRecur,
                    recurred, recurRecorded, part, removed, condChanges,
-                   notifyCount, recurEntries, pendingNotice>>
+                   notifyCount, recurEntries, pendingNotice, triedTop>>
 
 SetupAddPart ==
     /\ "setup" \in Entries
@@ -228,7 +240,7 @@ SetupAddPart ==
     /\ part' = "present"
     /\ UNCHANGED <<harness, stage, events, rung, works, approved, noticed,
                    realRecur, recurred, recurRecorded, removed, condChanges,
-                   notifyCount, recurEntries, pendingNotice>>
+                   notifyCount, recurEntries, pendingNotice, triedTop>>
 
 -----------------------------------------------------------------------------
 (* Doctor: read-only (references/doctor.md) *)
@@ -244,12 +256,14 @@ Propose(c) ==
     /\ "retro" \in Entries
     /\ harness
     /\ stage[c] = "recurring"
-    /\ rung[c] < MaxRung
+    /\ \E r \in 1..MaxRung :
+           /\ r >= rung[c]
+           /\ (RejectRaisesRung => r > triedTop[c])
+           /\ rung' = [rung EXCEPT ![c] = r]
     /\ stage' = [stage EXCEPT ![c] = "proposed"]
-    /\ rung' = [rung EXCEPT ![c] = rung[c] + 1]
     /\ UNCHANGED <<harness, events, works, approved, noticed, realRecur,
                    recurred, recurRecorded, part, removed, condChanges,
-                   notifyCount, recurEntries, pendingNotice>>
+                   notifyCount, recurEntries, pendingNotice, triedTop>>
 
 Prove(c) ==
     /\ "retro" \in Entries
@@ -258,7 +272,7 @@ Prove(c) ==
     /\ stage' = [stage EXCEPT ![c] = "proved"]
     /\ UNCHANGED <<harness, events, rung, works, approved, noticed, realRecur,
                    recurred, recurRecorded, part, removed, condChanges,
-                   notifyCount, recurEntries, pendingNotice>>
+                   notifyCount, recurEntries, pendingNotice, triedTop>>
 
 (* A recurred-after-prevention record returns a strong lesson to recurring. *)
 RecurAfterPrevention(c) ==
@@ -270,10 +284,10 @@ RecurAfterPrevention(c) ==
     /\ recurRecorded' = [recurRecorded EXCEPT ![c] = FALSE]
     /\ recurred' = [recurred EXCEPT ![c] = FALSE]
     /\ realRecur' = [realRecur EXCEPT ![c] = FALSE]
-    /\ recurEntries' = [recurEntries EXCEPT ![c] = Min(recurEntries[c] + 1, MaxNotify)]
-    /\ pendingNotice' = [pendingNotice EXCEPT ![c] = TRUE]
+    /\ triedTop' = [triedTop EXCEPT ![c] = rung[c]]
     /\ UNCHANGED <<harness, events, rung, works, approved, noticed, part,
-                   removed, condChanges, notifyCount>>
+                   removed, condChanges, notifyCount, recurEntries,
+                   pendingNotice>>
 
 RetroRemovePart ==
     /\ "retro" \in Entries
@@ -283,7 +297,7 @@ RetroRemovePart ==
     /\ removed' = TRUE
     /\ UNCHANGED <<harness, stage, events, rung, works, approved, noticed,
                    realRecur, recurred, recurRecorded, condChanges,
-                   notifyCount, recurEntries, pendingNotice>>
+                   notifyCount, recurEntries, pendingNotice, triedTop>>
 
 -----------------------------------------------------------------------------
 (* Rules owner, inside a retro review *)
@@ -300,24 +314,25 @@ Approve(c) ==
            works' = [works EXCEPT ![c] = w]
     /\ UNCHANGED <<harness, events, rung, realRecur, recurred, recurRecorded,
                    part, removed, condChanges, notifyCount, recurEntries,
-                   pendingNotice>>
+                   pendingNotice, triedTop>>
 
 (* Rejecting returns to recurring without a new notice. *)
 Reject(c) ==
     /\ "retro" \in Entries
     /\ stage[c] = "proved"
     /\ stage' = [stage EXCEPT ![c] = "recurring"]
+    /\ triedTop' = [triedTop EXCEPT ![c] = rung[c]]
     /\ UNCHANGED <<harness, events, rung, works, approved, noticed, realRecur,
                    recurred, recurRecorded, part, removed, condChanges,
                    notifyCount, recurEntries, pendingNotice>>
 
 Accept(c) ==
     /\ "retro" \in Entries
-    /\ stage[c] = "recurring"
+    /\ stage[c] \in {"candidate", "recurring"}
     /\ stage' = [stage EXCEPT ![c] = "accepted"]
     /\ UNCHANGED <<harness, events, rung, works, approved, noticed, realRecur,
                    recurred, recurRecorded, part, removed, condChanges,
-                   notifyCount, recurEntries, pendingNotice>>
+                   notifyCount, recurEntries, pendingNotice, triedTop>>
 
 OwnerDecision(c) == Approve(c) \/ Reject(c) \/ Accept(c)
 

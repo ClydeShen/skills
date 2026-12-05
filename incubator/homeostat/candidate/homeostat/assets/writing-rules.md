@@ -12,9 +12,9 @@ Apply these rules to content that agents write in this project.
 4. Keep each fact or rule in one source, and link to it.
 5. Write down what the reader cannot find quickly in code or configuration. Link to the rest.
 6. Write dates as `YYYY-MM-DD`.
-7. Replace outdated content. Keep decision records as history.
-8. Keep secrets, unnecessary personal data and details of one machine out of project files.
-9. Use the concrete word. Do not use these abstract nouns: substrate, wedge, vector, nexus, primitive, harness (as a noun), surface, scaffolding, paradigm, ratchet, north star, flywheel. Name the file, command, rule or check instead. The path `harness/` is allowed.
+7. Replace outdated content. Retain decision records as history.
+8. Exclude secrets, unnecessary personal data and details of one machine from project files.
+9. Name the file, command, rule or check that you mean.
 
 ## Instructions for agents
 
@@ -49,7 +49,7 @@ Use these rules for files that every agent session loads, such as `AGENTS.md`, a
 
 1. Treat each line as a cost that every session pays. Keep only the rules that an agent needs before it opens another file, and pointers to the rest.
 2. Write a pointer as a key word, the material it leads to, and each case that needs it. Give one trigger for each case. Two names for one case are one trigger.
-3. Keep each fact and rule in one source. Link to it from other files.
+3. Write each fact and rule in one source. Link to it from other files.
 4. Write what the agent cannot find by looking: a convention, the reason for a choice, a trap. Leave out what one command or file shows, such as scripts, configuration and the folder layout. A copy of it goes out of date.
 5. State the behavior you want. A prohibition puts the unwanted behavior in front of the agent. Use one only for a hard limit, and give the wanted action with it.
 6. Remove each sentence that does not change what an agent does by default.
@@ -57,7 +57,7 @@ Use these rules for files that every agent session loads, such as `AGENTS.md`, a
 
 ## Lessons
 
-Write each lesson as `harness/rules/capture.md` says. Describe the event and its cause, not a person's fault or the whole session.
+Write each lesson as `harness/rules/capture.md` says.
 
 ## Other content
 
