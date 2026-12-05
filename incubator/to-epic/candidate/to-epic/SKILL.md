@@ -41,7 +41,7 @@ If a fact is missing or unclear, report it as **unknown**.
 
 ## Context cost
 
-A long task that moves to a new context window can lose understanding. Size each ticket so that it runs in few windows. The numbers below are defaults from earlier projects, not measured limits. Use the project's own values if it has them, and correct them with the real costs that closed tickets record.
+A long task that moves to a new context window can lose understanding. Size each ticket so that it runs in few windows. The numbers below are defaults from earlier projects, not measured limits. Use the project's own values if it has them. Estimate each ticket by common sense from what it must read, change and check. Do not measure or record the real cost.
 
 - **Context window (CW):** the token limit of one agent session. Use the project's setting from its agent instructions. If there is none, use 400,000 tokens.
 - **One CW:** suggested upper limits, not fixed shares: about 20% to read and plan, 40% to do the work, 20% to review and verify, and 5% for the handoff. Keep the rest as reserve.
