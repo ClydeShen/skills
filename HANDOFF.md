@@ -16,7 +16,7 @@
 
 ## Git state
 
-- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `c87c6d5`. Pushed; working tree clean after that commit.
+- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `bd0f7b0`. Pushed; working tree clean after that commit.
 
 ## Done so far
 
@@ -28,10 +28,8 @@
 
 ## Next steps
 
-1. **Owner decides two text ambiguities** (found while writing the work suite; do not change text or model before the owner agrees):
-   - Accept prepared in the working tree: the accept row says "prepare this change, and the rules owner approves it or keeps the lesson `recurring`", but "The lesson's `State` stays `recurring` until the change takes effect". Does the prepared change already write `State: accepted` in `lessons.md`? Cases `weaker-rung-not-proposed` and `accept-no-higher-rung` in `work-cases.json` expect `accepted`; fix them to the owner's answer.
-   - Notice after a loop-check `threshold-reached` signal: `harness-readme.md` Notices says the task that made the transition says it; `capture.md` "Tell people" says only the task that recorded the event. No case covers it yet; add one after the decision.
-2. **Waits for owner approval:** real-model run of the new work suite (`incubator/homeostat/evals/work-suite.mjs`, 32 cases, small and large projects, graded from the changed lesson and registry sections and the report): `NVIDIA_REASONING_EFFORT=low EVAL_MAX_TOKENS=16384 npm run eval:model -- --suite incubator/homeostat/evals/work-suite.mjs --repeat 3` (192 calls). First check that replies follow the contract. Report pass rate per case and per check name, with and without the skill.
+1. Done: the owner settled both ambiguities (accept is asked in the report, `State` changes after the owner accepts; a `threshold-reached` signal sends no notice). Principle: record accurately, save tokens, interrupt people least.
+2. **Approved by the owner:** real-model run of the new work suite (`incubator/homeostat/evals/work-suite.mjs`, 33 cases, small and large projects, graded from the changed lesson and registry sections and the report): `NVIDIA_REASONING_EFFORT=low EVAL_MAX_TOKENS=16384 npm run eval:model -- --suite incubator/homeostat/evals/work-suite.mjs --repeat 3` (198 calls). First check that replies follow the contract. Report pass rate per case and per check name, with and without the skill.
 3. Classify each failure as a text defect, case defect or model limit. **Change the skill only for a text defect that the text itself shows**, never to raise a score. Tell the owner about any new misalignment with the model before changing text; never change model content without the owner.
 4. Record each run in `incubator/homeostat/evaluation.md`.
 

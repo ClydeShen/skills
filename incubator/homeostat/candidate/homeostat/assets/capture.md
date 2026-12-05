@@ -21,7 +21,7 @@ Use this rule in daily work, setup and the maintenance steps. Record a signal wh
 
 | loop-check signal           | Do                                                                    |
 | --------------------------- | --------------------------------------------------------------------- |
-| `threshold-reached`         | Set the lesson to `recurring`.                                        |
+| `threshold-reached`         | Set the lesson to `recurring`. Send no notice.                        |
 | `recurred-after-prevention` | Leave the lesson. The maintenance steps handle it. Doctor reports it. |
 | `review-due`                | Leave the entry. The maintenance steps handle it. Doctor reports it.  |
 | `over-budget`               | Leave the entry. The maintenance steps handle it. Doctor reports it.  |

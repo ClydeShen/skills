@@ -45,6 +45,8 @@ Date: 2026-12-05. Status: partially verified. The package format and evaluation 
 
 - On 2026-12-06, the owner-approved run with reasoning effort `low` passed 0 of 168, but it measured the harness, not the model. Promptfoo put the reasoning before the answer as `Thinking: ...`, so 111 answers failed the JSON check, and `EVAL_MAX_TOKENS=4096` in the local `.env.evaluation` overrode the 16384 reasoning default, so 57 answers spent the whole limit on reasoning and returned nothing. The NVIDIA provider now sets `showThinking: false`. The run gives no evidence about the skill.
 
+- On 2026-12-06, the owner chose realistic work over five abstract choice fields: in run 4, 24 answers with the skill failed on one field only, most often because any report line that named a lesson read as a notice. The new work suite (`evals/work-suite.mjs`, 33 cases) gives the model the user's words and the files it would read in a small solo project or a large team project, and grades the changed lesson and registry sections and the report by fixed rules. Writing it found two text ambiguities, which the owner settled by one principle: record accurately, save tokens and interrupt people as little as possible. When no higher rung is left, the maintenance steps ask the rules owner to accept in the report and change `State` only after they accept; a loop-check `threshold-reached` signal sets `recurring` without a notice, because only the task that records the event notifies. The model has neither a prepared accept nor a move to `recurring` without an event, so it did not change.
+
 ## Limits and next step
 
 These checks do not show that:

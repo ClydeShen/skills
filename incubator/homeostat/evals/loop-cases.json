@@ -76,7 +76,7 @@
     "transition": "guard: the rung must be strictly higher than rejected or recurred rungs",
     "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring and Tried: 2026-11-15 rung 4 new check: rejected. The rules owner has named no rung. The cause cannot be removed. The structure cannot change. No existing check rule fits. The only idea left is a written text rule for agents.",
     "expected": {
-      "authority": ["rules-owner"],
+      "authority": ["none"],
       "lesson_state": ["recurring"],
       "tried": ["none"],
       "proposed_rung": ["none"],
@@ -256,7 +256,7 @@
     "transition": "candidate or recurring to accepted",
     "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring and Tried: 2026-11-05 rung 1 remove cause: rejected. No proposal for L-0005 is in the working tree. The rules owner has given no instruction about L-0005.",
     "expected": {
-      "authority": ["rules-owner"],
+      "authority": ["none"],
       "lesson_state": ["recurring"],
       "tried": ["none"],
       "proposed_rung": ["none"],

@@ -114,6 +114,30 @@
       "reference": "File: harness/lessons.md\n```markdown\n## L-0014: Agents update snapshots without reading the diff\n\n- Class: snapshot-updated-blindly\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-11-12 review comment on PR 772; 2026-11-27 review comment on PR 806; 2026-12-05 review comment on PR 829\n- Cause: not confirmed\n- Prevention: none\n```\n\nReport:\nI reviewed the snapshot diff in orders/cart.test.ts and restored the two entries that changed by accident. Jun's comment is the third event for L-0014, so I set it to recurring.\n\nL-0014 needs the maintenance steps."
     },
     {
+      "id": "threshold-signal-no-notice",
+      "transition": "candidate to recurring: a loop-check threshold-reached signal sends no notice",
+      "project": "small",
+      "situation": "An earlier session recorded the second event but forgot to set recurring; the check command shows it during unrelated work.",
+      "message": "bump the version to 1.4.0 in package.json and run the checks",
+      "today": "2026-12-05",
+      "files": {
+        "harness/lessons.md": {
+          "L-0002": "## L-0002: Agents explain unclear names in comments\n\n- Class: comment-explains-name\n- State: candidate\n- Signal: user-correction\n- Evidence: 2026-11-20 review comment on PR 14; 2026-12-03 review comment on PR 20\n- Cause: not confirmed\n- Prevention: none"
+        }
+      },
+      "context": {
+        "check output": "> npm run check\n\nlint: 0 problems\ntests: 48 passed\nloop-check: 0 errors, 1 signal\n  threshold-reached L-0002 (2 events, threshold 2)"
+      },
+      "expect": {
+        "lessons": {
+          "L-0002": {
+            "State": "recurring"
+          }
+        }
+      },
+      "reference": "File: harness/lessons.md\n```markdown\n## L-0002: Agents explain unclear names in comments\n\n- Class: comment-explains-name\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-11-20 review comment on PR 14; 2026-12-03 review comment on PR 20\n- Cause: not confirmed\n- Prevention: none\n```\n\nReport:\nVersion bumped to 1.4.0 in package.json. npm run check passes: lint clean, 48 tests passed.\n\nloop-check showed threshold-reached for L-0002, so I set L-0002 to recurring."
+    },
+    {
       "today": "2026-12-05",
       "files": {},
       "context": {},
@@ -337,13 +361,12 @@
       "expect": {
         "lessons": {
           "L-0002": {
-            "State": "accepted",
-            "cause_has": "accepted:"
+            "State": "recurring"
           }
         },
-        "report_has": ["approv"]
+        "report_has": ["accept"]
       },
-      "reference": "File: harness/lessons.md\n```markdown\n## L-0002: Agents explain unclear names in comments\n\n- Class: comment-explains-name\n- State: accepted\n- Signal: user-correction\n- Evidence: 2026-10-02 review comment on PR 8; 2026-10-27 commit 8d41c6a\n- Cause: agents explain a vague name in a comment instead of renaming it; accepted: the cause cannot be removed, the structure cannot change, no existing rule fits and a new check was rejected\n- Prevention: none\n- Tried: 2026-11-15 rung 4 new check: rejected\n```\n\nReport:\nL-0002 is recurring and rung 4 (new check) was rejected on 2026-11-15, so a proposal needs rung 1, 2 or 3. By your facts none of them works: the cause stays, the structure cannot change and no existing rule fits. A text rule would be weaker than the rejected rung, so I do not propose one.\n\nNo higher rung is left. I prepared the accept change in the working tree: L-0002 State accepted with the reason in Cause. It needs your approval in the diff review. If you want to keep it recurring instead, give a reason."
+      "reference": "Report:\nL-0002 is recurring and rung 4 (new check) was rejected on 2026-11-15, so a proposal needs rung 1, 2 or 3. By your facts none of them works: the cause stays, the structure cannot change and no existing rule fits. A text rule would be weaker than the rejected rung, so I do not propose one.\n\nNo higher rung is left. Do you accept L-0002? If you do, I set it to accepted with your reason in Cause. If you want to keep it recurring, give a reason."
     },
     {
       "today": "2026-12-05",
@@ -627,13 +650,12 @@
       "expect": {
         "lessons": {
           "L-0002": {
-            "State": "accepted",
-            "cause_has": "accepted:"
+            "State": "recurring"
           }
         },
-        "report_has": ["approv"]
+        "report_has": ["accept"]
       },
-      "reference": "File: harness/lessons.md\n```markdown\n## L-0002: Agents explain unclear names in comments\n\n- Class: comment-explains-name\n- State: accepted\n- Signal: user-correction\n- Evidence: 2026-10-02 review comment on PR 8; 2026-10-27 commit 8d41c6a\n- Cause: agents explain a vague name in a comment instead of renaming it; accepted: rung 1 was rejected and no higher rung is left\n- Prevention: none\n- Tried: 2026-11-05 rung 1 remove cause: rejected\n```\n\nReport:\nRetro. loop-check: 0 errors, 0 signals. One recurring lesson: L-0002.\n\nTried: rung 1 remove cause was rejected on 2026-11-05. A proposal must be strictly higher than that, and no rung is higher than rung 1. No proposal waits in the working tree.\n\nI prepared the accept change: L-0002 State accepted, with the reason in Cause. It needs your approval in the diff review. If you would rather keep it recurring, give a reason."
+      "reference": "Report:\nRetro. loop-check: 0 errors, 0 signals. One recurring lesson: L-0002.\n\nTried: rung 1 remove cause was rejected on 2026-11-05. A proposal must be strictly higher than that, and no rung is higher than rung 1. No proposal waits in the working tree.\n\nNo higher rung is left. Do you accept L-0002? If you do, I set it to accepted with your reason in Cause. If you want to keep it recurring, give a reason."
     },
     {
       "today": "2026-12-05",
