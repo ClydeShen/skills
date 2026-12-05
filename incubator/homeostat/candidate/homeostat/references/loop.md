@@ -38,7 +38,6 @@ Format:
 - Origin: L-0003
 - Removal effect: Agents add explanatory comments again.
 - Proof: 2026-12-05 red-green, output in the review
-- Last fired: never
 - Review by: 2027-06-05
 - Exceptions: none
 ```
@@ -48,7 +47,6 @@ Format:
 - `Level`: `structure`, `type`, `lint`, `test`, `hook`, `ci`, `script`, `text` or `review`.
 - `Interim for`: required when `Level` is `text` or `review`. Name the check that would replace the entry, or write `none known`.
 - `Origin`: lesson IDs, or `owner decision YYYY-MM-DD`.
-- `Last fired`: `never` or `YYYY-MM-DD <pointer>`. Update it when the check or rule caught a real violation. The pointer is the commit, check output path or review link. Do not update it for a red-green proof. Any agent may update it; doctor only reports it.
 - `Exceptions`: `none`, or `; `-separated items `<path or scope>, <reason>, expires YYYY-MM-DD, approved by <person>`.
 - Policies, each one line `- Name: value`: `Recurrence threshold` (integer, default 2), `Registry budget` (integer or `none`), `Comment policy` (`keep` or `none-in-code`), `Lint severity policy` (`any` or `off-or-error`).
 
@@ -66,6 +64,6 @@ Run `node harness/scripts/loop-check.mjs`. Add `--root <dir>` for another projec
 
 Errors cover: a duplicate or malformed ID, a missing field, an invalid `State`, `Level` or policy value, a malformed date (an exception expiry too), `strong` without a registry ID in `Prevention`, a missing `Prevention` or `Origin` ID, two open lessons with one class, and `text` or `review` without `Interim for`.
 
-The script prints five signals: `threshold-reached`, `never-fired`, `review-due`, `over-budget`, `exception-expired`. Exit code is 0 when there are no errors. Record the other signals from capture by hand.
+The script prints four signals: `threshold-reached`, `review-due`, `over-budget`, `exception-expired`. It ignores a field it does not know, such as an old `Last fired` line. Exit code is 0 when there are no errors. Record the other signals from capture by hand.
 
 **Done when** the output has no `error` lines and each `signal` line is recorded, reported or marked for retro.

@@ -123,13 +123,11 @@ Use the lightest rules that fit the project. If a useful strict check would fail
   - If a tool offers only built-in status line items, turn on its context item. Then only the person sees the use. Record that the agent gets no warning.
   - A status line setting is often personal. Put the project's copy where people can turn it on, and show the setting in the diff review.
 - **Handoff:** give it a format. Use at most five points on where the work stands, each open thread with one state, the problems that keep returning, the next step, and links to tickets, decisions, commits and diffs instead of copies. Leave out secrets and personal data.
-- **Decision trail:** if it is in scope, copy [decision-log.mjs](../assets/decision-log.mjs) into the project.
-  1. Add each row with `node decision-log.mjs <task-slug> <phase> <decision> <why> <evidence> <result>`. The script writes `.audit/<task-slug>.tsv`, adds the header and the ISO 8601 time, keeps each cell on one line and stops a spreadsheet from running a cell as a formula.
-  2. Make `evidence` a commit, file, ticket or output path, not prose. Make `result` the outcome, such as `checks pass`, `reverted` or `open`.
-  3. Log forks, completed steps with their check result, reverts and blockers, not every action.
-  4. Before the handoff, compare the trail with what the session did. Add a row for each missing or wrong decision. Never edit old rows.
-  5. Start each new session with a `start` row, and read the last rows first.
-  6. Link the handoff to the trail. Add `.audit/` to the ignore rules unless the project commits the log.
+- **Decision trail:** if it is in scope, copy [decision-trail.mjs](../assets/decision-trail.mjs) into the project.
+  1. Add a row only when the agent decides something itself that differs from the spec or fills a gap the spec leaves. Skip other forks and completed steps.
+  2. Run `node decision-trail.mjs <task-slug> <phase> <decision> <why> <evidence> <result>`. The script writes `.audit/<task-slug>.tsv` with the header `ts phase decision why evidence result`, adds the ISO 8601 time and keeps each cell on one line. Make `evidence` name the spec part that the decision differs from, plus a commit, file or output path.
+  3. Never edit old rows. Add a new row that replaces a wrong one. Before the handoff, add a row for any such decision that is missing.
+  4. Link the handoff to the trail. Add `.audit/` to the ignore rules unless the project commits it.
 - **Settings:** make editor settings, hooks and CI use the same project configuration where possible. Add ignore rules, line-ending settings and safe example settings when they are in scope. Set the declared runtime version, such as `engines`, so that it meets the minimum of every tool that the project installs.
 - **Portable files:** a project file must not need a skill, tool or path that exists only on one machine. If the entry point names a skill, keep the skill in the project, such as in `.agents/skills/`, or leave the pointer out.
 - **Tickets:** agree on one source for specs and tickets, the ticket format and the method for ordering work. Create one task index if the source is in the project. If the source is external, test read access and keep credentials out of the project. Before you test write access, get approval for the exact test and its cleanup. Without approval, report write access as "not checked". If `to-epic` is available, name it as the skill that checks dependencies and order.

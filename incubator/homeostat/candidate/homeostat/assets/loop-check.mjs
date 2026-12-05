@@ -8,17 +8,7 @@ const root = resolve(values.root);
 const today = values.today ?? new Date().toLocaleDateString('en-CA');
 
 const LESSON_FIELDS = ['Class', 'State', 'Signal', 'Evidence', 'Cause', 'Prevention'];
-const ENTRY_FIELDS = [
-  'Enforced by',
-  'Level',
-  'Reason',
-  'Origin',
-  'Removal effect',
-  'Proof',
-  'Last fired',
-  'Review by',
-  'Exceptions',
-];
+const ENTRY_FIELDS = ['Enforced by', 'Level', 'Reason', 'Origin', 'Removal effect', 'Proof', 'Review by', 'Exceptions'];
 const STATES = ['candidate', 'recurring', 'strong', 'accepted'];
 const LEVELS = ['structure', 'type', 'lint', 'test', 'hook', 'ci', 'script', 'text', 'review'];
 const POLICIES = { 'Comment policy': ['keep', 'none-in-code'], 'Lint severity policy': ['any', 'off-or-error'] };
@@ -130,8 +120,6 @@ for (const entry of registry.list) {
     fail(entry.id, `Level ${get('Level')} needs Interim for`);
   for (const id of get('Origin').match(/L-\d{4}/g) ?? [])
     if (!lessons.ids.has(id)) fail(entry.id, `Origin names missing lesson ${id}`);
-  const fired = get('Last fired');
-  if (fired && fired !== 'never') checkDate(entry, 'Last fired', fired.split(/\s+/)[0]);
   const review = get('Review by');
   if (review) checkDate(entry, 'Review by', review);
   for (const item of get('Exceptions').split(';')) {
@@ -140,10 +128,7 @@ for (const entry of registry.list) {
     checkDate(entry, 'Exceptions', expiry);
     if (isDate(expiry) && expiry < today) signal('exception-expired', entry.id, `exception expired ${expiry}`);
   }
-  if (isDate(review) && review < today) {
-    if (fired === 'never') signal('never-fired', entry.id, `past Review by ${review} and never fired`);
-    else signal('review-due', entry.id, `past Review by ${review}`);
-  }
+  if (isDate(review) && review < today) signal('review-due', entry.id, `past Review by ${review}`);
 }
 if (budget !== null && registry.list.length > budget)
   signal('over-budget', 'registry.md', `${registry.list.length} entries, budget ${budget}`);

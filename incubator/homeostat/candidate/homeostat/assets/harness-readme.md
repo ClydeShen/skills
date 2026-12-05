@@ -29,17 +29,17 @@ Keep only the parts that this project uses. Create a location when it has its fi
 - **Rules owner:** `<role or person>`
 - **Intent owner:** `<role or person>`
 
-| Change                                                                                                                                   | Authority                                                                                                    |
-| ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Record a lesson, add evidence to it, set a `candidate` lesson to `recurring` at the threshold, or update a registry entry's `Last fired` | Agent                                                                                                        |
-| Organize agent output without losing useful content                                                                                      | Agent                                                                                                        |
-| Add a rule, check or registry entry                                                                                                      | Agent makes it in the working tree and proves a new check there. Rules owner approves it in the diff review. |
-| Change or remove a rule                                                                                                                  | Rules owner. Agent may remove an exact repeat, or text that a connected and proved check fully covers.       |
-| Change or remove a registry entry                                                                                                        | Rules owner, in the diff review. Only the steps in **Maintain rules and checks** make this change.           |
-| Change or remove a check, its configuration, exceptions or baseline                                                                      | Rules owner                                                                                                  |
-| Merge lessons, set a lesson to `strong` or `accepted`, or remove a lesson                                                                | Rules owner approves in the diff review. Only the steps in **Maintain rules and checks** make this change.   |
-| Change the meaning of the glossary or INTENT                                                                                             | Intent owner                                                                                                 |
-| Change agent permissions or hooks                                                                                                        | Rules owner, after seeing the exact change and its effect. Make the change only after that.                  |
+| Change                                                                                           | Authority                                                                                                    |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Record a lesson, add evidence to it, or set a `candidate` lesson to `recurring` at the threshold | Agent                                                                                                        |
+| Organize agent output without losing useful content                                              | Agent                                                                                                        |
+| Add a rule, check or registry entry                                                              | Agent makes it in the working tree and proves a new check there. Rules owner approves it in the diff review. |
+| Change or remove a rule                                                                          | Rules owner. Agent may remove an exact repeat, or text that a connected and proved check fully covers.       |
+| Change or remove a registry entry                                                                | Rules owner, in the diff review. Only the steps in **Maintain rules and checks** make this change.           |
+| Change or remove a check, its configuration, exceptions or baseline                              | Rules owner                                                                                                  |
+| Merge lessons, set a lesson to `strong` or `accepted`, or remove a lesson                        | Rules owner approves in the diff review. Only the steps in **Maintain rules and checks** make this change.   |
+| Change the meaning of the glossary or INTENT                                                     | Intent owner                                                                                                 |
+| Change agent permissions or hooks                                                                | Rules owner, after seeing the exact change and its effect. Make the change only after that.                  |
 
 A change **takes effect** when the named authority keeps it after reviewing its diff. Until then, a change in the working tree is a proposal that Git can undo. A change to agent permissions or hooks, or an action outside the files such as an install or a Git setting, affects work at once.
 
@@ -80,7 +80,7 @@ Review when an epic ends, after a serious problem, when a `recurring` lesson has
    2. **Existing rule first.** Before a new check, search the installed tools' rule lists, then maintained plugins, then configurable rules (such as ESLint `no-restricted-syntax`). Write a custom check only when none fits. Record what you searched.
    3. **Whole class first.** Before you change one instance, list every instance of the same kind (every comment, every repeated correction, every text rule). Group them by cause and choose one measure per group. Handle what remains with a baseline or by hand.
 
-   Record the rungs you considered and why you rejected the cheaper ones, in the lesson's `Prevention` or in the decision trail.
+   Record the rungs you considered and why you rejected the cheaper ones, in the lesson's `Prevention`.
 
 3. Merge lessons that have the same `Class`. Make and prove each other change in the working tree. Get its approval in the diff review. Update **Parts in use** in the same change, then run `node harness/scripts/loop-check.mjs` and the one check command.
 

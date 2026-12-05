@@ -2,14 +2,14 @@
 
 The cases for the skill. The shared runner and [choice grader](../../../evals/choice-suite.mjs) are in the root [evals](../../../evals) folder.
 
-| Path                    | What it holds                                                                                                                  |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `suite.mjs`             | Compares no skill with the full instructions and references, and checks the proposed decisions                                 |
-| `cases.json`            | Ten cases about choosing an action, when changes take effect, parts in use, read-only checks, proof and work outside the skill |
-| `trigger.json`          | Cases that check when the skill starts, for `npm run eval:trigger`                                                             |
-| `decision-log.test.mjs` | Tests for the decision trail writer in `assets/`                                                                               |
-| `context.test.mjs`      | Tests for the context warning example in `assets/`                                                                             |
-| `loop-check.test.mjs`   | Tests for the lesson and registry check in `assets/`                                                                           |
+| Path                      | What it holds                                                                                                                  |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `suite.mjs`               | Compares no skill with the full instructions and references, and checks the proposed decisions                                 |
+| `cases.json`              | Ten cases about choosing an action, when changes take effect, parts in use, read-only checks, proof and work outside the skill |
+| `trigger.json`            | Cases that check when the skill starts, for `npm run eval:trigger`                                                             |
+| `decision-trail.test.mjs` | Tests for the decision trail writer in `assets/`                                                                               |
+| `context.test.mjs`        | Tests for the context warning example in `assets/`                                                                             |
+| `loop-check.test.mjs`     | Tests for the lesson and registry check in `assets/`                                                                           |
 
 Run the synthetic replay:
 

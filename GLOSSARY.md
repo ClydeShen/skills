@@ -37,27 +37,28 @@ A role can be a person or an agent. One person or agent can hold several roles, 
 
 ## Work items and tracker
 
-| Term                | Meaning                                                                                                                                             |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Tracker**         | The system that keeps the issues and the epics.                                                                                                     |
-| **Issue**           | One work item in the tracker.                                                                                                                       |
-| **Story**           | An issue that describes one change.                                                                                                                 |
-| **Epic**            | An issue that groups the issues of one theme, with a status table, a suggested-order table, and a dependency diagram.                               |
-| **Theme**           | The leading word of an epic, with one sentence that gives the goal. A theme has an exit criterion.                                                  |
-| **Leading word**    | One short word that the team already uses, for example "isolation" or "feedback". It names the one quality that all issues of the epic make better. |
-| **Exit criterion**  | The condition that tells you that the theme is complete and the epic can close.                                                                     |
-| **Epic order**      | The sequence of the open epics. Implementers take work from the epics in this sequence.                                                             |
-| **Ready mark**      | A label, a status, or a field that shows that an issue meets the Definition of Ready.                                                               |
-| **Claim**           | The act that gives an issue to one implementer (an assignment, or a move to "in progress"). An issue in progress has exactly one implementer.       |
-| **Hard dependency** | Issue B cannot start before issue A is closed, because B uses something that A makes.                                                               |
-| **Dependency link** | The tracker function that records a hard dependency. Without it, write "Blocked by <issue>" in the issue.                                           |
-| **Parent link**     | The tracker function that connects an issue to its epic. Without it, write "Part of <epic>" on the first line of the issue.                         |
-| **Suggested order** | The order that the planner recommends. It is not a block.                                                                                           |
-| **Conflict group**  | Issues that change the same files or modules. They must not be in progress at the same time.                                                        |
-| **WIP limit**       | The maximum number of issues in progress at the same time, for the team or for one epic.                                                            |
-| **Decision log**    | The dated list of decisions in an issue: what was decided, who decided, and the confidence level.                                                   |
-| **Evidence**        | A fact that you can find again: a file and line, a command output, a query result, a change in version control.                                     |
-| **Sync**            | The procedure that makes the epic agree with the real state of its issues.                                                                          |
+| Term                | Meaning                                                                                                                                                                                               |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Tracker**         | The system that keeps the issues and the epics.                                                                                                                                                       |
+| **Issue**           | One work item in the tracker.                                                                                                                                                                         |
+| **Story**           | An issue that describes one change.                                                                                                                                                                   |
+| **Epic**            | An issue that groups the issues of one theme, with a status table, a suggested-order table, and a dependency diagram.                                                                                 |
+| **Theme**           | The leading word of an epic, with one sentence that gives the goal. A theme has an exit criterion.                                                                                                    |
+| **Leading word**    | One short word that the team already uses, for example "isolation" or "feedback". It names the one quality that all issues of the epic make better.                                                   |
+| **Exit criterion**  | The condition that tells you that the theme is complete and the epic can close.                                                                                                                       |
+| **Epic order**      | The sequence of the open epics. Implementers take work from the epics in this sequence.                                                                                                               |
+| **Ready mark**      | A label, a status, or a field that shows that an issue meets the Definition of Ready.                                                                                                                 |
+| **Claim**           | The act that gives an issue to one implementer (an assignment, or a move to "in progress"). An issue in progress has exactly one implementer.                                                         |
+| **Hard dependency** | Issue B cannot start before issue A is closed, because B uses something that A makes.                                                                                                                 |
+| **Dependency link** | The tracker function that records a hard dependency. Without it, write "Blocked by <issue>" in the issue.                                                                                             |
+| **Parent link**     | The tracker function that connects an issue to its epic. Without it, write "Part of <epic>" on the first line of the issue.                                                                           |
+| **Suggested order** | The order that the planner recommends. It is not a block.                                                                                                                                             |
+| **Conflict group**  | Issues that change the same files or modules. They must not be in progress at the same time.                                                                                                          |
+| **WIP limit**       | The maximum number of issues in progress at the same time, for the team or for one epic.                                                                                                              |
+| **Decision log**    | The dated list of decisions in an issue: what was decided, who decided, and the confidence level.                                                                                                     |
+| **Decision trail**  | An agent's own record of decisions during a task that differ from or fill a gap in the spec: one TSV row per decision. It is not the Decision log of planning decisions, and not a log of every step. |
+| **Evidence**        | A fact that you can find again: a file and line, a command output, a query result, a change in version control.                                                                                       |
+| **Sync**            | The procedure that makes the epic agree with the real state of its issues.                                                                                                                            |
 
 ## Workflow
 

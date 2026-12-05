@@ -6,10 +6,10 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const script = fileURLToPath(new URL('../candidate/homeostat/assets/decision-log.mjs', import.meta.url));
+const script = fileURLToPath(new URL('../candidate/homeostat/assets/decision-trail.mjs', import.meta.url));
 
 function inProject(check) {
-  const folder = mkdtempSync(join(tmpdir(), 'decision-log-'));
+  const folder = mkdtempSync(join(tmpdir(), 'decision-trail-'));
   const run = (...args) => spawnSync(process.execPath, [script, ...args], { cwd: folder, encoding: 'utf8' });
   try {
     check({ run, rows: (task) => readFileSync(join(folder, '.audit', `${task}.tsv`), 'utf8').split('\n') });

@@ -15,7 +15,7 @@ const toRow = (cells) => `${cells.map(toCell).join('\t')}\n`;
 
 const [task, ...entry] = process.argv.slice(2);
 if (!/^[a-z0-9][a-z0-9-]*$/.test(task ?? '') || entry.length !== COLUMNS.length - 1) {
-  console.error(`usage: node decision-log.mjs <task-slug> ${COLUMNS.slice(1).join(' ')}`);
+  console.error(`usage: node decision-trail.mjs <task-slug> ${COLUMNS.slice(1).join(' ')}`);
   process.exit(2);
 }
 

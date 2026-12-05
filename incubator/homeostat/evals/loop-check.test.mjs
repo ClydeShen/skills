@@ -30,7 +30,6 @@ const entry = (id, over = {}) => {
     Origin: 'owner decision 2026-12-01',
     'Removal effect': 'Comments return',
     Proof: '2026-12-05 red-green',
-    'Last fired': '2026-12-02 commit 1a2b3c',
     'Review by': '2027-06-05',
     Exceptions: 'none',
     ...over,
@@ -135,7 +134,6 @@ test('an invalid policy value is an error', () => {
 test('a malformed date is an error', () => {
   expectError({ lessons: lesson('L-0001', { Evidence: '2026-13-40 src/a.ts' }) }, 'L-0001', /malformed date/);
   expectError({ registry: entry('R-0001', { 'Review by': 'soon' }) }, 'R-0001', /malformed date in Review by/);
-  expectError({ registry: entry('R-0001', { 'Last fired': 'yesterday' }) }, 'R-0001', /malformed date in Last fired/);
 });
 
 test('strong without a registry ID in Prevention is an error', () =>
@@ -219,25 +217,32 @@ test('a recurring lesson does not signal the threshold', () =>
     assert.equal(signalsOf(run()).length, 0),
   ));
 
-test('an entry past Review by signals never-fired or review-due', () =>
+test('an entry past Review by signals review-due', () =>
   inProject(
     {
       registry:
-        entry('R-0001', { 'Last fired': 'never', 'Review by': '2026-12-04' }) +
-        entry('R-0002', { 'Review by': '2026-12-04' }) +
-        entry('R-0003', { 'Last fired': 'never', 'Review by': '2026-12-05' }),
+        entry('R-0001', { 'Review by': '2026-12-04' }) +
+        entry('R-0002', { 'Review by': '2026-12-05' }) +
+        entry('R-0003', { 'Review by': '2026-12-06' }),
     },
     (run) => {
       const result = run();
       assert.equal(result.status, 0);
       assert.deepEqual(
         signalsOf(result).map((line) => line.slice(1, 3)),
-        [
-          ['never-fired', 'R-0001'],
-          ['review-due', 'R-0002'],
-        ],
+        [['review-due', 'R-0001']],
       );
-      assert.equal(signalsOf(run('--today', '2026-12-06')).length, 3);
+      assert.equal(signalsOf(run('--today', '2026-12-06')).length, 2);
+    },
+  ));
+
+test('an old Last fired line is ignored', () =>
+  inProject(
+    { registry: entry('R-0001', { 'Last fired': 'never' }) + entry('R-0002', { 'Last fired': 'soon' }) },
+    (run) => {
+      const result = run();
+      assert.equal(result.status, 0);
+      assert.equal(signalsOf(result).length, 0);
     },
   ));
 

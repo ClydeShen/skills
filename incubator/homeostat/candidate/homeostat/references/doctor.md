@@ -88,7 +88,7 @@ Choose the action that owns the next item:
 | ------------------------------------------------------------------- | ------------------------------------------------------------ |
 | Useful addition, absent or disconnected part, or changed conditions | `setup`                                                      |
 | Ineffective check, repeated lesson, outdated rule or conflict       | `retro`                                                      |
-| Surplus or removal: covered text, overlap, never-fired entry        | `retro`                                                      |
+| Surplus or removal: covered text, overlap, `review-due` entry       | `retro`                                                      |
 | Unclear, outdated or unchecked intent                               | `intent-modeling` if available. Otherwise, the intent owner  |
 | Wrong dependency or order in an epic                                | `to-epic` if available. Otherwise, a tracker task            |
 | Missing evidence                                                    | The missing check, with the access or approval that it needs |
@@ -103,7 +103,7 @@ Choose the action that owns the next item:
 3. Report in this order:
    - one sentence with the result for the parts in use;
    - the next item, its reason, evidence, action and the person who can approve it;
-   - **Signals**: each loop-check signal and each signal you found, in the lesson format of [capture](../assets/capture.md). Write them to no file;
+   - **Signals**: each loop-check signal and each signal from [capture](../assets/capture.md) that you found, in the lesson format of [capture](../assets/capture.md). Write them to no file;
    - **Parts in use**, grouped by result. Put problems and parts that were not checked first;
    - **Coverage**, kept brief and separate from the results;
    - reused evidence and other limits.

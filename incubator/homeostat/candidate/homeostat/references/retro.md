@@ -10,19 +10,20 @@ Formats: lesson states in [loop](loop.md#lesson-states), lesson format and signa
 
 1. Read the project's approval and writing rules.
 2. Run `node harness/scripts/loop-check.mjs` if it exists. Fix each error first. Read every lesson in state `recurring`, then the signals.
-3. If the user names a target, select it. Otherwise, select the lessons, rules and related checks. Also look for mistake classes in recent commits, reverts, review comments, user corrections and comments that explain workarounds. Look where agents lose time or make mistakes: finding files, checks that exist but are not connected, a project without any commit or CI check, long always-loaded instructions, costly tool calls, rules that change nothing, and information that agents cannot reach. If the user names a doctor finding, confirm it against the current project. Use the related [doctor](doctor.md) checks as a read-only step if needed.
-4. For each selected lesson, find the observed problem, evidence, cause and source. The source can be intent, the plan, the code, a tool, a check or a rule.
-5. Confirm each claim with a result, code, a log, a review or a user correction. An agent's claim is only a lead. Mark an unconfirmed cause as "not confirmed".
-6. Count a repeat only when separate events have the same cause. A user correction of a rule that already exists, but that nothing enforces, is a repeat. Several notes about one event count as one event. A serious problem needs evidence, but it does not need to repeat.
-7. If the source is unclear intent, use `intent-modeling` if available. Otherwise, ask the intent owner.
-8. If the same correction keeps failing, or two fixes keep replacing each other, check their shared assumption. Do this before you propose another rule.
+3. Read Git for what nobody recorded, in the commits since the last retro or the range the user names: suppressions added, tests deleted, check configuration disabled, and a baseline file that grew or shrank. `--no-verify` leaves no trace in Git, so you cannot see it.
+4. If the user names a target, select it. Otherwise, select the lessons, rules and related checks. Also look for mistake classes in recent commits, reverts, review comments, user corrections and comments that explain workarounds. Look where agents lose time or make mistakes: finding files, checks that exist but are not connected, a project without any commit or CI check, long always-loaded instructions, costly tool calls, rules that change nothing, and information that agents cannot reach. If the user names a doctor finding, confirm it against the current project. Use the related [doctor](doctor.md) checks as a read-only step if needed.
+5. For each selected lesson, find the observed problem, evidence, cause and source. The source can be intent, the plan, the code, a tool, a check or a rule.
+6. Confirm each claim with a result, code, a log, a review or a user correction. An agent's claim is only a lead. Mark an unconfirmed cause as "not confirmed".
+7. Count a repeat only when separate events have the same cause. A user correction of a rule that already exists, but that nothing enforces, is a repeat. Several notes about one event count as one event. A serious problem needs evidence, but it does not need to repeat.
+8. If the source is unclear intent, use `intent-modeling` if available. Otherwise, ask the intent owner.
+9. If the same correction keeps failing, or two fixes keep replacing each other, check their shared assumption. Do this before you propose another rule.
 
 **Done when** each selected lesson has a problem, evidence, cause status and source, or a named gap.
 
 ## 2. Combine
 
 1. Group lessons by cause, not by similar wording.
-2. Merge open lessons with the same `Class`. Keep the older ID and append the newer evidence. Delete the newer lesson in the same change, and write `merged into L-xxxx` in the decision trail.
+2. Merge open lessons with the same `Class`. Keep the older ID and append the newer evidence. Delete the newer lesson in the same change.
 3. List conflicts, outdated rules, and rules or checks that have no current effect.
 4. Keep a lesson only if it will still hold in six months and changes what an agent does. Drop one-time details that change, such as commit IDs, versions and counts. If a skill should have started but did not, record that its description needs a change.
 5. Ask the responsible owner to resolve each conflict.
@@ -31,7 +32,7 @@ Formats: lesson states in [loop](loop.md#lesson-states), lesson format and signa
 
 ## 3. Choose prevention
 
-For each repeated or serious problem, apply the decision order in [`SKILL.md`](../SKILL.md#rules-for-every-action). Record the rungs that you considered in the lesson's `Prevention` field or in the decision trail.
+For each repeated or serious problem, apply the decision order in [`SKILL.md`](../SKILL.md#rules-for-every-action). Record the rungs that you considered in the lesson's `Prevention` field only.
 
 If a `strong` lesson's class happens again (`recurred-after-prevention`), set it to `recurring`. Move its prevention one rung higher in the decision order. Do not add a second rule at the same rung.
 
@@ -56,19 +57,19 @@ Use a text rule when no reliable check can make the decision. Put such a judgmen
 
 Mark content for pruning only when its condition is met:
 
-| Content              | Condition                                                                                                                                                             |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Exact repeat         | Another file has the full text. Replace the repeat with a link where readers need it.                                                                                 |
-| Text of a rule       | A connected and proved check fully covers it. Keep any part that needs judgment.                                                                                      |
-| Detail in a lesson   | Its prevention is proved. Keep the problem, cause, prevention and evidence link while they can help to find a repeat.                                                 |
-| Whole lesson         | Another record keeps all its useful information.                                                                                                                      |
-| Unused rule or check | Evidence shows that its protection is no longer needed. Show the protection, evidence and how to restore it. A check that never fails can still prevent serious harm. |
-| Never-fired entry    | It passed `Review by` with `Last fired: never`. Confirm its `Reason` first. If the reason is unknown, remove it only as a reversible trial with restore steps.        |
-| Overlap              | Two entries cover the same class. Keep the one that is proved and cheaper; propose the other for removal.                                                             |
+| Content                | Condition                                                                                                                                                                        |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact repeat           | Another file has the full text. Replace the repeat with a link where readers need it.                                                                                            |
+| Text of a rule         | A connected and proved check fully covers it. Keep any part that needs judgment.                                                                                                 |
+| Detail in a lesson     | Its prevention is proved. Keep the problem, cause, prevention and evidence link while they can help to find a repeat.                                                            |
+| Whole lesson           | Another record keeps all its useful information.                                                                                                                                 |
+| Unused rule or check   | Evidence shows that its protection is no longer needed. Show the protection, evidence and how to restore it. A check that never fails can still prevent serious harm.            |
+| Entry past `Review by` | Check with evidence whether its `Reason` still holds. Never remove an entry on a count alone. If the reason is unknown, remove it only as a reversible trial with restore steps. |
+| Overlap                | Two entries cover the same class. Keep the one that is proved and cheaper; propose the other for removal.                                                                        |
 
-Loop-check prints `never-fired`, `review-due`, `over-budget` and `exception-expired`. `covered-text`, `overlap` and `baseline-shrank` come from doctor's report, or from reading the registry and the check output. Mark each entry that has `covered-text`, `overlap` or `review-due` as keep, change or remove, with evidence.
+Loop-check prints `review-due`, `over-budget` and `exception-expired`. Find covered text, overlap and registry drift (a check in the configuration with no entry, or an entry with no check) by reading the registry and the check configuration, or take them from a doctor report. Mark each entry with one of these findings or `review-due` as keep, change or remove, with evidence.
 
-Removing an entry needs the same approval as adding it. Record each removed entry's ID, reason and restore steps in the decision trail. If the registry is over budget, each proposal that adds an entry names one removal candidate.
+Removing an entry needs the same approval as adding it. State each removed entry's ID, reason and restore steps in the diff review and the commit message. Git keeps the removed text. If the registry is over budget, each proposal that adds an entry names one removal candidate.
 
 Keep a record when evidence, an approved decision, the law or another requirement still needs it. If version history does not keep the old content, get approval before any useful information is removed.
 

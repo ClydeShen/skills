@@ -18,6 +18,5 @@
 - Removal effect: `<what goes wrong when the rule is removed>`
 - Proof: `<YYYY-MM-DD red-green, and where the output is>`
 - Interim for: `<check that would replace it, or none known; delete this line unless Level is text or review>`
-- Last fired: never
 - Review by: `<YYYY-MM-DD>`
 - Exceptions: none
