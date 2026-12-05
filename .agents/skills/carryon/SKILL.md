@@ -7,6 +7,8 @@ description: Resume a session from HANDOFF.md, the handoff that an earlier sessi
 
 The **handoff** is `HANDOFF.md` in the repository root of the working tree. Git ignores it, so each working tree keeps its own. It records the owner's decisions, the Git state, the findings and the ordered next steps.
 
+You are the orchestrator and verifier. Create a subagent team with Sonnet, or Haiku for small, light and quick tasks, as the executors. Give each executor a separate write scope, and verify each result yourself.
+
 ## 1. Find the handoff
 
 1. Read `HANDOFF.md` whole. If it is missing, say so and stop.
@@ -24,7 +26,7 @@ The **handoff** is `HANDOFF.md` in the repository root of the working tree. Git 
 
 1. Read the files that the next step names, and the `AGENTS.md` rules for that kind of change.
 2. Keep the handoff's owner decisions: re-ask only what it marks open.
-3. Work as the handoff's working mode says. By default, plan and verify yourself, and give execution to Sonnet or Haiku subagents with separate write scopes for small, light and quick tasks.
+3. Follow the handoff's working mode.
 
 **Done when** each file the next step changes has a known location and owner rule.
 
