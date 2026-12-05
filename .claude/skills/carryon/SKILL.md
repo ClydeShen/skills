@@ -1,18 +1,17 @@
 ---
 name: carryon
-description: Resume a session from a handoff file that an earlier session wrote. Use when the user invokes carryon or gives a handoff path to continue.
+description: Resume a session from HANDOFF.md, the handoff that an earlier session wrote. Use when the user invokes carryon or asks to continue from the handoff.
 ---
 
 # Carryon
 
-A **handoff** is a Markdown file in the system temp folder (`%TEMP%` on Windows), named `<topic>-handoff-YYYY-MM-DD.md`, with a suffix `-b`, `-c` and so on for later sessions of the same day. It records the owner's decisions, the Git state, the findings and the ordered next steps.
+The **handoff** is `HANDOFF.md` in the repository root of the working tree. Git ignores it, so each working tree keeps its own. It records the owner's decisions, the Git state, the findings and the ordered next steps.
 
 ## 1. Find the handoff
 
-1. Use the path the user gives. Otherwise list the `*handoff*` files in the temp folder, newest first, and ask which one.
-2. Read it whole. Read an earlier handoff only where this one says to.
+1. Read `HANDOFF.md` whole. If it is missing, say so and stop.
 
-**Done when** one handoff is read and its next step is known.
+**Done when** the handoff is read and its next step is known.
 
 ## 2. Verify state
 
@@ -38,6 +37,6 @@ A **handoff** is a Markdown file in the system temp folder (`%TEMP%` on Windows)
 
 1. Run the checks that `AGENTS.md` names for the change, at least `npm run check`. Report each failure with its output.
 2. Commit by `.github/commit-instructions.md`. Push when the handoff or the user allows it.
-3. When work remains, write the next handoff beside the old one with the next suffix. Give: what to read first, the owner's decisions, branch, HEAD and uncommitted state, findings, the ordered next steps, the step where the owner must decide, and the working mode. Tell the user its full path.
+3. When work remains, rewrite `HANDOFF.md` for the next session. Give: what to read first, the owner's decisions, branch, HEAD and uncommitted state, findings, the ordered next steps, the step where the owner must decide, and the working mode. Keep only what the next session needs. When no work remains, delete it.
 
-**Done when** the check results are reported, the work is committed, and the user has the next handoff path or knows that no work remains.
+**Done when** the check results are reported, the work is committed, and `HANDOFF.md` matches the new HEAD, or is deleted because no work remains.

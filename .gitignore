@@ -14,6 +14,9 @@ node_modules/
 evals/.local/
 .env.evaluation
 
+# Session handoff for the carryon tool, local to each working tree
+HANDOFF.md
+
 # Private agent settings and additional local environment files
 .env
 .env.*
