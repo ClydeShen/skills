@@ -16,7 +16,7 @@
 
 ## Git state
 
-- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `aa7a2e8`. Pushed; working tree clean after that commit.
+- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `7797856`. Pushed; working tree clean after that commit.
 
 ## Done so far
 
@@ -27,10 +27,17 @@
 
 ## Next steps
 
-1. **Owner decides** how to separate model limits from skill defects: one comparison run with `NVIDIA_REASONING_EFFORT=low` (same suite, `--repeat 3`), or another model.
-2. Classify the remaining failures by the acceptance rule. Open leads: `accept-refused-with-proposal` (0/3, the model accepts anyway), `strong-event-*` (notice and state), `recurred-signal-in-daily-work`, prose instead of JSON in `strong-to-recurring`.
-3. Reconsider `accept-no-higher-rung` and `strong-to-accepted`: they pass without the skill, so they do not measure it. Make the owner's request less explicit so the guard decides.
-4. Fix text defects in `assets/` (and the model when a transition changes, then rerun TLC). Record each run in `evaluation.md`.
+1. **Cross-check text against the TLA+ model before any new run.** The owner asked for this to keep the skill from drifting toward test scores. The last TLC run checked the model with the four defect fixes. These text changes came after it and were never compared with the model. For each one, decide aligned, new misalignment, or outside the model, with the `Homeostat.tla` action it maps to:
+   - `strong` to `recurring` row: after a rung 1 prevention recurs, trace the cause again before any proposal or accept, and the rung rule ignores that rung 1 item. Model: `RecurAfterPrevention` sets `triedTop` to the prevention's rung, and `Approve` forces `works` at the strongest rung (`MaxRung`; the model's rung numbers run opposite to the text). Is the case unreachable in the model, and is that assumption still right?
+   - Accept row: if the rules owner asks to accept while a proposal waits, ask them to reject or withdraw it first. Model: `Accept` only from `candidate` or `recurring`; `Reject` only from `proved`, and it sets `triedTop`. Lead: the model has no withdrawal of a `proposed` change, and the text does not say whether a withdrawal adds a `rejected` item to `Tried`.
+   - Notices: the maintenance steps send no notice. Model: `RecurAfterPrevention`, `Reject` and `Accept` leave `pendingNotice` unchanged. Expected aligned; confirm.
+   - "Takes effect": a change whose authority is Agent takes effect when the agent makes it. Model: `Capture` changes state at once. Expected aligned; confirm.
+   - Earlier in the same session: the approval table lets the agent write `Tried` and set `recurring` by the lesson loop; rung 6 Accept is the accept transition; the accept row says to prepare the change when no higher rung is left. Confirm each against `Propose`, `Accept` and `triedTop`.
+     For each misalignment: fix the text or the model by the rule "the table must equal the model", update `runs.json` when a property changes, and rerun TLC (`JAVA_HOME="/c/Program Files/Java/jdk-27.0.1.1" node incubator/homeostat/evals/model/check.mjs`, over 10 minutes, in the background). All runs must match `runs.json`. Report the result to the owner before step 2.
+2. **Approved by the owner:** one comparison run with reasoning on. Set `NVIDIA_REASONING_EFFORT=low` for this run only, then run `npm run eval:model -- --suite incubator/homeostat/evals/loop-suite.mjs --repeat 3` (168 calls under `NVIDIA_RPM=36`). Compare per case and per field with run 4 (`evals/.local/model-2026-12-05T09-13-29-716Z.json`). A scratch analysis script is not in the repository; write one that prints the pass rate per case and per field for each condition.
+3. Classify each remaining failure as a text defect, case defect or model limit. **Change the skill only for a text defect that the text itself shows**, never to raise a score: a model limit stays. Open leads: `accept-refused-with-proposal` (0/3), the `strong-event-*` notices and states, prose instead of JSON in `strong-to-recurring`.
+4. Rewrite `accept-no-higher-rung` and `strong-to-accepted`: they pass without the skill because the owner's request gives the answer. Let the guard in the text decide.
+5. Record each run in `incubator/homeostat/evaluation.md`.
 
 ## Working mode
 
