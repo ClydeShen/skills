@@ -5,7 +5,7 @@ description: Resume a session from HANDOFF.md, the handoff that an earlier sessi
 
 # Carryon
 
-The **handoff** is `HANDOFF.md` in the repository root of the working tree. Git ignores it, so each working tree keeps its own. It records the owner's decisions, the Git state, the findings and the ordered next steps.
+The **handoff** is `HANDOFF.md` in the repository root. It is committed with the work it describes, so it travels with the branch. It records the owner's decisions, the Git state, the findings and the ordered next steps.
 
 You are the orchestrator and verifier. Create a subagent team with Sonnet, or Haiku for small, light and quick tasks, as the executors. Give each executor a separate write scope, and verify each result yourself.
 
@@ -18,7 +18,7 @@ You are the orchestrator and verifier. Create a subagent team with Sonnet, or Ha
 ## 2. Verify state
 
 1. Run `npm run git:check`, `git log -1 --oneline` and `git status --short`.
-2. Compare the branch, HEAD and uncommitted files with the handoff.
+2. Compare the branch, the parent of the commit that changed `HANDOFF.md` last, and the uncommitted files with the handoff.
 
 **Done when** the state matches the handoff, or each difference is reported to the user before any edit.
 
@@ -38,7 +38,7 @@ You are the orchestrator and verifier. Create a subagent team with Sonnet, or Ha
 ## 5. Close
 
 1. Run the checks that `AGENTS.md` names for the change, at least `npm run check`. Report each failure with its output.
-2. Commit by `.github/commit-instructions.md`. Push when the handoff or the user allows it.
-3. When work remains, rewrite `HANDOFF.md` for the next session. Give: what to read first, the owner's decisions, branch, HEAD and uncommitted state, findings, the ordered next steps, the step where the owner must decide, and the working mode. Keep only what the next session needs. When no work remains, delete it.
+2. When work remains, rewrite `HANDOFF.md` for the next session. Give: what to read first, the owner's decisions, the branch and the parent of the commit that will hold the handoff, the uncommitted state after that commit, findings, the ordered next steps, the step where the owner must decide, and the working mode. Keep only what the next session needs. When no work remains, delete it.
+3. Commit the work and `HANDOFF.md` together by `.github/commit-instructions.md`. Push when the handoff or the user allows it.
 
-**Done when** the check results are reported, the work is committed, and `HANDOFF.md` matches the new HEAD, or is deleted because no work remains.
+**Done when** the check results are reported, and the work and `HANDOFF.md` are in one commit whose parent the handoff names, or the handoff is deleted because no work remains.
