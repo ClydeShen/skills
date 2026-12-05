@@ -19,3 +19,6 @@ evals/.local/
 .env.*
 !.env.evaluation.example
 .claude/settings.local.json
+
+# Optional model check: downloaded TLC jar and failed-run output
+incubator/homeostat/evals/model/.cache/

@@ -4,12 +4,12 @@ Conduct a retrospective on the coding sessions since the last retro, or on the r
 
 Use retro for a serious problem, the end of an epic, a doctor finding, or rules, checks and lessons that are hard to use. If the project has no `harness/` folder, recommend `setup` and stop.
 
-Formats: lesson states in [loop](loop.md#lesson-states), lesson format and signals in [capture](../assets/capture.md), registry in [loop](loop.md#registry).
+Formats: loop transitions in [loop](loop.md#loop-transitions), lesson format and signals in [capture](../assets/capture.md), registry in [loop](loop.md#registry).
 
 ## 1. Select and trace the lessons
 
 1. Read the project's approval and writing rules.
-2. Run `node harness/scripts/loop-check.mjs` if it exists. Fix each error first. Read every lesson in state `recurring`, then the signals.
+2. Run `node harness/scripts/loop-check.mjs` if it exists. Fix each error first. Read every lesson in state `recurring` together with each `recurred-after-prevention` signal, then the other signals.
 3. Read Git for what nobody recorded, in the commits since the last retro or the range the user names: suppressions added, tests deleted, check configuration disabled, and a baseline file that grew or shrank. `--no-verify` leaves no trace in Git, so you cannot see it.
 4. If the user names a target, select it. Otherwise, select the lessons, rules and related checks. Also look for mistake classes in recent commits, reverts, review comments, user corrections and comments that explain workarounds. Look where agents lose time or make mistakes: finding files, checks that exist but are not connected, a project without any commit or CI check, long always-loaded instructions, costly tool calls, rules that change nothing, and information that agents cannot reach. If the user names a doctor finding, confirm it against the current project. Use the related [doctor](doctor.md) checks as a read-only step if needed.
 5. For each selected lesson, find the observed problem, evidence, cause and source. The source can be intent, the plan, the code, a tool, a check or a rule.
@@ -34,9 +34,9 @@ Formats: lesson states in [loop](loop.md#lesson-states), lesson format and signa
 
 Find the mistakes that agents keep repeating, and make each one impossible where a mechanism can. For each repeated or serious problem, apply the decision order in [`SKILL.md`](../SKILL.md#rules-for-every-action). Record the rungs that you considered in the lesson's `Prevention` field only.
 
-If a `strong` lesson's class happens again (`recurred-after-prevention`), set it to `recurring`. Move its prevention one rung higher in the decision order. Do not add a second rule at the same rung.
+When loop-check prints `recurred-after-prevention` for a `strong` lesson, set it to `recurring` and move its prevention one rung higher in the decision order. Do not add a second rule at the same rung.
 
-Set a lesson's state only by the transitions in [loop](loop.md#lesson-states). For `strong`, put the registry ID in `Prevention`.
+Set a lesson's state only by the transitions in [loop](loop.md#loop-transitions). For `strong`, put the registry ID in `Prevention`.
 
 For removing the cause or changing the structure, propose the product change and its acceptance condition. Change the product only if the user also requested that work. Keep the lesson open until the result is confirmed.
 
@@ -69,7 +69,7 @@ Mark content for pruning only when its condition is met:
 
 Loop-check prints `review-due`, `over-budget` and `exception-expired`. Find covered text, overlap and registry drift (a check in the configuration with no entry, or an entry with no check) by reading the registry and the check configuration, or take them from a doctor report. Mark each entry with one of these findings or `review-due` as keep, change or remove, with evidence.
 
-Removing an entry needs the same approval as adding it. State each removed entry's ID, reason and restore steps in the diff review and the commit message. Git keeps the removed text. If the registry is over budget, each proposal that adds an entry names one removal candidate.
+Removing an entry needs the same approval as adding it. State each removed entry's ID, reason and restore steps in the diff review. Give the commit message one line per removed entry: `Removed R-0004 (<name>): <reason>`. Setup reads these lines ([setup](setup.md#2-agree-on-the-scope)). Git keeps the removed text. If the registry is over budget, each proposal that adds an entry names one removal candidate.
 
 Keep a record when evidence, an approved decision, the law or another requirement still needs it. If version history does not keep the old content, get approval before any useful information is removed.
 

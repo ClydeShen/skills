@@ -30,6 +30,7 @@ const entry = (id, over = {}) => {
     Origin: 'owner decision 2026-12-01',
     'Removal effect': 'Comments return',
     Proof: '2026-12-05 red-green',
+    Effective: '2026-12-05',
     'Review by': '2027-06-05',
     Exceptions: 'none',
     ...over,
@@ -134,6 +135,11 @@ test('an invalid policy value is an error', () => {
 test('a malformed date is an error', () => {
   expectError({ lessons: lesson('L-0001', { Evidence: '2026-13-40 src/a.ts' }) }, 'L-0001', /malformed date/);
   expectError({ registry: entry('R-0001', { 'Review by': 'soon' }) }, 'R-0001', /malformed date in Review by/);
+});
+
+test('a missing or malformed Effective is an error', () => {
+  expectError({ registry: entry('R-0001', { Effective: null }) }, 'R-0001', /missing field Effective/);
+  expectError({ registry: entry('R-0001', { Effective: 'today' }) }, 'R-0001', /malformed date in Effective/);
 });
 
 test('strong without a registry ID in Prevention is an error', () =>
@@ -257,3 +263,55 @@ test('more entries than the budget signal over-budget', () => {
     assert.equal(signalsOf(run()).length, 0),
   );
 });
+
+const strongWith = (evidence, ...effective) => ({
+  lessons: lesson('L-0001', {
+    State: 'strong',
+    Evidence: evidence,
+    Prevention: effective.map((_, index) => `R-000${index + 1}`).join(' '),
+  }),
+  registry: effective.map((date, index) => entry(`R-000${index + 1}`, { Origin: 'L-0001', Effective: date })).join(''),
+});
+
+test('a strong lesson with an event after Effective signals recurred-after-prevention and exits 0', () =>
+  inProject(strongWith('2026-12-01 a; 2026-12-03 b; 2026-12-04 c', '2026-12-02'), (run) => {
+    const result = run();
+    assert.equal(result.status, 0);
+    assert.deepEqual(signalsOf(result), [
+      ['signal', 'recurred-after-prevention', 'L-0001', 'event 2026-12-04 after R-0001 took effect 2026-12-02'],
+    ]);
+  }));
+
+test('an event on or before Effective is history', () => {
+  inProject(strongWith('2026-12-01 a; 2026-12-02 b', '2026-12-02'), (run) => assert.equal(signalsOf(run()).length, 0));
+});
+
+test('with two preventions the latest Effective counts', () => {
+  inProject(strongWith('2026-12-03 a', '2026-12-01', '2026-12-04'), (run) => assert.equal(signalsOf(run()).length, 0));
+  inProject(strongWith('2026-12-05 a', '2026-12-01', '2026-12-04'), (run) => {
+    const line = signalsOf(run());
+    assert.equal(line.length, 1);
+    assert.match(line[0][3], /after R-0002 took effect 2026-12-04/);
+  });
+});
+
+test('a pending Effective passes when no strong lesson names the entry', () =>
+  inProject({ registry: entry('R-0001', { Effective: 'pending' }) }, (run) => {
+    const result = run();
+    assert.equal(result.status, 0);
+    assert.deepEqual(result.lines, [['ok', '0 lessons, 1 entries, 0 errors, 0 signals']]);
+  }));
+
+test('a strong lesson whose prevention is pending is an error', () =>
+  expectError(
+    strongWith('2026-12-01 a', 'pending'),
+    'L-0001',
+    /State strong needs a kept prevention; R-0001 Effective is pending/,
+  ));
+
+test('with a pending and a dated prevention the dated one counts for the signal', () =>
+  inProject(strongWith('2026-12-01 a; 2026-12-03 b', 'pending', '2026-12-02'), (run) =>
+    assert.deepEqual(signalsOf(run()), [
+      ['signal', 'recurred-after-prevention', 'L-0001', 'event 2026-12-03 after R-0002 took effect 2026-12-02'],
+    ]),
+  ));

@@ -10,6 +10,7 @@ The cases for the skill. The shared runner and [choice grader](../../../evals/ch
 | `decision-trail.test.mjs` | Tests for the decision trail writer in `assets/`                                                                               |
 | `context.test.mjs`        | Tests for the context warning example in `assets/`                                                                             |
 | `loop-check.test.mjs`     | Tests for the lesson and registry check in `assets/`                                                                           |
+| `model/`                  | Optional TLA+ model of the loop across the four entries; see its [README](model/README.md)                                     |
 
 Run the synthetic replay:
 

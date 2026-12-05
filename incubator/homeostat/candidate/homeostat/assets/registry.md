@@ -17,6 +17,7 @@
 - Origin: `<L-0001, or owner decision YYYY-MM-DD>`
 - Removal effect: `<what goes wrong when the rule is removed>`
 - Proof: `<YYYY-MM-DD red-green, and where the output is>`
+- Effective: `<pending until the change is kept, then YYYY-MM-DD, the day it was kept after the diff review>`
 - Interim for: `<check that would replace it, or none known; delete this line unless Level is text or review>`
 - Review by: `<YYYY-MM-DD>`
 - Exceptions: none

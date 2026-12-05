@@ -64,9 +64,9 @@ A check is **proved** when you see both results. If you did not run a check, rep
 A lesson is an entry with an ID in `harness/lessons.md`. Record it as `harness/rules/capture.md` says.
 
 1. When a problem or signal shows a gap in the rules or checks, run `node harness/scripts/loop-check.mjs`. Then record it by `harness/rules/capture.md`.
-2. If the problem is serious, tell the rules owner at once.
+2. If the problem is serious, tell the rules owner at once. Other notices follow `harness/rules/capture.md`.
 3. For a `recurring` lesson, propose a prevention by the decision order in **Maintain rules and checks**. Show the exact change and its evidence. Include any rule text that the check will replace.
-4. After approval, keep the change and add a registry entry for it. Set the lesson `Prevention` to that registry ID.
+4. After approval, keep the change and add a registry entry for it, with `Effective` set to the day it was kept. Set the lesson `Prevention` to that registry ID.
 
 A lesson is **closed** when its `State` is `strong` with a proved prevention, or `accepted` by the rules owner.
 
@@ -82,6 +82,6 @@ Review when an epic ends, after a serious problem, when a `recurring` lesson has
 
    Record the rungs you considered and why you rejected the cheaper ones, in the lesson's `Prevention`.
 
-3. Merge lessons that have the same `Class`. Make and prove each other change in the working tree. Get its approval in the diff review. Update **Parts in use** in the same change, then run `node harness/scripts/loop-check.mjs` and the one check command.
+3. Merge lessons that have the same `Class`. For each removed registry entry, write one line in the commit message: `Removed R-0004 (<name>): <reason>`. Make and prove each other change in the working tree. Get its approval in the diff review. Update **Parts in use** in the same change, then run `node harness/scripts/loop-check.mjs` and the one check command.
 
 Maintenance is **complete** when each reviewed item is kept, changed, pruned or waiting for an owner, and the results of loop-check and the check command are reported.

@@ -23,10 +23,11 @@ Use this after a set of changes is made, and proved as far as possible, in the w
 2. Make each approved action outside the files, such as turning on a hook.
 3. Keep an old rule or check until its replacement and connection are proved and its removal is approved. Some connections can be proved only after they take effect.
 4. Compare the result with what was approved.
-5. Run the one check command, if there is one.
-6. Run each approved test that was possible only now. Then complete each approved removal that was waiting for its result.
-7. Run [doctor](doctor.md) on the changed parts as a read-only step.
-8. If something fails, undo it only as approved. Otherwise, report it and ask the named authority. Take any new change through **Decide** again.
-9. Remove the temporary files that you created.
+5. Replace `Effective: pending` with today's date in each new or changed registry entry.
+6. Run the one check command, if there is one.
+7. Run each approved test that was possible only now. Then complete each approved removal that was waiting for its result.
+8. Run [doctor](doctor.md) on the changed parts as a read-only step.
+9. If something fails, undo it only as approved. Otherwise, report it and ask the named authority. Take any new change through **Decide** again.
+10. Remove the temporary files that you created.
 
 **Done when** what was kept matches the approval, and each kept part has current evidence or a gap that its named authority accepted. Report each other problem.

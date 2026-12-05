@@ -13,16 +13,22 @@ Use this rule in daily work. Record a signal only when a person points out a pro
 | `not-useful`                | A person says a check result or rule is not useful, or shows that agents misread a rule.               |
 | `recurred-after-prevention` | When you record one of the signals above, its class matches a `strong` lesson (step 1 below finds it). |
 
-`Evidence` is the date plus a link (commit, PR, review or ticket) when one exists. Otherwise it is a short quote of the person's words, at most 15 words. A chat message has no link. `node harness/scripts/loop-check.mjs` prints four more signals. Record nothing new for them. For `threshold-reached`, set the lesson to `recurring`. For `review-due`, `over-budget` and `exception-expired`, leave the entry as it is; the maintenance steps in `harness/README.md` handle them.
+`Evidence` is the date the event happened, not the date you record it, plus a link (commit, PR, review or ticket) when one exists. Otherwise it is a short quote of the person's words, at most 15 words. A chat message has no link. `node harness/scripts/loop-check.mjs` prints five more signals: `threshold-reached`, `recurred-after-prevention`, `review-due`, `over-budget`, `exception-expired`. Record nothing new for them. For `threshold-reached`, set the lesson to `recurring`. For `recurred-after-prevention`, `review-due`, `over-budget` and `exception-expired`, leave the lesson or entry as it is; the maintenance steps in `harness/README.md` handle them.
 
 ## Record a signal
 
 1. Choose the class name: lowercase kebab-case, the problem in two to four words, such as `comment-explains-name`. Describe the problem, not the signal or a person. Search `harness/lessons.md` for `- Class: <name>` and for a similar name.
 2. If an open lesson has the class, add `; YYYY-MM-DD <link or quote>` to its `Evidence`. Count one event once, even with several notes.
 3. If no open lesson has the class, add a lesson at the end of the file. Use the next free ID: the highest `L-` number in the file, plus one. Set `State: candidate`, or `recurring` when `Serious: yes`.
-4. If only a `strong` or `accepted` lesson has the class, do not add evidence to it. If it is `strong`, the event is `recurred-after-prevention`: tell the rules owner, and the maintenance steps in `harness/README.md` handle it. If it is `accepted`, tell the user.
+4. If only a `strong` lesson has the class, add the event to its `Evidence`. Do not change its `State`. loop-check prints `recurred-after-prevention` when an event is dated after the `Effective` date of the lesson's prevention; an earlier event is history. If only an `accepted` lesson has the class, tell the user and record nothing.
 
-**Done when** the event appears once in `Evidence` of one lesson, and `node harness/scripts/loop-check.mjs` passes.
+**Done when** the event appears once in `Evidence` of one lesson, or the user was told about an `accepted` lesson, and `node harness/scripts/loop-check.mjs` passes.
+
+## Tell people
+
+- When a lesson becomes `recurring`, or gets an event dated after its prevention's `Effective` date, add one line at the end of the current task's report: `<ID> needs retro: run retro or accept it.` Say it once, in that task. Do not repeat it in later tasks, and do not interrupt the task for it.
+- Tell the rules owner at once only when `Serious: yes`.
+- When an epic ends, list the IDs of open `recurring` lessons and `recurred-after-prevention` signals in one line for the rules owner, who decides when to run the maintenance steps. Skip the line when there are none.
 
 ## Lesson format
 
@@ -39,7 +45,7 @@ Use this rule in daily work. Record a signal only when a person points out a pro
 
 - ID: `L-` and four digits; never reuse one. `Class`: a lowercase kebab-case name; two open lessons never share a class.
 - `State`: `candidate`, `recurring`, `strong` or `accepted`. The recurrence threshold is in `harness/registry.md`. `Signal`: the ID of the first signal from the table.
-- `Evidence`: `YYYY-MM-DD <link or quote>` items separated by `; `. Count each event once.
+- `Evidence`: `YYYY-MM-DD <link or quote>` items separated by `; `. The date is the day the event happened, not the day you record it. Count each event once.
 - `Cause`: the confirmed cause, or `not confirmed`. `Prevention`: a registry ID such as `R-0004`, `none`, or the reason nothing was added. Optional `- Serious: yes` makes one event enough for `recurring`.
 
 **Done when** each lesson you touched has all six fields.

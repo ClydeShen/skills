@@ -23,14 +23,15 @@ If an uncertainty could change the scope and the project cannot answer it, ask t
 
 ## 2. Agree on the scope
 
-1. Read the [checklist](checklist.md). Use it to find useful parts. It does not decide what is required. Select the smallest set that meets the present needs. For a new project, choose from the usual starting set.
-2. Before you name a tool or version, check its current official documentation and compatibility.
-3. If the project has existing text rules or comments to convert, apply the whole-class step of the decision order in `SKILL.md`. Choose one measure per class from the decision order. Handle what remains with a baseline or by hand. Show a class table before any change:
+1. Run `git log --grep "Removed R-" --format="%as%n%B" -- harness/registry.md`. Do not suggest a part that was removed, unless the project conditions named in its removal reason have changed. In that case, show the removal date and reason in the parts table.
+2. Read the [checklist](checklist.md). Use it to find useful parts. It does not decide what is required. Select the smallest set that meets the present needs. For a new project, choose from the usual starting set.
+3. Before you name a tool or version, check its current official documentation and compatibility.
+4. If the project has existing text rules or comments to convert, apply the whole-class step of the decision order in `SKILL.md`. Choose one measure per class from the decision order. Handle what remains with a baseline or by hand. Show a class table before any change:
 
    | Class | Count | Example | Measure |
    | ----- | ----- | ------- | ------- |
 
-4. Show one proposal with these items, in this order:
+5. Show one proposal with these items, in this order:
    1. The playback and a parts table:
 
       | Part | Need now | Tool or skill | How to prove it | Upkeep |
@@ -51,7 +52,7 @@ If an uncertainty could change the scope and the project cannot answer it, ask t
    4. Each part of the usual starting set that you did not choose, with the reason. For language checks, name each tool and what it finds, so that the owner can see what is missing. Name useful parts that can wait and what would make them useful.
    5. Each location that differs from the default, each dependency install, install script and network use, the exact content of each hook and permission change, and each install step that turns a hook on.
 
-5. Ask for one reply. The rules owner chooses the scope and confirms each tool by name. The intent owner corrects or confirms the playback. If the playback is not confirmed, leave INTENT out of the scope.
+6. Ask for one reply. The rules owner chooses the scope and confirms each tool by name. The intent owner corrects or confirms the playback. If the playback is not confirmed, leave INTENT out of the scope.
 
 This reply allows you to make and prove the chosen parts in the working tree, with the listed installs, network use, hook changes and permission changes. The rules owner decides what to keep in the diff review. If you need another part, install, network use, hook change or permission change, ask again before you use it.
 

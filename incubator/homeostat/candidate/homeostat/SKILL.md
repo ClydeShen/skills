@@ -91,7 +91,7 @@ Follow this table at the start, during and at the end of each action. `loop-chec
 | During | When a person points out a problem, add or update a lesson (state `candidate`, or `recurring` at the threshold). Add a registry entry for each rule, check or policy you make. | List each signal in the report in lesson format. Write nothing. | Make the changes that the approval table reserves for retro. |
 | End    | Run `loop-check` again. It must pass.                                                                                                                                          | Confirm the project is unchanged.                               | Run `loop-check` again. It must pass.                        |
 
-Before you add or change a lesson or registry entry, read the signals and the lesson format in [capture](assets/capture.md), the [lesson states](references/loop.md#lesson-states) and the [registry format](references/loop.md#registry).
+Before you add or change a lesson or registry entry, read the signals and the lesson format in [capture](assets/capture.md), the [loop transitions](references/loop.md#loop-transitions) and the [registry format](references/loop.md#registry).
 
 If you resume unfinished work of an action, first rebuild recent working context: check each claim of the handoff or earlier report against the live state, such as Git, the tracker and check results. Then hand back a current-state brief before you continue.
 
@@ -103,7 +103,7 @@ Report in the user's language. Start with the result.
 
 - **Done:** each change and its evidence
 - **Not done:** each gap, failure and check that did not run
-- **Your action:** each decision or step that needs the user
+- **Your action:** each decision or step that needs the user, and in one line each lesson that became `recurring` or got a recurrence during this action
 
 Call the work complete only when the action's final **Done when** condition is met.
 

@@ -101,7 +101,7 @@ Choose the action that owns the next item:
 2. If the state changed, report each difference. Give its cause if there is evidence, or say "unknown". Ask before any cleanup in the project.
 3. Report in this order:
    - one sentence with the result for the parts in use;
-   - the next item, its reason, evidence, action and the person who can approve it;
+   - the next item, its reason, evidence, action and the person who can approve it; name retro for each `recurring` lesson or `recurred-after-prevention` signal;
    - **Signals**: each loop-check signal and each signal from [capture](../assets/capture.md) that you found, in the lesson format of [capture](../assets/capture.md). Write them to no file;
    - **Parts in use**, grouped by result. Put problems and parts that were not checked first;
    - **Coverage**, kept brief and separate from the results;

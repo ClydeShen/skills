@@ -8,7 +8,17 @@ const root = resolve(values.root);
 const today = values.today ?? new Date().toLocaleDateString('en-CA');
 
 const LESSON_FIELDS = ['Class', 'State', 'Signal', 'Evidence', 'Cause', 'Prevention'];
-const ENTRY_FIELDS = ['Enforced by', 'Level', 'Reason', 'Origin', 'Removal effect', 'Proof', 'Review by', 'Exceptions'];
+const ENTRY_FIELDS = [
+  'Enforced by',
+  'Level',
+  'Reason',
+  'Origin',
+  'Removal effect',
+  'Proof',
+  'Effective',
+  'Review by',
+  'Exceptions',
+];
 const STATES = ['candidate', 'recurring', 'strong', 'accepted'];
 const LEVELS = ['structure', 'type', 'lint', 'test', 'hook', 'ci', 'script', 'text', 'review'];
 const POLICIES = { 'Comment policy': ['keep', 'none-in-code'], 'Lint severity policy': ['any', 'off-or-error'] };
@@ -99,6 +109,27 @@ for (const lesson of lessons.list) {
     .filter(Boolean);
   for (const item of items) checkDate(lesson, 'Evidence', item.split(/\s+/)[0]);
   const prevention = get('Prevention').match(/R-\d{4}/g) ?? [];
+  const effectiveOf = (id) => registry.list.find((entry) => entry.id === id)?.fields.get('Effective');
+  if (get('State') === 'strong') {
+    for (const id of prevention)
+      if (effectiveOf(id) === 'pending')
+        fail(lesson.id, `State strong needs a kept prevention; ${id} Effective is pending`);
+    const effective = prevention
+      .map((id) => ({ id, date: effectiveOf(id) }))
+      .filter((item) => isDate(item.date))
+      .sort((a, b) => b.date.localeCompare(a.date))[0];
+    const latest = items
+      .map((item) => item.split(/\s+/)[0])
+      .filter(isDate)
+      .sort()
+      .at(-1);
+    if (effective && latest > effective.date)
+      signal(
+        'recurred-after-prevention',
+        lesson.id,
+        `event ${latest} after ${effective.id} took effect ${effective.date}`,
+      );
+  }
   if (get('State') === 'strong' && !prevention.length)
     fail(lesson.id, 'State strong needs a registry ID in Prevention');
   for (const id of prevention) if (!registry.ids.has(id)) fail(lesson.id, `Prevention names missing entry ${id}`);
@@ -120,6 +151,7 @@ for (const entry of registry.list) {
     fail(entry.id, `Level ${get('Level')} needs Interim for`);
   for (const id of get('Origin').match(/L-\d{4}/g) ?? [])
     if (!lessons.ids.has(id)) fail(entry.id, `Origin names missing lesson ${id}`);
+  if (get('Effective') && get('Effective') !== 'pending') checkDate(entry, 'Effective', get('Effective'));
   const review = get('Review by');
   if (review) checkDate(entry, 'Review by', review);
   for (const item of get('Exceptions').split(';')) {
