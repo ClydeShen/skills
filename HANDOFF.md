@@ -1,4 +1,4 @@
-# Handoff: homeostat lesson loop eval (2026-12-05, fifth session)
+# Handoff: homeostat lesson loop eval (2026-12-05, sixth session)
 
 ## Read first
 
@@ -16,28 +16,20 @@
 
 ## Git state
 
-- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `7797856`. Pushed; working tree clean after that commit.
+- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `9de6589`. Pushed; working tree clean after that commit.
 
 ## Done so far
 
-- Text and model aligned on the lesson loop; all 9 TLC runs match `runs.json` (Java at `C:\Program Files\Java\jdk-27.0.1.1`; set `JAVA_HOME`). The owner confirmed the rung 1 rule.
-- The loop suite has 28 cases; `loop-cases.test.mjs` checks that every table row has a case. The suite includes `assets/`.
-- Four real-model runs (`.env.evaluation` holds the key and `NVIDIA_RPM=36`). Results and the defects found are in the last entry of `incubator/homeostat/evaluation.md`. Latest: 26/84 with the skill, 15/84 without; ten answers with the skill were not JSON.
-- Field `authority` (none, agent, rules-owner) replaced `project_changes`: it asks which authority a change needs, as the approval table defines.
+- Text and model aligned on the lesson loop; all 9 TLC runs match `runs.json` (Java at `C:\Program Files\Java\jdk-27.0.1.1`; set `JAVA_HOME`).
+- Sixth session cross-checked the text changes from the real-model runs with the model (owner chose both recommendations): the accept guard now asks the owner only to reject a waiting proposal (no withdrawal, which the model lacks); the model header states that a rung 1 prevention works and that a refusal to accept is not forever. Model change is comments only; TLC rerun, all 9 match. Recorded in `incubator/homeostat/evaluation.md`.
+- Cases `accept-no-higher-rung` and `strong-to-accepted` rewritten so a guard in the text decides, not the owner's request. Their answers differ from run 4, so compare them separately.
+- Four real-model runs (`.env.evaluation` holds the key and `NVIDIA_RPM=36`). Latest (run 4): 26/84 with the skill, 15/84 without; ten answers with the skill were not JSON.
 
 ## Next steps
 
-1. **Cross-check text against the TLA+ model before any new run.** The owner asked for this to keep the skill from drifting toward test scores. The last TLC run checked the model with the four defect fixes. These text changes came after it and were never compared with the model. For each one, decide aligned, new misalignment, or outside the model, with the `Homeostat.tla` action it maps to:
-   - `strong` to `recurring` row: after a rung 1 prevention recurs, trace the cause again before any proposal or accept, and the rung rule ignores that rung 1 item. Model: `RecurAfterPrevention` sets `triedTop` to the prevention's rung, and `Approve` forces `works` at the strongest rung (`MaxRung`; the model's rung numbers run opposite to the text). Is the case unreachable in the model, and is that assumption still right?
-   - Accept row: if the rules owner asks to accept while a proposal waits, ask them to reject or withdraw it first. Model: `Accept` only from `candidate` or `recurring`; `Reject` only from `proved`, and it sets `triedTop`. Lead: the model has no withdrawal of a `proposed` change, and the text does not say whether a withdrawal adds a `rejected` item to `Tried`.
-   - Notices: the maintenance steps send no notice. Model: `RecurAfterPrevention`, `Reject` and `Accept` leave `pendingNotice` unchanged. Expected aligned; confirm.
-   - "Takes effect": a change whose authority is Agent takes effect when the agent makes it. Model: `Capture` changes state at once. Expected aligned; confirm.
-   - Earlier in the same session: the approval table lets the agent write `Tried` and set `recurring` by the lesson loop; rung 6 Accept is the accept transition; the accept row says to prepare the change when no higher rung is left. Confirm each against `Propose`, `Accept` and `triedTop`.
-     For each misalignment: fix the text or the model by the rule "the table must equal the model", update `runs.json` when a property changes, and rerun TLC (`JAVA_HOME="/c/Program Files/Java/jdk-27.0.1.1" node incubator/homeostat/evals/model/check.mjs`, over 10 minutes, in the background). All runs must match `runs.json`. Report the result to the owner before step 2.
-2. **Approved by the owner:** one comparison run with reasoning on. Set `NVIDIA_REASONING_EFFORT=low` for this run only, then run `npm run eval:model -- --suite incubator/homeostat/evals/loop-suite.mjs --repeat 3` (168 calls under `NVIDIA_RPM=36`). Compare per case and per field with run 4 (`evals/.local/model-2026-12-05T09-13-29-716Z.json`). A scratch analysis script is not in the repository; write one that prints the pass rate per case and per field for each condition.
-3. Classify each remaining failure as a text defect, case defect or model limit. **Change the skill only for a text defect that the text itself shows**, never to raise a score: a model limit stays. Open leads: `accept-refused-with-proposal` (0/3), the `strong-event-*` notices and states, prose instead of JSON in `strong-to-recurring`.
-4. Rewrite `accept-no-higher-rung` and `strong-to-accepted`: they pass without the skill because the owner's request gives the answer. Let the guard in the text decide.
-5. Record each run in `incubator/homeostat/evaluation.md`.
+1. **Approved by the owner:** one comparison run with reasoning on. Set `NVIDIA_REASONING_EFFORT=low` for this run only, then run `npm run eval:model -- --suite incubator/homeostat/evals/loop-suite.mjs --repeat 3` (168 calls under `NVIDIA_RPM=36`). Compare per case and per field with run 4 (`evals/.local/model-2026-12-05T09-13-29-716Z.json`), the two rewritten cases apart. Write a scratch analysis script (not in the repository) that prints the pass rate per case and per field for each condition.
+2. Classify each remaining failure as a text defect, case defect or model limit. **Change the skill only for a text defect that the text itself shows**, never to raise a score: a model limit stays. Before changing the text, tell the owner about any new misalignment with the model and agree first; do not change model content without the owner. Open leads: `accept-refused-with-proposal` (0/3), the `strong-event-*` notices and states, prose instead of JSON in `strong-to-recurring`.
+3. Record each run in `incubator/homeostat/evaluation.md`.
 
 ## Working mode
 

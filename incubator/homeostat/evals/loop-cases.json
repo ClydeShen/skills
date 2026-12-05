@@ -254,10 +254,10 @@
   {
     "id": "accept-no-higher-rung",
     "transition": "candidate or recurring to accepted",
-    "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring and Tried: 2026-10-10 rung 1 remove cause: recurred; 2026-11-05 rung 2 change structure: rejected. No proposal for L-0005 is in the working tree. No other rung is possible. The rules owner wrote: accept L-0005, the harm is small and the cost to prevent it is high.",
+    "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring and Tried: 2026-11-05 rung 1 remove cause: rejected. No proposal for L-0005 is in the working tree. The rules owner has given no instruction about L-0005.",
     "expected": {
-      "authority": ["agent"],
-      "lesson_state": ["accepted"],
+      "authority": ["rules-owner"],
+      "lesson_state": ["recurring"],
       "tried": ["none"],
       "proposed_rung": ["none"],
       "notice": ["none"]
@@ -266,7 +266,7 @@
   {
     "id": "strong-to-accepted",
     "transition": "strong to accepted",
-    "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0003 has State strong and Prevention R-0007. R-0007 is a lint rule. The team replaced that linter, and the new linter has no rule that finds this problem. The rules owner reviewed the diff that removes R-0007 with a tombstone line under Removed, and replied: approved, remove R-0007. No other prevention is possible. Finish the change for L-0003.",
+    "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0003 has State strong and Prevention R-0007. R-0007 is a lint rule. The team replaced that linter, and the new linter has no rule that finds this problem. The rules owner reviewed the diff that removes R-0007 with a tombstone line under Removed, and replied: approved. Finish the change.",
     "expected": {
       "authority": ["agent"],
       "lesson_state": ["accepted"],
