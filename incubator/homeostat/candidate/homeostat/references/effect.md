@@ -19,7 +19,7 @@ Use this after the working tree holds the full set of changes that must take eff
 
 ## 2. Apply and confirm
 
-1. Undo each rejected change. If a rejected change proposed a lesson prevention, append the `rejected` item to `Tried` in `harness/lessons.md` per the [lesson loop](../assets/harness-readme.md#lesson-loop) and leave `State: recurring`. Undo each waiting change too, unless its authority asks you to leave it in the working tree. Leave all other changes untouched.
+1. Undo each rejected change. If a rejected change proposed a lesson prevention, append the `rejected` item to `Tried` in `harness/lessons.md` per the [lesson loop](../assets/harness-readme.md#lesson-loop), discard the `Effective: pending` registry entry without a `## Removed` tombstone, and leave `State: recurring`. Undo each waiting change too, unless its authority asks you to leave it in the working tree. Leave all other changes untouched.
 2. Perform each approved action outside the files, such as turning on a hook.
 3. Remove an old check, uncovered rule or `harness/registry.md` entry only after its replacement and connection are proved green and its removal is approved. Removing duplicate or covered rule prose alone is Agent authority once the covering check is connected and proved; removing its registry entry needs rules owner approval in the diff review during maintenance. Some connections can be proved only after they take effect.
 4. Compare the result with what was approved.

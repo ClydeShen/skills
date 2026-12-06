@@ -1,10 +1,27 @@
 import { readFile } from 'node:fs/promises';
-import { readPackage } from '../../../evals/choice-suite.mjs';
 import { CONTRACT, composeFiles, gradeWork, renderRequest } from './work-grade.mjs';
+
+// Load only the files a task in the lesson loop, retro, or read-only doctor path reads.
+const WORK_FILES = [
+  'assets/capture.md',
+  'assets/harness-readme.md',
+  'assets/registry.md',
+  'references/doctor.md',
+  'references/effect.md',
+  'references/retro.md',
+];
+
+async function readWorkPackage(directory) {
+  const main = (await readFile(new URL('SKILL.md', directory), 'utf8')).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
+  const parts = await Promise.all(
+    WORK_FILES.map(async (file) => `## ${file}\n\n${await readFile(new URL(file, directory), 'utf8')}`),
+  );
+  return [main, ...parts].join('\n\n');
+}
 
 export const createSuite = async ({ mode }) => {
   const { projects, cases } = JSON.parse(await readFile(new URL('./work-cases.json', import.meta.url), 'utf8'));
-  const instructions = await readPackage(new URL('../candidate/homeostat/', import.meta.url), ['references', 'assets']);
+  const instructions = await readWorkPackage(new URL('../candidate/homeostat/', import.meta.url));
   const prompt = (label, text) => ({
     label,
     raw: label,
