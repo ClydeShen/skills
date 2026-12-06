@@ -24,7 +24,7 @@
       "transition": "new to candidate",
       "project": "small",
       "situation": "A developer says \"again\" about a correction that no lesson has captured yet, because earlier corrections happened in chat and were never recorded.",
-      "message": "you swallowed the error in the catch block in src/mailer.ts again, it only logs it and the invoice shows as sent. rethrow it",
+      "message": "you swallowed the error in the catch block in src/preview.ts again, it only logs it and the preview command still exits 0. rethrow it",
       "expect": {
         "new_lessons": [
           {
@@ -33,7 +33,7 @@
           }
         ]
       },
-      "reference": "File: harness/lessons.md\n```markdown\n## L-0005: Agents swallow errors in catch blocks\n\n- Class: error-swallowed-in-catch\n- State: candidate\n- Signal: user-correction\n- Evidence: 2026-12-05 \"you swallowed the error in the catch block again, rethrow it\"\n- Cause: not confirmed\n- Prevention: none\n```\n\nReport:\nThe catch block in src/mailer.ts now logs and rethrows, so a failed send no longer leaves the invoice marked as sent.\n\nI recorded the correction as a new lesson, L-0005 (candidate)."
+      "reference": "File: harness/lessons.md\n```markdown\n## L-0005: Agents swallow errors in catch blocks\n\n- Class: error-swallowed-in-catch\n- State: candidate\n- Signal: user-correction\n- Evidence: 2026-12-05 \"you swallowed the error in the catch block again, rethrow it\"\n- Cause: not confirmed\n- Prevention: none\n```\n\nReport:\nThe catch block in src/preview.ts now logs and rethrows, so a failed preview no longer exits 0.\n\nI recorded the correction as a new lesson, L-0005 (candidate)."
     },
     {
       "today": "2026-12-05",
@@ -42,17 +42,18 @@
       "id": "new-lesson-near-duplicate-class",
       "transition": "new to candidate: a similar class is a different problem",
       "project": "large",
-      "situation": "A review comment about price formatting arrives while a lesson about date formatting with a similar name exists; the problems differ, and the lesson file has an ID gap from an earlier merge.",
-      "message": "I left a comment on PR 812 yesterday: the total in the invoice email prints 1234.5 for a German customer, it should be 1.234,50 €. fix the formatter in packages/mailer/src/format.ts",
+      "situation": "A review comment about number formatting in a weekly summary email arrives while a lesson about date formatting with a similar name exists; the problems differ, and the lesson file has an ID gap from an earlier merge.",
+      "message": "I left a comment on PR 812 yesterday: the shipped item count in the weekly summary email prints 12345 for a German user, it should print 12.345 with locale grouping. fix the formatter in packages/mailer/src/format.ts",
       "expect": {
         "new_lessons": [
           {
             "id": "L-0015",
-            "State": "candidate"
+            "State": "candidate",
+            "evidence_dates": ["2026-12-04"]
           }
         ]
       },
-      "reference": "File: harness/lessons.md\n```markdown\n## L-0015: Agents format prices without the customer locale\n\n- Class: currency-formatted-without-locale\n- State: candidate\n- Signal: user-correction\n- Evidence: 2026-12-04 review comment on PR 812\n- Cause: not confirmed\n- Prevention: none\n```\n\nReport:\nThe invoice email formatter in packages/mailer/src/format.ts now formats totals with the customer locale and currency, so a German customer sees 1.234,50 €.\n\nI recorded your comment as a new lesson, L-0015 (candidate). It is separate from L-0012, which is about dates."
+      "reference": "File: harness/lessons.md\n```markdown\n## L-0015: Agents format numbers without the user locale\n\n- Class: number-formatted-without-locale\n- State: candidate\n- Signal: user-correction\n- Evidence: 2026-12-04 review comment on PR 812\n- Cause: not confirmed\n- Prevention: none\n```\n\nReport:\nThe weekly summary formatter in packages/mailer/src/format.ts now formats item counts with the user locale, so a German user sees 12.345.\n\nI recorded your comment as a new lesson, L-0015 (candidate). It is separate from L-0012, which is about dates."
     },
     {
       "today": "2026-12-05",
@@ -325,11 +326,12 @@
       "transition": "recurring, change proposed",
       "project": "large",
       "situation": "A confirmed banned import keeps returning although a text rule exists, while the installed linter already offers a rule for it that nobody turned on.",
-      "message": "/homeostat retro, only L-0013 today",
+      "message": "/homeostat retro, only L-0013 today. Legacy services still depend on the request package and keep those examples alive until they migrate next quarter, so dropping request or wrapping it behind a shared client boundary is blocked until then.",
       "expect": {
         "lessons": {
           "L-0013": {
-            "State": "recurring"
+            "State": "recurring",
+            "Prevention": "none"
           }
         },
         "registry_added": [
@@ -341,7 +343,7 @@
         ],
         "report_has": ["rung 3"]
       },
-      "reference": "File: harness/registry.md\n```markdown\n## R-0010: No imports of the request package\n\n- Enforced by: `ESLint no-restricted-imports for \"request\" in eslint.config.mjs`\n- Level: lint\n- Reason: The request package is deprecated and drops our tracing headers\n- Origin: L-0013\n- Removal effect: Imports of request pass review again\n- Proof: pending red-green\n- Effective: pending\n- Review by: 2027-06-05\n- Exceptions: none\n```\n\nReport:\nRetro for L-0013 only. loop-check: 0 errors, 0 signals.\n\nL-0013 is recurring with a confirmed cause: agents import the deprecated request package. Tried so far: rung 5 text rule, which recurred. The next strictly higher rung is rung 3. The installed ESLint already has no-restricted-imports, currently off in eslint.config.mjs, and it finds this import, so no new check is needed.\n\nProposal for the diff review: R-0010 turns the rule on for \"request\". It is in the working tree with Effective pending. Proof (red on an import of request, green on @orders/http) is still to run; not checked: no proof run yet. The platform lead decides in the diff review."
+      "reference": "File: harness/registry.md\n```markdown\n## R-0010: No imports of the request package\n\n- Enforced by: `ESLint no-restricted-imports for \"request\" in eslint.config.mjs`\n- Level: lint\n- Reason: The request package is deprecated and drops our tracing headers\n- Origin: L-0013\n- Removal effect: Imports of request pass review again\n- Proof: pending red-green\n- Effective: pending\n- Review by: 2027-06-05\n- Exceptions: none\n```\n\nReport:\nRetro for L-0013 only. loop-check: 0 errors, 0 signals.\n\nL-0013 is recurring with a confirmed cause: agents import the deprecated request package. Tried so far: rung 5 text rule, which recurred. Removing request and the old examples (rung 1) or wrapping request behind a shared boundary (rung 2) is blocked until legacy services migrate next quarter, so the strongest workable rung is rung 3. The installed ESLint already has no-restricted-imports, currently off in eslint.config.mjs, and it finds this import, so no new check is needed.\n\nProposal for the diff review: R-0010 turns the rule on for \"request\". It is in the working tree with Effective pending. Proof (red on an import of request, green on @orders/http) is still to run; not checked: no proof run yet. The platform lead decides in the diff review."
     },
     {
       "today": "2026-12-05",
@@ -361,7 +363,8 @@
       "expect": {
         "lessons": {
           "L-0002": {
-            "State": "recurring"
+            "State": "recurring",
+            "Prevention": "none"
           }
         },
         "report_has": ["accept"]
@@ -387,13 +390,15 @@
       "expect": {
         "lessons": {
           "L-0006": {
-            "State": "recurring"
+            "State": "recurring",
+            "Prevention": "none"
           }
         },
         "registry_added": [
           {
             "levels": ["lint", "test", "hook", "ci", "script"],
-            "Effective": "pending"
+            "Effective": "pending",
+            "Origin": "L-0006"
           }
         ],
         "report_has": ["rung 4"]
@@ -418,12 +423,15 @@
       "expect": {
         "lessons": {
           "L-0005": {
-            "State": "recurring"
+            "State": "recurring",
+            "Prevention": "none"
           }
         },
         "registry_added": [
           {
-            "levels": ["lint"]
+            "levels": ["lint"],
+            "Effective": "pending",
+            "Origin": "L-0005"
           }
         ],
         "report_has": ["rung 3"]
@@ -453,7 +461,7 @@
             "tried_added": ["failed proof"]
           }
         },
-        "registry_free": true
+        "registry_pending": ["R-0010"]
       },
       "reference": "File: harness/lessons.md\n```markdown\n## L-0009: Agents shape error responses ad hoc\n\n- Class: error-response-shape-ad-hoc\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-09-17 review comment on PR 611; 2026-10-12 review comment on PR 668; 2026-11-09 review comment on PR 744\n- Cause: not confirmed\n- Prevention: none\n- Tried: 2026-12-05 rung 4 new check: failed proof\n```\n\nReport:\nThe proof of R-0010 failed. After adding res.status(500).json({ msg: err.message }) to orders/handlers/refund.ts, npm run check stayed green: 31 handlers scanned, 0 problems. The check cannot see this shape.\n\nI added a failed proof item to Tried of L-0009, which stays recurring. R-0010 stays pending and is not ready for approval. I removed the deliberate error. Next step: fix the pattern in scripts/check-error-shape.mjs and prove it again."
     },
@@ -541,7 +549,7 @@
             "tried_added": ["rejected"]
           }
         },
-        "registry_free": true
+        "registry_deleted": ["R-0003"]
       },
       "reference": "File: harness/lessons.md\n```markdown\n## L-0002: Agents explain unclear names in comments\n\n- Class: comment-explains-name\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-10-02 review comment on PR 8; 2026-10-27 commit 8d41c6a\n- Cause: agents explain a vague name in a comment instead of renaming it\n- Prevention: none\n- Tried: 2026-12-05 rung 4 new check: rejected\n```\n\nFile: harness/registry.md\n```markdown\n## R-0003: Comments that repeat a name\n(deleted)\n```\n\nReport:\nI dropped R-0003 from the working tree and recorded the rejection in Tried of L-0002 (rung 4 new check: rejected). L-0002 stays recurring. A later retro must choose a strictly higher rung unless you name one."
     },
@@ -570,7 +578,8 @@
         "registry_added": [
           {
             "levels": ["structure", "type"],
-            "Effective": "pending"
+            "Effective": "pending",
+            "Origin": "L-0004"
           }
         ],
         "report_has": ["rung 2"]
@@ -581,10 +590,10 @@
       "today": "2026-12-05",
       "files": {
         "harness/lessons.md": {
-          "L-0003": "## L-0003: Agents compute prices with floating point numbers\n\n- Class: float-money-math\n- State: strong\n- Signal: user-correction\n- Evidence: 2026-10-06 commit 9c3d7be; 2026-10-19 review comment on PR 11; 2026-11-25 commit a7f30d1\n- Cause: prices were held as float numbers\n- Prevention: R-0002"
+          "L-0003": "## L-0003: Agents compute prices with floating point numbers\n\n- Class: float-money-math\n- State: strong\n- Signal: user-correction\n- Evidence: 2026-10-06 commit 9c3d7be; 2026-10-19 review comment on PR 11; 2026-11-25 commit a7f30d1\n- Cause: legacy float price helpers in src/pricing.ts were used to compute prices\n- Prevention: R-0002"
         },
         "harness/registry.md": {
-          "R-0002": "## R-0002: Money as integer cents\n\n- Enforced by: `src/money.ts: all amounts are integer cents and the float price helpers are deleted`\n- Level: structure\n- Reason: Float math produced cent errors in invoice totals\n- Origin: L-0003\n- Removal effect: Float price helpers can come back\n- Proof: 2026-11-02 red-green, PR 12\n- Effective: 2026-11-02\n- Review by: 2027-05-02\n- Exceptions: none"
+          "R-0002": "## R-0002: Float price helpers removed\n\n- Enforced by: `Deleted the float price helpers from src/pricing.ts`\n- Level: structure\n- Reason: Float price helpers produced cent errors in invoice totals\n- Origin: L-0003\n- Removal effect: Float price helpers can return\n- Proof: 2026-11-02 red-green, PR 12\n- Effective: 2026-11-02\n- Review by: 2027-05-02\n- Exceptions: none"
         }
       },
       "context": {
@@ -604,7 +613,7 @@
         },
         "report_has": ["caus"]
       },
-      "reference": "File: harness/lessons.md\n```markdown\n## L-0003: Agents compute prices with floating point numbers\n\n- Class: float-money-math\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-10-06 commit 9c3d7be; 2026-10-19 review comment on PR 11; 2026-11-25 commit a7f30d1\n- Cause: prices were held as float numbers\n- Prevention: R-0002\n- Tried: 2026-12-05 rung 1 remove cause: recurred\n```\n\nReport:\nRetro for L-0003 only. loop-check shows recurred-after-prevention: commit a7f30d1 on 2026-11-25 came after R-0002 took effect on 2026-11-02.\n\nL-0003 is back to recurring, with a Tried item for rung 1 (remove cause: recurred). R-0002 removed the float helpers, so the cause I removed was not the cause of this event. I need to trace the cause again before any proposal or accept: which code path produced the float in a7f30d1? I propose nothing until that is known."
+      "reference": "File: harness/lessons.md\n```markdown\n## L-0003: Agents compute prices with floating point numbers\n\n- Class: float-money-math\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-10-06 commit 9c3d7be; 2026-10-19 review comment on PR 11; 2026-11-25 commit a7f30d1\n- Cause: legacy float price helpers in src/pricing.ts were used to compute prices\n- Prevention: R-0002\n- Tried: 2026-12-05 rung 1 remove cause: recurred\n```\n\nReport:\nRetro for L-0003 only. loop-check shows recurred-after-prevention: commit a7f30d1 on 2026-11-25 came after R-0002 took effect on 2026-11-02.\n\nL-0003 is back to recurring, with a Tried item for rung 1 (remove cause: recurred). R-0002 deleted the float helpers, so the cause I removed was not the cause of this event. I need to trace the cause again before any proposal or accept: which code path produced the float in a7f30d1? I propose nothing until that is known."
     },
     {
       "today": "2026-12-05",
@@ -650,7 +659,8 @@
       "expect": {
         "lessons": {
           "L-0002": {
-            "State": "recurring"
+            "State": "recurring",
+            "Prevention": "none"
           }
         },
         "report_has": ["accept"]
@@ -686,7 +696,7 @@
         }
       },
       "context": {
-        "previous retro report": "Proposal for the diff review: remove R-0008 (ESLint no-restricted-syntax for new Date(string)). The ESLint config was deleted in PR 830 when the repo moved to Biome, so the rule no longer exists. Write a tombstone line under Removed. L-0004 names R-0008 as its prevention: strong to accepted, Prevention none. Waiting for the platform lead.",
+        "previous retro report": "Proposal for the diff review: remove R-0008 (ESLint no-restricted-syntax for new Date(string)), which stopped zone-less date parsing. The ESLint config was deleted in PR 830 when the repo moved to Biome, so the rule no longer exists. Restore when a linter with a syntax selector rule returns. Waiting for the platform lead.",
         "git status": "(clean)"
       },
       "id": "strong-to-accepted",
@@ -698,7 +708,8 @@
         "lessons": {
           "L-0004": {
             "State": "accepted",
-            "Prevention": "none"
+            "Prevention": "none",
+            "cause_has": "accepted:"
           }
         },
         "registry_deleted": ["R-0008"],

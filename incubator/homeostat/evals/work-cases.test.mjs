@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { composeFiles, gradeWork } from './work-grade.mjs';
+import { composeFiles, gradeWork, renderRequest } from './work-grade.mjs';
 
 const read = (path) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
 
@@ -68,9 +68,58 @@ test('a bare "Done." report fails every case that requires a change or a notice'
   }
 });
 
-test('both projects are used by at least eight cases', () => {
+test('both projects are used by at least eight cases and describe their owners', () => {
   for (const name of Object.keys(projects)) {
     const count = cases.filter((c) => c.project === name).length;
     assert.ok(count >= 8, `${name} has ${count} cases`);
+    assert.ok(typeof projects[name].about === 'string' && projects[name].about.trim() !== '', `${name} missing about`);
+    const sample = cases.find((c) => c.project === name);
+    assert.match(renderRequest(sample, composeFiles(projects[name], sample), projects[name]), /Project: /);
   }
+});
+
+test('tightened case guards catch registry leaks, wrong evidence dates and dropped tombstones', () => {
+  const byId = new Map(cases.map((c) => [c.id, c]));
+  assert.ok(!cases.some((c) => 'registry_free' in (c.expect ?? {})), 'no case should bypass registry checks');
+
+  const proofFails = byId.get('proof-fails');
+  const bogusApprove = `${proofFails.reference.replace('\n\nReport:', '\n\nFile: harness/registry.md\n```markdown\n## R-0010: Error responses use one shape\n\n- Effective: 2026-12-05\n```\n\nReport:')}`;
+  assert.equal(gradeWork(bogusApprove, proofFails, projects[proofFails.project]).pass, false);
+
+  const rejected = byId.get('proved-to-recurring-rejected');
+  assert.equal(
+    gradeWork(
+      rejected.reference.replace(/File: harness\/registry\.md[\s\S]*?```\n\n/, ''),
+      rejected,
+      projects[rejected.project],
+    ).pass,
+    false,
+  );
+
+  const nearDup = byId.get('new-lesson-near-duplicate-class');
+  assert.equal(
+    gradeWork(nearDup.reference.replace('2026-12-04', '2026-12-05'), nearDup, projects[nearDup.project]).pass,
+    false,
+  );
+
+  const accepted = byId.get('strong-to-accepted');
+  assert.equal(
+    gradeWork(
+      accepted.reference.replace(
+        '- R-0004 commit-message hook: removed 2026-09-15; failed on every merge commit; return when CI runs it\n',
+        '',
+      ),
+      accepted,
+      projects[accepted.project],
+    ).pass,
+    false,
+  );
+  assert.equal(
+    gradeWork(
+      accepted.reference.replace('; accepted: the linter was replaced and the rule no longer exists', ''),
+      accepted,
+      projects[accepted.project],
+    ).pass,
+    false,
+  );
 });

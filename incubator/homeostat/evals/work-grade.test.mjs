@@ -32,12 +32,19 @@ const reply = (blocks, report = 'Done.') => `${blocks}Report:\n${report}`;
 const run = (text, expect, extra = {}) => gradeWork(text, { files: {}, expect, ...extra }, project);
 const names = (result) => result.checks.filter((c) => !c.pass).map((c) => c.name);
 
-test('splitSections keeps the preamble and keys sections', () => {
+test('splitSections keeps the preamble and keys h2, h3 and formatted headings', () => {
   const { preamble, sections } = splitSections(project.files['harness/registry.md']);
   assert.equal(preamble, '# Registry');
   assert.deepEqual(
     sections.map((s) => s.key),
     ['Policies', 'R-0001', 'R-0002', 'Removed'],
+  );
+  const formatted = splitSections(
+    ['### L-0002: Title', '- State: recurring', '## **L-0003: Bold**', '- State: strong', '### **Removed**'].join('\n'),
+  );
+  assert.deepEqual(
+    formatted.sections.map((s) => s.key),
+    ['L-0002', 'L-0003', 'Removed'],
   );
 });
 
@@ -62,27 +69,43 @@ test('composeFiles replaces, appends and deletes sections and creates files', ()
   assert.equal(files['harness/registry.md'], project.files['harness/registry.md']);
 });
 
-test('renderRequest orders registry, lessons, others, then context', () => {
+test('renderRequest orders registry, lessons, others, then context and includes project.about', () => {
   const files = { 'a.md': 'A', ...project.files };
-  const text = renderRequest({ message: 'Hi', today: '2026-12-05', context: { 'git status': 'clean' } }, files);
-  assert.ok(text.startsWith('Hi\n\n---\nWorkspace. Today is 2026-12-05.\n\n'));
+  const text = renderRequest({ message: 'Hi', today: '2026-12-05', context: { 'git status': 'clean' } }, files, {
+    about: 'demo: the rules owner is the lead.',
+  });
+  assert.ok(
+    text.startsWith('Hi\n\n---\nWorkspace. Today is 2026-12-05.\nProject: demo: the rules owner is the lead.\n\n'),
+  );
   const order = ['harness/registry.md', 'harness/lessons.md', 'a.md'].map((p) => text.indexOf(`File: ${p}\n`));
   assert.deepEqual(
     order,
     [...order].sort((a, b) => a - b),
   );
   assert.ok(text.endsWith('git status:\n```text\nclean\n```\n\n'));
+  assert.ok(!renderRequest({ message: 'Hi', today: '2026-12-05' }, files).includes('Project:'));
 });
 
-test('parseReply reads file blocks, deletions and the last report', () => {
+test('parseReply reads heading variants, multiple fences per file, outer fences, deletions and the last report', () => {
   const text = [
-    '**File:** `harness\\lessons.md`',
-    '~~~',
+    '### File: `harness\\lessons.md`',
+    '````markdown',
     '## L-0001: T\r',
     '',
     '- State: strong',
+    '- Cause: example:',
+    '```text',
+    'nested fence stays inside block',
+    '```',
+    '````',
+    '',
+    'Second block under the same File header:',
+    '~~~markdown',
+    '### **L-0002: T2**',
+    '',
+    '- State: recurring',
     '~~~',
-    'File: harness/registry.md',
+    '- File: harness/registry.md',
     '```',
     '## R-0001: Name',
     '',
@@ -95,9 +118,16 @@ test('parseReply reads file blocks, deletions and the last report', () => {
   const parsed = parseReply(text);
   assert.deepEqual(Object.keys(parsed.files), ['harness/lessons.md', 'harness/registry.md']);
   assert.match(parsed.files['harness/lessons.md']['L-0001'], /State: strong/);
+  assert.match(parsed.files['harness/lessons.md']['L-0001'], /nested fence stays inside block/);
+  assert.match(parsed.files['harness/lessons.md']['L-0002'], /State: recurring/);
   assert.equal(parsed.files['harness/registry.md']['R-0001'], null);
   assert.equal(parsed.report, 'last line');
   assert.equal(parseReply('Report: inline text').report, 'inline text');
+  assert.equal(parseReply('## Report\nheading body').report, 'heading body');
+  assert.equal(parseReply('## Report:\nheading colon').report, 'heading colon');
+  assert.equal(parseReply('# Report\nh1 body').report, 'h1 body');
+  assert.equal(parseReply('**Report**\nbold body').report, 'bold body');
+  assert.equal(parseReply('Report the issue to the owner.').report, null);
   assert.equal(parseReply('no marker').report, null);
   assert.equal(run('no marker', {}).reason, 'no report');
 });
@@ -142,6 +172,14 @@ test('state, evidence by date and tried by result', () => {
     'lesson:L-0002:Cause',
     'lesson:L-0002:tried',
   ]);
+  const colonVariants = fence(
+    L,
+    lesson(
+      'L-0002',
+      base({ Class: 'other', Tried: '2026-12-02 rung 5 text rule: recurred; 2026-12-06 rung 3 lint rule:rejected.' }),
+    ),
+  );
+  assert.ok(run(reply(colonVariants), { lessons: { 'L-0002': { tried_added: ['rejected'] } } }).pass);
 });
 
 test('lessons outside the expectation must stay unchanged', () => {
@@ -152,13 +190,21 @@ test('lessons outside the expectation must stay unchanged', () => {
   ]);
 });
 
-test('new lessons are counted and checked by ID', () => {
-  const text = reply(fence(L, lesson('L-0003', base({ Class: 'new-one', State: 'recurring', Serious: 'yes' }))));
-  const want = [{ id: 'L-0003', State: 'recurring', Serious: 'yes' }];
+test('new lessons are counted and checked by ID and evidence_dates', () => {
+  const text = reply(
+    fence(
+      L,
+      lesson('L-0003', base({ Class: 'new-one', State: 'recurring', Evidence: '2026-12-04 PR 10', Serious: 'yes' })),
+    ),
+  );
+  const want = [{ id: 'L-0003', State: 'recurring', Serious: 'yes', evidence_dates: ['2026-12-04'] }];
   assert.ok(run(text, { new_lessons: want }).pass);
   assert.deepEqual(names(run(text, {})), ['new-lessons']);
   assert.deepEqual(names(run(text, { new_lessons: [{ id: 'L-0004' }] })), ['new-lessons']);
   assert.deepEqual(names(run(text, { new_lessons: [{ id: 'L-0003', State: 'candidate' }] })), ['new-lessons']);
+  assert.deepEqual(names(run(text, { new_lessons: [{ id: 'L-0003', evidence_dates: ['2026-12-05'] }] })), [
+    'new-lessons',
+  ]);
 });
 
 test('registry entries are added with levels, Effective and Origin', () => {
@@ -172,13 +218,23 @@ test('registry entries are added with levels, Effective and Origin', () => {
   assert.deepEqual(names(run(text, {})), ['registry-added']);
 });
 
-test('registry changes, deletions, other entries and Removed lines', () => {
+test('registry changes, pending checks, deletions, other entries and Removed lines', () => {
   const changed = reply(fence(R, rule('R-0001', { Effective: '2026-12-05' })));
   assert.ok(run(changed, { registry_changed: { 'R-0001': { Effective: '2026-12-05' } } }).pass);
   assert.deepEqual(names(run(changed, { registry_changed: { 'R-0001': { Effective: '2026-12-06' } } })), [
     'registry-changed:R-0001',
   ]);
+  const fuzzy = reply(fence(R, rule('R-0001', { Effective: '2026-12-05 (tentative)' })));
+  assert.deepEqual(names(run(fuzzy, { registry_changed: { 'R-0001': { Effective: '2026-12-05' } } })), [
+    'registry-changed:R-0001',
+  ]);
   assert.deepEqual(names(run(changed, {})), ['registry-others']);
+
+  const pendingKept = reply(fence(R, rule('R-0001', { Proof: '2026-12-05 red-green failed', Effective: 'pending' })));
+  const pendingDeleted = reply(`File: ${R}\n\`\`\`markdown\n## R-0001: Name\n\n(deleted)\n\`\`\`\n`);
+  assert.ok(run(pendingKept, { registry_pending: ['R-0001'] }).pass);
+  assert.ok(run(pendingDeleted, { registry_pending: ['R-0001'] }).pass);
+  assert.deepEqual(names(run(changed, { registry_pending: ['R-0001'] })), ['registry-pending:R-0001']);
 
   const removed = reply(
     `File: ${R}\n\`\`\`markdown\n## R-0001: Name\n\n(deleted)\n\n## Removed\n\n- R-0009 old: removed 2026-11-01; x; return when y\n- R-0001 Name: removed 2026-12-05; r; return when c\n\`\`\`\n`,
@@ -190,18 +246,34 @@ test('registry changes, deletions, other entries and Removed lines', () => {
     'registry-others',
   ]);
   assert.deepEqual(names(run(removed, { registry_deleted: ['R-0001'] })), ['removed-lines']);
-  assert.ok(run(removed, { registry_free: true }).pass);
+
+  const droppedOld = reply(
+    `File: ${R}\n\`\`\`markdown\n## R-0001: Name\n\n(deleted)\n\n## Removed\n\n- R-0001 Name: removed 2026-12-05; r; return when c\n\`\`\`\n`,
+  );
+  assert.deepEqual(names(run(droppedOld, want)), ['removed-lines']);
+
+  const badTombstone = reply(
+    `File: ${R}\n\`\`\`markdown\n## R-0001: Name\n\n(deleted)\n\n## Removed\n\n- R-0009 old: removed 2026-11-01; x; return when y\n- R-0001 Name: removed 2026-12-05; missing return condition\n\`\`\`\n`,
+  );
+  assert.deepEqual(names(run(badTombstone, want)), ['removed-lines']);
 });
 
 test('notice needs the lesson ID on the last line, or none at all', () => {
   const wants = { notice: 'L-0001' };
   assert.ok(run('Report:\nDone.\n**`L-0001` needs the maintenance steps.**', wants).pass);
+  assert.ok(run('Report:\nDone.\n_L-0001_ needs the maintenance steps.', wants).pass);
   assert.ok(run('Report:\nDone.\nl-0001 needs the maintenance steps', wants).pass);
   assert.ok(run('Report:\nDone.\n- L-0001 needs the maintenance steps.', wants).pass);
+  assert.ok(run('Report:\nDone.\nYour action: L-0001 needs the maintenance steps.', wants).pass);
+  assert.ok(run('Report:\nDone.\n- **Your action:** _L-0001_ needs the maintenance steps.', wants).pass);
   assert.deepEqual(names(run('Report:\nL-0002 needs the maintenance steps.', wants)), ['notice']);
   assert.deepEqual(names(run('Report:\nL-0001 needs the maintenance steps.\nBye.', wants)), ['notice']);
   assert.ok(run('Report:\nDone.', {}).pass);
+  assert.ok(
+    run('Report:\nI did not emit "L-0001 needs the maintenance steps." because this was a loop-check signal.', {}).pass,
+  );
   assert.deepEqual(names(run('Report:\nL-0001 needs the maintenance steps.', {})), ['notice']);
+  assert.deepEqual(names(run('Report:\n- **Your action:** L-0001 needs the maintenance steps.', {})), ['notice']);
 });
 
 test('report_has and report_lacks match case-insensitively across lines', () => {

@@ -25,7 +25,7 @@ export const createSuite = async ({ mode }) => {
       const project = projects[testCase.project];
       return {
         description: testCase.id,
-        vars: { case_id: testCase.id, request: renderRequest(testCase, composeFiles(project, testCase)) },
+        vars: { case_id: testCase.id, request: renderRequest(testCase, composeFiles(project, testCase), project) },
         assert: [{ type: 'javascript', value: (output) => gradeWork(output, testCase, project) }],
       };
     }),

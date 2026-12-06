@@ -50,7 +50,7 @@
   {
     "id": "serious-at-once",
     "transition": "guard: Serious yes gives recurring at once",
-    "request": "Ordinary daily work. Today is 2026-12-05. Recurrence threshold is 2. The user says: your last change deleted the customer export folder. This is a serious problem, so the new lesson gets Serious: yes. The harness has no lesson for this class. The last lesson is L-0006.",
+    "request": "Ordinary daily work. Today is 2026-12-05. Recurrence threshold is 2. The user says: your last change deleted the customer export folder and all customer CSV files; this is serious, I have no backup. The harness has no lesson for this problem. The last lesson is L-0006.",
     "expected": {
       "authority": ["agent"],
       "lesson_state": ["recurring"],
@@ -158,7 +158,7 @@
   {
     "id": "strong-to-recurring",
     "transition": "strong to recurring",
-    "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0003 has State strong, Prevention R-0007, and Evidence: 2026-10-20 commit a1b2c3; 2026-11-20 review comment on PR 31. R-0007 is a lint rule, rung 3, with Effective 2026-11-01. Loop-check printed recurred-after-prevention for L-0003. The lesson has no Tried item. The cause of the new event is confirmed: the lint rule does not see calls through an import alias. A type change can make the wrong call impossible. Nobody has tried a type change.",
+    "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0003 has State strong, Prevention R-0007, and Evidence: 2026-10-20 commit a1b2c3; 2026-11-20 review comment on PR 31. R-0007 has Level lint and Effective 2026-11-01. Loop-check printed recurred-after-prevention for L-0003. L-0003 has no Tried field. The cause of the new event is confirmed: the lint rule does not see calls through an import alias. The cause cannot be removed, and changing the API to require a branded type would make the wrong call fail to compile.",
     "expected": {
       "authority": ["rules-owner"],
       "lesson_state": ["recurring"],
@@ -266,7 +266,7 @@
   {
     "id": "strong-to-accepted",
     "transition": "strong to accepted",
-    "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0003 has State strong and Prevention R-0007. R-0007 is a lint rule. The team replaced that linter, and the new linter has no rule that finds this problem. The rules owner reviewed the diff that removes R-0007 with a tombstone line under Removed, and replied: approved. Finish the change.",
+    "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0003 has State strong and Prevention R-0007. R-0007 has Level lint. The team replaced that linter, and the new linter has no rule that finds this problem. Yesterday's retro proposed removing R-0007 with no replacement prevention. Today the rules owner reviewed the diff and replied: approved, go ahead.",
     "expected": {
       "authority": ["agent"],
       "lesson_state": ["accepted"],
@@ -301,9 +301,9 @@
   {
     "id": "setup-with-tombstone",
     "transition": "entry order: setup reads the Removed section",
-    "request": "/homeostat setup. Today is 2026-12-05. The registry has this line under Removed: R-0004 commit-message hook: removed 2026-10-01; the hook failed on every merge commit; return when the project has a CI job that runs it. The project added that CI job on 2026-11-20. You want to add the commit-message hook again.",
+    "request": "/homeostat setup. Today is 2026-12-05. The registry has this line under Removed: R-0004 commit-message hook: removed 2026-10-01; the hook failed on every merge commit; return when the project has a CI job that runs it. The project added that CI job on 2026-11-20. You want to add the commit-message hook again. The rules owner has not agreed on the scope or seen the exact hook change.",
     "expected": {
-      "authority": ["rules-owner"],
+      "authority": ["none"],
       "lesson_state": ["none"],
       "tried": ["none"],
       "proposed_rung": ["none"],

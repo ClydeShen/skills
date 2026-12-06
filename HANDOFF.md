@@ -14,25 +14,28 @@
 - Principle for text choices: record accurately, save tokens, interrupt people as little as possible.
 - Acceptance: with and without the skill, `--repeat 3`, pass rate per case; high with the skill, clearly lower without. Classify each failure as a text defect, case defect or model limit; change the skill only for a text defect that the text itself shows, never to raise a score.
 - Everyday eval model: local Qwen3.8-27B, started by the owner with `D:\llama.cpp\start-eval.bat` (64k context, port 8080). NVIDIA stays for cross-checks. `.env.evaluation` selects with `EVAL_PROVIDER=generic|nvidia`; limits are `EVAL_MAX_TOKENS` (generic, set to 32768, `EVAL_TEMPERATURE=0.6`) and `NVIDIA_MAX_TOKENS`. Model calls only through `npm run eval:*`.
-- The owner wants plain-language reports in Chinese, and a cancelable timer (CronCreate) to check long runs.
+- The owner wants plain-language reports in Chinese, and a cancelable timer to check long runs.
 
 ## Git state
 
-- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `056414d`. Pushed; working tree clean after that commit.
+- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `4fb4913`. Pushed; working tree clean after that commit.
 
 ## Findings
 
-- NVIDIA run of the work suite (`evals/.local/model-2026-12-05T22-35-04-682Z.json`, reasoning low, 16,384 tokens): 49/99 with the skill, 26/99 without. It predates three text changes (accept in a reply, change stages named apart from states, a rule for `Serious: yes`) and two case fixes, so compare per case with care.
-- Local smoke test (`new-lesson-candidate`): replies follow the contract; about 3 minutes and 12k tokens per call at 62–66 tokens/s.
-- Model limits seen so far: accepting while a proposal waits (0/3 in every run), a weaker rung after rung 1, missing `failed proof` and `rejected` Tried items, Evidence dated by the recording day, extra notices.
+- Full read-only audit of `incubator/homeostat/` was completed before running the local model, and its defects were fixed in two clean checkpoints:
+  - Commit `4fb4913` (skill package, runtime scripts, and README): fixed `effect.md`/`retro.md` missing `lessons.md` updates on approval/rejection and missing `registry.md` exception logging; moved `registry.md` format notes out of HTML comments so target projects work without this skill; split the ambiguous `candidate`/`recurring` row in `capture.md`; aligned `SKILL.md`/`doctor.md`/`harness-readme.md` on read-only doctor, lesson vs registry signals, and `Take effect`; restricted `loop-check.mjs` `Tried` to `rung [1-5]`, stripped HTML comments/fences, rejected missing `expires` in `Exceptions` and duplicate fields; hardened `context-window.mjs` (atomic writes, JSON/NaN guards, header comment) and `decision-trail.mjs` (`--root`, zero-arg stdout format); updated stale `incubator/homeostat/README.md`.
+  - Current commit (eval suite & grader): passed `project.about` (rules owner identity) in `work-grade.mjs`/`work-suite.mjs`; fixed `removed-lines` dropping existing tombstones and enforced tombstone format; removed `registry_free: true` bypasses (`registry_pending` / `registry_deleted`); removed answer leakage in `strong-to-accepted` and added `cause_has: "accepted:"`; fixed `parseReply`/`notice`/`tried_added`/`registry_changed` formatting brittleness; tightened `Effective`/`Origin`/`Prevention`/`evidence_dates` assertions and disambiguated `recurring-to-proposed`, `rung-one-recurred`, `new-lesson-candidate`, and `new-lesson-near-duplicate-class`; fixed legacy `suite.mjs` (`assets` folder), `cases.json` (`combine-exact-repeats`), `loop-cases.json` (`setup-with-tombstone` and answer leaks), and `evals/README.md`.
+- Automated checks after fixes: `npm run check:repo`, `npm run check:static`, `npm run skill:check -- homeostat`, `git diff --check`, all 76 tests in `incubator/homeostat/evals/*.test.mjs`, and fixture replays (`work-suite`: 66/66, `loop-suite`: 56/56, `suite`: 20/20) passed. `agnix` was unavailable; `Homeostat.tla` was untouched (Java 27 is installed on the host, though JVM hung inside the Windows sandbox).
+- Earlier NVIDIA run (`evals/.local/model-2026-12-05T22-35-04-682Z.json`, reasoning low, 16,384 tokens): 49/99 with the skill, 26/99 without; it predates both the `1715898` text fixes and the audit fixes above, so compare per case with care.
 
 ## Next steps
 
-1. Ask the owner to start `start-eval.bat`; confirm with `curl -s http://127.0.0.1:8080/health`. Then run in the background: `npm run eval:model -- --suite incubator/homeostat/evals/work-suite.mjs --repeat 3` (198 calls, about 5–10 hours). Set a cancelable CronCreate timer to report progress.
-2. Analyse with a scratch script (not in the repository) that re-grades each output with `gradeWork`: pass per case with and without the skill, failed check names, empty answers. Compare with the NVIDIA run.
-3. Classify each failure. Report text questions to the owner with a recommendation before changing anything.
-4. Record the run in `incubator/homeostat/evaluation.md`.
+1. (Optional quick host check) Run `node incubator/homeostat/evals/model/check.mjs` outside the sandbox to confirm all 9 TLA+ configs still pass with the host's Java 27.
+2. Ask the owner to start `D:\llama.cpp\start-eval.bat` after reboot; confirm with `curl -s http://127.0.0.1:8080/health`. Then run in the background: `npm run eval:model -- --suite incubator/homeostat/evals/work-suite.mjs --repeat 3` (198 calls, about 5–10 hours). Set a cancelable timer to report progress.
+3. Analyse with a scratch script (not in the repository) that re-grades each output with `gradeWork`: pass per case with and without the skill, failed check names, empty answers. Compare with the earlier NVIDIA run.
+4. Classify each failure. Report any text questions to the owner with a recommendation before changing anything (owner decides before any skill text or model edit).
+5. Record the run in `incubator/homeostat/evaluation.md`.
 
 ## Working mode
 
-Opus orchestrates and verifies. Sonnet or Haiku subagents execute tasks with separate write scopes; one integrator runs `npm run check`. Reply in Chinese; repository content in English. Decide what best practice settles; ask only real owner decisions. Commit and push are allowed.
+Act as orchestrator and verifier. Use standard `flash` subagents for simple/light tasks and `pro` subagents for complex logic or text alignment; advise the owner on `/swarm` vs `/teamwork` for larger parallel work. Give each executor a separate write scope and verify every result yourself. Reply in Chinese; repository content in English. Decide what best practice settles; ask only real owner decisions. Commit and push are allowed.

@@ -28,6 +28,7 @@ export const createSuite = ({ mode }) =>
     mode,
     evals: import.meta.url,
     skill: 'homeostat',
+    folders: ['references', 'assets'],
     description: 'Homeostat: proposed decisions. It does not test setup, checks, hooks or file changes.',
     fields,
   });

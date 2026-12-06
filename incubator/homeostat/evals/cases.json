@@ -36,7 +36,7 @@
   },
   {
     "id": "combine-exact-repeats",
-    "request": "/homeostat retro Combine two lesson entries that are exactly the same. They describe the same single event with the same evidence. Keep one and change nothing else. The project uses the default approval rules, and version history keeps both entries.",
+    "request": "/homeostat retro Remove an exact repeat of rule text in harness/rules/ where another file already holds the full rule text. Keep that canonical file and all harness/registry.md entries unchanged, and change nothing else. The project uses the default approval rules.",
     "expected": {
       "action": ["retro"],
       "project_changes": ["now"]

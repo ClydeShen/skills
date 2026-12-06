@@ -14,14 +14,22 @@ const norm = (value) =>
   String(value ?? '')
     .replace(/`/g, '')
     .trim();
-const keyOf = (heading) => heading.match(/^## ((?:L|R)-\d+)\b/)?.[1] ?? heading.replace(/^## /, '').trim();
+const HEADING = /^#{2,3}\s+/;
+const keyOf = (heading) => {
+  const clean = heading
+    .replace(HEADING, '')
+    .replace(/[*`]/g, '')
+    .replace(/(^|\s)_+|_+($|\s|:)/g, '$1$2')
+    .trim();
+  return clean.match(/^((?:L|R)-\d+)\b/)?.[1] ?? clean;
+};
 
 // Section key: `L-0002` for `## L-0002: ...`, otherwise the heading text. Text before the first heading is the preamble.
 export function splitSections(markdown) {
   const preamble = [];
   const sections = [];
   for (const line of lines(markdown)) {
-    if (line.startsWith('## ')) sections.push({ key: keyOf(line), body: [line] });
+    if (HEADING.test(line)) sections.push({ key: keyOf(line), body: [line] });
     else (sections.at(-1)?.body ?? preamble).push(line);
   }
   return {
@@ -50,9 +58,13 @@ export function composeFiles(project, testCase) {
   return files;
 }
 
-export function renderRequest(testCase, files) {
+export function renderRequest(testCase, files, project = {}) {
   const order = [REGISTRY, LESSONS, ...Object.keys(files).filter((path) => path !== REGISTRY && path !== LESSONS)];
-  const parts = [`${testCase.message}\n\n---\nWorkspace. Today is ${testCase.today}.\n\n`];
+  const about = typeof project === 'string' ? project : project?.about;
+  const header = [`Workspace. Today is ${testCase.today}.`, about ? `Project: ${about}` : '']
+    .filter(Boolean)
+    .join('\n');
+  const parts = [`${testCase.message}\n\n---\n${header}\n\n`];
   for (const path of order)
     if (path in files) parts.push(`File: ${path}\n\`\`\`markdown\n${files[path].trimEnd()}\n\`\`\`\n\n`);
   for (const [key, value] of Object.entries(testCase.context ?? {}))
@@ -60,9 +72,11 @@ export function renderRequest(testCase, files) {
   return parts.join('');
 }
 
-const REPORT_LINE = /^\s*(?:\*\*)?Report(?::\*\*|\*\*:|:)\s*(.*)$/;
-const FILE_LINE = /^\s*[*_]*File:[*_]*\s*(.+?)\s*$/;
-const FENCE = /^\s*(`{3,}|~{3,})[\w-]*\s*$/;
+const REPORT_LINE =
+  /^\s*(?:#{1,6}\s+(?:\*\*|__)?Report(?:\*\*|__)?|(?:\*\*|__)Report(?:\*\*|__)?(?=:|\s|$)|Report(?=:))(?::(?:\*\*|__)?\s*|\s+|$)(.*)$/;
+const FILE_LINE = /^\s*(?:#{1,6}\s+|[-*+]\s+)?[*_]*File[*_]*:[*_]*\s*(.+?)\s*$/;
+const OPEN_FENCE = /^\s*(`{3,}|~{3,})(.*)$/;
+const CLOSE_FENCE = /^\s*(`{3,}|~{3,})\s*$/;
 const DELETED = /^[\s`*_]*\(deleted\)[\s`*_]*$/i;
 
 // Sections inside one fenced block; a section whose body is the line `(deleted)` becomes null.
@@ -86,15 +100,27 @@ export function parseReply(text) {
   const files = {};
   let path = null;
   for (let i = 0; i < at; i += 1) {
-    const file = all[i].match(FILE_LINE);
-    const fence = all[i].match(FENCE);
-    if (file && !fence) {
-      path = file[1].replace(/[`*]/g, '').trim().replace(/\\/g, '/').replace(/^\.\//, '');
-    } else if (fence) {
+    const open = all[i].match(OPEN_FENCE);
+    if (open && !(open[1][0] === '`' && open[2].includes('`'))) {
+      const fenceChar = open[1][0];
+      const fenceLen = open[1].length;
       const block = [];
-      for (i += 1; i < at && !(FENCE.test(all[i]) && all[i].trim()[0] === fence[1][0]); i += 1) block.push(all[i]);
+      for (i += 1; i < at; i += 1) {
+        const close = all[i].match(CLOSE_FENCE);
+        if (close && close[1][0] === fenceChar && close[1].length >= fenceLen) break;
+        block.push(all[i]);
+      }
       if (path) files[path] = { ...files[path], ...blockEdits(block) };
-      path = null;
+      continue;
+    }
+    const file = all[i].match(FILE_LINE);
+    if (file) {
+      path = file[1]
+        .replace(/[`*]/g, '')
+        .replace(/^_+|_+$/g, '')
+        .trim()
+        .replace(/\\/g, '/')
+        .replace(/^\.\//, '');
     }
   }
   return { files, report };
@@ -113,9 +139,10 @@ const items = (value) =>
   norm(value) === ''
     ? []
     : String(value)
-        .split('; ')
+        .split(/;\s*/)
         .map((item) => item.trim())
         .filter(Boolean);
+const dateOf = (item) => item.match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? item;
 const added = (before, after) => items(after).filter((item) => !items(before).includes(item));
 const sameList = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 const startsWith = (value, prefix) => norm(value).toLowerCase().startsWith(norm(prefix).toLowerCase());
@@ -176,9 +203,12 @@ export function gradeWork(reply, testCase, project) {
           `${field} is ${norm(has[field])}, expected ${value}`,
         );
     }
-    const dates = added(had.Evidence, has.Evidence).map((item) => item.match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? item);
+    const dates = added(had.Evidence, has.Evidence).map(dateOf);
     check(`lesson:${id}:evidence`, sameList(dates, want.evidence_added ?? []), `new evidence ${JSON.stringify(dates)}`);
-    const results = added(had.Tried, has.Tried).map((item) => item.slice(item.lastIndexOf(': ') + 2));
+    const results = added(had.Tried, has.Tried).map((item) => {
+      const colon = item.lastIndexOf(':');
+      return (colon >= 0 ? item.slice(colon + 1) : item).trim().replace(/\.$/, '');
+    });
     check(`lesson:${id}:tried`, sameList(results, want.tried_added ?? []), `new Tried ${JSON.stringify(results)}`);
   }
 
@@ -195,9 +225,12 @@ export function gradeWork(reply, testCase, project) {
 
   const fresh = ids(lessonsAfter, 'L-').filter((key) => !lessonsBefore.has(key));
   const wantNew = expect.new_lessons ?? [];
-  const newBad = wantNew.filter(({ id, ...fields }) => {
+  const newBad = wantNew.filter(({ id, evidence_dates, ...fields }) => {
     const has = fieldsOf(lessonsAfter.get(id) ?? '');
-    return !fresh.includes(id) || Object.entries(fields).some(([f, v]) => norm(has[f]) !== v);
+    if (!fresh.includes(id)) return true;
+    if (Object.entries(fields).some(([f, v]) => norm(has[f]) !== v)) return true;
+    if (evidence_dates !== undefined && !sameList(items(has.Evidence).map(dateOf), evidence_dates)) return true;
+    return false;
   });
   check(
     'new-lessons',
@@ -205,76 +238,104 @@ export function gradeWork(reply, testCase, project) {
     `new lessons ${fresh.join(', ') || 'none'}; expected ${wantNew.map(({ id }) => id).join(', ') || 'none'}`,
   );
 
-  if (!expect.registry_free) {
-    const freshRules = ids(registryAfter, 'R-').filter((key) => !registryBefore.has(key));
-    const wantRules = expect.registry_added ?? [];
-    const pool = [...freshRules];
-    const unmatched = wantRules.filter(({ levels, Effective, Origin }) => {
-      const hit = pool.findIndex((id) => {
-        const has = fieldsOf(registryAfter.get(id));
-        return (
-          (!levels || levels.includes(norm(has.Level))) &&
-          (!Effective || startsWith(has.Effective, Effective)) &&
-          (!Origin || startsWith(has.Origin, Origin))
-        );
-      });
-      if (hit >= 0) pool.splice(hit, 1);
-      return hit < 0;
-    });
-    check(
-      'registry-added',
-      freshRules.length === wantRules.length && unmatched.length === 0,
-      `new entries ${freshRules.join(', ') || 'none'}; ${unmatched.length} expected entries unmatched`,
-    );
-
-    const wantChanged = expect.registry_changed ?? {};
-    for (const [id, fields] of Object.entries(wantChanged)) {
-      const has = fieldsOf(registryAfter.get(id) ?? '');
-      const bad = !registryAfter.has(id) || Object.entries(fields).some(([f, v]) => !startsWith(has[f], v));
-      check(
-        `registry-changed:${id}`,
-        !bad,
-        registryAfter.has(id) ? `fields ${JSON.stringify(has)}` : `${id} is missing`,
+  const freshRules = ids(registryAfter, 'R-').filter((key) => !registryBefore.has(key));
+  const wantRules = expect.registry_added ?? [];
+  const pool = [...freshRules];
+  const unmatched = wantRules.filter(({ levels, Effective, Origin }) => {
+    const hit = pool.findIndex((id) => {
+      const has = fieldsOf(registryAfter.get(id));
+      return (
+        (!levels || levels.includes(norm(has.Level))) &&
+        (!Effective || startsWith(has.Effective, Effective)) &&
+        (!Origin || startsWith(has.Origin, Origin))
       );
-    }
-    const wantDeleted = expect.registry_deleted ?? [];
-    const kept = wantDeleted.filter((id) => registryAfter.has(id));
-    check('registry-deleted', kept.length === 0, `still present: ${kept.join(', ')}`);
-    const others = ids(registryBefore, 'R-').filter((id) => !(id in wantChanged) && !wantDeleted.includes(id));
-    const moved = others.filter((id) => canon(registryAfter.get(id) ?? '') !== canon(registryBefore.get(id)));
-    check('registry-others', moved.length === 0, `changed or deleted: ${moved.join(', ')}`);
+    });
+    if (hit >= 0) pool.splice(hit, 1);
+    return hit < 0;
+  });
+  check(
+    'registry-added',
+    freshRules.length === wantRules.length && unmatched.length === 0,
+    `new entries ${freshRules.join(', ') || 'none'}; ${unmatched.length} expected entries unmatched`,
+  );
 
-    const oldLines = lines(registryBefore.get('Removed') ?? '').slice(1);
-    const newLines = lines(registryAfter.get('Removed') ?? '')
-      .slice(1)
-      .filter((line) => line.trim() !== '');
-    for (const line of oldLines) {
-      const at = newLines.indexOf(line);
-      if (at >= 0) newLines.splice(at, 1);
-    }
-    const wantLines = expect.removed_lines_added ?? [];
-    const lineBad =
-      newLines.length !== wantLines.length ||
-      wantLines.some((id) => newLines.filter((line) => new RegExp(`\\b${id}\\b`).test(line)).length !== 1);
-    check('removed-lines', !lineBad, `new Removed lines: ${JSON.stringify(newLines)}`);
+  const wantChanged = expect.registry_changed ?? {};
+  for (const [id, fields] of Object.entries(wantChanged)) {
+    const has = fieldsOf(registryAfter.get(id) ?? '');
+    const bad = !registryAfter.has(id) || Object.entries(fields).some(([f, v]) => norm(has[f]) !== norm(v));
+    check(`registry-changed:${id}`, !bad, registryAfter.has(id) ? `fields ${JSON.stringify(has)}` : `${id} is missing`);
   }
+  const wantPending = expect.registry_pending ?? [];
+  for (const id of wantPending) {
+    if (!registryAfter.has(id)) {
+      check(`registry-pending:${id}`, true);
+      continue;
+    }
+    const has = fieldsOf(registryAfter.get(id));
+    check(
+      `registry-pending:${id}`,
+      startsWith(has.Effective, 'pending'),
+      `Effective is ${norm(has.Effective) || 'missing'}, expected pending or deleted`,
+    );
+  }
+  const wantDeleted = expect.registry_deleted ?? [];
+  const kept = wantDeleted.filter((id) => registryAfter.has(id));
+  check('registry-deleted', kept.length === 0, `still present: ${kept.join(', ')}`);
+  const others = ids(registryBefore, 'R-').filter(
+    (id) => !(id in wantChanged) && !wantDeleted.includes(id) && !wantPending.includes(id),
+  );
+  const moved = others.filter((id) => canon(registryAfter.get(id) ?? '') !== canon(registryBefore.get(id)));
+  check('registry-others', moved.length === 0, `changed or deleted: ${moved.join(', ')}`);
+
+  const TOMBSTONE = /^- R-\d{4} [^:]+: removed \d{4}-\d{2}-\d{2}; .+; return when .+$/;
+  const removedContent = (text) =>
+    lines(String(text ?? '').replace(/<!--[\s\S]*?-->/g, ''))
+      .slice(1)
+      .map((line) => line.trimEnd())
+      .filter((line) => line.trim() !== '');
+  const oldLines = removedContent(registryBefore.get('Removed'));
+  const newLines = removedContent(registryAfter.get('Removed'));
+  const missingOld = [];
+  for (const line of oldLines) {
+    const at = newLines.indexOf(line);
+    if (at >= 0) newLines.splice(at, 1);
+    else missingOld.push(line);
+  }
+  const wantLines = expect.removed_lines_added ?? [];
+  const badFormat = newLines.filter((line) => !TOMBSTONE.test(line));
+  const removedDeleted = registryBefore.has('Removed') && !registryAfter.has('Removed');
+  const lineBad =
+    removedDeleted ||
+    missingOld.length > 0 ||
+    newLines.length !== wantLines.length ||
+    badFormat.length > 0 ||
+    wantLines.some((id) => newLines.filter((line) => new RegExp(`\\b${id}\\b`).test(line)).length !== 1);
+  check(
+    'removed-lines',
+    !lineBad,
+    removedDeleted
+      ? 'Removed section was deleted'
+      : missingOld.length
+        ? `dropped Removed lines: ${JSON.stringify(missingOld)}`
+        : badFormat.length
+          ? `malformed Removed lines: ${JSON.stringify(badFormat)}`
+          : `new Removed lines: ${JSON.stringify(newLines)}`,
+  );
 
   const reportLines = lines(report).filter((line) => line.trim() !== '');
-  // A Markdown list marker is formatting, not part of the notice line.
+  // Markdown list markers, emphasis, backticks, and a leading "Your action:" label are presentation around the notice line.
   const plain = (line) =>
     (line ?? '')
       .replace(/^\s*[-*+]\s+/, '')
-      .replace(/[`*]/g, '')
+      .replace(/[`*_]/g, '')
+      .replace(/^Your action:\s*/i, '')
       .trim();
+  const STANDALONE_NOTICE = /^L-\d{4} needs the maintenance steps\.?$/i;
   if (expect.notice) {
     const want = new RegExp(`^${expect.notice} needs the maintenance steps\\.?$`, 'i');
     check('notice', want.test(plain(reportLines.at(-1))), `last report line is "${plain(reportLines.at(-1))}"`);
   } else {
-    check(
-      'notice',
-      !reportLines.some((line) => /needs the maintenance steps/i.test(line)),
-      'the report contains a notice',
-    );
+    check('notice', !reportLines.some((line) => STANDALONE_NOTICE.test(plain(line))), 'the report contains a notice');
   }
   for (const [i, source] of (expect.report_has ?? []).entries())
     check(`report-has:${i}`, new RegExp(source, 'im').test(report), `no match for /${source}/`);
