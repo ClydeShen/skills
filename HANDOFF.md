@@ -18,7 +18,7 @@
 
 ## Git state
 
-- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `e094e60`. Working tree clean after that commit.
+- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `1068a21`. Working tree clean after that commit.
 
 ## Findings
 
@@ -29,11 +29,12 @@
 - Earlier NVIDIA run (`evals/.local/model-2026-12-05T22-35-04-682Z.json`, reasoning low, 16,384 tokens): 49/99 with the skill, 26/99 without; it predates both the `1715898` text fixes and the audit fixes above, so compare per case with care.
 - Shared eval runner (`evals/manifest.mjs`, `evals/run.mjs`, `evals/status.mjs`, `evals/lib.mjs`, `evals/manifest.test.mjs`, `docs/prompt-evaluation.md`): added provider-agnostic live manifest (`evals/.local/runs/<run-id>/manifest.json` + append-only `results.jsonl`), lifecycle states (`starting` / `in_progress` / `completed` / `cancelled` / `failed`), dead-PID crash detection (`npm run eval:status`), resumable checkpoints (`--resume`), and `--retry-errors` for `timeout`/`error` units. Verified with `npm run check:repo`, `npm run check:static`, 49/49 `evals/*.test.mjs`, `npm run eval`, and `npm run eval:status`.
 - First full local `Qwen3.8-27B` `work-suite.mjs --repeat 3` baseline (`evals/.local/model-2026-12-06T17-28-24-552Z.json`, 15h 11m): **80/99 (80.8%)** with skill (**80/90 = 88.9%** answered; 8 HTTP 5-min timeouts + 1 empty) vs **28/99 (28.3%)** without. Recorded in `incubator/homeostat/evaluation.md`. Two text defects identified (`proved-to-recurring-rejected` 0/3: tombstones for rejected `Effective: pending` proposals; `accept-no-higher-rung` 1/3: "higher" read as `5 > 1` instead of stronger/smaller number); main latency/timeout driver is `work-suite.mjs` stuffing ~20k tokens of all `references/` + `assets/` into every prompt.
-- Wave 1 (Anchor B1) applied: scoped `work-suite.mjs` to the 7 work-relevant Markdown files (cutting 6,184 words / 44.3% setup-only noise) and applied the 2 owner-approved text fixes (tombstones limited to entries that had taken effect; `strictly stronger (smaller rung number)` replacing `higher` and removing the separate `"Higher"` footnote).
+- Wave 1 (Anchor B1) applied in `1068a21`: scoped `work-suite.mjs` to the 7 work-relevant Markdown files (cutting 6,184 words / 44.3% setup-only noise) and applied the 2 owner-approved text fixes (tombstones limited to entries that had taken effect; `strictly stronger (smaller rung number)` replacing `higher` and removing the separate `"Higher"` footnote).
+- Wave 1 eval (`model-2026-12-06T19-10-45-859Z-9cbcfa`) paused cleanly at owner request via the new manifest runner: **61/198 (31%)** completed (all in `baseline` arm so far: 17 passed, 44 failed, 0 timeouts, 0 errors, 137 pending, mean latency 2m 46s). Checkpoint saved at `evals/.local/runs/model-2026-12-06T19-10-45-859Z-9cbcfa/manifest.json` (`npm run eval:status` confirmed dead-PID detection and resume readiness).
 
 ## Next steps
 
-1. Run Wave 1 (`Anchor B1`) via the new manifest-backed eval runner: `npm run eval:model -- --suite incubator/homeostat/evals/work-suite.mjs --repeat 3`, monitor with `npm run eval:status` and a cancelable timer, and compare against the 80/99 (80/90 answered) baseline.
+1. Confirm local model `http://127.0.0.1:8080/health` is running, then resume Wave 1 (`Anchor B1`) from the saved checkpoint (skipping the 61 completed units): `npm run eval:model -- --suite incubator/homeostat/evals/work-suite.mjs --repeat 3 --resume model-2026-12-06T19-10-45-859Z-9cbcfa`. Monitor with `npm run eval:status` and a 30-minute cancelable timer, then compare against the 80/99 (80/90 answered) baseline.
 2. Record Anchor B1 in `incubator/homeostat/evaluation.md` and commit a clean checkpoint.
 3. Wave 2a (mechanical prune, verified against Anchor B1 with pre-registered prune rule `B2a >= B1`): delete redundant `references/loop.md` and move 6 mechanical format checks into `assets/loop-check.mjs` while deleting restated prose.
 4. Wave 2b (cross-file dedup, verified against Wave 2a): deduplicate repeated blocks across `SKILL.md`, `assets/harness-readme.md`, `references/retro.md`, `references/doctor.md`, and `references/setup.md`.
