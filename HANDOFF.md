@@ -1,4 +1,4 @@
-# Handoff: homeostat work-suite eval on the local model (2026-12-06)
+# Handoff: homeostat work-suite baseline, prose audit and ablation (2026-12-07)
 
 ## Read first
 
@@ -18,7 +18,7 @@
 
 ## Git state
 
-- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `63be250`. Working tree clean after that commit.
+- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `06ed5ff`. Working tree clean after that commit.
 
 ## Findings
 
@@ -28,14 +28,14 @@
 - Automated checks after fixes: `npm run check:repo`, `npm run check:static`, `npm run skill:check -- homeostat`, `git diff --check`, all 76 tests in `incubator/homeostat/evals/*.test.mjs`, and fixture replays (`work-suite`: 66/66, `loop-suite`: 56/56, `suite`: 20/20) passed. `agnix` was unavailable; `Homeostat.tla` was untouched (Java 27 is installed on the host, though JVM hung inside the Windows sandbox).
 - Earlier NVIDIA run (`evals/.local/model-2026-12-05T22-35-04-682Z.json`, reasoning low, 16,384 tokens): 49/99 with the skill, 26/99 without; it predates both the `1715898` text fixes and the audit fixes above, so compare per case with care.
 - Shared eval runner (`evals/manifest.mjs`, `evals/run.mjs`, `evals/status.mjs`, `evals/lib.mjs`, `evals/manifest.test.mjs`, `docs/prompt-evaluation.md`): added provider-agnostic live manifest (`evals/.local/runs/<run-id>/manifest.json` + append-only `results.jsonl`), lifecycle states (`starting` / `in_progress` / `completed` / `cancelled` / `failed`), dead-PID crash detection (`npm run eval:status`), resumable checkpoints (`--resume`), and `--retry-errors` for `timeout`/`error` units. Verified with `npm run check:repo`, `npm run check:static`, 49/49 `evals/*.test.mjs`, `npm run eval`, and `npm run eval:status`.
+- First full local `Qwen3.8-27B` `work-suite.mjs --repeat 3` baseline (`evals/.local/model-2026-12-06T17-28-24-552Z.json`, 15h 11m): **80/99 (80.8%)** with skill (**80/90 = 88.9%** answered; 8 HTTP 5-min timeouts + 1 empty) vs **28/99 (28.3%)** without. Recorded in `incubator/homeostat/evaluation.md`. Two text defects identified (`proved-to-recurring-rejected` 0/3: tombstones for rejected `Effective: pending` proposals; `accept-no-higher-rung` 1/3: "higher" read as `5 > 1` instead of stronger/smaller number); main latency/timeout driver is `work-suite.mjs` stuffing ~20k tokens of all `references/` + `assets/` into every prompt.
 
 ## Next steps
 
-1. (Optional quick host check) Run `node incubator/homeostat/evals/model/check.mjs` outside the sandbox to confirm all 9 TLA+ configs still pass with the host's Java 27.
-2. Ask the owner to start `D:\llama.cpp\start-eval.bat` after reboot; confirm with `curl -s http://127.0.0.1:8080/health`. Then run in the background: `npm run eval:model -- --suite incubator/homeostat/evals/work-suite.mjs --repeat 3` (198 calls, about 5–10 hours). Set a cancelable timer to report progress.
-3. Analyse with a scratch script (not in the repository) that re-grades each output with `gradeWork`: pass per case with and without the skill, failed check names, empty answers. Compare with the earlier NVIDIA run.
-4. Classify each failure. Report any text questions to the owner with a recommendation before changing anything (owner decides before any skill text or model edit).
-5. Record the run in `incubator/homeostat/evaluation.md`.
+1. Complete the read-only inventory of `incubator/homeostat/candidate/homeostat/` (exact byte/token size per file + what `work-suite.mjs` actually loads) and classify prose claims into: restates code/templates (delete), mechanically enforceable via `loop-check.mjs` (move to code & delete prose), and irreducible judgment calls (keep concise).
+2. Present the inventory + 2 surgical text fixes (net negative or neutral tokens) + A/B/C ablation plan (full vs pruned vs minimal baseline, with a pre-registered prune rule) to the owner for approval before editing skill text or the TLA+ model.
+3. After owner approval, apply the approved pruning/text fixes and run the ablation / verification using the new manifest-backed eval runner (targeting ~95% without inflating prompt size).
+4. (Optional host check) Run `node incubator/homeostat/evals/model/check.mjs` outside the sandbox to confirm all 9 TLA+ configs still pass with host Java 27.
 
 ## Working mode
 
