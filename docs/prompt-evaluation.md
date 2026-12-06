@@ -22,6 +22,26 @@ Run `npm ci` separately on each operating system. Do not share `node_modules` be
 
 Local results go to `evals/.local/`, with a separate JSON report per run. Dependencies, local settings, caches and reports are Git-ignored. Reports contain synthetic inputs, model output, assertions, prompt hashes and runtime details. Inspect real-model reports before sharing them.
 
+### Run progress, checkpoints and resume
+
+Every evaluation run writes a live checkpoint folder under `evals/.local/runs/<run-id>/` containing an atomically updated `manifest.json` (lifecycle status, PID, active unit, pass/fail/timeout/error/pending counters, latency, ETA and a non-secret run fingerprint) and an append-only `results.jsonl` log. Credentials are never written to either file.
+
+Monitor the latest run (or a specific run ID or manifest path) from another terminal with:
+
+```text
+npm run eval:status
+npm run eval:status -- --run <run-id-or-manifest>
+```
+
+If an active run's PID is no longer alive (for example after a crash or power loss), `eval:status` flags it as unexpectedly interrupted. Signals (`SIGINT`, `SIGTERM`) mark the manifest `cancelled` before exiting, and fatal errors mark it `failed`. Resume any incomplete, interrupted, cancelled, failed or completed run with the same suite and options:
+
+```text
+npm run eval:model -- --resume <run-id-or-manifest>
+npm run eval:model -- --resume <run-id-or-manifest> --retry-errors
+```
+
+`--resume` verifies the non-secret run fingerprint, recovers from a truncated trailing `results.jsonl` line if needed, and skips already-completed units. Adding `--retry-errors` re-runs only units whose latest outcome was `timeout` or `error` and replaces their entries in the final assembled report.
+
 ## Real-model evaluation
 
 In a hosted workspace, prepare Node.js 24 and the network allowlist first; see [cloud environment setup](./HARNESS.md#cloud-environment-setup).

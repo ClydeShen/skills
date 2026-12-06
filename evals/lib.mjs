@@ -61,27 +61,40 @@ export function gradeDecision(output, expected) {
   };
 }
 
+const valueFlags = new Set([
+  '--mode',
+  '--suite',
+  '--provider',
+  '--case',
+  '--skill',
+  '--agent',
+  '--baseline',
+  '--repeat',
+  '--cache',
+  '--resume',
+]);
+
+const cliUsage =
+  'Usage: npm run eval -- [--mode fixture|model] [--provider auto|generic|nvidia] [--suite path/to/suite.mjs] [--case case-id] [--skill name] [--agent all|claude|codex] [--baseline git-ref] [--repeat n] [--cache auto|off] [--resume run-id-or-manifest] [--retry-errors]';
+
 export function parseArgs(args) {
-  const options = { mode: 'fixture', suite: 'incubator/meta-thinking/evals/suite.mjs' };
-  for (let i = 0; i < args.length; i += 2) {
-    if (
-      ![
-        '--mode',
-        '--suite',
-        '--provider',
-        '--case',
-        '--skill',
-        '--agent',
-        '--baseline',
-        '--repeat',
-        '--cache',
-      ].includes(args[i]) ||
-      !args[i + 1]
-    )
-      throw new Error(
-        'Usage: npm run eval -- [--mode fixture|model] [--provider auto|generic|nvidia] [--suite path/to/suite.mjs] [--case case-id] [--skill name] [--agent all|claude|codex] [--baseline git-ref] [--repeat n] [--cache auto|off]',
-      );
-    options[args[i].slice(2)] = args[i + 1];
+  const options = {
+    mode: 'fixture',
+    suite: 'incubator/meta-thinking/evals/suite.mjs',
+    retryErrors: false,
+  };
+  for (let i = 0; i < args.length; ) {
+    const flag = args[i];
+    if (flag === '--retry-errors') {
+      options.retryErrors = true;
+      i += 1;
+      continue;
+    }
+    if (!valueFlags.has(flag) || !args[i + 1] || args[i + 1].startsWith('--')) {
+      throw new Error(cliUsage);
+    }
+    options[flag.slice(2)] = args[i + 1];
+    i += 2;
   }
   if (!['fixture', 'model'].includes(options.mode)) throw new Error('Mode must be fixture or model.');
   if (options.provider && !['auto', 'generic', 'nvidia'].includes(options.provider))
@@ -90,6 +103,7 @@ export function parseArgs(args) {
   if (!Number.isInteger(options.repeat) || options.repeat < 1) throw new Error('Repeat must be a positive integer.');
   options.cache ??= 'auto';
   if (!['auto', 'off'].includes(options.cache)) throw new Error('Cache must be auto or off.');
+  if (options.retryErrors && !options.resume) throw new Error('--retry-errors requires --resume.');
   return options;
 }
 

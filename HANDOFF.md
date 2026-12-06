@@ -18,7 +18,7 @@
 
 ## Git state
 
-- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `4fb4913`. Pushed; working tree clean after that commit.
+- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `63be250`. Working tree clean after that commit.
 
 ## Findings
 
@@ -27,6 +27,7 @@
   - Current commit (eval suite & grader): passed `project.about` (rules owner identity) in `work-grade.mjs`/`work-suite.mjs`; fixed `removed-lines` dropping existing tombstones and enforced tombstone format; removed `registry_free: true` bypasses (`registry_pending` / `registry_deleted`); removed answer leakage in `strong-to-accepted` and added `cause_has: "accepted:"`; fixed `parseReply`/`notice`/`tried_added`/`registry_changed` formatting brittleness; tightened `Effective`/`Origin`/`Prevention`/`evidence_dates` assertions and disambiguated `recurring-to-proposed`, `rung-one-recurred`, `new-lesson-candidate`, and `new-lesson-near-duplicate-class`; fixed legacy `suite.mjs` (`assets` folder), `cases.json` (`combine-exact-repeats`), `loop-cases.json` (`setup-with-tombstone` and answer leaks), and `evals/README.md`.
 - Automated checks after fixes: `npm run check:repo`, `npm run check:static`, `npm run skill:check -- homeostat`, `git diff --check`, all 76 tests in `incubator/homeostat/evals/*.test.mjs`, and fixture replays (`work-suite`: 66/66, `loop-suite`: 56/56, `suite`: 20/20) passed. `agnix` was unavailable; `Homeostat.tla` was untouched (Java 27 is installed on the host, though JVM hung inside the Windows sandbox).
 - Earlier NVIDIA run (`evals/.local/model-2026-12-05T22-35-04-682Z.json`, reasoning low, 16,384 tokens): 49/99 with the skill, 26/99 without; it predates both the `1715898` text fixes and the audit fixes above, so compare per case with care.
+- Shared eval runner (`evals/manifest.mjs`, `evals/run.mjs`, `evals/status.mjs`, `evals/lib.mjs`, `evals/manifest.test.mjs`, `docs/prompt-evaluation.md`): added provider-agnostic live manifest (`evals/.local/runs/<run-id>/manifest.json` + append-only `results.jsonl`), lifecycle states (`starting` / `in_progress` / `completed` / `cancelled` / `failed`), dead-PID crash detection (`npm run eval:status`), resumable checkpoints (`--resume`), and `--retry-errors` for `timeout`/`error` units. Verified with `npm run check:repo`, `npm run check:static`, 49/49 `evals/*.test.mjs`, `npm run eval`, and `npm run eval:status`.
 
 ## Next steps
 
