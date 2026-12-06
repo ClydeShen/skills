@@ -48,8 +48,8 @@ A hook gives feedback. It is not a security boundary.
 ## Context warning
 
 1. Read the agent tool's current documentation for how it shows context use.
-2. If the status line command receives `context_window.used_percentage`, use `node context-window.mjs status` from [context-window.mjs](../assets/context-window.mjs) as that command. The script header describes its behavior.
-3. If the tool supports hooks, add `node context-window.mjs warn` as a hook so the agent gets the warning once.
+2. If the status line command receives `context_window.used_percentage`, copy [context-window.mjs](../assets/context-window.mjs) to `harness/scripts/context-window.mjs` (default location) and use `node harness/scripts/context-window.mjs status` as that command. The script header describes its behavior.
+3. If the tool supports hooks, add `node harness/scripts/context-window.mjs warn` as a hook so the agent gets the warning once.
 4. If the tool offers only built-in status line items, turn on its context item. Report that the agent gets no warning.
 5. Put the project's copy of a personal status line setting where people can turn it on. Show it in the diff review.
 
@@ -63,9 +63,9 @@ Give the project the handoff format in [`SKILL.md`](../SKILL.md#report).
 
 ## Decision trail
 
-1. Copy [decision-trail.mjs](../assets/decision-trail.mjs) into the project.
+1. Copy [decision-trail.mjs](../assets/decision-trail.mjs) to `harness/scripts/decision-trail.mjs` (default location).
 2. Add a row only when the agent decides something that differs from the spec or fills a gap in it. Skip other forks and completed steps.
-3. Run `node decision-trail.mjs` without arguments to print the row format. Make `evidence` name the spec part that the decision differs from, plus a commit, file or output path.
+3. Run `node harness/scripts/decision-trail.mjs` without arguments to print the row format. Make `evidence` name the spec part that the decision differs from, plus a commit, file or output path.
 4. Append a replacement row for a wrong row. Before the handoff, add each missing row.
 5. Link the handoff to the trail. Add `.audit/` to the ignore rules unless the project commits it.
 

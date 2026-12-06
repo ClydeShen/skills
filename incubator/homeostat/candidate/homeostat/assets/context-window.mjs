@@ -1,11 +1,18 @@
 #!/usr/bin/env node
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+// Context window helper with two modes:
+// - `status`: status-line command reading stdin JSON (`session_id`, `context_window.used_percentage`),
+//   printing `context <N>%` (with handoff advice at >=75%), keeping latest per-session state in
+//   `AGENT_CONTEXT_STATE` (default `~/.agents/context-window/state.json`), and pruning entries >24h.
+// - `warn`: hook command reading stdin JSON (`session_id`, `hook_event_name`) and emitting a
+//   one-time `additionalContext` warning when usage reaches >=75% until it drops below 75%.
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 const WARN_AT_PERCENT = 75;
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
-const STATE_FILE = process.env.AGENT_CONTEXT_STATE ?? join(homedir(), '.agents', 'context-window', 'state.json');
+const STATE_FILE =
+  process.env.AGENT_CONTEXT_STATE?.trim() || join(homedir(), '.agents', 'context-window', 'state.json');
 
 // The state holds only the latest value per session: { "<session>": { usedPercent, warned, at } }.
 function readState() {
@@ -17,12 +24,29 @@ function readState() {
   }
 }
 function writeState(state) {
-  mkdirSync(dirname(STATE_FILE), { recursive: true });
-  writeFileSync(STATE_FILE, JSON.stringify(state));
+  const dir = dirname(STATE_FILE);
+  mkdirSync(dir, { recursive: true });
+  const tmp = join(dir, `${basename(STATE_FILE)}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`);
+  try {
+    writeFileSync(tmp, JSON.stringify(state));
+    renameSync(tmp, STATE_FILE);
+  } finally {
+    rmSync(tmp, { force: true });
+  }
+}
+
+function parseInput(raw) {
+  try {
+    const data = JSON.parse(raw || '{}');
+    return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+  } catch {
+    return {};
+  }
 }
 
 function showStatus(statusLine) {
-  const usedPercent = Math.floor(statusLine.context_window?.used_percentage ?? 0);
+  const rawPercent = statusLine.context_window?.used_percentage;
+  const usedPercent = typeof rawPercent === 'number' && Number.isFinite(rawPercent) ? Math.floor(rawPercent) : 0;
   const session = statusLine.session_id;
   if (session) {
     const state = readState();
@@ -41,8 +65,9 @@ function showStatus(statusLine) {
 }
 
 function warnAgent(hook) {
+  if (!hook.session_id) return;
   const state = readState();
-  const entry = state[hook.session_id];
+  const entry = Object.hasOwn(state, hook.session_id) ? state[hook.session_id] : undefined;
   if (!entry || !(entry.usedPercent >= WARN_AT_PERCENT) || entry.warned === true) return;
   writeState({ ...state, [hook.session_id]: { ...entry, warned: true } });
   const additionalContext = `This session has used ${entry.usedPercent}% of its context window. Finish the current verified step, write the handoff, and suggest a new session.`;
@@ -52,7 +77,7 @@ function warnAgent(hook) {
 let input = '';
 process.stdin.on('data', (chunk) => (input += chunk));
 process.stdin.on('end', () => {
-  const data = JSON.parse(input || '{}');
+  const data = parseInput(input);
   if (process.argv[2] === 'warn') warnAgent(data);
   else showStatus(data);
 });

@@ -325,7 +325,7 @@ test('Tried is optional and valid items pass', () => {
     {
       lessons: lesson('L-0001', {
         Tried:
-          '2026-12-01 rung 3 lint rule: rejected; 2026-12-02 rung 4 hook: failed proof; 2026-12-03 rung 6 text: recurred',
+          '2026-12-01 rung 3 lint rule: rejected; 2026-12-02 rung 4 hook: failed proof; 2026-12-03 rung 5 text: recurred',
       }),
     },
     (run) => assert.equal(run().status, 0),
@@ -421,4 +421,83 @@ test('a Prevention that names a removed entry is an error', () =>
     { lessons: lesson('L-0001', { Prevention: 'R-0004' }), registry: removedSection(removedLine()) },
     'L-0001',
     /Prevention names removed entry R-0004/,
+  ));
+
+test('rung 6 in Tried is rejected as malformed', () =>
+  expectError(
+    { lessons: lesson('L-0001', { Tried: '2026-12-01 rung 6 text: recurred' }) },
+    'L-0001',
+    /malformed Tried item/,
+  ));
+
+test('a non-none exception missing expires is an error', () =>
+  expectError(
+    { registry: entry('R-0001', { Exceptions: 'src/a.ts, legacy, approved by Sam' }) },
+    'R-0001',
+    /missing expires in Exceptions/,
+  ));
+
+test('duplicate fields inside the same section are errors', () => {
+  expectError({ lessons: `${lesson('L-0001')}- State: recurring\n` }, 'L-0001', /duplicate field State/);
+  expectError({ registry: `${entry('R-0001')}- Level: text\n` }, 'R-0001', /duplicate field Level/);
+  expectError(
+    { registry: policies('Recurrence threshold: 2', 'Recurrence threshold: 3') },
+    'registry.md',
+    /duplicate field Recurrence threshold/,
+  );
+});
+
+test('trailing whitespace on section headings is trimmed', () =>
+  inProject(
+    {
+      lessons: `${lesson('L-0001').replace('## L-0001: Title', '## L-0001: Title   ')}`,
+      registry:
+        `# Registry\n\n## Policies   \n\n- Recurrence threshold: 2\n\n` +
+        `${entry('R-0001').replace('## R-0001: Title', '## R-0001: Title\t ')}` +
+        `\n## Removed   \n\n${removedLine()}\n`,
+    },
+    (run) => {
+      const result = run();
+      assert.equal(result.status, 0);
+      assert.deepEqual(result.lines, [['ok', '1 lessons, 1 entries, 0 errors, 0 signals']]);
+    },
+  ));
+
+test('HTML comments and fenced code blocks under Removed and in sections are ignored', () =>
+  inProject(
+    {
+      lessons: [
+        '<!--',
+        '## L-9999: Commented lesson',
+        '- State: invalid',
+        '-->',
+        '```markdown',
+        '## L-9998: Example in backtick fence',
+        '- State: broken',
+        '```',
+        '~~~markdown',
+        '## L-9997: Example in tilde fence',
+        '- State: broken',
+        '~~~',
+        `${lesson('L-0001', { Cause: 'check rejects `<!--` tags <!-- inline note -->' })}<!--\n- State: duplicate-in-comment\n-->\n`,
+      ].join('\n'),
+      registry: [
+        policies('Registry budget: 1 <!-- comment -->'),
+        entry('R-0001'),
+        '## Removed',
+        '',
+        '<!-- One tombstone line per removed entry, in this format. Delete the line when the part returns.',
+        '- R-0004 <name>: removed YYYY-MM-DD; <reason>; return when <condition>',
+        '-->',
+        '',
+        '```markdown',
+        '- R-0005 <example>: removed YYYY-MM-DD; <reason>; return when <condition>',
+        '```',
+      ].join('\n'),
+    },
+    (run) => {
+      const result = run();
+      assert.equal(result.status, 0);
+      assert.deepEqual(result.lines, [['ok', '1 lessons, 1 entries, 0 errors, 0 signals']]);
+    },
   ));

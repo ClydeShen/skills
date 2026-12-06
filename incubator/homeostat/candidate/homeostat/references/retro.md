@@ -43,11 +43,13 @@ For a new check:
 3. Connect the check in the working tree. Get a [red-green proof](proof.md) of the check and each connection that you can test before the review. Where you can, prove that it fails on the real past mistake. Give any other connection the verdict `not checked: needs take effect`.
 4. Run the check on the current project files. Review every finding.
 5. If the check rejects valid work, make it more precise. Then prove it again.
-6. If it finds old problems, propose a baseline that fails only when a change adds more. An exception sits on the offending line with a reason beyond making the check pass, an expiry date and the person who approved it.
+6. If it finds old problems, propose a baseline that fails only when a change adds more. An exception sits on the offending line with a reason beyond making the check pass, an expiry date and the person who approved it; record it in that entry's `Exceptions` field in `harness/registry.md` ([format](loop.md#registry)) as well so `loop-check` tracks expiry.
 
 Use a text rule when no reliable check can make the decision. Put such a judgment rule where the reviewer reads it, because the reviewer holds a diff and less context than the implementer. If a one-time problem is not serious, retain its lesson or explain why it has no further use.
 
-**Done when** each selected problem has one chosen rung and its evidence, or a reason to wait. Each proposed check has a [verdict](../SKILL.md#terms). Each rule, check and policy has a registry entry in its proposal. Each proposal carries its ready diff, so one approval reply can take effect.
+When no higher rung is left or when choosing `Accept` (rung 6), follow the [lesson loop](../assets/harness-readme.md#lesson-loop) instead of proposing a weaker rung or a registry entry: ask the rules owner in the report to accept the lesson or keep it `recurring` with a reason, and set `State: accepted` only after they accept with no proposal waiting.
+
+**Done when** each selected problem has one chosen rung and its evidence, an `Accept` question per the [lesson loop](../assets/harness-readme.md#lesson-loop), or a reason to wait. Each proposed check has a [verdict](../SKILL.md#terms). Each proposed rule, check and policy has a registry entry in its proposal, and each proposal carries its ready diff so one approval reply can take effect.
 
 ## 4. Find what to prune
 

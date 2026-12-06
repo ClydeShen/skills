@@ -99,7 +99,7 @@ Choose the action that owns the next item:
 3. Report in this order:
    - one sentence with the result for the parts in use;
    - the next item, its reason, evidence, action and the person who can approve it; name retro for each `recurring` lesson or `recurred-after-prevention` signal. This is the report, not a notice;
-   - **Signals**: each loop-check signal and each signal from [capture](../assets/capture.md) that you found, in the lesson format of [capture](../assets/capture.md). Write them in the report only;
+   - **Signals**: write in the report only: lesson signals (`threshold-reached`, `recurred-after-prevention` or newly noticed problems) in the lesson format of [capture](../assets/capture.md), and registry or policy signals (`review-due`, `over-budget`, `exception-expired`) as registry findings;
    - **Parts in use**, grouped by verdict. Put problems and parts that were not checked first;
    - **Coverage**, brief and separate from the verdicts;
    - reused evidence and other limits.

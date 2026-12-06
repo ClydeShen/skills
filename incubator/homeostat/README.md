@@ -2,7 +2,7 @@
 
 Homeostat is for people who keep reminding agents about the same rules, or who are not sure whether their project's checks really run. It helps build, check and maintain the project's own system for reliable agent work.
 
-Stage: draft. Updated: 2026-12-02. Authority: the owner chose one skill with `setup`, `doctor` and `evolve` actions, then asked the agent to write it on 2026-12-02. Later that day the owner renamed `evolve` to `retro` and removed the sandbox requirement. Basis: the package and first evaluation cases exist. No model has run the cases. One trial project was set up on 2026-12-02, but the owner found that its design could not show what the skill contributed. The owner has not reviewed the cases or a move to `internal`.
+Stage: internal. Updated: 2026-12-06. Authority: the owner chose one skill with `setup`, `doctor` and `retro` actions on 2026-12-02 (removing the sandbox requirement) and renamed it from `harness` to `homeostat` on 2026-12-05 (`metadata.internal: true` in [SKILL.md](./candidate/homeostat/SKILL.md)). Basis: the authoring package, runnable evaluation suites, script unit tests and an optional TLA+ model of the lesson loop are in place; two trial projects ran on 2026-12-02 (the first could not show what the skill contributed, and the second surfaced setup and portability gaps), and real-model evals are in progress in the [evaluation record](./evaluation.md).
 
 ## Use it for
 
@@ -24,7 +24,7 @@ The skill does not fix product bugs, plan tickets or own the project's intent. I
 
 ## Status and feedback
 
-Tests cover the package format and the evaluation grader. They do not show that setup creates useful rules and checks, doctor finds real problems without changes, or retro makes good decisions. See the [evaluation record](./evaluation.md).
+Tests cover the package format, the evaluation graders, the runtime scripts and the optional TLA+ state-machine model, and real-model evals of the lesson loop are in progress. They do not yet show that `setup` creates useful rules and checks, `doctor` finds real problems without changes, or `retro` makes good decisions across real projects. See the [evaluation record](./evaluation.md).
 
 Approval and read-only rules are instructions, not permission controls. Use project permissions and review for real protection. Tests and package installs can run project code, so use an isolated environment with limited access for untrusted projects.
 

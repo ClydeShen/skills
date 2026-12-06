@@ -18,11 +18,11 @@ Homeostat builds the project's own instructions, rules, checks, hooks and lesson
 4. Read the selected file in full. Then begin the action.
 5. Stay inside the selected action. Recommend any other action in the report.
 
-| Action     | Use it to                                                   | Read                           | Effect on the project                                          |
-| ---------- | ----------------------------------------------------------- | ------------------------------ | -------------------------------------------------------------- |
-| **setup**  | Build a missing part, or adapt the parts to new conditions  | [setup](references/setup.md)   | Working tree, then diff review. The rules owner chooses scope. |
-| **doctor** | Check the parts in use, and suggest one useful next item    | [doctor](references/doctor.md) | None (read-only). Name a target for a smaller check.           |
-| **retro**  | Turn lessons into prevention and prune what no longer helps | [retro](references/retro.md)   | Working tree, then diff review. Safe lesson cleanup is direct. |
+| Action     | Use it to                                                   | Read                           | Effect on the project                                                                                                                         |
+| ---------- | ----------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| **setup**  | Build a missing part, or adapt the parts to new conditions  | [setup](references/setup.md)   | Working tree, then diff review. The rules owner chooses scope.                                                                                |
+| **doctor** | Check the parts in use, and suggest one useful next item    | [doctor](references/doctor.md) | Read-only by default; asks before temporary proof edits. Name a target for a smaller check.                                                   |
+| **retro**  | Turn lessons into prevention and prune what no longer helps | [retro](references/retro.md)   | Working tree, then diff review. Capture, evidence, `Tried` and `recurring` updates are direct; merging or removing lessons needs diff review. |
 
 If a request asks for doctor and a change, run doctor first and report its result. Then begin the change action with its own approvals.
 
@@ -35,7 +35,7 @@ Use each term with this meaning only.
 - **Verdict:** the end of each checked item. One of `proved`, `problem: <what>` or `not checked: <blocker>`. A blocker is `needs approval`, `needs take effect`, `tool missing`, `no network` or `outside scope`.
 - **Baseline:** a file that lists existing violations of a check. The check fails on any violation that is not in the file. Entries may only be removed. Use the tool's own mechanism when it has one.
 - **INTENT:** an optional project file for stable outcomes, reasons, scope and constraints.
-- **Take effect:** the named authority approves a change after reviewing its diff (the **diff review**). Until then, a change in the working tree is a proposal that Git can undo. A change to agent permissions or hooks, or an action outside the files such as an install or a Git setting, acts at once. Make it only after its authority has seen the exact change.
+- **Take effect:** the named authority keeps a change after reviewing its diff (the **diff review**), or accepts a lesson in a reply (`accepted`). Until then, a change in the working tree is a proposal that Git can undo. A change whose authority is Agent takes effect when the agent makes it. A change to agent permissions or hooks, or an action outside the files such as an install or a Git setting, acts at once. Make it only after its authority has seen the exact change.
 - **Rules owner:** the person who may approve changes to rules, checks, hooks and permissions.
 - **Intent owner:** the person who may confirm the project's intent and the meaning of its terms.
 - **Signal, lesson, state, rung:** defined in [capture](assets/capture.md) and the [README template](assets/harness-readme.md#lesson-loop).
@@ -66,11 +66,11 @@ When the rules owner has chosen the scope, create and prove the chosen changes i
 
 Follow this table at the start, during and at the end of each action. `loop-check` is `node harness/scripts/loop-check.mjs`; [loop](references/loop.md#run-loop-check) explains its output.
 
-| Moment | setup                                                                                                          | doctor                                                          | retro                                                                                                         |
-| ------ | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Start  | Run `loop-check` if it exists. Report its errors, signals and counts.                                          | Same. The script is read-only.                                  | Same. Fix each error first. Then read every `recurring` lesson.                                               |
-| During | Capture each problem that a person points out. Add a registry entry for each rule, check or policy you create. | List each signal in the report in lesson format. Write nothing. | Capture each problem that a person points out. Create the changes that the approval table reserves for retro. |
-| End    | Run `loop-check` again. It must pass.                                                                          | See doctor step 5.                                              | Run `loop-check` again. It must pass.                                                                         |
+| Moment | setup                                                                                                          | doctor                                                                                                                                                 | retro                                                                                                         |
+| ------ | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| Start  | Run `loop-check` if it exists. Report its errors, signals and counts.                                          | Same. The script is read-only.                                                                                                                         | Same. Fix each error first. Then read every `recurring` lesson.                                               |
+| During | Capture each problem that a person points out. Add a registry entry for each rule, check or policy you create. | Read-only by default; ask before temporary proof edits. In the report, list lesson signals in lesson format and registry signals as registry findings. | Capture each problem that a person points out. Create the changes that the approval table reserves for retro. |
+| End    | Run `loop-check` again. It must pass.                                                                          | See doctor step 5.                                                                                                                                     | Run `loop-check` again. It must pass.                                                                         |
 
 To capture a problem, follow [capture](assets/capture.md). Before you add or change a registry entry, read the [registry format](references/loop.md#registry). The [lesson loop](assets/harness-readme.md#lesson-loop) defines each state change.
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -12,7 +12,7 @@ function inProject(check) {
   const folder = mkdtempSync(join(tmpdir(), 'decision-trail-'));
   const run = (...args) => spawnSync(process.execPath, [script, ...args], { cwd: folder, encoding: 'utf8' });
   try {
-    check({ run, rows: (task) => readFileSync(join(folder, '.audit', `${task}.tsv`), 'utf8').split('\n') });
+    check({ folder, run, rows: (task) => readFileSync(join(folder, '.audit', `${task}.tsv`), 'utf8').split('\n') });
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
@@ -37,6 +37,38 @@ test('cells stay on one line and cannot run as formulas', () =>
 
 test('a wrong slug or a missing cell is refused', () =>
   inProject(({ run }) => {
-    assert.equal(run('../x', 'a', 'b', 'c', 'd', 'e').status, 2);
-    assert.equal(run('task', 'a', 'b').status, 2);
+    for (const args of [['../x', 'a', 'b', 'c', 'd', 'e'], ['task', 'a', 'b'], ['--root'], ['--root=']]) {
+      const result = run(...args);
+      assert.equal(result.status, 2);
+      assert.equal(result.stdout, '');
+      assert.match(result.stderr, /^usage:/);
+    }
+  }));
+
+test('zero arguments print the row format and usage to stdout and exit 0', () =>
+  inProject(({ run }) => {
+    const result = run();
+    assert.equal(result.status, 0);
+    assert.equal(result.stderr, '');
+    assert.match(result.stdout, /^usage:/);
+    assert.match(result.stdout, /ts\tphase\tdecision\twhy\tevidence\tresult/);
+  }));
+
+test('--root writes to the target folder instead of cwd', () =>
+  inProject(({ folder, run }) => {
+    const target = mkdtempSync(join(tmpdir(), 'decision-trail-root-'));
+    try {
+      assert.equal(run('--root', target, 'login', 'frame', 'one table', 'simpler', 'spec 1', 'open').status, 0);
+      assert.equal(run(`--root=${target}`, 'login', 'build', 'kept', 'ok', 'PR 2', 'pass').status, 0);
+      const rows = readFileSync(join(target, '.audit', 'login.tsv'), 'utf8').split('\n');
+      assert.equal(rows[0], 'ts\tphase\tdecision\twhy\tevidence\tresult');
+      assert.match(rows[1], /\tframe\tone table\tsimpler\tspec 1\topen$/);
+      assert.match(rows[2], /\tbuild\tkept\tok\tPR 2\tpass$/);
+      assert.equal(existsSync(join(folder, '.audit')), false);
+    } finally {
+      rmSync(target, { recursive: true, force: true });
+    }
+    const checkCwd = run('--root', target);
+    assert.equal(checkCwd.status, 2);
+    assert.match(checkCwd.stderr, /^usage:/);
   }));

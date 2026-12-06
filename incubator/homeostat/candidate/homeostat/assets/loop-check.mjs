@@ -30,9 +30,74 @@ const signal = (id, where, message) => signals.push(['signal', id, where, messag
 const isDate = (text) =>
   /^\d{4}-\d\d-\d\d$/.test(text) && !Number.isNaN(Date.parse(text)) && new Date(text).toISOString().startsWith(text);
 
+const findClosingTicks = (line, from, len) => {
+  for (let i = from; i < line.length; ) {
+    if (line[i] !== '`') {
+      i += 1;
+      continue;
+    }
+    let run = 0;
+    while (line[i + run] === '`') run += 1;
+    if (run === len) return i;
+    i += run;
+  }
+  return -1;
+};
+
+const stripIgnored = (text) => {
+  const out = [];
+  let fence = null;
+  let inComment = false;
+  for (const line of text.split(/\r?\n/)) {
+    if (fence) {
+      const close = /^\s*(`{3,}|~{3,})\s*$/.exec(line);
+      if (close && close[1][0] === fence.char && close[1].length >= fence.len) fence = null;
+      continue;
+    }
+    if (!inComment) {
+      const open = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
+      if (open && !(open[1][0] === '`' && open[2].includes('`'))) {
+        fence = { char: open[1][0], len: open[1].length };
+        continue;
+      }
+    }
+    let cleaned = '';
+    for (let pos = 0; pos < line.length; ) {
+      if (inComment) {
+        const end = line.indexOf('-->', pos);
+        if (end === -1) break;
+        inComment = false;
+        pos = end + 3;
+      } else if (line[pos] === '`') {
+        let len = 0;
+        while (line[pos + len] === '`') len += 1;
+        const end = findClosingTicks(line, pos + len, len);
+        const spanEnd = end === -1 ? pos + len : end + len;
+        cleaned += line.slice(pos, spanEnd);
+        pos = spanEnd;
+      } else if (line.startsWith('<!--', pos)) {
+        inComment = true;
+        pos += 4;
+      } else {
+        cleaned += line[pos];
+        pos += 1;
+      }
+    }
+    if (!inComment && cleaned !== line) {
+      const open = /^\s*(`{3,}|~{3,})(.*)$/.exec(cleaned);
+      if (open && !(open[1][0] === '`' && open[2].includes('`'))) {
+        fence = { char: open[1][0], len: open[1].length };
+        continue;
+      }
+    }
+    if (cleaned !== '' || line === '') out.push(cleaned);
+  }
+  return out.join('\n');
+};
+
 const read = (name) => {
   const file = join(root, 'harness', name);
-  return existsSync(file) ? readFileSync(file, 'utf8') : '';
+  return existsSync(file) ? stripIgnored(readFileSync(file, 'utf8')) : '';
 };
 
 const sections = (text, prefix) => {
@@ -41,12 +106,15 @@ const sections = (text, prefix) => {
   for (const line of text.split(/\r?\n/)) {
     const heading = /^## (.*)$/.exec(line);
     if (heading) {
-      current = { title: heading[1], fields: new Map() };
+      current = { title: heading[1].trimEnd(), fields: new Map(), duplicates: new Set() };
       found.push(current);
       continue;
     }
     const field = /^- ([^:]+): ?(.*)$/.exec(line);
-    if (field && current && !current.fields.has(field[1])) current.fields.set(field[1], field[2].trim());
+    if (field && current) {
+      if (current.fields.has(field[1])) current.duplicates.add(field[1]);
+      else current.fields.set(field[1], field[2].trim());
+    }
   }
   return found.filter((s) => s.title.startsWith(`${prefix}-`) || s.title === 'Policies' || s.title === 'Removed');
 };
@@ -62,11 +130,13 @@ const removedLines = (text) => {
 };
 
 const records = (text, prefix) => {
+  const file = prefix === 'L' ? 'lessons.md' : 'registry.md';
   const list = [];
   const seen = new Set();
   let policies = new Map();
   for (const section of sections(text, prefix)) {
     if (section.title === 'Policies') {
+      for (const name of section.duplicates) fail(file, `duplicate field ${name}`);
       policies = section.fields;
       continue;
     }
@@ -76,6 +146,7 @@ const records = (text, prefix) => {
       fail(section.title, 'malformed ID or title');
       continue;
     }
+    for (const name of section.duplicates) fail(match[1], `duplicate field ${name}`);
     if (seen.has(match[1])) fail(match[1], 'duplicate ID');
     seen.add(match[1]);
     list.push({ id: match[1], fields: section.fields });
@@ -91,9 +162,10 @@ const checkDate = (record, name, value) => {
 };
 
 const lessons = records(read('lessons.md'), 'L');
-const registry = records(read('registry.md'), 'R');
+const registryText = read('registry.md');
+const registry = records(registryText, 'R');
 const removed = new Map();
-for (const line of removedLines(read('registry.md'))) {
+for (const line of removedLines(registryText)) {
   const match = /^- (R-\d{4}) (\S[^:]*): removed (\S+); (\S.*); return when (\S.*)$/.exec(line);
   if (!match) {
     fail('registry.md', `malformed Removed line: ${line}`);
@@ -136,7 +208,7 @@ for (const lesson of lessons.list) {
     .split(';')
     .map((part) => part.trim())
     .filter(Boolean)) {
-    const tried = /^(\S+) rung [1-6] \S.*: (rejected|failed proof|recurred)$/.exec(item);
+    const tried = /^(\S+) rung [1-5] \S.*: (rejected|failed proof|recurred)$/.exec(item);
     if (!tried) fail(lesson.id, `malformed Tried item: ${item}`);
     else checkDate(lesson, 'Tried', tried[1]);
   }
@@ -189,9 +261,16 @@ for (const entry of registry.list) {
   if (get('Effective') && get('Effective') !== 'pending') checkDate(entry, 'Effective', get('Effective'));
   const review = get('Review by');
   if (review) checkDate(entry, 'Review by', review);
-  for (const item of get('Exceptions').split(';')) {
-    const expiry = /expires ([^\s,]+)/.exec(item)?.[1];
-    if (!expiry) continue;
+  for (const item of get('Exceptions')
+    .split(';')
+    .map((part) => part.trim())
+    .filter(Boolean)) {
+    if (item === 'none') continue;
+    const expiry = /\bexpires ([^\s,]+)/.exec(item)?.[1];
+    if (!expiry) {
+      fail(entry.id, `missing expires in Exceptions: ${item}`);
+      continue;
+    }
     checkDate(entry, 'Exceptions', expiry);
     if (isDate(expiry) && expiry < today) signal('exception-expired', entry.id, `exception expired ${expiry}`);
   }

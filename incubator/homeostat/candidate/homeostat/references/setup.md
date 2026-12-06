@@ -49,7 +49,7 @@ If an uncertainty could change the scope and the project cannot answer it, ask t
       | `Comment policy: none-in-code`       | Comments cannot drift from code. Code lessons go to tests, checks or the registry. | Tool directives such as suppression comments with a reason, and license headers, stay. Old comments need a baseline. | The linter's comment rules plus a baseline                                                        |
       | `Lint severity policy: off-or-error` | Every rule is off or error, so no warning goes unread.                             | Old violations need a baseline.                                                                                      | A config scan, or the tool's zero-warning flag such as ESLint `--max-warnings 0`, plus a baseline |
 
-   4. Each part of the usual starting set that you did not choose, with the reason. For language checks, name each tool and what it finds, so that the owner can see what is missing. Name useful parts that can wait and what would make them useful.
+   4. In an initial setup, each part of the usual starting set that you did not choose, with the reason; skip this list for a narrow targeted request, such as adding one hook or rule. For language checks, name each tool and what it finds, so that the owner can see what is missing. Name useful parts that can wait and what would make them useful.
    5. Each location that differs from the default, each dependency install, install script and network use, the exact content of each hook and permission change, and each install step that turns a hook on.
 
 6. Ask for one reply. The rules owner chooses the scope and confirms each tool by name. The intent owner corrects or confirms the playback. If the playback is not confirmed, leave INTENT out of the scope.
@@ -66,26 +66,26 @@ Create only the chosen parts, in the working tree.
 
 Use this map. Create a location when it has its first content. Create a tool folder when the project uses that tool.
 
-| Default location                             | Content                                                          |
-| -------------------------------------------- | ---------------------------------------------------------------- |
-| `AGENTS.md`                                  | Short agent entry point                                          |
-| `GLOSSARY.md`                                | Shared terms                                                     |
-| `harness/README.md`                          | Parts in use, locations, owners, approvals and maintenance       |
-| `harness/rules/`                             | Full text of each rule, including writing rules                  |
-| `harness/lessons.md`                         | Lessons and their results                                        |
-| `harness/registry.md`                        | One entry per rule, check and policy, and the policy lines       |
-| `harness/rules/capture.md`                   | The daily-work rule for lessons                                  |
-| `harness/scripts/`                           | Project check scripts, including `loop-check.mjs`                |
-| `harness/INTENT.json`                        | Stable outcomes, reasons, scope and constraints                  |
-| `.agents/skills/`                            | Shared project skills, usually installed with skills.sh          |
-| `.claude/`, `.codex/` or another tool folder | That tool's settings and hooks                                   |
-| `artifacts/`                                 | Longer-lived agent output for people, such as plans and reports  |
-| `docs/adr/`                                  | Important decisions and their reasons                            |
-| `docs/as-build/`                             | Readable descriptions of the project's current state, for people |
+| Default location                             | Content                                                                                  |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `AGENTS.md`                                  | Short agent entry point                                                                  |
+| `GLOSSARY.md`                                | Shared terms                                                                             |
+| `harness/README.md`                          | Parts in use, locations, owners, approvals and maintenance                               |
+| `harness/rules/`                             | Full text of each rule, including writing rules                                          |
+| `harness/lessons.md`                         | Lessons and their results                                                                |
+| `harness/registry.md`                        | One entry per rule, check and policy, and the policy lines                               |
+| `harness/rules/capture.md`                   | The daily-work rule for lessons                                                          |
+| `harness/scripts/`                           | Project scripts, such as `loop-check.mjs`, `context-window.mjs` and `decision-trail.mjs` |
+| `harness/INTENT.json`                        | Stable outcomes, reasons, scope and constraints                                          |
+| `.agents/skills/`                            | Shared project skills, usually installed with skills.sh                                  |
+| `.claude/`, `.codex/` or another tool folder | That tool's settings and hooks                                                           |
+| `artifacts/`                                 | Longer-lived agent output for people, such as plans and reports                          |
+| `docs/adr/`                                  | Important decisions and their reasons                                                    |
+| `docs/as-build/`                             | Readable descriptions of the project's current state, for people                         |
 
 1. Adapt the [README template](../assets/harness-readme.md) into `harness/README.md`. List each chosen part under **Parts in use**. This list tells doctor what the project relies on. If the README is not in scope, use the project's instructions for this list.
 2. If writing rules are in scope, adapt the [writing rules template](../assets/writing-rules.md).
-3. In each template, fill in every placeholder. Remove the comments.
+3. In each template, fill in every placeholder. Remove the template instruction comments (`<!-- Template: ... -->`).
 4. If a glossary is in scope, start with terms that the project already uses. Write each entry as **Glossary entry** in the writing rules template says. If a term has two meanings, or two terms share one meaning, ask the intent owner. Name the file `GLOSSARY.md`.
 5. If ADRs are in scope, write each important decision and its reasons as an ADR in `docs/adr/`.
 6. If INTENT is in scope, draft it from the confirmed playback with the [INTENT format](intent-format.md). If `intent-modeling` is available, use it to check the meaning. The intent owner confirms the draft in the diff review.
