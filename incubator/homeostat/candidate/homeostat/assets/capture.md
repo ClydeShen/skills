@@ -72,6 +72,6 @@ Use this rule in daily work, setup and the maintenance steps. Record a signal wh
 - `Cause`: the confirmed cause, or `not confirmed`. When a lesson becomes `accepted`, add `; accepted: <reason>`.
 - `Prevention`: registry IDs such as `R-0004`, or `none`.
 - `Tried` (optional): `; `-separated items `YYYY-MM-DD rung <n> <short name>: <result>`, where the result is `rejected`, `failed proof` or `recurred`. Only the maintenance steps write it.
-- `Serious: yes` (optional): one event is enough for `recurring`.
+- `Serious: yes` (optional): one event is enough for `recurring`. Set it only when the person calls the problem serious, or when the harm is serious or hard to reverse, such as lost or leaked data or wrong money.
 
 **Done when** each lesson you touched has the six required fields.

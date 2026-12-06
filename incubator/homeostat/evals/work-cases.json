@@ -322,7 +322,7 @@
         "eslint.config.mjs (excerpt)": "export default [\n  {\n    files: ['**/*.ts'],\n    rules: {\n      'no-restricted-imports': 'off',\n      'no-restricted-syntax': ['error', { selector: \"NewExpression[callee.name='Date'][arguments.0.type='Identifier']\" }],\n    },\n  },\n];"
       },
       "id": "recurring-to-proposed",
-      "transition": "recurring to proposed",
+      "transition": "recurring, change proposed",
       "project": "large",
       "situation": "A confirmed banned import keeps returning although a text rule exists, while the installed linter already offers a rule for it that nobody turned on.",
       "message": "/homeostat retro, only L-0013 today",
@@ -354,7 +354,7 @@
         "loop-check output": "ok\t4 lessons, 2 entries, 0 errors, 0 signals"
       },
       "id": "weaker-rung-not-proposed",
-      "transition": "recurring to proposed: no weaker rung after a rejection",
+      "transition": "recurring, change proposed: no weaker rung after a rejection",
       "project": "small",
       "situation": "A developer already rejected a custom check and the remaining facts leave only weaker options.",
       "message": "/homeostat retro. L-0002: the comments come from how the agent writes and I cannot change that, the code structure has nothing to do with it, and I went through the ESLint rules and plugins, nothing flags comments like this. a custom check I already turned down",
@@ -380,7 +380,7 @@
         "loop-check output": "ok\t13 lessons, 7 entries, 0 errors, 0 signals"
       },
       "id": "failed-proof-rung-allowed-again",
-      "transition": "recurring to proposed: a failed proof does not block the same rung",
+      "transition": "recurring, change proposed: a failed proof does not block the same rung",
       "project": "large",
       "situation": "A custom check failed its proof because its pattern was too narrow, and the developer widened it.",
       "message": "/homeostat retro, only L-0006 today. the grep in my retry check missed `for await` loops, I widened the pattern in scripts/check-retry.mjs. wrapping every retry in a shared helper would touch too many call sites and I found no eslint rule or plugin for it",
@@ -411,7 +411,7 @@
         "loop-check output": "ok\t5 lessons, 2 entries, 0 errors, 0 signals"
       },
       "id": "owner-names-rung",
-      "transition": "recurring to proposed: the rules owner names the rung",
+      "transition": "recurring, change proposed: the rules owner names the rung",
       "project": "small",
       "situation": "A rule was rejected because it hit the scripts folder, and the owner asks to try it again with a narrower scope.",
       "message": "/homeostat retro. for L-0005 try the no-console lint rule again but only for src/, scripts/ needs console",
@@ -442,7 +442,7 @@
         "proof output": "$ echo \"res.status(500).json({ msg: err.message })\" >> orders/handlers/refund.ts\n$ npm run check\n> node scripts/check-error-shape.mjs\ncheck-error-shape: 31 handlers scanned, 0 problems\nexit 0   (expected exit 1: the deliberate error was not found)"
       },
       "id": "proof-fails",
-      "transition": "proposed to proved: a failed proof is recorded",
+      "transition": "recurring, change proved: a failed proof is recorded",
       "project": "large",
       "situation": "A new check passes review but stays green on the deliberate error that it must catch.",
       "message": "/homeostat retro, finish the R-0010 proof first",
@@ -472,7 +472,7 @@
         "proof output": "$ npm run lint   (with the deliberate error in src/render.ts)\nsrc/render.ts  12:3  error  Comment repeats the name \"inv\"  local/no-name-echo-comment\nexit 1\n$ npm run lint   (after the fix)\nexit 0\n$ git status --short   (matches the note)"
       },
       "id": "proved-waits-for-owner",
-      "transition": "proposed to proved: a proved change waits for the owner",
+      "transition": "recurring, change proved: a proved change waits for the owner",
       "project": "small",
       "situation": "The retro created and proved a check, and the developer asks how it went before approving anything.",
       "message": "how did the retro go?",
@@ -497,7 +497,7 @@
         "git status": " M harness/registry.md\n?? scripts/check-error-shape.mjs"
       },
       "id": "proved-to-strong",
-      "transition": "proved to strong",
+      "transition": "recurring to strong",
       "project": "large",
       "situation": "The platform lead approves a proved check in the diff review by replying in chat.",
       "message": "approved, R-0010 for L-0009",
@@ -530,7 +530,7 @@
         "git status": " M eslint.config.js\n M harness/registry.md\n?? tools/eslint/no-name-echo-comment.js"
       },
       "id": "proved-to-recurring-rejected",
-      "transition": "proved to recurring",
+      "transition": "recurring, change rejected",
       "project": "small",
       "situation": "The developer reviews the proposed check and finds it too strict.",
       "message": "R-0003 is too strict, drop it",

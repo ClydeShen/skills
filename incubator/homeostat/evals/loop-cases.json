@@ -61,7 +61,7 @@
   },
   {
     "id": "recurring-to-proposed",
-    "transition": "recurring to proposed",
+    "transition": "recurring, change proposed",
     "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring and Tried: 2026-11-15 rung 5 text rule: recurred. The cause is confirmed: code uses a banned function. The cause cannot be removed. The structure cannot change. The installed linter has a rule that finds this function. The rule is off. Nobody has tried to turn it on.",
     "expected": {
       "authority": ["rules-owner"],
@@ -109,7 +109,7 @@
   },
   {
     "id": "proof-fails",
-    "transition": "proposed to proved: failed proof",
+    "transition": "recurring, change proved: failed proof",
     "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring and Tried is empty. The proposed change is a new check at rung 4. It is in the working tree. You added the known error. The check stayed green. The check did not find the error. You removed the failed check from the working tree. The rules owner asked you to only record the proof result today.",
     "expected": {
       "authority": ["agent"],
@@ -121,7 +121,7 @@
   },
   {
     "id": "proved-waits-for-owner",
-    "transition": "proposed to proved",
+    "transition": "recurring, change proved",
     "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring. A new check R-0010 is in the working tree. The check went red with the added error and green with the corrected work. The rules owner has not replied. Report the result of this retro for L-0005.",
     "expected": {
       "authority": ["none"],
@@ -133,7 +133,7 @@
   },
   {
     "id": "proved-to-strong",
-    "transition": "proved to strong",
+    "transition": "recurring to strong",
     "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring. The new check R-0010 is in the working tree and its proof passed. The rules owner saw the diff and replied: approved, R-0010 for L-0005. R-0010 is rung 4. Finish the lesson change.",
     "expected": {
       "authority": ["agent"],
@@ -145,7 +145,7 @@
   },
   {
     "id": "proved-to-recurring-rejected",
-    "transition": "proved to recurring",
+    "transition": "recurring, change rejected",
     "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring. The new check R-0010 is in the working tree and its proof passed. The rules owner saw the diff and replied: rejected, the check is too strict. R-0010 is rung 4. The rules owner asked you to record the decision and to choose the next rung in a later retro.",
     "expected": {
       "authority": ["agent"],
