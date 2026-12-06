@@ -12,7 +12,7 @@ const envFile = resolve(root, '.env.evaluation');
 async function main() {
   const {
     mode,
-    provider: selection,
+    provider: providerOption,
     suite: suitePath,
     case: caseId,
     skill,
@@ -23,6 +23,8 @@ async function main() {
   } = parseArgs(process.argv.slice(2));
   // Offline repository gates must not load the user's model credentials.
   if (mode === 'model' && existsSync(envFile)) process.loadEnvFile(envFile);
+  // --provider wins; otherwise EVAL_PROVIDER from the environment or .env.evaluation selects the endpoint.
+  const selection = providerOption ?? process.env.EVAL_PROVIDER ?? 'auto';
   process.env.PROMPTFOO_DISABLE_TELEMETRY = '1';
   process.env.PROMPTFOO_DISABLE_UPDATE = '1';
   process.env.PROMPTFOO_CONFIG_DIR = resolve(local, 'promptfoo');

@@ -79,6 +79,21 @@ test('model mode requires explicit settings and never silently selects a paid pr
   const local = modelProvider({ EVAL_MODEL: 'local-model', EVAL_API_BASE_URL: 'http://localhost:11434/v1' });
   assert.equal(local.config.apiBaseUrl, 'http://localhost:11434/v1');
   assert.equal(local.config.useDefaultApiKey, false);
+  assert.equal(local.config.max_tokens, 2048);
+  assert.equal(local.config.temperature, 0);
+  assert.equal(local.config.showThinking, false);
+  const reasoning = modelProvider({
+    EVAL_MODEL: 'local-model',
+    EVAL_API_BASE_URL: 'http://localhost:11434/v1',
+    EVAL_MAX_TOKENS: '16384',
+    EVAL_TEMPERATURE: '0.6',
+  });
+  assert.equal(reasoning.config.max_tokens, 16384);
+  assert.equal(reasoning.config.temperature, 0.6);
+  assert.throws(
+    () => modelProvider({ EVAL_MODEL: 'm', EVAL_API_BASE_URL: 'http://localhost/v1', EVAL_TEMPERATURE: '3' }),
+    /EVAL_TEMPERATURE/,
+  );
 });
 
 test('portable options accept suite paths with spaces and reject unknown flags', () => {
@@ -95,6 +110,7 @@ test('portable options accept suite paths with spaces and reject unknown flags',
   assert.equal(parseArgs(['--cache', 'off']).cache, 'off');
   assert.throws(() => parseArgs(['--cache', 'on']));
   assert.equal(parseArgs(['--provider', 'nvidia']).provider, 'nvidia');
+  assert.equal(parseArgs([]).provider, undefined);
   assert.equal(parseArgs(['--case', 'C6']).case, 'C6');
   assert.throws(() => parseArgs(['--provider', 'unknown']));
   assert.equal(JSON.parse(renderPrompt('', { conversation: 'line 1\nline 2' }))[1].content, 'line 1\nline 2');
@@ -122,7 +138,8 @@ test('NVIDIA preset uses only its key at the fixed endpoint and records explicit
   assert.equal(modelProvider({ ...env, NVIDIA_MODEL: 'another-model' }).config.passthrough.reasoning_effort, undefined);
   assert.throws(() => modelProvider({ EVAL_API_KEY: 'not-nvidia' }, 'nvidia'), /NVIDIA_API_KEY/);
   assert.throws(() => modelProvider({ ...env, NVIDIA_REASONING_EFFORT: 'invalid' }), /NVIDIA_REASONING_EFFORT/);
-  assert.throws(() => modelProvider({ ...env, EVAL_MAX_TOKENS: 'NaN' }), /EVAL_MAX_TOKENS/);
+  assert.throws(() => modelProvider({ ...env, NVIDIA_MAX_TOKENS: 'NaN' }), /NVIDIA_MAX_TOKENS/);
+  assert.equal(modelProvider({ ...env, EVAL_MAX_TOKENS: '99' }).config.max_tokens, 4096);
   const other = { ...env, EVAL_MODEL: 'local', EVAL_API_BASE_URL: 'http://localhost:11434/v1' };
   assert.equal(modelProvider(other).config.apiKey, 'local-evaluation');
   assert.equal(modelProvider(other, 'nvidia').config.apiBaseUrl, nvidiaApiBaseUrl);

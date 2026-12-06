@@ -16,7 +16,7 @@
 
 ## Git state
 
-- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `d8b3780`. Pushed; working tree clean after that commit.
+- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `ed0fb73`. Pushed; working tree clean after that commit.
 
 ## Done so far
 
@@ -32,6 +32,8 @@
    - Approval table row "set a lesson to `strong` or `accepted`: Rules owner approves in the diff review" vs the decision to ask before accepting. Proposed: the owner approves `accepted` in a reply; the diff review stays for `strong`.
    - The model wrote `State: proposed` (3/3 in `owner-names-rung`). Proposed: name the change stages apart from states in the Lesson loop table, e.g. "`recurring`, change proposed".
    - Token limit: five answers with the skill used all 16,384 tokens. Proposed: 32,768 for the next run.
+   - `Serious: yes` has no rule for who sets it or when. In the local smoke test the model set it on its own for a first correction. Proposed by the minimal-interruption principle: set it only when the person calls the problem serious or the harm is hard to reverse.
+   - Model choice (owner, 2026-12-06): the everyday eval model is the local Qwen3.8-27B (owner starts `D:\llama.cpp\start-eval.bat`, 64k context, port 8080); NVIDIA stays for cross-checks. Select with `EVAL_PROVIDER=generic|nvidia` in `.env.evaluation`; limits are `EVAL_MAX_TOKENS` (generic) and `NVIDIA_MAX_TOKENS`. Smoke test (`new-lesson-candidate`, 16,384 tokens, temperature 0.6): replies follow the contract, about 3 minutes and 12k tokens per call, 62–66 tokens/s.
 2. After the owner decides: change the text, check it against `Homeostat.tla` (no model change expected), rerun the work suite with the same command and the chosen `EVAL_MAX_TOKENS`, analyse with a scratch script that re-grades each output with `gradeWork` (pass per case, failed check names, empty answers), and record the run.
 3. Classify each failure as a text defect, case defect or model limit. **Change the skill only for a text defect that the text itself shows**, never to raise a score. Model limits so far: accept while a proposal waits, weaker rung after rung 1, missing `failed proof`/`rejected` Tried items, Evidence dated by the recording day, extra notices.
 

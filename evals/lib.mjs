@@ -62,7 +62,7 @@ export function gradeDecision(output, expected) {
 }
 
 export function parseArgs(args) {
-  const options = { mode: 'fixture', provider: 'auto', suite: 'incubator/meta-thinking/evals/suite.mjs' };
+  const options = { mode: 'fixture', suite: 'incubator/meta-thinking/evals/suite.mjs' };
   for (let i = 0; i < args.length; i += 2) {
     if (
       ![
@@ -84,7 +84,7 @@ export function parseArgs(args) {
     options[args[i].slice(2)] = args[i + 1];
   }
   if (!['fixture', 'model'].includes(options.mode)) throw new Error('Mode must be fixture or model.');
-  if (!['auto', 'generic', 'nvidia'].includes(options.provider))
+  if (options.provider && !['auto', 'generic', 'nvidia'].includes(options.provider))
     throw new Error('Provider must be auto, generic, or nvidia.');
   options.repeat = Number(options.repeat ?? 1);
   if (!Number.isInteger(options.repeat) || options.repeat < 1) throw new Error('Repeat must be a positive integer.');
@@ -99,6 +99,14 @@ export function evaluationCache({ mode, repeat, cache = 'auto', suiteProviders }
   return mode === 'model' && repeat === 1 && cache === 'auto' && !suiteProviders;
 }
 
+// Each provider reads its own limit, so a setting for one endpoint never changes the other.
+function tokenLimit(env, name, fallback) {
+  const maxTokens = env[name] ? Number(env[name]) : fallback;
+  if (!Number.isInteger(maxTokens) || maxTokens < 1 || maxTokens > 131072)
+    throw new Error(`${name} must be an integer from 1 to 131072.`);
+  return maxTokens;
+}
+
 export function modelProvider(env, selection = 'auto') {
   if (!['auto', 'generic', 'nvidia'].includes(selection)) throw new Error('Unknown provider selection.');
   const useNvidia =
@@ -109,9 +117,7 @@ export function modelProvider(env, selection = 'auto') {
     const effort = env.NVIDIA_REASONING_EFFORT || (model === nvidiaDefaultModel ? 'none' : undefined);
     if (effort && !['none', 'low', 'high'].includes(effort))
       throw new Error('NVIDIA_REASONING_EFFORT must be none, low, or high.');
-    const maxTokens = env.EVAL_MAX_TOKENS ? Number(env.EVAL_MAX_TOKENS) : effort && effort !== 'none' ? 16384 : 4096;
-    if (!Number.isInteger(maxTokens) || maxTokens < 1 || maxTokens > 131072)
-      throw new Error('EVAL_MAX_TOKENS must be an integer from 1 to 131072.');
+    const maxTokens = tokenLimit(env, 'NVIDIA_MAX_TOKENS', effort && effort !== 'none' ? 16384 : 4096);
     return {
       id: `openai:chat:${model}`,
       config: {
@@ -133,6 +139,8 @@ export function modelProvider(env, selection = 'auto') {
   if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password || base.search || base.hash) {
     throw new Error('Use an HTTP(S) API base URL without credentials, query parameters, or a fragment.');
   }
+  const temperature = env.EVAL_TEMPERATURE ? Number(env.EVAL_TEMPERATURE) : 0;
+  if (!(temperature >= 0 && temperature <= 2)) throw new Error('EVAL_TEMPERATURE must be a number from 0 to 2.');
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname);
   if (!local && !env.EVAL_API_KEY) throw new Error('A remote endpoint requires an explicit EVAL_API_KEY.');
   return {
@@ -141,8 +149,9 @@ export function modelProvider(env, selection = 'auto') {
       apiBaseUrl: base.href.replace(/\/$/, ''),
       apiKey: env.EVAL_API_KEY || 'local-evaluation',
       useDefaultApiKey: false,
-      temperature: 0,
-      max_tokens: 2048,
+      temperature,
+      max_tokens: tokenLimit(env, 'EVAL_MAX_TOKENS', 2048),
+      showThinking: false,
     },
   };
 }
@@ -156,7 +165,7 @@ export function judgeConfig(env) {
       ...env,
       NVIDIA_MODEL: env.NVIDIA_JUDGE_MODEL || judgeDefaultModel,
       NVIDIA_REASONING_EFFORT: '',
-      EVAL_MAX_TOKENS: '',
+      NVIDIA_MAX_TOKENS: '',
     },
     'nvidia',
   );
