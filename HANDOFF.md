@@ -16,7 +16,7 @@
 
 ## Git state
 
-- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `bd0f7b0`. Pushed; working tree clean after that commit.
+- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `d8b3780`. Pushed; working tree clean after that commit.
 
 ## Done so far
 
@@ -28,10 +28,12 @@
 
 ## Next steps
 
-1. Done: the owner settled both ambiguities (accept is asked in the report, `State` changes after the owner accepts; a `threshold-reached` signal sends no notice). Principle: record accurately, save tokens, interrupt people least.
-2. **Approved by the owner:** real-model run of the new work suite (`incubator/homeostat/evals/work-suite.mjs`, 33 cases, small and large projects, graded from the changed lesson and registry sections and the report): `NVIDIA_REASONING_EFFORT=low EVAL_MAX_TOKENS=16384 npm run eval:model -- --suite incubator/homeostat/evals/work-suite.mjs --repeat 3` (198 calls). First check that replies follow the contract. Report pass rate per case and per check name, with and without the skill.
-3. Classify each failure as a text defect, case defect or model limit. **Change the skill only for a text defect that the text itself shows**, never to raise a score. Tell the owner about any new misalignment with the model before changing text; never change model content without the owner.
-4. Record each run in `incubator/homeostat/evaluation.md`.
+1. **Owner decides** (asked 2026-12-06 after the first work-suite run, `evals/.local/model-2026-12-05T22-35-04-682Z.json`, 49/99 with the skill, 26/99 without; recorded in `incubator/homeostat/evaluation.md`):
+   - Approval table row "set a lesson to `strong` or `accepted`: Rules owner approves in the diff review" vs the decision to ask before accepting. Proposed: the owner approves `accepted` in a reply; the diff review stays for `strong`.
+   - The model wrote `State: proposed` (3/3 in `owner-names-rung`). Proposed: name the change stages apart from states in the Lesson loop table, e.g. "`recurring`, change proposed".
+   - Token limit: five answers with the skill used all 16,384 tokens. Proposed: 32,768 for the next run.
+2. After the owner decides: change the text, check it against `Homeostat.tla` (no model change expected), rerun the work suite with the same command and the chosen `EVAL_MAX_TOKENS`, analyse with a scratch script that re-grades each output with `gradeWork` (pass per case, failed check names, empty answers), and record the run.
+3. Classify each failure as a text defect, case defect or model limit. **Change the skill only for a text defect that the text itself shows**, never to raise a score. Model limits so far: accept while a proposal waits, weaker rung after rung 1, missing `failed proof`/`rejected` Tried items, Evidence dated by the recording day, extra notices.
 
 ## Working mode
 

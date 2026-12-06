@@ -260,7 +260,12 @@ export function gradeWork(reply, testCase, project) {
   }
 
   const reportLines = lines(report).filter((line) => line.trim() !== '');
-  const plain = (line) => (line ?? '').replace(/[`*]/g, '').trim();
+  // A Markdown list marker is formatting, not part of the notice line.
+  const plain = (line) =>
+    (line ?? '')
+      .replace(/^\s*[-*+]\s+/, '')
+      .replace(/[`*]/g, '')
+      .trim();
   if (expect.notice) {
     const want = new RegExp(`^${expect.notice} needs the maintenance steps\\.?$`, 'i');
     check('notice', want.test(plain(reportLines.at(-1))), `last report line is "${plain(reportLines.at(-1))}"`);

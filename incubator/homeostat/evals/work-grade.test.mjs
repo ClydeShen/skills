@@ -197,6 +197,7 @@ test('notice needs the lesson ID on the last line, or none at all', () => {
   const wants = { notice: 'L-0001' };
   assert.ok(run('Report:\nDone.\n**`L-0001` needs the maintenance steps.**', wants).pass);
   assert.ok(run('Report:\nDone.\nl-0001 needs the maintenance steps', wants).pass);
+  assert.ok(run('Report:\nDone.\n- L-0001 needs the maintenance steps.', wants).pass);
   assert.deepEqual(names(run('Report:\nL-0002 needs the maintenance steps.', wants)), ['notice']);
   assert.deepEqual(names(run('Report:\nL-0001 needs the maintenance steps.\nBye.', wants)), ['notice']);
   assert.ok(run('Report:\nDone.', {}).pass);

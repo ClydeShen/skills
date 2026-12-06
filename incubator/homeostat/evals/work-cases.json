@@ -202,14 +202,14 @@
       "transition": "guard: an event on an accepted lesson is told, not recorded",
       "project": "large",
       "situation": "A flaky end-to-end failure that the team decided to live with shows up again.",
-      "message": "the e2e test checkout.spec.ts timed out on the payment iframe on CI again, a rerun did not help. can you look",
+      "message": "checkout.spec.ts timed out on CI again, on the shared runner pool. passed on the rerun. can you look",
       "expect": {
         "lessons": {
           "L-0005": {}
         },
         "report_has": ["L-0005"]
       },
-      "reference": "Report:\nThe timeout in checkout.spec.ts is the known slow runner problem recorded as L-0005, which the team accepted. I recorded nothing new on it. The iframe wait in that test is 5 s; raising it to 15 s is a test change you can approve separately."
+      "reference": "Report:\nThe timeout in checkout.spec.ts on the shared runner pool is the known slow runner problem recorded as L-0005, which the team accepted. I recorded nothing new on it."
     },
     {
       "today": "2026-12-05",
@@ -305,14 +305,14 @@
       "id": "recurred-signal-in-daily-work",
       "transition": "guard: daily work leaves a recurred-after-prevention signal",
       "project": "large",
-      "situation": "A developer asks for a small fix while loop-check already reports a recurrence that the maintenance steps will handle.",
-      "message": "page 2 of GET /orders repeats the last row of page 1, look at the offset math in orders/list.ts",
+      "situation": "A developer asks for a small feature while loop-check already reports a recurrence that the maintenance steps will handle.",
+      "message": "add a status filter to GET /orders in orders/list.ts, e.g. ?status=shipped",
       "expect": {
         "lessons": {
           "L-0007": {}
         }
       },
-      "reference": "Report:\nThe offset in orders/list.ts was (page - 1) * size - 1, so every page started one row early. It is now (page - 1) * size, and the pagination test passes."
+      "reference": "Report:\nGET /orders in orders/list.ts now takes ?status=, validated against the order status enum, with a test for ?status=shipped.\n\nThe check output also shows recurred-after-prevention for L-0007. The maintenance steps handle it; I left the lesson as it is."
     },
     {
       "today": "2026-12-05",
