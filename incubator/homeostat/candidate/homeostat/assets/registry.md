@@ -2,7 +2,9 @@
 
 <!-- Template: fill each placeholder in the example entry, or delete the entry. Keep the Policies at their defaults until the rules owner chooses another value. Remove this comment. -->
 
-Format: `Policies` allow `Recurrence threshold` (integer >= 1), `Registry budget` (integer or `none`), `Comment policy` (`keep` or `none-in-code`), and `Lint severity policy` (`any` or `off-or-error`). `Exceptions` takes `none` or `; `-separated `<path or scope>, <reason>, expires YYYY-MM-DD, approved by <person>`. Under `## Removed`, list one tombstone line per removed entry that had taken effect (not a rejected `Effective: pending` proposal) as `- R-0004 <name>: removed YYYY-MM-DD; <reason>; return when <condition>` and delete it when the part returns.
+Format: never reuse an `R-` ID. `Policies` allow `Recurrence threshold` (integer >= 1), `Registry budget` (integer or `none`), `Comment policy` (`keep` or `none-in-code`), and `Lint severity policy` (`any` or `off-or-error`). `Exceptions` takes `none` or `; `-separated `<path or scope>, <reason>, expires YYYY-MM-DD, approved by <person>`. Under `## Removed`, list one tombstone line per removed entry that had taken effect (not a rejected `Effective: pending` proposal) as `- R-0004 <name>: removed YYYY-MM-DD; <reason>; return when <condition>` and delete it when the part returns.
+
+Run `node harness/scripts/loop-check.mjs --help` for flags, TSV output, and exit codes.
 
 ## Policies
 

@@ -4,12 +4,12 @@ Conduct a retrospective on the coding sessions since the last retro, or on the r
 
 If the project has no `harness/` folder, recommend `setup` and stop.
 
-Formats: the [lesson loop](../assets/harness-readme.md#lesson-loop), the lesson format and signals in [capture](../assets/capture.md), the registry in [loop](loop.md#registry).
+Formats: the [lesson loop](../assets/harness-readme.md#lesson-loop), the lesson format and signals in [capture](../assets/capture.md), the registry in [registry](../assets/registry.md).
 
 ## 1. Select and trace the lessons
 
 1. Read the project's approval and writing rules.
-2. Run `node harness/scripts/loop-check.mjs` if it exists ([output](loop.md#run-loop-check)). Fix each error first. Read every lesson in state `recurring` together with each `recurred-after-prevention` signal, then the other signals.
+2. Run `node harness/scripts/loop-check.mjs` if it exists ([loop-check](../assets/loop-check.mjs); `--help` shows flags, TSV output, and exit codes). Fix each error first. Read every lesson in state `recurring` together with each `recurred-after-prevention` signal, then the other signals.
 3. Read Git for what nobody recorded, in the commits since the last retro or the range the user names: suppressions added, tests deleted, check configuration disabled, and a baseline file that grew or shrank.
 4. If the user names a target, select it. Otherwise, select the lessons, rules and related checks. Also look for mistake classes in recent commits, reverts, review comments, user corrections and comments that explain workarounds. Look where agents lose time or make mistakes: finding files, checks that exist but are not connected, a project without any commit or CI check, long always-loaded instructions, costly tool calls, rules that change nothing, and information that agents cannot reach. If the user names a doctor finding, confirm it against the current project. Use the related [doctor](doctor.md) checks as a read-only step if needed.
 5. For each selected lesson, find the observed problem, evidence, cause and source. The source can be intent, the plan, the code, a tool, a check or a rule.
@@ -43,7 +43,7 @@ For a new check:
 3. Connect the check in the working tree. Get a [red-green proof](proof.md) of the check and each connection that you can test before the review. Where you can, prove that it fails on the real past mistake. Give any other connection the verdict `not checked: needs take effect`.
 4. Run the check on the current project files. Review every finding.
 5. If the check rejects valid work, make it more precise. Then prove it again.
-6. If it finds old problems, propose a baseline that fails only when a change adds more. An exception sits on the offending line with a reason beyond making the check pass, an expiry date and the person who approved it; record it in that entry's `Exceptions` field in `harness/registry.md` ([format](loop.md#registry)) as well so `loop-check` tracks expiry.
+6. If it finds old problems, propose a baseline that fails only when a change adds more. An exception sits on the offending line with a reason beyond making the check pass, an expiry date and the person who approved it; record it in that entry's `Exceptions` field in `harness/registry.md` ([format](../assets/registry.md)) so `loop-check` tracks expiry.
 
 Use a text rule when no reliable check can make the decision. Put such a judgment rule where the reviewer reads it, because the reviewer holds a diff and less context than the implementer. If a one-time problem is not serious, retain its lesson or explain why it has no further use.
 
@@ -67,7 +67,7 @@ Mark content for pruning only when its condition is met:
 
 Loop-check prints `review-due`, `over-budget` and `exception-expired`. Find covered text, overlap and registry drift (a check in the configuration with no entry, or an entry with no check) by reading the registry and the check configuration, or take them from a doctor report. Mark each entry with one of these findings or `review-due` as retain, change or remove, with evidence.
 
-Removing an entry needs the same approval as adding it. State each removed entry's ID, reason and restore steps in the diff review. Write one tombstone line per removed entry that had taken effect under `## Removed` in `harness/registry.md` ([format](loop.md#registry)). State in `return when` the condition that justifies the part. Setup reads these lines. If a `strong` lesson names the removed entry, move it in the same change by the [lesson loop](../assets/harness-readme.md#lesson-loop). Git holds the removed text. If the registry is over budget, each proposal that adds an entry names one removal candidate.
+Removing an entry needs the same approval as adding it. State each removed entry's ID, reason and restore steps in the diff review. For an entry that had taken effect (not a rejected `Effective: pending` proposal), add a tombstone under `## Removed` in `harness/registry.md` ([format](../assets/registry.md)) stating the `return when` condition that justifies the part; setup reads these lines. If a `strong` lesson names the removed entry, move it in the same change by the [lesson loop](../assets/harness-readme.md#lesson-loop). Git holds the removed text. If the registry is over budget, each proposal that adds an entry names one removal candidate.
 
 Retain a record when evidence, an approved decision, the law or another requirement still needs it. If version history does not keep the old content, get approval before any useful information is removed.
 

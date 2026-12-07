@@ -64,7 +64,8 @@ When the rules owner has chosen the scope, create and prove the chosen changes i
 
 ## Action contract
 
-Follow this table at the start, during and at the end of each action. `loop-check` is `node harness/scripts/loop-check.mjs`; [loop](references/loop.md#run-loop-check) explains its output.
+Follow this table at the start, during and at the end of each action. `loop-check` is `node harness/scripts/loop-check.mjs [--root <dir>] [--today YYYY-MM-DD]` ([loop-check](assets/loop-check.mjs); `--help` shows flags, TSV output, and exit codes).
+It prints `error`, `signal`, and final `ok` count TSV lines, exiting `0` when error-free and `1` on `error` lines (missing `lessons.md` or `registry.md` counts as empty).
 
 | Moment | setup                                                                                                          | doctor                                                                                                                                                 | retro                                                                                                         |
 | ------ | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
@@ -72,7 +73,7 @@ Follow this table at the start, during and at the end of each action. `loop-chec
 | During | Capture each problem that a person points out. Add a registry entry for each rule, check or policy you create. | Read-only by default; ask before temporary proof edits. In the report, list lesson signals in lesson format and registry signals as registry findings. | Capture each problem that a person points out. Create the changes that the approval table reserves for retro. |
 | End    | Run `loop-check` again. It must pass.                                                                          | See doctor step 5.                                                                                                                                     | Run `loop-check` again. It must pass.                                                                         |
 
-To capture a problem, follow [capture](assets/capture.md). Before you add or change a registry entry, read the [registry format](references/loop.md#registry). The [lesson loop](assets/harness-readme.md#lesson-loop) defines each state change.
+To capture a problem, follow [capture](assets/capture.md). Before you add or change a registry entry, read the [registry format](assets/registry.md). The [lesson loop](assets/harness-readme.md#lesson-loop) defines each state change.
 
 To resume unfinished work: check each claim of the handoff or earlier report against the live state (Git, the tracker, check results). Report a current-state brief. Then continue.
 

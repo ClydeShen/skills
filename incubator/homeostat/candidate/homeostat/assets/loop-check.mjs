@@ -3,7 +3,28 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-const { values } = parseArgs({ options: { root: { type: 'string', default: '.' }, today: { type: 'string' } } });
+const { values } = parseArgs({
+  options: {
+    root: { type: 'string', default: '.' },
+    today: { type: 'string' },
+    help: { type: 'boolean', short: 'h', default: false },
+  },
+});
+if (values.help) {
+  console.log(
+    [
+      'Usage: node loop-check.mjs [--root <dir>] [--today YYYY-MM-DD] [--help]',
+      '',
+      'Read-only check of harness/lessons.md and harness/registry.md (missing files treated as empty).',
+      'TSV output lines:',
+      '  error\\t<where>\\t<message>',
+      '  signal\\t<id>\\t<where>\\t<message>',
+      '  ok\\t<n> lessons, <m> entries, <e> errors, <s> signals',
+      'Exit codes: 0 when 0 errors (even with signals), 1 when >= 1 error.',
+    ].join('\n'),
+  );
+  process.exit(0);
+}
 const root = resolve(values.root);
 const today = values.today ?? new Date().toLocaleDateString('en-CA');
 
@@ -20,6 +41,7 @@ const ENTRY_FIELDS = [
   'Exceptions',
 ];
 const STATES = ['candidate', 'recurring', 'strong', 'accepted'];
+const SIGNALS = ['user-correction', 'missed-by-checks', 'not-useful'];
 const LEVELS = ['structure', 'type', 'lint', 'test', 'hook', 'ci', 'script', 'text', 'review'];
 const POLICIES = { 'Comment policy': ['keep', 'none-in-code'], 'Lint severity policy': ['any', 'off-or-error'] };
 
@@ -196,7 +218,13 @@ const openClasses = new Map();
 for (const lesson of lessons.list) {
   const get = (name) => lesson.fields.get(name) ?? '';
   requireFields(lesson, LESSON_FIELDS);
+  if (get('Class') && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(get('Class')))
+    fail(lesson.id, `invalid Class: ${get('Class')}`);
   if (get('State') && !STATES.includes(get('State'))) fail(lesson.id, `invalid State: ${get('State')}`);
+  if (get('Signal') && !SIGNALS.includes(get('Signal'))) fail(lesson.id, `invalid Signal: ${get('Signal')}`);
+  if (get('Serious') && get('Serious') !== 'yes') fail(lesson.id, `invalid Serious: ${get('Serious')}`);
+  if (get('State') === 'accepted' && get('Cause') && !/;\s*accepted:\s*\S/.test(get('Cause')))
+    fail(lesson.id, 'State accepted needs "; accepted: <reason>" in Cause');
   const items = get('Evidence')
     .split(';')
     .map((item) => item.trim())
@@ -256,8 +284,24 @@ for (const entry of registry.list) {
   if (get('Level') && !LEVELS.includes(get('Level'))) fail(entry.id, `invalid Level: ${get('Level')}`);
   if (['text', 'review'].includes(get('Level')) && !get('Interim for'))
     fail(entry.id, `Level ${get('Level')} needs Interim for`);
-  for (const id of get('Origin').match(/L-\d{4}/g) ?? [])
-    if (!lessons.ids.has(id)) fail(entry.id, `Origin names missing lesson ${id}`);
+  const origin = get('Origin');
+  if (origin) {
+    const ownerDecision = /^owner decision (\d{4}-\d{2}-\d{2})$/.exec(origin);
+    if (/^L-\d{4}(?:,\s*L-\d{4})*$/.test(origin)) {
+      for (const id of origin.match(/L-\d{4}/g) ?? [])
+        if (!lessons.ids.has(id)) fail(entry.id, `Origin names missing lesson ${id}`);
+    } else if (ownerDecision) {
+      checkDate(entry, 'Origin', ownerDecision[1]);
+    } else {
+      fail(entry.id, `invalid Origin: ${origin}`);
+    }
+  }
+  const proof = get('Proof');
+  if (proof) {
+    const match = /^(?:(\d{4}-\d{2}-\d{2})|pending) (?:red-green|replay)(?:,\s*\S.*)?$/.exec(proof);
+    if (!match) fail(entry.id, `invalid Proof: ${proof}`);
+    else if (match[1]) checkDate(entry, 'Proof', match[1]);
+  }
   if (get('Effective') && get('Effective') !== 'pending') checkDate(entry, 'Effective', get('Effective'));
   const review = get('Review by');
   if (review) checkDate(entry, 'Review by', review);
@@ -266,6 +310,7 @@ for (const entry of registry.list) {
     .map((part) => part.trim())
     .filter(Boolean)) {
     if (item === 'none') continue;
+    if (!/\bapproved by\s+\S/.test(item)) fail(entry.id, `missing approved by in Exceptions: ${item}`);
     const expiry = /\bexpires ([^\s,]+)/.exec(item)?.[1];
     if (!expiry) {
       fail(entry.id, `missing expires in Exceptions: ${item}`);

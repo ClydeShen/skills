@@ -89,7 +89,7 @@ Use this map. Create a location when it has its first content. Create a tool fol
 4. If a glossary is in scope, start with terms that the project already uses. Write each entry as **Glossary entry** in the writing rules template says. If a term has two meanings, or two terms share one meaning, ask the intent owner. Name the file `GLOSSARY.md`.
 5. If ADRs are in scope, write each important decision and its reasons as an ADR in `docs/adr/`.
 6. If INTENT is in scope, draft it from the confirmed playback with the [INTENT format](intent-format.md). If `intent-modeling` is available, use it to check the meaning. The intent owner confirms the draft in the diff review.
-7. If lessons or rules are in scope, copy [registry.md](../assets/registry.md) to `harness/registry.md` and [loop-check.mjs](../assets/loop-check.mjs) to `harness/scripts/loop-check.mjs`. Set each chosen policy line. Add one registry entry for each rule, check and policy that you create, in the [registry format](loop.md#registry).
+7. If lessons or rules are in scope, copy [registry.md](../assets/registry.md) to `harness/registry.md` and [loop-check.mjs](../assets/loop-check.mjs) to `harness/scripts/loop-check.mjs`. Set each chosen policy line. Add one registry entry for each rule, check and policy that you create, in the [registry format](../assets/registry.md).
 8. If lessons are in scope, copy [capture.md](../assets/capture.md) to `harness/rules/capture.md`. Add one line to `AGENTS.md` that points to it.
 
 ### Entry point

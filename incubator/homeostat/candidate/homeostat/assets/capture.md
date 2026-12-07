@@ -33,13 +33,13 @@ Use this rule in daily work, setup and the maintenance steps. Record a signal wh
 2. Search `harness/lessons.md` for `- Class: <name>` and for a similar name.
 3. Read the state of the lesson with that class, then follow this table:
 
-   | State of the lesson with the class | Do                                                                                                                                                                                                                                                                                    |
-   | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | none                               | Add a lesson at the end of the file. Use the next free ID: the highest `L-` number plus one. Set `State: candidate`; if `Serious: yes`, set `State: recurring` and tell the rules owner at once (see [Tell people](#tell-people)).                                                    |
-   | `candidate`                        | Add `; YYYY-MM-DD <link or quote>` to `Evidence`. Count one event once. If the events now reach `Recurrence threshold` or the lesson gets `Serious: yes`, set `State: recurring` and notify per [Tell people](#tell-people) (at once for `Serious: yes`, otherwise the notice below). |
-   | `recurring`                        | Add `; YYYY-MM-DD <link or quote>` to `Evidence`. Count one event once. Leave `State` and send no notice, unless the event newly makes it `Serious: yes` (tell the rules owner at once).                                                                                              |
-   | `strong`                           | Add the event to `Evidence`. Leave `State`. If the event is dated after the prevention's `Effective`, add the notice below. An earlier or same-day event is history.                                                                                                                  |
-   | `accepted`                         | Tell the user. Record nothing.                                                                                                                                                                                                                                                        |
+   | State of the lesson with the class | Do                                                                                                                                                                                                                                                                                                               |
+   | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | none                               | Add a lesson at the end of the file. Use the next free ID: the highest `L-` number plus one. Set `State: candidate`; if `Serious: yes`, set `State: recurring` and tell the rules owner at once (see [Tell people](#tell-people)).                                                                               |
+   | `candidate`                        | Add `; YYYY-MM-DD <link or quote>` to `Evidence`. Count one event once. If the events now reach `Recurrence threshold` (in `harness/registry.md`) or the lesson gets `Serious: yes`, set `State: recurring` and notify per [Tell people](#tell-people) (at once for `Serious: yes`, otherwise the notice below). |
+   | `recurring`                        | Add `; YYYY-MM-DD <link or quote>` to `Evidence`. Count one event once. Leave `State` and send no notice, unless the event newly makes it `Serious: yes` (tell the rules owner at once).                                                                                                                         |
+   | `strong`                           | Add the event to `Evidence`. Leave `State`. If the event is dated after the prevention's `Effective`, add the notice below. An earlier or same-day event is history.                                                                                                                                             |
+   | `accepted`                         | Tell the user. Record nothing.                                                                                                                                                                                                                                                                                   |
 
 `Evidence` is the date the event happened, not the date you record it, plus a link (commit, PR, review or ticket) when one exists. Otherwise it is a short quote of the person's words, at most 15 words. A chat message has no link.
 
@@ -65,14 +65,9 @@ Use this rule in daily work, setup and the maintenance steps. Record a signal wh
 - Tried: 2026-12-10 rung 5 text rule: recurred
 ```
 
-- `ID`: `L-` and four digits. Never reuse one.
-- `Class`: a lowercase kebab-case name. Two open lessons never share a class.
-- `State`: `candidate`, `recurring`, `strong` or `accepted`. The recurrence threshold is in `harness/registry.md`.
-- `Signal`: the ID of the first signal from the table.
-- `Evidence`: `YYYY-MM-DD <link or quote>` items separated by `; `.
+- `ID`: never reuse one. `Signal`: ID of the first signal from the table.
 - `Cause`: the confirmed cause, or `not confirmed`. When a lesson becomes `accepted`, add `; accepted: <reason>`.
-- `Prevention`: registry IDs such as `R-0004`, or `none`.
 - `Tried` (optional): `; `-separated items `YYYY-MM-DD rung <n> <short name>: <result>`, where the result is `rejected`, `failed proof` or `recurred`. Only the maintenance steps write it.
 - `Serious: yes` (optional): one event is enough for `recurring`. Set it only when the person calls the problem serious, or when the harm is serious or hard to reverse, such as lost or leaked data or wrong money.
 
-**Done when** each lesson you touched has the six required fields.
+**Done when** each lesson you touched passes `node harness/scripts/loop-check.mjs`.

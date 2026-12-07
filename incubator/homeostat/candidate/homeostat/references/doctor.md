@@ -13,7 +13,7 @@ Answer two separate questions:
 - Run a check, test or build only if it changes nothing except ignored output. Give any other check the verdict `not checked: outside scope`.
 - Use the installed dependencies. Give a check with a missing dependency the verdict `not checked: tool missing`.
 - Read a tracker or CI only when the check needs it and you already have access. Send project content to no outside service.
-- Run `node harness/scripts/loop-check.mjs` if it exists ([output](loop.md#run-loop-check)). It is read-only. If it does not exist, report that. Report each error as `problem`, and put each signal in the **Signals** section of the report.
+- Run `node harness/scripts/loop-check.mjs` if it exists ([loop-check](../assets/loop-check.mjs); `--help` shows flags, TSV output, and exit codes). It is read-only. If it does not exist, report that. Report each error as `problem`, and put each signal in the **Signals** section of the report.
 
 ## 1. Find the parts in use
 
@@ -42,9 +42,7 @@ Check these stages in order for each selected part. Skip a stage only when it ca
    - Is each lesson, rule and check still useful?
    - Does `harness/registry.md` match the configuration in both directions? For ESLint, run `npx eslint --print-config <file>`; for another tool, use its equivalent. Report each check without an entry and each entry without a check.
    - Do two entries cover the same class? Is a text rule fully covered by a proved check?
-   - Does each `text` or `review` entry have `Interim for`?
    - Does each `recurring` lesson have a change waiting in the working tree, or a reason to wait? Has a `strong` lesson's class happened again?
-   - If the registry has a budget, is it over?
    - Does function evidence show the result that a user or caller sees?
    - If intent checks are in use, does the most recently closed epic have one?
 

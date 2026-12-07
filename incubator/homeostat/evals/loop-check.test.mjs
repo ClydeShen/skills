@@ -10,7 +10,7 @@ const script = fileURLToPath(new URL('../candidate/homeostat/assets/loop-check.m
 
 const lesson = (id, over = {}) => {
   const fields = {
-    Class: `class-${id}`,
+    Class: `class-${id.toLowerCase()}`,
     State: 'candidate',
     Signal: 'user-correction',
     Evidence: '2026-12-01 src/a.ts',
@@ -157,7 +157,11 @@ test('two open lessons with one Class are an error, but a closed one is fine', (
     /also open in L-0001/,
   );
   inProject(
-    { lessons: lesson('L-0001', { Class: 'same', State: 'accepted' }) + lesson('L-0002', { Class: 'same' }) },
+    {
+      lessons:
+        lesson('L-0001', { Class: 'same', State: 'accepted', Cause: 'one-off; accepted: owner accepts risk' }) +
+        lesson('L-0002', { Class: 'same' }),
+    },
     (run) => assert.equal(run().status, 0),
   );
 });
@@ -501,3 +505,116 @@ test('HTML comments and fenced code blocks under Removed and in sections are ign
       assert.deepEqual(result.lines, [['ok', '1 lessons, 1 entries, 0 errors, 0 signals']]);
     },
   ));
+
+test('--help and -h print usage and exit 0', () => {
+  for (const flag of ['--help', '-h']) {
+    const result = spawnSync(process.execPath, [script, flag], { encoding: 'utf8' });
+    assert.equal(result.status, 0);
+    assert.match(result.stdout, /^Usage: node loop-check\.mjs \[--root <dir>\] \[--today YYYY-MM-DD\] \[--help\]/m);
+    assert.match(result.stdout, /harness\/lessons\.md/);
+    assert.match(result.stdout, /harness\/registry\.md/);
+    assert.match(result.stdout, /error\\t<where>\\t<message>/);
+    assert.match(result.stdout, /signal\\t<id>\\t<where>\\t<message>/);
+    assert.match(result.stdout, /ok\\t<n> lessons, <m> entries, <e> errors, <s> signals/);
+    assert.match(result.stdout, /Exit codes:/);
+  }
+});
+
+test('Class must be kebab-case', () => {
+  for (const cls of ['a', 'comment-drift', 'r2-check-1']) {
+    inProject({ lessons: lesson('L-0001', { Class: cls }) }, (run) => assert.equal(run().status, 0));
+  }
+  for (const cls of ['CamelCase', 'has_underscore', 'has space', '-leading', 'trailing-', 'double--dash']) {
+    expectError({ lessons: lesson('L-0001', { Class: cls }) }, 'L-0001', /invalid Class/);
+  }
+});
+
+test('Signal must be a valid enum value', () => {
+  for (const sig of ['user-correction', 'missed-by-checks', 'not-useful']) {
+    inProject({ lessons: lesson('L-0001', { Signal: sig }) }, (run) => assert.equal(run().status, 0));
+  }
+  for (const sig of ['bug-report', 'other']) {
+    expectError({ lessons: lesson('L-0001', { Signal: sig }) }, 'L-0001', /invalid Signal/);
+  }
+});
+
+test('Serious is optional and must be yes when non-empty', () => {
+  inProject({ lessons: lesson('L-0001') }, (run) => assert.equal(run().status, 0));
+  inProject({ lessons: lesson('L-0001', { Serious: '' }) }, (run) => assert.equal(run().status, 0));
+  inProject({ lessons: lesson('L-0001', { Serious: 'yes' }) }, (run) => assert.equal(run().status, 0));
+  for (const serious of ['no', 'true', 'high']) {
+    expectError({ lessons: lesson('L-0001', { Serious: serious }) }, 'L-0001', /invalid Serious/);
+  }
+});
+
+test('accepted State requires ; accepted: <reason> in Cause', () => {
+  for (const cause of ['legacy constraint; accepted: owner accepts risk', 'wontfix;accepted:documented']) {
+    inProject({ lessons: lesson('L-0001', { State: 'accepted', Cause: cause }) }, (run) =>
+      assert.equal(run().status, 0),
+    );
+  }
+  for (const cause of ['not confirmed', 'too noisy; accepted:', 'too noisy; accepted:   ']) {
+    expectError({ lessons: lesson('L-0001', { State: 'accepted', Cause: cause }) }, 'L-0001', /State accepted needs/);
+  }
+});
+
+test('non-none Exceptions require approved by in each semicolon-separated item', () => {
+  inProject(
+    {
+      registry: entry('R-0001', {
+        Exceptions:
+          'src/a.ts, legacy, expires 2027-01-01, approved by Sam; src/b.ts, migration, expires 2027-02-01, approved by Lee',
+      }),
+    },
+    (run) => assert.equal(run().status, 0),
+  );
+  for (const exceptions of [
+    'src/a.ts, legacy, expires 2027-01-01',
+    'src/a.ts, legacy, expires 2027-01-01, approved by ',
+    'src/a.ts, legacy, expires 2027-01-01, unapproved by Sam',
+    'src/a.ts, legacy, expires 2027-01-01, approved by Sam; src/b.ts, old, expires 2027-02-01',
+  ]) {
+    expectError(
+      { registry: entry('R-0001', { Exceptions: exceptions }) },
+      'R-0001',
+      /missing approved by in Exceptions/,
+    );
+  }
+});
+
+test('Origin must be lesson IDs or owner decision YYYY-MM-DD', () => {
+  inProject(
+    {
+      lessons: lesson('L-0001') + lesson('L-0002'),
+      registry:
+        entry('R-0001', { Origin: 'L-0001, L-0002' }) +
+        entry('R-0002', { Origin: 'L-0001,L-0002' }) +
+        entry('R-0003', { Origin: 'owner decision 2026-12-01' }),
+    },
+    (run) => assert.equal(run().status, 0),
+  );
+  for (const origin of ['L-0001 and L-0002', 'owner decision', 'owner decision today', 'ticket-123']) {
+    expectError({ registry: entry('R-0001', { Origin: origin }) }, 'R-0001', /invalid Origin/);
+  }
+  expectError(
+    { registry: entry('R-0001', { Origin: 'owner decision 2026-02-31' }) },
+    'R-0001',
+    /malformed date in Origin/,
+  );
+});
+
+test('Proof must be (<date>|pending) (red-green|replay) with optional details', () => {
+  for (const proof of [
+    '2026-12-05 red-green',
+    '2026-12-05 replay',
+    '2026-12-05 replay, npm test passed',
+    'pending red-green',
+    'pending replay, waiting on fixture',
+  ]) {
+    inProject({ registry: entry('R-0001', { Proof: proof }) }, (run) => assert.equal(run().status, 0));
+  }
+  for (const proof of ['2026-12-05 manual', 'red-green', '2026-12-05 red-green,', '2026-12-05 red-green extra']) {
+    expectError({ registry: entry('R-0001', { Proof: proof }) }, 'R-0001', /invalid Proof/);
+  }
+  expectError({ registry: entry('R-0001', { Proof: '2026-02-31 red-green' }) }, 'R-0001', /malformed date in Proof/);
+});
