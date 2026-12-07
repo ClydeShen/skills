@@ -310,6 +310,7 @@ export function checkRepository(root, files = repositoryFiles(root)) {
     }
   }
 
+  const packageRefs = new Map(packages.map((pkg) => [pkg, new Set()]));
   for (const file of files.filter((f) => f.endsWith('.md') && !imported(f))) {
     if (privatePath(file) || hasSymlink(root, file)) continue;
     const source = read(file);
@@ -361,6 +362,14 @@ export function checkRepository(root, files = repositoryFiles(root)) {
           !inside(realpathSync(path.join(root, pkg.directory)), realpathSync(path.join(root, relative))))
       )
         error(file, `runtime reference escapes package: ${target}`);
+      if (
+        pkg &&
+        file.startsWith(`${pkg.directory}/assets/`) &&
+        (!inside(path.join(root, pkg.directory, 'assets'), path.join(root, relative)) ||
+          !inside(realpathSync(path.join(root, pkg.directory, 'assets')), realpathSync(path.join(root, relative))))
+      )
+        error(file, `asset reference escapes assets: ${target}`);
+      if (pkg && relative !== file) packageRefs.get(pkg).add(relative);
       if (fragment && relative.endsWith('.md')) {
         let decoded;
         try {
@@ -371,6 +380,17 @@ export function checkRepository(root, files = repositoryFiles(root)) {
         }
         if (!anchors(read(relative)).has(decoded)) error(file, `missing heading anchor: ${target}`);
       }
+    }
+  }
+  for (const pkg of packages) {
+    const referenced = packageRefs.get(pkg);
+    const prefix = `${pkg.directory}/references/`;
+    for (const refFile of files) {
+      if (!refFile.startsWith(prefix) || !refFile.endsWith('.md') || imported(refFile) || privatePath(refFile))
+        continue;
+      if (hasSymlink(root, refFile)) continue;
+      if (!referenced.has(refFile))
+        error(refFile, 'unreferenced skill reference; link it from SKILL.md or another package document, or remove it');
     }
   }
 

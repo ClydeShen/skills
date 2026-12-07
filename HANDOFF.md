@@ -14,9 +14,11 @@
 
 ## Git state
 
-- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `d3fdac4`. Working tree clean after that commit.
+- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `ba5378d`. Working tree clean after that commit.
 
 ## Findings
+
+- **Skill authoring & harness hardening:** Added two zero-false-positive hard checks to `harness/repository.mjs` (`assets/` self-containment boundary and orphan `references/*.md` detection, with unit tests in `harness/repository.test.mjs`) and codified the first-draft authoring & safe-pruning lessons (disambiguation, script `--help` + unit tests, load-bearing inline cues vs mechanical duplication, do-not-prune invariants) into `knowledge/skill-design/skill-design-principles.md`.
 
 - **Wave 2a (`8128457`, locked final anchor at `d3fdac4`):** Added 6 deterministic checks (`Class` kebab-case, `Signal` enum, `Serious` enum, `accepted` `; accepted:` suffix, `Exceptions` `approved by`, `Origin`/`Proof` format) + `--help` + 8 positive/negative unit test groups to `assets/loop-check.mjs`, deleted redundant `references/loop.md` (updated all 8 inbound links), and pruned restated format bullets (-64 lines net; `SKILL.md` 1,930 tokens, 19,003 with references).
 - **Wave 2b (`f9fb3d9` -> cleanly reverted at `d3fdac4`):** Removing ~157 tokens of seemingly duplicated inline cues (`SKILL.md:38` `Take effect`, `retro.md:12,35`, `doctor.md:16`, `setup.md:101`) caused Gate 1 (`z-ai/glm-5.3-flash`) to drop from 20/22 to 17/22 (5 misses). Proved those inline cues are load-bearing; reverted cleanly.
