@@ -21,7 +21,7 @@ Before editing `INTENT.json`, triage any mismatch into four cases:
 3. For a new file, use the user's chosen location, then the project convention, then `harness/INTENT.json`.
 4. For a new file, read the [INTENT format](intent-format.md). Include its path in the agent instructions as part of the proposed change.
 5. For an existing file, use its own format. Read the [INTENT format](intent-format.md) if the file uses that format.
-6. Draft only the requested change. If a source does not support part of the meaning, leave that part out and mark it as a question.
+6. Draft only the requested change. If a source does not support part of the meaning, leave that part out and mark it as a question. Ignore off-topic small talk and random tangents; do not turn unrelated remarks into scope exclusions or constraints.
 
 **Done when** any mismatch is triaged, the draft has a source for each change of meaning, and the intent owner is known.
 

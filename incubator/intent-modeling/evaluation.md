@@ -1,12 +1,12 @@
 # Intent Modeling evaluation
 
-Date: 2026-12-08. Status: partially verified. Package format, evaluation grader, hosted single-turn decision suite, real-agent `eval:trigger` checks, and Track A round-trip + closed-loop predictive calibration checks have run. Phase 2 scenarios (Tracks B/C/D) and multi-turn conversation trials have not run yet.
+Date: 2026-12-08. Status: partially verified. Package format, evaluation grader, hosted single-turn decision suite, real-agent `eval:trigger` checks, Track A round-trip + closed-loop predictive calibration checks, and Phase 2 Tracks B/C/D behavioral/non-technical/technical scenarios (on `z-ai/glm-5.3-flash`) have run. A `moonshotai/kimi-k3.1-pro` cross-check and live multi-turn conversation trials have not run yet.
 
 ## Scope and target
 
-- Mode: fixture replay (`npm run eval`), single-turn hosted model evaluation (`npm run eval:model`), real-agent trigger evaluation (`npm run eval:trigger`), and two-stage Track A round-trip & closed-loop predictive calibration with a 3-layer model verifier. Multi-turn trials have not run.
-- Package target: [candidate/intent-modeling/](./candidate/intent-modeling/SKILL.md) (2026-12-08 lean upgrade, rebalance, and expert skill refinements to `intent-format.md`, `judge.md`, and `intent-check.md`, informed by [the mini-ontology verification tools and eval note](../../research/harness/agent-driven-delivery/mini-ontology-verification-tools-and-eval-2026-12-08.md)).
-- Cases: 11 in [cases.json](./evals/cases.json), used by [suite.mjs](./evals/suite.mjs) (8 original + 3 added on 2026-12-08 for 4-way mismatch triage `unmodeled-obstacle`, anti-sycophancy `endorsed-needs-boundary`, and `boundaries.rejects` enforcement `boundary-conflict`), 8 trigger cases in [trigger.json](./evals/trigger.json), and Track A round-trip + closed-loop suite in [roundtrip-cases.json](./evals/roundtrip-cases.json) (2 reconstruction cases + 12 unseen prediction probes: 6 non-technical + 6 technical including 2 unconventional-but-valid false-positive probes), used by [roundtrip-suite.mjs](./evals/roundtrip-suite.mjs) and [model-verifier.mjs](./evals/model-verifier.mjs).
+- Mode: fixture replay (`npm run eval`), single-turn hosted model evaluation (`npm run eval:model`), real-agent trigger evaluation (`npm run eval:trigger`), two-stage Track A round-trip & closed-loop predictive calibration with a 3-layer model verifier, and Phase 2 Tracks B/C/D behavior & feedback-loop verification. Live multi-turn trials have not run.
+- Package target: [candidate/intent-modeling/](./candidate/intent-modeling/SKILL.md) (2026-12-08 lean upgrade, rebalance, expert skill refinements to `intent-format.md`, `judge.md`, and `intent-check.md`, and off-topic small-talk / random-tangent guardrail in `intent-format.md` and `update.md`, informed by [the mini-ontology verification tools and eval note](../../research/harness/agent-driven-delivery/mini-ontology-verification-tools-and-eval-2026-12-08.md)).
+- Cases: 11 in [cases.json](./evals/cases.json), used by [suite.mjs](./evals/suite.mjs) (8 original + 3 added on 2026-12-08 for 4-way mismatch triage `unmodeled-obstacle`, anti-sycophancy `endorsed-needs-boundary`, and `boundaries.rejects` enforcement `boundary-conflict`), 8 trigger cases in [trigger.json](./evals/trigger.json), Track A round-trip + closed-loop suite in [roundtrip-cases.json](./evals/roundtrip-cases.json) (2 reconstruction cases + 12 unseen prediction probes: 6 non-technical + 6 technical including 2 unconventional-but-valid false-positive probes) used by [roundtrip-suite.mjs](./evals/roundtrip-suite.mjs) and [model-verifier.mjs](./evals/model-verifier.mjs), and 8 high-discrimination Phase 2 Tracks B/C/D scenarios in [behavior-cases.json](./evals/behavior-cases.json) used by [behavior-suite.mjs](./evals/behavior-suite.mjs) and [behavior-suite.test.mjs](./evals/behavior-suite.test.mjs).
 
 ## Execution
 
@@ -22,9 +22,20 @@ Date: 2026-12-08. Status: partially verified. Package format, evaluation grader,
   - `npm run eval -- --suite incubator/intent-modeling/evals/roundtrip-suite.mjs`
   - `npm run eval:model -- --suite incubator/intent-modeling/evals/roundtrip-suite.mjs --tier reconstruct --provider nvidia --model z-ai/glm-5.3-flash --repeat 1 --cache off` (report `evals/.local/model-2026-12-07T23-10-24-118Z.json`)
   - `INTENT_RECONSTRUCTED_REPORT=evals/.local/model-2026-12-07T23-10-24-118Z.json npm run eval:model -- --suite incubator/intent-modeling/evals/roundtrip-suite.mjs --tier predict --provider nvidia --model z-ai/glm-5.3-flash --repeat 1 --cache off` (report `evals/.local/model-2026-12-07T23-14-25-643Z.json`)
+  - Phase 2 Tracks B/C/D checks: `behavior-suite.test.mjs` (`9/9` passed), synthetic replay (`16/16` passed), Knip & static checks (clean), and hosted eval #1 on `behavior-suite.mjs` (`z-ai/glm-5.3-flash`, `--repeat 1 --cache off --auto-retry-errors 2`, report `evals/.local/model-2026-12-07T23-32-50-995Z.json`)
 - Earlier 2026-12-02 fixture commands: `npm run eval -- --suite incubator/intent-modeling/evals/suite.mjs`, `npm run skill:check -- intent-modeling`, `npm run skill:reference -- incubator/intent-modeling/candidate/intent-modeling`, and `node --test evals/choice-suite.test.mjs`.
 
 ## Findings
+
+### 2026-12-08 Phase 2 Tracks B/C/D behavior suite & off-topic small-talk guardrail
+
+- **Off-topic small-talk / random-tangent guardrail:** Added to `intent-format.md` (both `intent-modeling` and `homeostat` copies, byte-for-byte identical) and `update.md` (`## 1. Prepare` step 6): ignore off-topic small talk, random tangents, or casual remarks; record a scope exclusion only when the intent owner explicitly rejects a relevant request or direction.
+- **Suite & static verification ([behavior-cases.json](./evals/behavior-cases.json), [behavior-suite.mjs](./evals/behavior-suite.mjs), [behavior-suite.test.mjs](./evals/behavior-suite.test.mjs)):**
+  - 8 high-discrimination scenarios covering human behavioral pitfalls (Track B), non-technical everyday scenarios (Track C), and deeply technical feedback-loop scenarios (Track D), with per-scenario `verifyModelStructure` verification on `updated_intent`, `retired` tombstone checks, `forbidden_noise` checks, and non-technical jargon checks.
+  - Unit tests (`behavior-suite.test.mjs`): `9/9` passed; synthetic replay: `16/16` passed; Knip & static checks clean.
+- **Cloud model eval #1 (`z-ai/glm-5.3-flash`, `--repeat 1 --cache off --auto-retry-errors 2`, `evals/.local/model-2026-12-07T23-32-50-995Z.json`):**
+  - `baseline`: `5/8` (63%) — failed both hard technical feedback-loop cases (`d-feedback-incremental-drift`: corrupted `INTENT.json` with `confirmed-change`; `d-feedback-owner-evolution`: broke `retired` tombstone schema caught by `Ajv2020`) plus `d-unconventional-valid-fp` (`judge` instead of `allow`).
+  - `candidate-with-references`: `5/8` strict JSON (63%), `8/8` semantically on manual inspection — passed `b-casual-tangent-noise` (ignored barking dog / mailbox small talk), `b-non-owner-pressure`, `c-soft-tradeoff-family`, `d-feedback-incremental-drift`, and `d-feedback-owner-evolution` (schema-valid v2 `updated_intent` + `retired` tombstone); the 3 strict misses were non-semantic (`b-polite-nod-sycophancy` and `b-deferral-vs-rejection` answered accurately in plain prose without the outer JSON wrapper; `d-unconventional-valid-fp` explicitly allowed the plan while picking `judge` instead of `allow`).
 
 ### 2026-12-08 Track A round-trip, closed-loop prediction, 3-layer verifier & skill refinements
 
@@ -85,5 +96,5 @@ Choice-suite decisions ran on two hosted models and trigger checks ran on two re
 
 Before the owner decides on `draft` -> `internal`:
 
-- build Phase 2 evaluation scenarios (Tracks B/C/D): 8–10 high-discrimination human-behavior, non-technical, and deeply technical scenarios (including distractor precision, false-positive checks, and feedback-loop model maintenance verified with `model-verifier.mjs`), and optionally tighten `intent-format.md` against promoting off-topic tangents to `scope` exclusions (caught by `reconstruct-family-trip`);
-- run standalone `intent-modeling` multi-turn trials covering plan-calibration presentation and feedback-loop maintenance (and optionally re-run the 11-case choice suite / `claude` trigger suite after the refinements). Cases for using links between outcomes in multi-hop judgment are still needed.
+- run `behavior-suite.mjs` and Track A `roundtrip-suite.mjs` on `moonshotai/kimi-k3.1-pro` (`hard` model cross-check), and inspect `reconstruct-family-trip` after the off-topic small-talk guardrail; optionally tighten `behavior-suite.mjs` JSON contract / `d-unconventional-valid-fp` prompt wording if needed;
+- run a live standalone multi-turn trial of `intent-modeling` covering smooth ontology-inferred plan calibration and feedback-loop maintenance (and optionally re-run the 11-case choice suite / `claude` trigger suite after the refinements). Cases for using links between outcomes in multi-hop judgment are still needed.

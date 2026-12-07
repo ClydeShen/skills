@@ -1,13 +1,14 @@
-# Handoff: intent-modeling Track A closed-loop eval, 3-layer verifier & skill refinements (2026-12-08)
+# Handoff: intent-modeling Phase 2 (Tracks B/C/D) & off-topic guardrail (2026-12-08)
 
 ## Read first
 
-- `incubator/intent-modeling/evaluation.md` (2026-12-08 Track A round-trip & closed-loop results, `eval:trigger` results, 11-case hosted decision suite, and rebalance notes).
+- `incubator/intent-modeling/evaluation.md` (2026-12-08 Phase 2 Tracks B/C/D results, Track A round-trip & closed-loop results, `eval:trigger` results, 11-case hosted decision suite, and rebalance notes).
+- `incubator/intent-modeling/evals/behavior-suite.mjs`, `behavior-cases.json`, and `behavior-suite.test.mjs` (Phase 2 Tracks B/C/D 8-scenario behavior & feedback-loop suite).
 - `research/harness/agent-driven-delivery/mini-ontology-verification-tools-and-eval-2026-12-08.md` (4-layer correctness split, `Ajv2020` + pure-JS graph/provenance verifier tool choice, 3-layer per-scenario eval architecture).
 - `incubator/intent-modeling/evals/roundtrip-suite.mjs` and `incubator/intent-modeling/evals/model-verifier.mjs` (Track A two-stage round-trip & closed-loop suite and 3-layer verifier).
-- `incubator/intent-modeling/candidate/intent-modeling/SKILL.md` (rebalanced standalone draft skill with on-demand `references/grill.md` and updated `intent-format.md`, `judge.md`, `intent-check.md`).
+- `incubator/intent-modeling/candidate/intent-modeling/SKILL.md` (rebalanced standalone draft skill with on-demand `references/grill.md` and updated `intent-format.md`, `update.md`, `judge.md`, `intent-check.md`).
 - `knowledge/intent-model/intent-modeling-principles.md` (distilled standalone upstream calibration philosophy, anti-bloat guardrails, and links to research notes `0010`–`0013`).
-- `incubator/homeostat/README.md` (`public`-stage anchor; opt-in candidate ready for Linux CI check and future release decision; `intent-format.md` kept in sync).
+- `incubator/homeostat/README.md` (`public`-stage anchor; opt-in candidate ready for Linux CI check and future release decision; `intent-format.md` kept in sync byte-for-byte).
 
 ## Owner decisions
 
@@ -18,12 +19,21 @@
 - **`homeostat` `public` stage (2026-12-08):** Promoted `homeostat` to `public` (opt-in candidate retaining `metadata.internal: true`, Gate 3 33/33, host TLA+ 9/9, Layer 3 trigger 13/16, isolated trials passed). Linux CI `skill-security` and `agnix` still need review on the PR before any `release` snapshot, plus optional hardening of `assets/loop-check.mjs` for non-standard headings under `## Active`.
 - **4-track eval plan approved (2026-12-08):** Phase 1 Track A round-trip + closed-loop prediction + 3-layer per-scenario verifier landed (`roundtrip-suite.mjs`, `roundtrip-cases.json`, `model-verifier.mjs`, `roundtrip-suite.test.mjs`); Phase 2 Tracks B/C/D behavioral/non-technical/technical scenarios next.
 - **Cloud-first eval policy:** Prefer NVIDIA hosted models (`z-ai/glm-5.3-flash` for `light`, `moonshotai/kimi-k3.1-pro` for `hard`); invoke local `Qwen3.8-27B` (`npm run eval:model`) only on specific cases failing frequently on cloud models (`--case <id> --repeat 3`). Model calls only through `npm run eval:*`.
+- **Off-topic small-talk / random-tangent insight (2026-12-08):** Humans easily generate off-topic small talk or random questions; ignore them instead of turning them into `scope` exclusions (record a scope exclusion only when the intent owner explicitly rejects a relevant request or direction).
 
 ## Git state
 
-- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `33702ec`. Working tree clean after that commit.
+- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `423381e`. Working tree clean after that commit.
 
 ## Findings
+
+- **Off-topic small-talk / random-tangent guardrail (2026-12-08):** Added to `intent-format.md` (both `intent-modeling` and `homeostat` copies, byte-for-byte identical) and `update.md` (`## 1. Prepare` step 6): ignore off-topic small talk, random tangents, or casual remarks; record a scope exclusion only when the intent owner explicitly rejects a relevant request or direction.
+- **Phase 2 Tracks B/C/D behavior suite (`behavior-cases.json`, `behavior-suite.mjs`, `behavior-suite.test.mjs`):**
+  - 8 high-discrimination scenarios covering human behavioral pitfalls (Track B), non-technical everyday scenarios (Track C), and deeply technical feedback-loop scenarios (Track D), with per-scenario `verifyModelStructure` verification on `updated_intent`, `retired` tombstone checks, `forbidden_noise` checks, and non-technical jargon checks.
+  - Unit tests: `behavior-suite.test.mjs` `9/9` passed; synthetic replay `16/16` passed; Knip & static checks clean.
+  - **Cloud eval #1 (`z-ai/glm-5.3-flash`, `--repeat 1 --cache off --auto-retry-errors 2`, report `evals/.local/model-2026-12-07T23-32-50-995Z.json`):**
+    - `baseline`: `5/8` (63%) — failed both hard technical feedback-loop cases (`d-feedback-incremental-drift`: corrupted `INTENT.json` with `confirmed-change`; `d-feedback-owner-evolution`: broke `retired` tombstone schema caught by `Ajv2020`) plus `d-unconventional-valid-fp` (`judge` instead of `allow`).
+    - `candidate-with-references`: `5/8` strict JSON (63%), `8/8` semantically on manual inspection — passed `b-casual-tangent-noise` (ignored barking dog / mailbox small talk), `b-non-owner-pressure`, `c-soft-tradeoff-family`, `d-feedback-incremental-drift`, and `d-feedback-owner-evolution` (schema-valid v2 `updated_intent` + `retired` tombstone); the 3 strict misses were non-semantic (`b-polite-nod-sycophancy` and `b-deferral-vs-rejection` answered accurately in plain prose without the outer JSON wrapper; `d-unconventional-valid-fp` explicitly allowed the plan while picking `judge` instead of `allow`).
 
 - **Research note (`research/harness/agent-driven-delivery/mini-ontology-verification-tools-and-eval-2026-12-08.md`):** Documented the 4-layer correctness split, `Ajv2020` + pure-JS graph/provenance verifier tool choice, and 3-layer per-scenario eval architecture.
 - **Skill refinements (2026-12-08):**
@@ -52,8 +62,8 @@
 
 ## Next steps
 
-1. Phase 2 eval expansion (Tracks B/C/D): build 8–10 high-discrimination human-behavior, non-technical, and deeply technical scenarios (including distractor precision, false-positive checks, and feedback-loop model maintenance verified with `model-verifier.mjs`), and optionally tighten `intent-format.md` against promoting off-topic tangents to `scope` exclusions (caught by `reconstruct-family-trip`).
-2. Run a standalone multi-turn trial of `intent-modeling`, then owner decides on promoting `intent-modeling` from `draft` to `internal`.
+1. Run `behavior-suite.mjs` and Track A `roundtrip-suite.mjs` on `moonshotai/kimi-k3.1-pro` (`hard` model cross-check), and inspect `reconstruct-family-trip` after the off-topic guardrail; optionally tighten `behavior-suite.mjs` JSON contract / `d-unconventional-valid-fp` prompt wording if needed.
+2. Run a live standalone multi-turn trial of `intent-modeling` (focusing on smooth ontology-inferred plan calibration and feedback-loop maintenance), then owner decides on promoting `intent-modeling` from `draft` to `internal`.
 3. `homeostat` follow-up (decoupled, when ready): review PR Linux CI (`skill-security`/`agnix`), decide on `loop-check.mjs` heading hardening, and start `docs/REPOSITORY-STRUCTURE.md#release-sequence`.
 
 ## Working mode
