@@ -32,6 +32,7 @@ async function main() {
     provider: providerOption,
     suite: suitePath,
     case: caseId,
+    tier,
     skill,
     agent,
     baseline,
@@ -52,7 +53,7 @@ async function main() {
   const { summary: summarize, ...suite } = await createSuite({
     mode,
     env: process.env,
-    options: { skill, agent, baseline, case: caseId },
+    options: { skill, agent, baseline, case: caseId, tier },
   });
   // A suite that supplies its own providers, such as the image judge or a real agent, keeps them in model mode.
   const suiteProviders = Boolean(suite.providers?.length);
@@ -62,6 +63,10 @@ async function main() {
   if (caseId) {
     suite.tests = suite.tests.filter((test) => test.vars?.case_id === caseId);
     if (!suite.tests.length) throw new Error('No test matches the requested case ID.');
+  }
+  if (tier) {
+    suite.tests = suite.tests.filter((test) => test.vars?.tier === tier);
+    if (!suite.tests.length) throw new Error('No test matches the requested tier.');
   }
   const { default: promptfoo } = await import('promptfoo');
   // Every request to the NVIDIA endpoint takes its start time from the schedule shared by all processes.
@@ -103,6 +108,7 @@ async function main() {
     suite: suitePath,
     suite_sha256: suiteSha256,
     case_filter: caseId || null,
+    tier_filter: tier || null,
     repeat,
     model,
     suite_providers: suiteProviderIds,
@@ -197,6 +203,7 @@ async function main() {
           : 'Prompt decision checks; no agent tools or persistent memory execution.',
     suite: suitePath,
     case_filter: caseId || null,
+    tier_filter: tier || null,
     cache: { requested: cache, enabled: useCache, repeat },
     suite_sha256: suiteSha256,
     framework: { name: 'promptfoo', version: packageInfo.version },

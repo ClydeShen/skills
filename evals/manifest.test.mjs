@@ -404,6 +404,16 @@ test('fingerprint mismatch is rejected on --resume', async () => {
       }),
       /fingerprint mismatch on suite_sha256/,
     );
+    await assert.rejects(
+      createRunSession({
+        runsDir,
+        fingerprint: sampleFingerprint({ repeat: 1, tier_filter: 'hard' }),
+        total: units.length,
+        resume: session.runId,
+      }),
+      /fingerprint mismatch on tier_filter/,
+    );
+    assert.equal(parseArgs(['--tier', 'light']).tier, 'light');
     assert.throws(() => resolveManifestPath('does-not-exist', runsDir), /Run manifest not found/);
   });
 });

@@ -66,6 +66,7 @@ const valueFlags = new Set([
   '--suite',
   '--provider',
   '--case',
+  '--tier',
   '--skill',
   '--agent',
   '--baseline',
@@ -75,7 +76,7 @@ const valueFlags = new Set([
 ]);
 
 const cliUsage =
-  'Usage: npm run eval -- [--mode fixture|model] [--provider auto|generic|nvidia] [--suite path/to/suite.mjs] [--case case-id] [--skill name] [--agent all|claude|codex] [--baseline git-ref] [--repeat n] [--cache auto|off] [--resume run-id-or-manifest] [--retry-errors]';
+  'Usage: npm run eval -- [--mode fixture|model] [--provider auto|generic|nvidia] [--suite path/to/suite.mjs] [--case case-id] [--tier name] [--skill name] [--agent all|claude|codex] [--baseline git-ref] [--repeat n] [--cache auto|off] [--resume run-id-or-manifest] [--retry-errors]';
 
 export function parseArgs(args) {
   const options = {

@@ -40,7 +40,7 @@ npm run eval:model -- --resume <run-id-or-manifest>
 npm run eval:model -- --resume <run-id-or-manifest> --retry-errors
 ```
 
-`--resume` verifies the non-secret run fingerprint, recovers from a truncated trailing `results.jsonl` line if needed, and skips already-completed units. Adding `--retry-errors` re-runs only units whose latest outcome was `timeout` or `error` and replaces their entries in the final assembled report.
+`--resume` verifies the non-secret run fingerprint, recovers from a truncated trailing `results.jsonl` line if needed, and skips already-completed units. Adding `--retry-errors` re-runs only units whose latest outcome was `timeout` or `error` and replaces their entries in the final assembled report. Suites whose tests set `vars.tier` (such as `light` and `hard`) can also be filtered with `--tier <name>` so fast hosted endpoints run light regression cases while local reasoning models focus on hard cases.
 
 ## Real-model evaluation
 

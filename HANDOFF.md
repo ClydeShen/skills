@@ -18,7 +18,7 @@
 
 ## Git state
 
-- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `cd31abd`. Working tree clean after that commit.
+- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `744d99a`. Working tree clean after that commit.
 
 ## Findings
 
@@ -32,13 +32,14 @@
 - Wave 1 (Anchor B1) applied in `1068a21`: scoped `work-suite.mjs` to the 7 work-relevant Markdown files (cutting 6,184 words / 44.3% setup-only noise) and applied the 2 owner-approved text fixes (tombstones limited to entries that had taken effect; `strictly stronger (smaller rung number)` replacing `higher` and removing the separate `"Higher"` footnote).
 - Wave 1 eval (`model-2026-12-06T19-10-45-859Z-9cbcfa`) paused cleanly at owner request via the new manifest runner: **121/198 (61%)** completed (`baseline` 29/99, avg 151s; Wave 1 `candidate-with-references` 21/22 = **95.5%**, avg 155s vs 393s previously, 0 timeouts, 0 errors, 77 pending). Checkpoint saved at `evals/.local/runs/model-2026-12-06T19-10-45-859Z-9cbcfa/manifest.json`.
 - NVIDIA catalog research (`research/harness/prompt-evaluation/nvidia-hosted-models-2026-12-07.md`): `nemotron-3.5-super-vl-120b-a12b` and `lightning-30b-a3b` remain active; stronger new free endpoints are `nvidia/nemotron-3-ultra-550b-a55b` (`none|high`), `mistralai/mistral-large-4-1t-a52b` (`none|high`), and always-on-thinking `moonshotai/kimi-k3.1-pro`, `z-ai/glm-5.3-flash`, `minimaxai/minimax-m3.1-flash` (`low|high|max`). All Qwen, DeepSeek, and Llama 4 free endpoints are deprecated.
-- Owner strategy ("NVIDIA-first + on-demand tiering"): probe the 3 strongest new NVIDIA models on 3–4 hard `work-suite` cases first; if one is fast, stable, and accurate on hard cases, use it for everyday runs; otherwise add `--tier light|hard` after Anchor B1 so NVIDIA handles fast light regression and local Qwen3.8-27B handles hard cases and final milestones.
+- NVIDIA model probing + full 33-case `work-suite.mjs --repeat 1` on `z-ai/glm-5.3-flash` (`low`, `16384`, `evals/.local/model-2026-12-07T09-34-47-624Z.json`, 22m 57s, 0 errors, 0 timeouts): **22/33 (66.7%)** with skill vs **6/33 (18.2%)** without (`proved-to-recurring-rejected` passed). Other new free models probed on hard cases: `nemotron-3-ultra-550b` (0/3), `mistral-large-4-1t` (timed out >7.5m), `kimi-k3.1-pro` (75% cloud error rate), `minimax-m3.1-flash` (1/2, ~141s/call).
+- Added `--tier <name>` support to `evals/lib.mjs`, `evals/manifest.mjs`, `evals/run.mjs`, `evals/status.mjs`, and `work-suite.mjs`, tagged all 33 `work-cases.json` entries into **22 `light`** (fast NVIDIA `z-ai/glm-5.3-flash`) and **11 `hard`** (local `Qwen3.8-27B`), and added ready-to-toggle NVIDIA model presets to `.env.evaluation.example` and local `.env.evaluation` (defaulting NVIDIA to `z-ai/glm-5.3-flash`, `low`, `16384`).
 
 ## Next steps
 
-1. Probe `nvidia/nemotron-3-ultra-550b-a55b`, `moonshotai/kimi-k3.1-pro`, and `mistralai/mistral-large-4-1t-a52b` via `npm run eval:nvidia` on 3 hard `work-suite` cases (`accept-refused-with-proposal`, `proved-to-recurring-rejected`, `accept-no-higher-rung`) to measure stability, latency, and hard-case pass rate.
-2. Resume local Wave 1 (`Anchor B1`) for the remaining 77 units (`npm run eval:model -- --suite incubator/homeostat/evals/work-suite.mjs --repeat 3 --resume model-2026-12-06T19-10-45-859Z-9cbcfa`) or switch everyday runs based on probe results; record Anchor B1 in `incubator/homeostat/evaluation.md` and commit.
-3. If needed per probe results, add `--tier light|hard` before Wave 2a (delete redundant `references/loop.md` + move 6 format checks into `assets/loop-check.mjs`) and Wave 2b (cross-file dedup), keeping each wave only if pass rate holds against the pre-registered prune rule.
+1. Wave 2a (mechanical prune, verified with two-tier workflow — fast NVIDIA `--tier light` first, then local Qwen `--tier hard`): delete redundant `references/loop.md` and move 6 mechanical format checks into `assets/loop-check.mjs` while deleting restated prose. Keep only if pass rate holds against the pre-registered prune rule.
+2. Wave 2b (cross-file dedup, verified with the same two-tier workflow): deduplicate repeated blocks across `SKILL.md`, `assets/harness-readme.md`, `references/retro.md`, `references/doctor.md`, and `references/setup.md`.
+3. Final milestone verification: run full 33-case `--repeat 3` on local `Qwen3.8-27B` (target ~95%) and record in `incubator/homeostat/evaluation.md`.
 4. (Optional host check) Run `node incubator/homeostat/evals/model/check.mjs` outside the sandbox to confirm all 9 TLA+ configs still pass with host Java 27.
 
 ## Working mode

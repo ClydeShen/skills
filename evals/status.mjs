@@ -107,7 +107,7 @@ export function formatStatus(manifest, { isAlive = isPidAlive } = {}) {
   const lines = [
     `Run ID:     ${manifest.run_id}`,
     `Status:     ${statusLine}`,
-    `Suite:      ${fp.suite ?? 'unknown'} (${fp.mode ?? 'unknown'}${fp.case_filter ? `, case=${fp.case_filter}` : ''})`,
+    `Suite:      ${fp.suite ?? 'unknown'} (${fp.mode ?? 'unknown'}${fp.case_filter ? `, case=${fp.case_filter}` : ''}${fp.tier_filter ? `, tier=${fp.tier_filter}` : ''})`,
     `Target:     ${targetLabel(fp)}`,
     `Progress:   ${completed}/${total} (${pct}%)`,
     `Results:    ${manifest.passed ?? 0} passed, ${manifest.failed ?? 0} failed, ${manifest.timeouts ?? 0} timeouts, ${manifest.errors ?? 0} errors, ${pending} pending`,
