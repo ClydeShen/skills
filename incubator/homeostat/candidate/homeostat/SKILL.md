@@ -35,7 +35,7 @@ Use each term with this meaning only.
 - **Verdict:** the end of each checked item. One of `proved`, `problem: <what>` or `not checked: <blocker>`. A blocker is `needs approval`, `needs take effect`, `tool missing`, `no network` or `outside scope`.
 - **Baseline:** a file that lists existing violations of a check. The check fails on any violation that is not in the file. Entries may only be removed. Use the tool's own mechanism when it has one.
 - **INTENT:** an optional project file for stable outcomes, reasons, scope and constraints.
-- **Take effect:** defined in [approval](assets/harness-readme.md#approval) (keeping a diff in the **diff review**, or accepting a lesson in a reply (`accepted`)).
+- **Take effect:** the named authority keeps a change after reviewing its diff (the **diff review**), or accepts a lesson in a reply (`accepted`). Until then, a change in the working tree is a proposal that Git can undo. A change whose authority is Agent takes effect when the agent makes it. A change to agent permissions or hooks, or an action outside the files such as an install or a Git setting, acts at once. Make it only after its authority has seen the exact change.
 - **Rules owner:** the person who may approve changes to rules, checks, hooks and permissions.
 - **Intent owner:** the person who may confirm the project's intent and the meaning of its terms.
 - **Signal, lesson, state, rung:** defined in [capture](assets/capture.md) and the [README template](assets/harness-readme.md#lesson-loop).
