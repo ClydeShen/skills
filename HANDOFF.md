@@ -14,11 +14,10 @@
 
 ## Git state
 
-- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `1f9e366`. Working tree clean after that commit.
+- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `f891c57`. Working tree clean after that commit.
 
 ## Findings
 
-- **Incubator blind audit backlog:** Saved read-only blind audit of the 5 other incubator skills (`architecture-diagram`, `to-epic`, `tech-humanizer`, `intent-modeling`, `meta-thinking`) to `research/harness/skill-repository/0005-incubator-skills-blind-audit-findings-and-improvement-backlog.md` (outside all runtime skill packages) for future improvement passes.
 - **Eval runner hardening:** Added per-`prompt_label` pass summaries and non-perfect case lists to `evals/run.mjs` and `evals/status.mjs`, fail-fast HTTP 401/403 auth circuit breaker, `--auto-retry-errors <n>` automatic retry rounds (`evals/lib.mjs`, `evals/manifest.mjs`, `evals/manifest.test.mjs`), and documented the cloud-first 2-tier workflow in `docs/prompt-evaluation.md`.
 - **Skill authoring & harness hardening:** Added two zero-false-positive hard checks to `harness/repository.mjs` (`assets/` self-containment boundary and orphan `references/*.md` detection, with unit tests in `harness/repository.test.mjs`) and codified the first-draft authoring & safe-pruning lessons (disambiguation, script `--help` + unit tests, load-bearing inline cues vs mechanical duplication, do-not-prune invariants) into `knowledge/skill-design/skill-design-principles.md`.
 
