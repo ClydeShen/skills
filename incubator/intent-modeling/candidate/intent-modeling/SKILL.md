@@ -38,11 +38,11 @@ State these parts in a few sentences:
 - **Boundaries:** what must stay true or is out of scope
 - **Solution:** what they suggested, if anything
 
-Use your own words. Make clear which parts the user **stated** and which parts you **inferred**. If the reason is missing, say that it is **unknown**. End with the most likely important misunderstanding, if there is one.
+Use your own words. Mark each part as **stated** (said by the user), **verified** (confirmed from code or project documents), **inferred** (your best read), or **unknown** (missing, such as a missing reason). End with the most likely important misunderstanding, if there is one.
 
 If the user corrects you, play back only the corrected part. If your playback matches the user's words and no important uncertainty remains, continue the requested work. You do not need another "yes".
 
-**Done when** the playback covers each known part and shows whether it is stated, inferred or unknown. If the user corrected it, it includes the correction.
+**Done when** the playback covers each known part and shows whether it is stated, verified, inferred or unknown. If the user corrected it, it includes the correction.
 
 ## 2. Test for an XY problem
 
@@ -69,8 +69,16 @@ Do this step when a mismatch or uncertainty could change the outcome, scope, acc
 1. Find each available fact yourself. Ask the user only about choices.
 2. Ask up to three questions that are ready to answer. For each one, recommend an answer and give its main trade-off.
 3. For an important choice, make the options concrete. Use an example, contrast, consequence or small prototype. People can form a preference by comparing options.
-4. If the user agrees but still seems unsure, test that choice with a concrete case.
-5. Play back the parts that changed. Then look for any remaining uncertainty that could change the work.
+4. Before asking the user to confirm an agent-worded entry or an irreversible choice, give one concrete `allows` / `rejects` contrast so they test the boundary instead of agreeing to fluent prose.
+5. If the user agrees but still seems unsure, test that choice with a concrete case.
+6. Play back the parts that changed. Then look for any remaining uncertainty that could change the work.
+
+**Scope & Authority Contract** (before acting on non-routine work only—never for playback-only or clear routine tasks):
+
+- State what runs, what stops for approval, and the cheap check that verifies it.
+- On correction, restate only what changed.
+
+**2-round stall handoff:** If two rounds of clarification still stall, or the real question is how to find the next move when stuck rather than what outcome the user wants, stop modeling intent and switch to finding the next move (for example with `meta-thinking`, if available).
 
 <example>
 The user asks for a refresh button. First find out how the list updates. If the need is still unclear, ask: "When would you press it: when something is missing, or when you want to choose the time of an update?"

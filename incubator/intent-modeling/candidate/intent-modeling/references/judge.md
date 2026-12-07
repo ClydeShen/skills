@@ -27,7 +27,7 @@ If the file uses another format, use its own status meanings.
 1. Treat the proposed work as temporary input.
 2. Name the outcome that the work is intended to support, and give the evidence. Mark this link `proposed` unless the intent owner confirmed it.
 3. Follow each recorded `supports` link forward. If the work supports A and A supports B, infer that the work supports B. Each link works in one direction only.
-4. Compare the work with every scope item and constraint. Use judgment and give evidence.
+4. Compare the work with every scope item and constraint. If an entry has `boundaries` (`allows` / `rejects`), test the work against them. Use judgment and give evidence.
 5. Find each missing or unconfirmed fact that could change the decision. Missing information is **unknown**, not false. Find project facts yourself. Ask the intent owner about intent only when the answer could change the decision.
 6. Give each inferred result the weakest status among the facts that it uses. From strongest to weakest, the order is stated, endorsed, proposed.
 7. Report the IDs used. Put each result under one label:
@@ -52,6 +52,6 @@ Answer each question with evidence:
 4. If every step succeeds, how could the outcome still fail? Which example would show the failure?
 5. Which missing or unconfirmed fact could change the decision?
 
-Use the results from step 2 in these answers. Return each problem to its source: the intent, the plan, the code or a fact. When work conflicts with the intent, correct the work if the user asked you to. Otherwise, report the problem or ask the intent owner.
+Use the results from step 2 in these answers. Route each problem using the 4-way triage: implementation bug (fix or report the code), unmodeled obstacle (fix the plan or assumptions), model wording defect, or owner-confirmed intent shift (report to the intent owner). Keep INTENT unchanged. When work conflicts with the intent, correct the work if the user asked you to. Otherwise, report the problem or ask the intent owner.
 
 **Done when** each question has an answer with evidence or is marked "unknown", and each problem has a source. Then do **Finish** in `SKILL.md`.

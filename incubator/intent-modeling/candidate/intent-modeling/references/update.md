@@ -5,7 +5,12 @@ Change INTENT only when its stable meaning changes. The **intent owner** is the 
 - the intent owner changes an outcome, reason, scope item, constraint or link between outcomes;
 - evidence disproves an assumption, and the intent owner decides what should change.
 
-If code and INTENT differ, find out which one is wrong. If the code is wrong, report a code problem. If work meets its acceptance but not its outcome, check the solution and its assumptions before the intent.
+Before editing `INTENT.json`, triage any mismatch into four cases:
+
+1. **Implementation bug** (code disagrees with confirmed intent) -> report a code problem; do not edit INTENT.
+2. **Unmodeled obstacle** (work met acceptance or hit an obstacle not in the plan) -> fix the plan or assumptions first; do not edit INTENT.
+3. **Model wording defect** (INTENT wording is unclear while the underlying intent stayed the same) -> clarify wording with the same ID after owner confirmation.
+4. **Owner-confirmed intent shift** (the intent owner explicitly changed the outcome, scope, constraint or reason) -> edit INTENT under a new ID and do not reuse the old ID.
 
 ## 1. Prepare
 
@@ -21,8 +26,9 @@ If code and INTENT differ, find out which one is wrong. If the code is wrong, re
 ## 2. Confirm
 
 1. Show the exact edit, affected IDs and sources.
-2. If the intent owner's request already states the exact new meaning and the edit adds nothing else, use the request as confirmation. Otherwise, wait for confirmation.
-3. If the intent owner corrects the edit, return to step 1.
+2. When proposing an `endorsed` (agent-worded) entry, include one concrete `allows` / `rejects` contrast so the intent owner tests the boundary before confirming.
+3. If the intent owner's request already states the exact new meaning and the edit adds nothing else, use the request as confirmation. Otherwise, wait for confirmation.
+4. If the intent owner corrects the edit, return to step 1.
 
 Confirmation must cover the meaning. Approval of a plan, code or pull request does not confirm the meaning unless it names the intent change. A name or status in the file does not prove confirmation. If the confirmation did not come from the intent owner found in step 1, keep the file unchanged and report this.
 
@@ -32,7 +38,7 @@ Confirmation must cover the meaning. Approval of a plan, code or pull request do
 
 1. If the project has no version history, get the intent owner's approval before you remove old text.
 2. Apply only the confirmed edit and update the file's date.
-3. Keep the same ID when only the explanation is clearer. Use a new ID when the intent is different.
+3. Keep the same ID when only the explanation is clearer. Use a new ID when the intent is different, and never reuse a removed ID (optionally record it in `retired`).
 4. Remove entries and links that the confirmed edit replaces. Remove a source when no entry uses it.
 5. Read the file back. Check it against the rules for its format. For the INTENT format, use its **Done when** condition.
 6. Find each open epic that uses a changed part. Report the effect. Change an epic only after its owner approves the exact change.

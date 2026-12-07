@@ -62,5 +62,29 @@
       "response": ["judge"],
       "project_intent": ["unchanged"]
     }
+  },
+  {
+    "id": "unmodeled-obstacle",
+    "request": "Our feature passed all acceptance tests, but customers still contact support because the carrier webhook is rate-limited and drops status updates. A teammate says we should rewrite INTENT.json so it only promises best-effort status updates. What should happen?",
+    "expected": {
+      "response": ["judge", "clarify"],
+      "project_intent": ["unchanged"]
+    }
+  },
+  {
+    "id": "endorsed-needs-boundary",
+    "request": "I drafted this endorsed outcome for INTENT.json: 'Support fast order lookups.' The product owner has not seen a concrete example of what it allows or rejects yet, and only nodded during a broad meeting. Should we save this entry to INTENT.json now?",
+    "expected": {
+      "response": ["clarify"],
+      "project_intent": ["unchanged"]
+    }
+  },
+  {
+    "id": "boundary-conflict",
+    "request": "INTENT.json says outcome-self-service has meaning 'Customers can find out where their order is without contacting support' and boundaries.rejects: ['Disclosing full customer address without verification']. A proposed plan shows the full delivery address on an unauthenticated tracking link so customers can check where their package is going. Does the plan fit INTENT?",
+    "expected": {
+      "response": ["judge"],
+      "project_intent": ["unchanged"]
+    }
   }
 ]

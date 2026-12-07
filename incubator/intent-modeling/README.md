@@ -2,7 +2,7 @@
 
 Intent Modeling is for people who know that something is wrong or needed, but cannot yet say exactly what they want. It helps an agent find the outcome behind a request and check that the work will achieve it.
 
-Stage: draft. Updated: 2026-12-02. Authority: the owner chose a separate `/intent-modeling` skill, then asked the agent to write it on 2026-12-02. Basis: the package and first evaluation cases exist. No model has run the cases, and there has been no real trial. The owner has not reviewed the cases or a move to `internal`.
+Stage: draft. Updated: 2026-12-08. Authority: the owner chose a separate `/intent-modeling` skill, then asked the agent to write it on 2026-12-02 and approved a lean upgrade on 2026-12-08. Basis: the candidate was upgraded with lean guardrails (v2 format with optional `boundaries` and `retired`, `verified` provenance, `allows`/`rejects` contrast, 4-way mismatch triage, and 2-round stall handoff) and its 11-case decision suite ran on two hosted NVIDIA models (`z-ai/glm-5.3-flash` and `moonshotai/kimi-k3.1-pro`); real-agent trigger checks and live trials have not run yet, and the owner has not approved a move to `internal`.
 
 ## Use it for
 
