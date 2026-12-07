@@ -27,6 +27,7 @@ For example, ask an agent:
 
 ## Evidence and limits
 
+- [Intent modeling principles](./intent-modeling-principles.md): distilled lean-skill philosophy, anti-bloat guardrails, and links to research notes `0010`–`0013`.
 - [Experiment record](../../research/harness/agent-driven-delivery/0004-intent-json-matches-selected-owl-results.md): checks for versions 1 and 2. Do not give this record to an agent that is being tested, because it contains expected results.
 - [Structured data research](../../research/harness/agent-driven-delivery/0003-structured-intent-data-also-needs-change-control.md): evidence and limits for structured formats.
 
@@ -39,3 +40,4 @@ The owner's source quotes are translations from Chinese. The original conversati
 - 2026-12-01: The owner asked for `INTENT.json` as an experiment in this project's knowledge. The agent wrote version 1 and checked selected results with an OWL reasoner.
 - 2026-12-02: The owner approved a smaller version. Version 2 keeps outcomes, reasons, scope and constraints, and one type of link between outcomes. Version 1 is in commit `2c635d90c9a62307fc9c6428f726bcfe03a9ad6c`.
 - 2026-12-02: The judgment steps and change rules moved to the draft `intent-modeling` skill. The content of `INTENT.json` did not change.
+- 2026-12-08: Added [intent-modeling-principles.md](./intent-modeling-principles.md) distilling research notes `0010`–`0013` with a strict lean-skill guardrail.

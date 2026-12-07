@@ -28,5 +28,5 @@ Its overlap with [Meta Thinking](../meta-thinking/README.md) is not settled. Met
 
 - Authoring package: [candidate/intent-modeling/](./candidate/intent-modeling/SKILL.md).
 - Evaluation: [record](./evaluation.md) and [cases and tests](./evals/README.md).
-- Design basis: [section 3 of the concept draft](../../research/harness/agent-driven-delivery/0002-an-intent-model-anchors-the-harness-skills.md#3-find-the-intent), the [project intent experiment](../../knowledge/intent-model/README.md) and the [skill design principles](../../knowledge/skill-design/skill-design-principles.md).
+- Design basis: [section 3 of the concept draft](../../research/harness/agent-driven-delivery/0002-an-intent-model-anchors-the-harness-skills.md#3-find-the-intent), the [project intent experiment](../../knowledge/intent-model/README.md), [intent modeling principles](../../knowledge/intent-model/intent-modeling-principles.md) and the [skill design principles](../../knowledge/skill-design/skill-design-principles.md).
 - Works alone: it needs no other skill. Its description and its grill step take the core of Matt Pocock's `grilling` and `grill-with-docs`, and of `domain-modeling`: a relentless interview, one question at a time, that checks words against the glossary and records terms and decisions as they settle. The instructions were written for this skill.

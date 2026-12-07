@@ -1,39 +1,40 @@
-# Handoff: homeostat public stage & pre-release decision (2026-12-08)
+# Handoff: intent-modeling principles & next steps (2026-12-08)
 
 ## Read first
 
-- `incubator/homeostat/README.md` (now at `public` stage with opt-in candidate installation and first-trial instructions).
-- `incubator/homeostat/evaluation.md` (Wave 1–2b, Gate 3 final, 2026-12-08 Layer 3 trigger, real-project trials, host TLA+ 9/9, and `public` stage transition).
-- `incubator/homeostat/candidate/homeostat/SKILL.md` and `assets/loop-check.mjs`.
-- `docs/REPOSITORY-STRUCTURE.md#release-sequence` and `docs/HARNESS.md#skill-quality-governance`.
+- `knowledge/intent-model/intent-modeling-principles.md` (distilled lean-skill philosophy, anti-bloat guardrails, and links to research notes `0010`–`0013`).
+- `incubator/intent-modeling/README.md` and `incubator/intent-modeling/candidate/intent-modeling/SKILL.md` (current draft skill; untouched in this pass).
+- `knowledge/intent-model/INTENT.json` and `incubator/intent-modeling/candidate/intent-modeling/references/intent-format.md`.
+- `incubator/homeostat/README.md` (`public`-stage anchor; opt-in candidate ready for Linux CI check and future release decision).
 
 ## Owner decisions
 
-- **Stage:** Promoted `homeostat` to **`public`** on 2026-12-08 (opt-in candidate retaining `metadata.internal: true`, not yet a `release` snapshot in `skills/`).
-- **Primary goal:** Keep baseline accuracy non-regressing or steadily improving; prose shrinkage is a process and byproduct, never a target at the expense of pass rate, `Homeostat.tla` invariants, or `assets/` standalone usability.
-- **Cloud-first eval policy:** Prefer NVIDIA hosted models (`z-ai/glm-5.3-flash` for `light`, `moonshotai/kimi-k3.1-pro` for `hard`) even for cross-checks; invoke local `Qwen3.8-27B` (`npm run eval:model`) **only** on specific cases that fail frequently on cloud models (`--case <id> --repeat 3`). No extra model-budget gating logic needed.
-- **Model calls & reporting:** Model calls only through `npm run eval:*`. Plain-language Chinese progress reports to owner; repository content in English.
+- **Keep research & distill principles (2026-12-08):** Keep research notes `0010`–`0013` in `research/harness/agent-driven-delivery/` and distill their transferable core into `knowledge/intent-model/intent-modeling-principles.md`.
+- **Strict lean-skill / avoid over-engineering and over-design:** A skill is only an auxiliary tool. Reject over-engineered schemas, multi-stage ceremonies, and heavy ontology machinery (no OWL reasoner, graph DB, or enterprise ontology platform). Keep `intent-modeling` within a single skill's weight and responsibility; every added field, rule, or check must stay lightweight and earn its context tokens against a concrete failure mode.
+- **`homeostat` `public` stage (2026-12-08):** Promoted `homeostat` to `public` (opt-in candidate retaining `metadata.internal: true`, Gate 3 33/33, host TLA+ 9/9, Layer 3 trigger 13/16, isolated trials passed). Linux CI `skill-security` and `agnix` still need review on the PR before any `release` snapshot, plus optional hardening of `assets/loop-check.mjs` for non-standard headings under `## Active`.
+- **Cloud-first eval policy:** Prefer NVIDIA hosted models (`z-ai/glm-5.3-flash` for `light`, `moonshotai/kimi-k3.1-pro` for `hard`); invoke local `Qwen3.8-27B` (`npm run eval:model`) only on specific cases failing frequently on cloud models (`--case <id> --repeat 3`). Model calls only through `npm run eval:*`.
 
 ## Git state
 
-- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `f2e58b3`. Working tree clean after that commit.
+- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `d9cfc23`. Working tree clean after that commit.
 
 ## Findings
 
-- **Stage `public` update (2026-12-08):** Updated `incubator/homeostat/README.md` (stage `public`, opt-in candidate installation with `DISABLE_TELEMETRY=1` + `INSTALL_INTERNAL_SKILLS=1`, and first-trial `setup` → `doctor` → `retro` guide) and `incubator/README.md` (`homeostat` row set to `public`). Verified local candidate discovery via `INSTALL_INTERNAL_SKILLS=1 npx skills add ./incubator/homeostat/candidate/homeostat --list`.
-- **Unverified checks on Windows host:** `agnix` was unavailable; `npm run security:scan -- incubator/homeostat/candidate/homeostat` installed `cisco-ai-skill-scanner` via `uv` but exited 1 (`Unexpected end of JSON input`). Check Linux CI `skill-security` and `agnix` jobs on the PR.
-- **Host TLA+ model re-check (`node incubator/homeostat/evals/model/check.mjs`, 23m 48s):** **9/9** configs matched.
-- **Gate 3 Work Suite (`d3fdac4`, Wave 2a anchor):** **33/33 (100%)** cases verified passing with zero regressions.
-- **Layer 3 Real-Agent Trigger Suite (`npm run eval:trigger -- --skill homeostat`):** **13/16** overall — Claude **8/8 (100%)**, Codex **5/8** (2 global `CODEX_HOME` interceptions + 1 legacy `"harness"` wording miss on `setup`).
-- **Layer 3 Isolated Real-Project Trials (Python CLI + Team Node project):** All `setup` → `doctor` → `retro` stages and without-skill verification passed, with minimal on-demand `references/*.md` reads.
-- **Concrete improvement lead surfaced by both trials:** `assets/loop-check.mjs` silently skips non-standard headings under `## Active` (e.g., `### L-01` instead of `## L-0001`), printing `0 lessons, 0 errors` instead of a format error.
+- **Research notes `0010`–`0013` verified (`npm run check:repo` 0 errors):**
+  - `0010`: cloud/agentic inception pitfalls (underspecificity, sycophancy, test gaming, runtime drift) and upstream validation economics.
+  - `0011`: fast mini-ontology construction (TOVE/101 CQs, NeOn NOR reuse, eXtreme Design, KAOS/iStar 2.0, DDD Bounded Contexts, Alloy small-scope counterexamples, LLM OE studies) and 7 concrete gaps in current `INTENT.json` / `intent-format.md`.
+  - `0012`: non-prioritized belief-base evolution, 4-way mismatch triage before editing `INTENT.json`, OBO non-reusable ID tombstones, and read-only mechanical checker split.
+  - `0013`: `intent-modeling` vs. `meta-thinking` boundary (2-round stall escalation seam) and low-fatigue Human-LLM Trust Contract protocol.
+- **Distilled summary landed:** `knowledge/intent-model/intent-modeling-principles.md` created and linked from `knowledge/intent-model/README.md` and `incubator/intent-modeling/README.md`. `incubator/intent-modeling/candidate/` was intentionally not modified yet.
 
 ## Next steps
 
-1. **Owner decision (stop here):**
-   - Review Linux CI `skill-security` and `agnix` results once a PR is opened/updated.
-   - Decide whether to apply a small targeted hardening pass to `assets/loop-check.mjs` (emit an error on unrecognized lesson/registry headings under `## Active` / `## Entries`, plus unit tests) before cutting a `release` snapshot.
-   - Decide when to start the formal `release` sequence under `docs/REPOSITORY-STRUCTURE.md#release-sequence` (add package-local `README.md` + `LICENSE`, land on `main`, stage/verify snapshot, owner approval of commit + digest, `skills/` snapshot + skills.sh audit).
+1. **Decide minimal `intent-modeling` candidate upgrade scope** (strictly respecting the lean-skill guardrail in `knowledge/intent-model/intent-modeling-principles.md`):
+   - Sync `references/intent-format.md` to `INTENT.json` v2 metadata (`id`, `title`, `maturity`, `glossary` pointer) and choose which _optional_ fields earn inclusion (e.g., `competencyQuestions`, `tensions`, `boundaries`, `openQuestions`, `retired`).
+   - Tighten `SKILL.md` / `references/update.md` / `references/judge.md` with only the highest-leverage lean additions: provenance labels (`stated`/`verified`/`inferred`/`unknown`), 1 concrete `allows`/`rejects` contrast before endorsing agent-worded entries, 4-way mismatch triage before editing `INTENT.json`, and the 2-round stall seam to `meta-thinking`.
+   - Decide whether to add a tiny optional read-only `intent-check.mjs` (shape/unique-ID/reference check) now or defer until trials show need.
+2. **Design & run `intent-modeling` evals** (`npm run eval:*`) on the upgraded candidate before promoting past `draft`.
+3. **`homeostat` follow-up (when ready):** Review Linux CI `skill-security`/`agnix` on the PR, decide on the small `loop-check.mjs` heading-validation hardening pass, and start `docs/REPOSITORY-STRUCTURE.md#release-sequence` when ready to cut a `release` snapshot.
 
 ## Working mode
 
