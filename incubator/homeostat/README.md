@@ -2,7 +2,7 @@
 
 Homeostat is for people who keep reminding agents about the same rules, or who are not sure whether their project's checks really run. It helps build, check and maintain the project's own system for reliable agent work.
 
-Stage: internal. Updated: 2026-12-06. Authority: the owner chose one skill with `setup`, `doctor` and `retro` actions on 2026-12-02 (removing the sandbox requirement) and renamed it from `harness` to `homeostat` on 2026-12-05 (`metadata.internal: true` in [SKILL.md](./candidate/homeostat/SKILL.md)). Basis: the authoring package, runnable evaluation suites, script unit tests and an optional TLA+ model of the lesson loop are in place; two trial projects ran on 2026-12-02 (the first could not show what the skill contributed, and the second surfaced setup and portability gaps), and real-model evals are in progress in the [evaluation record](./evaluation.md).
+Stage: public. Updated: 2026-12-08. Authority: the owner chose one skill with `setup`, `doctor` and `retro` actions on 2026-12-02, renamed it from `harness` to `homeostat` on 2026-12-05 (`metadata.internal: true` in [SKILL.md](./candidate/homeostat/SKILL.md)), and promoted it to `public` on 2026-12-08. Basis: the authoring package, 9/9 host TLA+ checks, 33/33 Gate 3 work-suite cases, real-agent trigger checks (Claude 8/8, Codex 5/8), two isolated real-project trials (`setup` → `doctor` → `retro`), and opt-in candidate installation and first-trial instructions below are in place; see the [evaluation record](./evaluation.md). It remains an opt-in candidate, not yet a formal `release` snapshot in `skills/`.
 
 ## Use it for
 
@@ -22,9 +22,39 @@ The three actions form a loop: setup builds the project's rules, checks, hooks a
 
 The skill does not fix product bugs, plan tickets or own the project's intent. It uses suitable project tools and installed skills instead of replacing them. [Intent Modeling](../intent-modeling/README.md) and [To Epic](../to-epic/README.md) are separate, optional skills.
 
+## Quick start: install and try the candidate
+
+`homeostat` is currently an opt-in `public` candidate (`metadata.internal: true`), not yet a formal `release` snapshot. Use Claude Code or Codex with project file and terminal access, Git, and Node.js 22.20 or later (Node.js 24 recommended for `loop-check.mjs`).
+
+Run the install command in a disposable or test Git project, outside this authoring repository, with telemetry disabled for unreleased skills:
+
+macOS / Linux / WSL:
+
+```bash
+DISABLE_TELEMETRY=1 INSTALL_INTERNAL_SKILLS=1 npx skills add https://github.com/ClydeShen/skills/tree/main/incubator/homeostat/candidate/homeostat --agent claude-code --copy --yes
+```
+
+Windows PowerShell:
+
+```powershell
+$env:DISABLE_TELEMETRY = "1"
+$env:INSTALL_INTERNAL_SKILLS = "1"
+npx.cmd skills add https://github.com/ClydeShen/skills/tree/main/incubator/homeostat/candidate/homeostat --agent claude-code --copy --yes
+```
+
+For Codex, replace `--agent claude-code` with `--agent codex`. To try a specific branch or commit, replace `/tree/main/` with `/tree/<branch-or-commit>/`; from a local clone of this repository, replace the URL with `./incubator/homeostat/candidate/homeostat` (add `--list` to check discovery without installing). To remove it later, run `npx skills remove homeostat`.
+
+### First trial
+
+Start a fresh agent session in that test project and confirm `homeostat` is available. Try the loop in order:
+
+1. **Set up a small starter scope:** `/homeostat setup` — state whether you are the rules owner and intent owner, choose a small scope (such as entry instructions, `harness/` core files, and one existing test command), review the diff and red-green proof, and decide what to keep.
+2. **Diagnose read-only:** `/homeostat doctor` — confirm it reports problems in active parts without modifying files or flagging unused parts as errors.
+3. **Consolidate lessons:** `/homeostat retro` — turn repeated or serious lessons in `harness/lessons.md` into proved checks or concise rules, and review the diff before keeping changes.
+
 ## Status and feedback
 
-Tests cover the package format, the evaluation graders, the runtime scripts and the optional TLA+ state-machine model, and real-model evals of the lesson loop are in progress. They do not yet show that `setup` creates useful rules and checks, `doctor` finds real problems without changes, or `retro` makes good decisions across real projects. See the [evaluation record](./evaluation.md).
+Package format, runtime script unit tests, the 9-config TLA+ state-machine model, the 33-case work suite (Gate 3), real-agent trigger checks (Claude 8/8, Codex 5/8), and two isolated real-project trials (non-Node Python CLI and team Node project) are recorded in the [evaluation record](./evaluation.md). Known limits: Codex trigger checks were affected by host global `CODEX_HOME` skills and a legacy `"harness"` phrasing in `setup`; `agnix` and local Windows `security:scan` did not complete on the authoring host (Linux CI security scan remains the check for `security:scan`). Send trial feedback with your client/model, project stack, what you ran, and the resulting diff or report.
 
 Approval and read-only rules are instructions, not permission controls. Use project permissions and review for real protection. Tests and package installs can run project code, so use an isolated environment with limited access for untrusted projects.
 

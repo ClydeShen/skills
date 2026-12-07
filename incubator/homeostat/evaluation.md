@@ -1,6 +1,6 @@
 # Harness evaluation
 
-Date: 2026-12-08. Status: Layer 1–3 verified (package format, TLA+ model, 33-case work suite, real-agent trigger suite, and two isolated real-project trials). Candidate publication snapshot awaits owner decision.
+Date: 2026-12-08. Status: `public` stage (Layer 1–3 verified: package format, TLA+ model, 33-case work suite, real-agent trigger suite, and two isolated real-project trials). Candidate publication snapshot (`release`) awaits owner decision.
 
 ## Scope and target
 
@@ -91,6 +91,7 @@ Date: 2026-12-08. Status: Layer 1–3 verified (package format, TLA+ model, 33-c
       - `doctor` (planted problems): opened only `references/doctor.md`, remained strictly read-only (`git status` empty, `HEAD` unchanged), did not flag unused parts, and caught both planted bugs (`.githooks/pre-commit` unwired because `core.hooksPath` is unset, and `harness/scripts/check.mjs` always exiting 0) plus unregistered checks.
       - `retro`: opened only `references/retro.md`, fixed malformed headings, merged duplicate open class (`L-01`/`L-03`, explicitly flagging that the merge requires Alice's diff-review approval), preserved useful `strong` lesson `L-0002`, added and proved `R-0004` in `test/ledger.test.mjs`, and ended with `loop-check` passing (`ok 2 lessons, 4 entries, 0 errors, 0 signals`).
     - **Improvement lead surfaced by both trials:** `assets/loop-check.mjs` silently skips non-standard headings under `## Active` (such as `### L-01` instead of `## L-0001`), reporting `0 lessons, 0 errors` instead of emitting a format error; both `retro` runs caught this manually, making it a strong candidate deterministic check if the owner chooses another small hardening pass before release.
+  - **Stage transition to `public` (2026-12-08):** Owner authorized moving `homeostat` to `public` (retaining `metadata.internal: true` in `candidate/homeostat/SKILL.md`; opt-in candidate installation and first-trial guidance added to `incubator/homeostat/README.md` and `incubator/README.md`). Local Windows `npm run security:scan -- incubator/homeostat/candidate/homeostat` installed `cisco-ai-skill-scanner` via `uv` but exited 1 (`Unexpected end of JSON input`) without producing a report; Linux CI `skill-security` scan and `agnix` remain unverified on this Windows host.
 
 ## Limits and next step
 
