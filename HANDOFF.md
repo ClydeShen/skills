@@ -14,10 +14,11 @@
 
 ## Git state
 
-- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `ba5378d`. Working tree clean after that commit.
+- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `730207c`. Working tree clean after that commit.
 
 ## Findings
 
+- **Eval runner hardening:** Added per-`prompt_label` pass summaries and non-perfect case lists to `evals/run.mjs` and `evals/status.mjs`, fail-fast HTTP 401/403 auth circuit breaker, `--auto-retry-errors <n>` automatic retry rounds (`evals/lib.mjs`, `evals/manifest.mjs`, `evals/manifest.test.mjs`), and documented the cloud-first 2-tier workflow in `docs/prompt-evaluation.md`.
 - **Skill authoring & harness hardening:** Added two zero-false-positive hard checks to `harness/repository.mjs` (`assets/` self-containment boundary and orphan `references/*.md` detection, with unit tests in `harness/repository.test.mjs`) and codified the first-draft authoring & safe-pruning lessons (disambiguation, script `--help` + unit tests, load-bearing inline cues vs mechanical duplication, do-not-prune invariants) into `knowledge/skill-design/skill-design-principles.md`.
 
 - **Wave 2a (`8128457`, locked final anchor at `d3fdac4`):** Added 6 deterministic checks (`Class` kebab-case, `Signal` enum, `Serious` enum, `accepted` `; accepted:` suffix, `Exceptions` `approved by`, `Origin`/`Proof` format) + `--help` + 8 positive/negative unit test groups to `assets/loop-check.mjs`, deleted redundant `references/loop.md` (updated all 8 inbound links), and pruned restated format bullets (-64 lines net; `SKILL.md` 1,930 tokens, 19,003 with references).

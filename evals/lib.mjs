@@ -73,10 +73,11 @@ const valueFlags = new Set([
   '--repeat',
   '--cache',
   '--resume',
+  '--auto-retry-errors',
 ]);
 
 const cliUsage =
-  'Usage: npm run eval -- [--mode fixture|model] [--provider auto|generic|nvidia] [--suite path/to/suite.mjs] [--case case-id] [--tier name] [--skill name] [--agent all|claude|codex] [--baseline git-ref] [--repeat n] [--cache auto|off] [--resume run-id-or-manifest] [--retry-errors]';
+  'Usage: npm run eval -- [--mode fixture|model] [--provider auto|generic|nvidia] [--suite path/to/suite.mjs] [--case case-id] [--tier name] [--skill name] [--agent all|claude|codex] [--baseline git-ref] [--repeat n] [--cache auto|off] [--resume run-id-or-manifest] [--retry-errors] [--auto-retry-errors <n>]';
 
 export function parseArgs(args) {
   const options = {
@@ -102,6 +103,16 @@ export function parseArgs(args) {
     throw new Error('Provider must be auto, generic, or nvidia.');
   options.repeat = Number(options.repeat ?? 1);
   if (!Number.isInteger(options.repeat) || options.repeat < 1) throw new Error('Repeat must be a positive integer.');
+  const rawAutoRetry = options['auto-retry-errors'];
+  delete options['auto-retry-errors'];
+  if (rawAutoRetry === undefined) {
+    options.autoRetryErrors = 0;
+  } else {
+    if (!/^\d+$/.test(rawAutoRetry)) {
+      throw new Error('--auto-retry-errors must be a non-negative integer.');
+    }
+    options.autoRetryErrors = Number(rawAutoRetry);
+  }
   options.cache ??= 'auto';
   if (!['auto', 'off'].includes(options.cache)) throw new Error('Cache must be auto or off.');
   if (options.retryErrors && !options.resume) throw new Error('--retry-errors requires --resume.');

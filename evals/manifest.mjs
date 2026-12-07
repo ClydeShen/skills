@@ -34,8 +34,14 @@ const resultFields = [
 ];
 
 const timeoutPattern = /timeout|timed out|etimedout|aborterror|aborted/i;
+const fatalAuthErrorPattern =
+  /\bHTTP 401\b|\bHTTP 403\b|\b401 Unauthorized\b|\b403 Forbidden\b|\bstatus\s*(?:code)?\s*(?:401|403)\b/i;
 
 let tempCounter = 0;
+
+export function isFatalAuthError(rawError) {
+  return typeof rawError === 'string' && fatalAuthErrorPattern.test(rawError);
+}
 
 export function unitKey({ promptIndex, providerIndex, testIndex, repeatIndex }) {
   return `p${promptIndex}:pr${providerIndex}:t${testIndex}:r${repeatIndex}`;
@@ -553,6 +559,18 @@ export async function createRunSession({
         reportFile: null,
       });
     },
+    async requeueErrors() {
+      let requeued = 0;
+      for (const [key, entry] of completedEntries) {
+        const outcome = classifyOutcome(entry);
+        if (outcome === 'timeout' || outcome === 'error') {
+          completedEntries.delete(key);
+          requeued += 1;
+        }
+      }
+      await persist({ status: 'in_progress', currentUnit: null });
+      return requeued;
+    },
     assembleResults(units) {
       return units.map((unit) => {
         const entry = completedEntries.get(unit.unit_key);
@@ -574,4 +592,48 @@ export async function executeUnits({ units, session, runUnit, describeUnit, shou
     await session.recordUnit(unit, result);
   }
   return true;
+}
+
+export function formatPromptSummary(entries) {
+  if (!Array.isArray(entries) || entries.length === 0) return '';
+  const groups = new Map();
+  for (const entry of entries) {
+    const label = entry?.prompt_label || 'default';
+    let group = groups.get(label);
+    if (!group) {
+      group = { passed: 0, failed: 0, timeout: 0, error: 0, total: 0, cases: new Map() };
+      groups.set(label, group);
+    }
+    const outcome = classifyOutcome(entry);
+    group[outcome] += 1;
+    group.total += 1;
+    const caseId = entry?.case_id ?? 'unknown';
+    let caseStats = group.cases.get(caseId);
+    if (!caseStats) {
+      caseStats = { passed: 0, total: 0 };
+      group.cases.set(caseId, caseStats);
+    }
+    if (outcome === 'passed') caseStats.passed += 1;
+    caseStats.total += 1;
+  }
+
+  const lines = ['Summary by prompt:'];
+  for (const [label, group] of groups) {
+    const pct = group.total > 0 ? Math.round((group.passed / group.total) * 100) : 0;
+    lines.push(
+      `  ${label}: ${group.passed}/${group.total} (${pct}%) [${group.failed} failed, ${group.timeout} timeouts, ${group.error} errors]`,
+    );
+    if (groups.size === 1 || label !== 'baseline') {
+      const misses = [];
+      for (const [caseId, caseStats] of group.cases) {
+        if (caseStats.passed < caseStats.total) {
+          misses.push(`${caseId} (${caseStats.passed}/${caseStats.total})`);
+        }
+      }
+      if (misses.length > 0) {
+        lines.push(`    misses: ${misses.join(', ')}`);
+      }
+    }
+  }
+  return lines.join('\n');
 }

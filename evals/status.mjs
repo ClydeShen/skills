@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { resolveManifestPath } from './manifest.mjs';
+import { formatPromptSummary, readResultsJsonl, resolveManifestPath } from './manifest.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const defaultRunsDir = resolve(root, 'evals/.local/runs');
@@ -88,7 +88,7 @@ function currentUnitLabel(current) {
   return parts.join(' ');
 }
 
-export function formatStatus(manifest, { isAlive = isPidAlive } = {}) {
+export function formatStatus(manifest, { isAlive = isPidAlive, results = [] } = {}) {
   const fp = manifest.fingerprint ?? {};
   const total = manifest.total ?? 0;
   const completed = manifest.completed ?? 0;
@@ -124,7 +124,12 @@ export function formatStatus(manifest, { isAlive = isPidAlive } = {}) {
     lines.push(`Resumed:    ${manifest.resumed_count} (last: ${manifest.last_resumed_at ?? 'n/a'})`);
   }
   if (manifest.report_file) lines.push(`Report:     ${manifest.report_file}`);
-  return lines.join('\n');
+  const statusText = lines.join('\n');
+  if (results.length > 0) {
+    const promptSummary = formatPromptSummary(results);
+    if (promptSummary) return `${statusText}\n${promptSummary}`;
+  }
+  return statusText;
 }
 
 async function main() {
@@ -134,7 +139,8 @@ async function main() {
     throw new Error('No evaluation runs found in evals/.local/runs.');
   }
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
-  console.log(formatStatus(manifest));
+  const { entries } = await readResultsJsonl(resolve(dirname(manifestPath), 'results.jsonl'));
+  console.log(formatStatus(manifest, { results: [...entries.values()] }));
 }
 
 const isEntrypoint = process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url;

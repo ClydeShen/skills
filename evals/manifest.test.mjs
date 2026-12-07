@@ -11,6 +11,8 @@ import {
   classifyOutcome,
   createRunSession,
   executeUnits,
+  formatPromptSummary,
+  isFatalAuthError,
   MANIFEST_VERSION,
   normalizeResult,
   readResultsJsonl,
@@ -527,4 +529,199 @@ test('status module formats active, completed, and stale dead-PID interrupted ru
     assert.equal(await findLatestManifest(runsDir), s2.manifestPath);
     assert.notEqual(s1.manifestPath, s2.manifestPath);
   });
+});
+
+test('parseArgs parses --auto-retry-errors without --resume and rejects invalid values', () => {
+  assert.equal(parseArgs([]).autoRetryErrors, 0);
+  const parsed = parseArgs(['--mode', 'model', '--auto-retry-errors', '2']);
+  assert.equal(parsed.autoRetryErrors, 2);
+  assert.equal(parsed.resume, undefined);
+  assert.equal(parseArgs(['--auto-retry-errors', '0']).autoRetryErrors, 0);
+  assert.throws(() => parseArgs(['--auto-retry-errors', '-1']), /non-negative integer/);
+  assert.throws(() => parseArgs(['--auto-retry-errors', 'abc']), /non-negative integer/);
+  assert.throws(() => parseArgs(['--auto-retry-errors', '1.5']), /non-negative integer/);
+  assert.throws(() => parseArgs(['--auto-retry-errors']), /Usage:/);
+  assert.throws(() => parseArgs(['--auto-retry-errors', '--mode', 'fixture']), /Usage:/);
+});
+
+test('isFatalAuthError detects 401/403 auth errors and ignores non-auth failures', () => {
+  for (const raw of [
+    'HTTP 401',
+    'HTTP 403',
+    '401 Unauthorized: Bearer secret-token',
+    '403 Forbidden',
+    'Request failed with status 401',
+    'Upstream status code 403 returned',
+  ]) {
+    assert.equal(isFatalAuthError(raw), true, raw);
+  }
+  for (const raw of [
+    'Request timed out (ETIMEDOUT)',
+    'HTTP 500 Internal Server Error',
+    'HTTP 429 rate limit exceeded',
+    '',
+    null,
+    undefined,
+    401,
+    { status: 401 },
+  ]) {
+    assert.equal(isFatalAuthError(raw), false, String(raw));
+  }
+});
+
+test('session.requeueErrors() supports multi-round auto-retry while preserving passed and failed units', async () => {
+  await withTempDir(async (runsDir) => {
+    const units = buildUnits({ promptCount: 1, providerCount: 1, testCount: 4, repeat: 1 });
+    const fp = sampleFingerprint({ repeat: 1 });
+    const session = await createRunSession({ runsDir, fingerprint: fp, total: units.length });
+
+    let roundCalls = 0;
+    const runUnit = async (u) => {
+      roundCalls += 1;
+      if (u.test_index === 0) return makeNormalized(u, { output: 'ok' });
+      if (u.test_index === 1) {
+        return makeNormalized(u, {
+          success: false,
+          score: 0,
+          output: 'wrong',
+          outcome: 'failed',
+          grading: { pass: false, score: 0, reason: 'bad' },
+        });
+      }
+      if (u.test_index === 2) {
+        if (session.nextAttempt(u.unit_key) === 1) {
+          return makeNormalized(u, {
+            success: false,
+            score: 0,
+            error: 'Provider request timed out.',
+            outcome: 'timeout',
+          });
+        }
+        return makeNormalized(u, { output: 'recovered-timeout' });
+      }
+      if (session.nextAttempt(u.unit_key) <= 2) {
+        return makeNormalized(u, {
+          success: false,
+          score: 0,
+          error: 'Provider request failed. Check endpoint configuration.',
+          outcome: 'error',
+        });
+      }
+      return makeNormalized(u, { output: 'recovered-error' });
+    };
+
+    const finishedInitial = await executeUnits({ units, session, runUnit });
+    assert.equal(finishedInitial, true);
+    assert.equal(roundCalls, 4);
+    assert.equal(session.manifest.passed, 1);
+    assert.equal(session.manifest.failed, 1);
+    assert.equal(session.manifest.timeouts, 1);
+    assert.equal(session.manifest.errors, 1);
+
+    // Round 1: retries t2 (timeout) -> passes, t3 (error) -> error again
+    const queued1 = await session.requeueErrors();
+    assert.equal(queued1, 2);
+    assert.equal(session.manifest.completed, 2);
+    assert.equal(session.manifest.pending, 2);
+    assert.equal(session.manifest.timeouts, 0);
+    assert.equal(session.manifest.errors, 0);
+
+    await executeUnits({ units, session, runUnit });
+    assert.equal(roundCalls, 6);
+    assert.equal(session.manifest.passed, 2);
+    assert.equal(session.manifest.failed, 1);
+    assert.equal(session.manifest.timeouts, 0);
+    assert.equal(session.manifest.errors, 1);
+
+    // Round 2: retries t3 (error) -> passes
+    const queued2 = await session.requeueErrors();
+    assert.equal(queued2, 1);
+    await executeUnits({ units, session, runUnit });
+    assert.equal(roundCalls, 7);
+    assert.equal(session.manifest.passed, 3);
+    assert.equal(session.manifest.failed, 1);
+    assert.equal(session.manifest.timeouts, 0);
+    assert.equal(session.manifest.errors, 0);
+
+    // Round 3: nothing left to requeue
+    const queued3 = await session.requeueErrors();
+    assert.equal(queued3, 0);
+
+    await session.complete(path.join(runsDir, 'auto-retried.json'));
+    const results = session.assembleResults(units);
+    assert.equal(results[0].output, 'ok');
+    assert.equal(results[1].output, 'wrong');
+    assert.equal(results[2].output, 'recovered-timeout');
+    assert.equal(results[3].output, 'recovered-error');
+
+    const loaded = await readResultsJsonl(session.resultsPath);
+    assert.equal(loaded.attempts.get('p0:pr0:t0:r0'), 1);
+    assert.equal(loaded.attempts.get('p0:pr0:t1:r0'), 1);
+    assert.equal(loaded.attempts.get('p0:pr0:t2:r0'), 2);
+    assert.equal(loaded.attempts.get('p0:pr0:t3:r0'), 3);
+  });
+});
+
+test('formatPromptSummary and formatStatus summarize per-prompt outcomes and non-perfect candidate cases', () => {
+  assert.equal(formatPromptSummary([]), '');
+
+  const singlePrompt = [
+    { case_id: 'C1', prompt_label: 'baseline', success: true, outcome: 'passed' },
+    { case_id: 'C2', prompt_label: 'baseline', success: false, outcome: 'failed' },
+  ];
+  assert.equal(
+    formatPromptSummary(singlePrompt),
+    ['Summary by prompt:', '  baseline: 1/2 (50%) [1 failed, 0 timeouts, 0 errors]', '    misses: C2 (0/1)'].join('\n'),
+  );
+
+  const multiPrompt = [
+    { case_id: 'C1', prompt_label: 'baseline', success: false, outcome: 'failed' },
+    { case_id: 'C2', prompt_label: 'baseline', success: true, outcome: 'passed' },
+    { case_id: 'C1', prompt_label: 'full', success: true, outcome: 'passed' },
+    { case_id: 'C1', prompt_label: 'full', success: false, outcome: 'failed' },
+    { case_id: 'C2', prompt_label: 'full', success: false, error: 'Provider request timed out.' },
+    { case_id: 'C3', prompt_label: 'full', success: true, outcome: 'passed' },
+    { case_id: 'C4', success: false, error: 'Provider request failed.' },
+  ];
+  assert.equal(
+    formatPromptSummary(multiPrompt),
+    [
+      'Summary by prompt:',
+      '  baseline: 1/2 (50%) [1 failed, 0 timeouts, 0 errors]',
+      '  full: 2/4 (50%) [1 failed, 1 timeouts, 0 errors]',
+      '    misses: C1 (1/2), C2 (0/1)',
+      '  default: 0/1 (0%) [0 failed, 0 timeouts, 1 errors]',
+      '    misses: C4 (0/1)',
+    ].join('\n'),
+  );
+
+  const manifest = {
+    version: 1,
+    run_id: 'model-2026-12-07-xyz',
+    status: 'completed',
+    pid: 12345,
+    current_unit: null,
+    started_at: '2026-12-07T08:00:00.000Z',
+    updated_at: '2026-12-07T08:02:00.000Z',
+    ended_at: '2026-12-07T08:02:00.000Z',
+    termination_reason: null,
+    resumed_count: 0,
+    last_resumed_at: null,
+    total: 7,
+    completed: 7,
+    pending: 0,
+    passed: 3,
+    failed: 2,
+    timeouts: 1,
+    errors: 1,
+    mean_latency_ms: 1000,
+    eta_ms: 0,
+    report_file: 'report.json',
+    fingerprint: sampleFingerprint({ repeat: 1 }),
+  };
+
+  const withoutResults = formatStatus(manifest, { isAlive: () => false });
+  assert.equal(withoutResults.includes('Summary by prompt:'), false);
+  const withResults = formatStatus(manifest, { isAlive: () => false, results: multiPrompt });
+  assert.equal(withResults, `${withoutResults}\n${formatPromptSummary(multiPrompt)}`);
 });

@@ -9,6 +9,8 @@ import {
   buildUnits,
   createRunSession,
   executeUnits,
+  formatPromptSummary,
+  isFatalAuthError,
   normalizeResult,
 } from './manifest.mjs';
 import { isNvidiaProvider, limitedProvider, requestsPerMinute, sharedNvidiaLimiter } from './rate-limit.mjs';
@@ -40,6 +42,7 @@ async function main() {
     cache,
     resume,
     retryErrors,
+    autoRetryErrors,
   } = parseArgs(process.argv.slice(2));
   // Offline repository gates must not load the user's model credentials.
   if (mode === 'model' && existsSync(envFile)) process.loadEnvFile(envFile);
@@ -146,35 +149,50 @@ async function main() {
   process.on('SIGINT', onSignal);
   process.on('SIGTERM', onSignal);
 
+  const executionConfig = {
+    units,
+    session,
+    shouldStop: () => Boolean(abortSignal),
+    describeUnit: (unit) => ({
+      case_id: tests[unit.test_index]?.vars?.case_id,
+      prompt_label: prompts[unit.prompt_index]?.label,
+      provider_label: providerLabelOf(providers[unit.provider_index]),
+    }),
+    runUnit: async (unit) => {
+      const record = await promptfoo.evaluate(
+        {
+          ...suite,
+          prompts: [prompts[unit.prompt_index]],
+          providers: [providers[unit.provider_index]],
+          tests: [tests[unit.test_index]],
+          writeLatestResults: false,
+          sharing: false,
+        },
+        { cache: useCache, maxConcurrency: 1, repeat: 1 },
+      );
+      const summary = await record.toEvaluateSummary();
+      const [raw] = summary.results;
+      if (!raw) throw new Error(`Evaluation unit ${unit.unit_key} produced no result.`);
+      const rawErr = raw?.response?.error ?? raw?.error;
+      if (isFatalAuthError(rawErr)) {
+        throw new Error('Fatal authentication error (HTTP 401/403). Check API key and endpoint configuration.');
+      }
+      return normalizeResult(raw, digest);
+    },
+  };
+
   let finishedAll = false;
   try {
-    finishedAll = await executeUnits({
-      units,
-      session,
-      shouldStop: () => Boolean(abortSignal),
-      describeUnit: (unit) => ({
-        case_id: tests[unit.test_index]?.vars?.case_id,
-        prompt_label: prompts[unit.prompt_index]?.label,
-        provider_label: providerLabelOf(providers[unit.provider_index]),
-      }),
-      runUnit: async (unit) => {
-        const record = await promptfoo.evaluate(
-          {
-            ...suite,
-            prompts: [prompts[unit.prompt_index]],
-            providers: [providers[unit.provider_index]],
-            tests: [tests[unit.test_index]],
-            writeLatestResults: false,
-            sharing: false,
-          },
-          { cache: useCache, maxConcurrency: 1, repeat: 1 },
-        );
-        const summary = await record.toEvaluateSummary();
-        const [raw] = summary.results;
-        if (!raw) throw new Error(`Evaluation unit ${unit.unit_key} produced no result.`);
-        return normalizeResult(raw, digest);
-      },
-    });
+    finishedAll = await executeUnits(executionConfig);
+    if (finishedAll && autoRetryErrors > 0) {
+      for (let round = 1; round <= autoRetryErrors; round += 1) {
+        const queued = await session.requeueErrors();
+        if (!queued) break;
+        console.log(`Auto-retry round ${round}/${autoRetryErrors}: retrying ${queued} error/timeout unit(s)...`);
+        finishedAll = await executeUnits(executionConfig);
+        if (!finishedAll) break;
+      }
+    }
   } catch (error) {
     if (!abortSignal) await session.fail(error);
     throw error;
@@ -222,6 +240,8 @@ async function main() {
   console.log(
     `\n${report.scope}\n${report.results.length - failures}/${report.results.length} checks passed.\nReport: ${file}`,
   );
+  const promptSummary = formatPromptSummary(report.results);
+  if (promptSummary) console.log(promptSummary);
   if (suiteProviders && mode === 'model') console.log(armSummary(report.results));
   if (summarize) console.log(summarize(report.results));
   process.exitCode = failures ? 1 : 0;

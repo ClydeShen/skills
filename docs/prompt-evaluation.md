@@ -33,14 +33,14 @@ npm run eval:status
 npm run eval:status -- --run <run-id-or-manifest>
 ```
 
-If an active run's PID is no longer alive (for example after a crash or power loss), `eval:status` flags it as unexpectedly interrupted. Signals (`SIGINT`, `SIGTERM`) mark the manifest `cancelled` before exiting, and fatal errors mark it `failed`. Resume any incomplete, interrupted, cancelled, failed or completed run with the same suite and options:
+If an active run's PID is no longer alive (for example after a crash or power loss), `eval:status` flags it as unexpectedly interrupted. Signals (`SIGINT`, `SIGTERM`) mark the manifest `cancelled` before exiting, and fatal errors mark it `failed`. A fail-fast circuit breaker aborts the run immediately on fatal authentication errors (`HTTP 401` or `403`) with a sanitized error message so bad credentials do not waste remaining requests. At completion, the runner (`evals/run.mjs`) and `eval:status` print a per-prompt (`prompt_label`) pass summary and list non-perfect candidate cases. Resume any incomplete, interrupted, cancelled, failed or completed run with the same suite and options:
 
 ```text
 npm run eval:model -- --resume <run-id-or-manifest>
 npm run eval:model -- --resume <run-id-or-manifest> --retry-errors
 ```
 
-`--resume` verifies the non-secret run fingerprint, recovers from a truncated trailing `results.jsonl` line if needed, and skips already-completed units. Adding `--retry-errors` re-runs only units whose latest outcome was `timeout` or `error` and replaces their entries in the final assembled report. Suites whose tests set `vars.tier` (such as `light` and `hard`) can also be filtered with `--tier <name>` so fast hosted endpoints run light regression cases while local reasoning models focus on hard cases.
+`--resume` verifies the non-secret run fingerprint, recovers from a truncated trailing `results.jsonl` line if needed, and skips already-completed units. Adding `--retry-errors` re-runs only units whose latest outcome was `timeout` or `error` and replaces their entries in the final assembled report. Passing `--auto-retry-errors <n>` automatically retries `timeout` and `error` units for up to `<n>` rounds after the main pass, which helps absorb transient failures on congested free preview endpoints. Suites whose tests set `vars.tier` (such as `light` and `hard`) can also be filtered with `--tier <name>` so fast hosted endpoints run light regression cases while harder reasoning models focus on hard cases.
 
 ## Real-model evaluation
 
@@ -81,6 +81,16 @@ npm run eval:model
 Select it with `EVAL_PROVIDER=generic` (or `--provider generic`); `EVAL_PROVIDER=nvidia` selects NVIDIA, and the default `auto` uses a configured generic endpoint before NVIDIA. Both endpoints can stay configured in `.env.evaluation`. Defaults are temperature 0 and a 2048-output-token limit. For a reasoning model, set `EVAL_MAX_TOKENS` and the model's recommended `EVAL_TEMPERATURE`; a repeat at temperature 0 gives the same answer again. Reasoning is kept out of the graded output. The endpoint must support Chat Completions. Use a local service or an explicitly authorized remote service. Remote runs send cases and prompts and may incur charges. Missing configuration produces an error; the runner does not silently use other host credentials. This project neither installs models nor starts a local model server.
 
 Variables come from `.env.evaluation` or the host environment. Existing environment variables take precedence. Evaluation disables telemetry, update checks and result sharing; the local runner writes reports.
+
+### Cloud-first tiered workflow
+
+Prefer hosted NVIDIA models over local GPU execution, reserving local inference strictly for cases that fail repeatedly on cloud models:
+
+1. **Smoke-probe new or untested models** on 1 representative case (`--case <id> --repeat 1`) before running a full suite.
+2. **Run fast `light` regression** on `z-ai/glm-5.3-flash` with `NVIDIA_REASONING_EFFORT=low`, `NVIDIA_MAX_TOKENS=16384` and `--tier light --repeat 1`. Verify any single-repeat miss with `--case <id> --repeat 3` to separate sampling variance from systematic regression.
+3. **Run `hard` reasoning verification** on `moonshotai/kimi-k3.1-pro` with `NVIDIA_REASONING_EFFORT=low`, `NVIDIA_MAX_TOKENS=16384`, `--tier hard` and `--auto-retry-errors 2` to absorb preview endpoint congestion.
+4. **Use a local model only as targeted fallback** (`EVAL_PROVIDER=generic`, `npm run eval:model`) on specific cases that fail repeatedly on cloud models (`--case <id> --repeat 3`).
+5. **Scope each suite's system prompt** to the files actually read on that action path rather than loading unrelated setup or reference files.
 
 ### Regression cost and caching
 
