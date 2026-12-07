@@ -31,6 +31,20 @@ The **intent owner** is the person who may confirm the project's intent.
         "status": "stated",
         "basis": ["source-support-talk"]
       },
+      "supports": [
+        {
+          "outcome": "outcome-lower-support-load",
+          "status": "stated",
+          "basis": ["source-support-talk"]
+        }
+      ]
+    },
+    {
+      "id": "outcome-lower-support-load",
+      "meaning": "Support handles fewer order-status questions.",
+      "status": "stated",
+      "basis": ["source-support-talk"],
+      "reason": null,
       "supports": []
     }
   ],
@@ -46,7 +60,7 @@ The **intent owner** is the person who may confirm the project's intent.
 - **`id`:** use a unique, stable ID.
 - **`basis`:** list one or more source IDs.
 - **`reason`:** give its `text`, `status` and `basis`. If the reason is unknown, use `null`.
-- **`supports`:** add a link only when a source says that one outcome is intended to help achieve another. Each link has `outcome`, `status` and `basis`.
+- **`supports`:** add a link only when a source says that one outcome is intended to help achieve another. Each link is an object `{ "outcome": "<outcome-id>", "status": "stated", "basis": ["<source-id>"] }`, not a bare string ID.
 - **`boundaries` (optional on an entry):** add `{ "allows": ["..."], "rejects": ["..."] }` only when needed, with at most one concrete example each. This is most useful on `endorsed` entries to prevent boundary misunderstandings.
 - **`retired` (optional top-level array):** add `[{ "id": "...", "reason": "..." }]` only when an ID is removed and needs a tombstone. Never reuse a retired ID for a different meaning.
 - **Rejected request:** when the intent owner rejects a requested feature, record a scope item whose `meaning` says what the project does not do, with a lasting reason. "Not now" is a deferral and belongs in the tracker. Add `requests`: links to each request for the same idea. When a new request matches it by meaning, not wording, quote the item and its reason, and ask whether the decision still holds. If it holds, add the link. If not, change or remove the item. Do not record a request that was closed because the feature already exists.
@@ -57,7 +71,7 @@ The **intent owner** is the person who may confirm the project's intent.
 | An agent worded it, and the intent owner agreed | `general-agreement` | `summary`   | `endorsed` |
 | An agent suggested it, without confirmation     | `agent-proposal`    | `summary`   | `proposed` |
 
-A `stated` meaning can be a summary or translation of its source. For a translated quote, add its original language as `translatedFrom`. An `endorsed` entry can still have open details. Use `proposed` only in a draft, and save only confirmed entries.
+A `stated` meaning can be a summary or translation of its source. For a translated quote, add its original language as `translatedFrom`. An `endorsed` entry can still have open details. Use `proposed` only in a draft, and save only confirmed entries. Use only `stated`, `endorsed` or `proposed` in `INTENT.json` `status` fields—never conversation playback labels such as `inferred`, `verified` or `unknown`.
 
 Keep secrets and unnecessary personal data out of the file. For a sensitive source, use a short summary. Link to it only if the readers have access.
 

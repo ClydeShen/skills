@@ -33,7 +33,7 @@ The record shows that someone checked. It does not prove that the check found ev
 5. If the meaning changed, use [update](update.md). If it is confirmed without a change, use it for this work and leave the file unchanged.
 6. If the intent owner cannot confirm a part, use their current explicit words or the confirmed epic intent. If neither is enough, pause the affected work and report the question. Continue unrelated work.
 
-Earlier epics without a record stay as they are. The intent owner's current confirmation takes priority over an older record.
+Earlier epics without a record stay as they are. The intent owner's current confirmation takes priority over an older record. When you evaluate a temporary compromise or exception during feedback, compare it directly against the original root outcome—not only against the last compromise—to prevent incremental drift.
 
 **Done when** each selected part can be used, was updated, or has an open question, the person who can decide and the source to use until then.
 

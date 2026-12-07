@@ -38,6 +38,8 @@ If the file uses another format, use its own status meanings.
 
 "Supports" records a purpose. It does not prove that work succeeds, is enough or is required. If no link leads to an outcome, report a question, not a conflict. A correct inference can still give a wrong answer if one of its facts is wrong.
 
+**Hard conflict vs. soft trade-off:** separate a **hard conflict** (breaks a `constraint`, `scope` item, or `boundaries.rejects` rule: flag and block unless the intent owner changes intent) from a **soft trade-off** (two valid outcomes pull against each other: state the trade-off plainly and let the intent owner choose).
+
 If INTENT conflicts with the intent owner's current explicit words, report the conflict. Use their current words for this work. If the words came from someone else, ask the intent owner. A conflict alone does not authorize a file change.
 
 **Done when** the work was compared with every outcome link that applies, every scope item and every constraint. Each result has a clear category and inline evidence, and each inferred result shows its status.
@@ -60,5 +62,7 @@ Route each mismatch using the 4-way triage:
 - **Owner-confirmed intent shift:** report to the intent owner and route to [update](update.md) for confirmation.
 
 Keep INTENT unchanged in this workflow. When work conflicts with the intent, correct the work if the user asked you to; otherwise, report the problem or ask the intent owner.
+
+**Guardrail, not a complete proof:** passing every entry in `INTENT.json` confirms alignment with recorded intent, not zero other risks. Flag obvious unmodeled risks (such as security, privacy, data loss, or safety hazards) briefly when noticed.
 
 **Done when** each question has an answer with inline evidence or is marked "unknown", each mismatch has a 4-way triage source, and INTENT remains untouched. Then do **Finish** in `SKILL.md`.
