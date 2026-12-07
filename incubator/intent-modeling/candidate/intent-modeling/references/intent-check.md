@@ -1,6 +1,6 @@
 # Intent check
 
-An **intent check** finds out whether stable meaning still matches what the intent owner wants. Use it when an epic starts or ends, or when evidence shows that INTENT may be outdated. A completed ticket alone is not a reason for a check. The **intent owner** is the person who may confirm the project's intent.
+An **intent check** finds out whether stable meaning still matches what the intent owner wants. Use it when execution feedback raises a mismatch, when an epic starts or ends, or when evidence shows that INTENT may be outdated. A completed ticket alone is not a reason for a check. The **intent owner** is the person who may confirm the project's intent.
 
 If the project has no active INTENT, use the epic intent and stop.
 

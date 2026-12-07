@@ -1,11 +1,11 @@
 # Intent Modeling evaluation
 
-Date: 2026-12-08. Status: partially verified. The package format, evaluation grader, and single-turn decision suite on two hosted models were checked. Real-agent trigger cases and multi-turn conversation trials have not run yet.
+Date: 2026-12-08. Status: partially verified. Package format, evaluation grader, hosted single-turn decision suite, and real-agent `eval:trigger` checks have run. Multi-turn conversation trials (and an optional post-rebalance regression check) have not run yet.
 
 ## Scope and target
 
-- Mode: fixture replay (`npm run eval`) and single-turn hosted model evaluation (`npm run eval:model`). Real-agent trigger evals and multi-turn trials have not run.
-- Package target: [candidate/intent-modeling/](./candidate/intent-modeling/SKILL.md) (lean upgrade on 2026-12-08).
+- Mode: fixture replay (`npm run eval`), single-turn hosted model evaluation (`npm run eval:model`), and real-agent trigger evaluation (`npm run eval:trigger`). Multi-turn trials have not run.
+- Package target: [candidate/intent-modeling/](./candidate/intent-modeling/SKILL.md) (2026-12-08 lean upgrade and rebalance).
 - Cases: 11 in [cases.json](./evals/cases.json), used by [suite.mjs](./evals/suite.mjs) (8 original + 3 added on 2026-12-08 for 4-way mismatch triage `unmodeled-obstacle`, anti-sycophancy `endorsed-needs-boundary`, and `boundaries.rejects` enforcement `boundary-conflict`), plus 8 trigger cases in [trigger.json](./evals/trigger.json).
 
 ## Execution
@@ -17,9 +17,17 @@ Date: 2026-12-08. Status: partially verified. The package format, evaluation gra
   - `npm run skill:check -- intent-modeling`
   - `npm run eval:model -- --suite incubator/intent-modeling/evals/suite.mjs --provider nvidia --model z-ai/glm-5.3-flash --repeat 1 --auto-retry-errors 2` (`NVIDIA_REASONING_EFFORT=low`, `NVIDIA_MAX_TOKENS=16384`, report `evals/.local/model-2026-12-07T21-34-11-020Z.json`)
   - `npm run eval:model -- --suite incubator/intent-modeling/evals/suite.mjs --provider nvidia --model moonshotai/kimi-k3.1-pro --repeat 1 --auto-retry-errors 2` (`NVIDIA_REASONING_EFFORT=low`, `NVIDIA_MAX_TOKENS=16384`, report `evals/.local/model-2026-12-07T21-45-17-556Z.json`)
+  - `npm run eval:trigger -- --skill intent-modeling` (report `evals/.local/model-2026-12-07T22-23-12-401Z.json`)
 - Earlier 2026-12-02 fixture commands: `npm run eval -- --suite incubator/intent-modeling/evals/suite.mjs`, `npm run skill:check -- intent-modeling`, `npm run skill:reference -- incubator/intent-modeling/candidate/intent-modeling`, and `node --test evals/choice-suite.test.mjs`.
 
 ## Findings
+
+### 2026-12-08 real-agent `eval:trigger` & positioning rebalance
+
+- **Real-agent trigger eval (`npm run eval:trigger -- --skill intent-modeling`, `evals/.local/model-2026-12-07T22-23-12-401Z.json`):** `12/16` raw passed across 2 agents × 8 cases.
+  - `claude-current`: `8/8` (100%; all 5 trigger cases triggered, all 3 skip near-misses skipped; mean cost `$0.0571`, mean time `12.1s`).
+  - `codex-current`: `4/8` raw by file-read heuristic (all 3 skip cases + `update-intent-file` passed; mean time `18.8s`). Spot-checking the 4 misses (`say-it-back`, `solution-without-outcome`, `grill-plan`, `sharpen-terms`) showed Codex produced `intent-modeling`'s exact `Problem — stated / Outcome — unknown` structure on 3 of them without a separate `SKILL.md` file-read tool call, while `grill-plan` used a `❓ Q1` style likely from global `CODEX_HOME` skills.
+- **2026-12-08 rebalance & post-rebalance verification:** Moved `Grill` to on-demand `references/grill.md`, framed `intent-modeling` as a standalone upstream plan-calibration lever (with a standalone 2-round stall stop replacing any `meta-thinking` handoff), and added smooth user-facing presentation of ontology-inferred intent and conflicts. `SKILL.md` dropped from `1821` to `1542` tokens (`5861` with references); `npm run skill:reference` passed; and a post-rebalance `claude` trigger regression (`npm run eval:trigger -- --skill intent-modeling --agent claude`, `evals/.local/model-2026-12-07T22-32-32-888Z.json`) passed `8/8` (100%, mean cost `$0.0557`, mean time `12.5s`).
 
 ### 2026-12-08 lean upgrade & hosted decision-suite run
 
@@ -45,11 +53,11 @@ Date: 2026-12-08. Status: partially verified. The package format, evaluation gra
 
 ## Limits and next step
 
-Choice-suite decisions ran on two hosted models, so these checks still do not show that:
+Choice-suite decisions ran on two hosted models and trigger checks ran on two real agents before the rebalance, so these checks still do not show that:
 
-- an agent finds the real need, or asks only useful questions across a multi-turn conversation;
-- the skill starts at the right time (`npm run eval:trigger`), or works well alongside [Meta Thinking](../meta-thinking/README.md);
+- an agent calibrates plans smoothly in plain language with lightweight inline IDs/provenance, or asks only useful questions across a multi-turn conversation;
+- an agent applies feedback-loop maintenance (`4-way` triage, non-reusable retired IDs, rebuild/stop stop-loss) reliably across multi-turn epics;
 - an agent loads the intent record rules only when needed, and changes a file only after the right person confirms it;
 - a project INTENT that changes rarely leads to better decisions.
 
-Before moving past `draft`: run real-agent trigger evals (`npm run eval:trigger -- --skill intent-modeling`), retry `missing-intent-check` on `kimi-k3.1-pro` if desired, review whether `cases.json` grading for `missing-intent-check`/`completed-ticket` should stay strict or accept valid alternatives, and run multi-turn clarification/grilling trials plus side-by-side testing with `meta-thinking` (including two real epics in separate sessions). Cases for using links between outcomes are still needed.
+Before the owner decides on `draft` -> `internal`: run standalone `intent-modeling` multi-turn trials covering plan-calibration presentation and feedback-loop maintenance, and optionally run a post-rebalance regression check (11-case choice suite and/or `claude` trigger suite). Cases for using links between outcomes are still needed.

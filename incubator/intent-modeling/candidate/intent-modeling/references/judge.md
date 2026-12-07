@@ -1,6 +1,6 @@
 # Judge the work
 
-Judge a request, epic, plan or ticket against the intent. Leave INTENT unchanged.
+Calibrate and judge a request, epic, plan or ticket against the intent. Leave INTENT unchanged (read-only).
 
 The **intent owner** is the person who may confirm the project's intent.
 
@@ -29,29 +29,36 @@ If the file uses another format, use its own status meanings.
 3. Follow each recorded `supports` link forward. If the work supports A and A supports B, infer that the work supports B. Each link works in one direction only.
 4. Compare the work with every scope item and constraint. If an entry has `boundaries` (`allows` / `rejects`), test the work against them. Use judgment and give evidence.
 5. Find each missing or unconfirmed fact that could change the decision. Missing information is **unknown**, not false. Find project facts yourself. Ask the intent owner about intent only when the answer could change the decision.
-6. Give each inferred result the weakest status among the facts that it uses. From strongest to weakest, the order is stated, endorsed, proposed.
-7. Report the IDs used. Put each result under one label:
-   - **Inferred:** it follows from recorded links.
-   - **Conflict:** it does not agree with a scope item, constraint or other confirmed fact.
+6. Give each inferred result the weakest status among the facts that it uses. From strongest to weakest, the order is `stated`, `endorsed`, `proposed`.
+7. Present each result smoothly: lead with the plain-language calibration call on the plan or requirement, and attach entry IDs, `supports` links, `boundaries` (`allows` / `rejects`), and status (`stated`, `endorsed`, or `proposed`) inline as brief evidence. Do not dump robotic lists, raw JSON, or mechanical tables unless asked. Classify each finding as one of:
+   - **Inferred:** follows from recorded links.
+   - **Conflict:** disagrees with a scope item, constraint, `boundaries.rejects` rule, or other confirmed fact.
    - **Unknown:** a needed fact is missing or not confirmed.
-   - **Suggestion:** it is a possible answer that needs evidence or a decision.
+   - **Suggestion:** a possible answer that needs evidence or a decision.
 
 "Supports" records a purpose. It does not prove that work succeeds, is enough or is required. If no link leads to an outcome, report a question, not a conflict. A correct inference can still give a wrong answer if one of its facts is wrong.
 
 If INTENT conflicts with the intent owner's current explicit words, report the conflict. Use their current words for this work. If the words came from someone else, ask the intent owner. A conflict alone does not authorize a file change.
 
-**Done when** the work was compared with every outcome link that applies, every scope item and every constraint. Each result must have one label and its evidence, and each inferred result must have a status.
+**Done when** the work was compared with every outcome link that applies, every scope item and every constraint. Each result has a clear category and inline evidence, and each inferred result shows its status.
 
 ## 3. Test the work
 
-Answer each question with evidence:
+Answer each question in plain language with inline evidence from step 2:
 
 1. Which outcome does the work support? Why should the work cause that change?
-2. Is any work outside the scope, or in conflict with a constraint?
+2. Is any work outside the scope, or in conflict with a constraint or `boundaries.rejects` rule?
 3. Is any work missing? Does each part serve an outcome, a constraint or a real risk?
 4. If every step succeeds, how could the outcome still fail? Which example would show the failure?
 5. Which missing or unconfirmed fact could change the decision?
 
-Use the results from step 2 in these answers. Route each problem using the 4-way triage: implementation bug (fix or report the code), unmodeled obstacle (fix the plan or assumptions), model wording defect, or owner-confirmed intent shift (report to the intent owner). Keep INTENT unchanged. When work conflicts with the intent, correct the work if the user asked you to. Otherwise, report the problem or ask the intent owner.
+Route each mismatch using the 4-way triage:
 
-**Done when** each question has an answer with evidence or is marked "unknown", and each problem has a source. Then do **Finish** in `SKILL.md`.
+- **Implementation bug:** fix or report the code; leave INTENT unchanged.
+- **Unmodeled obstacle:** fix the plan or assumptions; leave INTENT unchanged.
+- **Model wording defect:** report the unclear wording and route to [update](update.md) only if confirmed by the intent owner.
+- **Owner-confirmed intent shift:** report to the intent owner and route to [update](update.md) for confirmation.
+
+Keep INTENT unchanged in this workflow. When work conflicts with the intent, correct the work if the user asked you to; otherwise, report the problem or ask the intent owner.
+
+**Done when** each question has an answer with inline evidence or is marked "unknown", each mismatch has a 4-way triage source, and INTENT remains untouched. Then do **Finish** in `SKILL.md`.

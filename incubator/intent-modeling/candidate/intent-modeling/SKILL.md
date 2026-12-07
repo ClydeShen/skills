@@ -1,6 +1,6 @@
 ---
 name: intent-modeling
-description: Play back what the user really wants, test whether a request or plan achieves that outcome, and grill a plan or design in a relentless interview that records glossary terms and decisions as they settle. Use when the user asks for their intent in your own words; before acting on an in-depth goal or design discussion; when a discussion loops; when a request may be an XY problem; when the user wants a plan, decision or idea grilled or stress-tested; when terms in a discussion need sharpening against the glossary; or to check, create, use or change a project's INTENT.
+description: Calibrate a plan, requirement or epic against real outcomes and a project's INTENT, present inferred intent and conflicts smoothly, and maintain INTENT when execution feedback loops back. Use before acting on an in-depth plan, requirement, epic or ticket; to check, create, use or update a project's INTENT; to say a user's intent back in your own words; when a discussion loops or a request may be an XY problem; when a user wants a plan, decision or idea grilled or stress-tested; or when terms need sharpening against a glossary.
 compatibility: Works from the conversation. Work with a project INTENT needs file access.
 metadata:
   internal: true
@@ -8,28 +8,32 @@ metadata:
 
 # Intent Modeling
 
-People often suggest a **solution** before they can name the **outcome** they want. Find the outcome. Then test the work against it.
-
-**INTENT** is an optional project file for stable outcomes, reasons, scope and constraints. You do not need it for a playback.
-
-A **playback** is a short statement of the user's intent in your own words. Most runs need only a playback and leave every file unchanged.
+If a plan or requirement points in the wrong direction, good code and tests still build the wrong thing. `intent-modeling` calibrates the plan against real outcomes and **INTENT** (the optional project intent file), presents what the intent model implies smoothly, and maintains **INTENT** when execution feedback loops back. Clarifying vague ideas is a small supporting step, only when needed.
 
 Start from the command text. If there is none, start from the current discussion. Reply in the user's language. Use the project's language rule for saved files.
 
 ## Select the path
 
-| Need                                                                    | Path                                                             |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Only say the intent back                                                | Do step 1. Then stop.                                            |
-| Understand a discussion or a request that may be wrong                  | Do steps 1 and 2. Do step 3 only if its condition is true.       |
-| Grill a plan, decision or design                                        | Do steps 1 and 2. Then do step 4.                                |
-| Judge a request, epic, plan or ticket                                   | Do step 1. Then read [judge](references/judge.md) and follow it. |
-| Create or change a project INTENT                                       | Read [update](references/update.md) and follow it.               |
-| Check INTENT at the start or end of an epic, or when it may be outdated | Read [intent check](references/intent-check.md) and follow it.   |
+| Need                                                                                       | Path                                                                    |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| Calibrate or judge a plan, requirement, epic or ticket                                     | Read [judge](references/judge.md) and follow it.                        |
+| Handle feedback from execution, check INTENT at epic start/end, or check if it is outdated | Read [intent check](references/intent-check.md) and follow it.          |
+| Create or change a project INTENT                                                          | Read [update](references/update.md) and follow it.                      |
+| (Supporting) Only say the intent back                                                      | Do step 1. Then stop.                                                   |
+| (Supporting) Untangle a vague request or suspected XY problem                              | Do steps 1 and 2; do step 3 only if uncertainty changes the work.       |
+| (Supporting) Grill a plan, decision or design                                              | Do steps 1 and 2, then read [grill](references/grill.md) and follow it. |
 
 If the request has more than one need, do each path that applies. Do not repeat a completed step. If the task is clear and routine, do the task without this process.
 
+## Present inferred intent smoothly
+
+- Lead with the plain-language calibration call: what outcome the plan serves, what constraint or `boundaries.rejects` rule it hits, or where direction is off.
+- Weave `INTENT.json` IDs, `supports` links, and provenance/status (`stated`, `verified`, `inferred`, `unknown`, `endorsed`) inline as brief evidence—do not dump raw JSON, schema jargon, or mechanical tables unless asked.
+- Keep clarification brief and delta-only on correction.
+
 ## 1. Play back
+
+A **playback** states the user's intent in your own words. Most playback-only runs leave every file unchanged.
 
 State these parts in a few sentences:
 
@@ -38,7 +42,7 @@ State these parts in a few sentences:
 - **Boundaries:** what must stay true or is out of scope
 - **Solution:** what they suggested, if anything
 
-Use your own words. Mark each part as **stated** (said by the user), **verified** (confirmed from code or project documents), **inferred** (your best read), or **unknown** (missing, such as a missing reason). End with the most likely important misunderstanding, if there is one.
+Use your own words. Mark each part inline as **stated** (said by the user), **verified** (confirmed from code or project documents), **inferred** (your best read), or **unknown** (missing, such as a missing reason). End with the most likely important misunderstanding, if there is one.
 
 If the user corrects you, play back only the corrected part. If your playback matches the user's words and no important uncertainty remains, continue the requested work. You do not need another "yes".
 
@@ -71,14 +75,14 @@ Do this step when a mismatch or uncertainty could change the outcome, scope, acc
 3. For an important choice, make the options concrete. Use an example, contrast, consequence or small prototype. People can form a preference by comparing options.
 4. Before asking the user to confirm an agent-worded entry or an irreversible choice, give one concrete `allows` / `rejects` contrast so they test the boundary instead of agreeing to fluent prose.
 5. If the user agrees but still seems unsure, test that choice with a concrete case.
-6. Play back the parts that changed. Then look for any remaining uncertainty that could change the work.
+6. Play back only the parts that changed. Then look for any remaining uncertainty that could change the work.
 
 **Scope & Authority Contract** (before acting on non-routine work only—never for playback-only or clear routine tasks):
 
 - State what runs, what stops for approval, and the cheap check that verifies it.
 - On correction, restate only what changed.
 
-**2-round stall handoff:** If two rounds of clarification still stall, or the real question is how to find the next move when stuck rather than what outcome the user wants, stop modeling intent and switch to finding the next move (for example with `meta-thinking`, if available).
+**2-round stall stop:** If two rounds of clarification still stall, or the real question is how to find the next move when stuck rather than what outcome the user wants, stop modeling intent and switch directly to proposing the next concrete move.
 
 <example>
 The user asks for a refresh button. First find out how the list updates. If the need is still unclear, ask: "When would you press it: when something is missing, or when you want to choose the time of an update?"
@@ -88,25 +92,10 @@ The user asks for a refresh button. First find out how the list updates. If the 
 
 **Done when** no remaining answer could change the work, or each open choice names the person who can decide it.
 
-## 4. Grill
-
-Grill the plan in a relentless interview until you and the user share one understanding of it.
-
-1. Map the plan as a decision tree: each decision leads to the decisions that depend on it.
-2. Ask in rounds. Each round asks every open decision whose prerequisites are settled, numbered, each with your recommended answer and its main trade-off. A question that depends on another question in the same round waits for the next round. After each answer, find the newly open decisions.
-3. Finding facts is your job; decisions are the user's. If code or documents can answer a question, look there instead of asking, and ask the rest of the round meanwhile. If the user's words conflict with the glossary or the code, show both and ask which is right.
-4. Test vague or overloaded words: propose one precise term, and invent concrete edge cases that show where one term ends and the next begins.
-5. Record each term and decision when it settles. Show the exact text and ask before you write it:
-   - **Glossary term:** the term, one sentence on what it means and what it does not mean, and the words to avoid for the same idea. Add only terms of this project, not general programming terms, and no implementation details. Use the project's glossary file and format if it has them. Create the file only when the first term settles.
-   - **Decision record:** only for a decision that is hard to reverse, surprising without its context, and the result of a real trade-off. Give the decision, its reason and the alternatives worth remembering; one paragraph is often enough. Use the project's decision folder and format if it has them.
-   - **Stable intent:** follow [update](references/update.md).
-
-**Done when** no open decision is left and nothing is silently assumed, the user confirmed the shared understanding, and each settled term and decision is recorded or the user chose not to record it. Do not act on the plan before that confirmation.
-
 ## Limits for files
 
 - **Project INTENT** holds only meaning that stays useful across epics. Change it only through [update](references/update.md).
-- **An epic** holds its own intent and exit criterion. If `to-epic` is in use, give it the confirmed wording.
+- **An epic** holds its own intent and exit criterion. If an epic tracker is in use, give it the confirmed wording.
 - **A ticket** has no separate intent record. A completed ticket alone does not change INTENT.
 
 ## Finish

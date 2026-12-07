@@ -1,14 +1,14 @@
 # Intent Modeling
 
-Intent Modeling is for people who know that something is wrong or needed, but cannot yet say exactly what they want. It helps an agent find the outcome behind a request and check that the work will achieve it.
+Intent Modeling is a standalone upstream lever for calibrating plans and requirements before downstream code and tests go in the wrong direction. Its primary job is accurate intent judgment against `INTENT.json`, smooth user-facing presentation of ontology-inferred intent and conflicts, and feedback-loop `INTENT.json` maintenance. When a request is vague, it also serves as a light helper to play back what the user wants and clarify open choices.
 
-Stage: draft. Updated: 2026-12-08. Authority: the owner chose a separate `/intent-modeling` skill, then asked the agent to write it on 2026-12-02 and approved a lean upgrade on 2026-12-08. Basis: the candidate was upgraded with lean guardrails (v2 format with optional `boundaries` and `retired`, `verified` provenance, `allows`/`rejects` contrast, 4-way mismatch triage, and 2-round stall handoff) and its 11-case decision suite ran on two hosted NVIDIA models (`z-ai/glm-5.3-flash` and `moonshotai/kimi-k3.1-pro`); real-agent trigger checks and live trials have not run yet, and the owner has not approved a move to `internal`.
+Stage: draft. Updated: 2026-12-08. Authority: the owner chose a separate `/intent-modeling` skill, asked the agent to write it on 2026-12-02, approved a lean upgrade on 2026-12-08, and set its standalone plan-calibration positioning on 2026-12-08. Basis: the candidate was upgraded with lean guardrails and rebalanced (v2 format with optional `boundaries` and `retired`, `verified` provenance, `allows`/`rejects` contrast, 4-way mismatch triage, standalone 2-round stall stop, smooth ontology presentation, and `Grill` moved on-demand to `references/grill.md`); its 11-case decision suite ran on two hosted NVIDIA models (`z-ai/glm-5.3-flash` and `moonshotai/kimi-k3.1-pro`); and real-agent `eval:trigger` ran (`12/16` raw: `claude-current` `8/8`, `codex-current` `4/8` heuristic with spot-check showing Codex followed `intent-modeling`'s format on 3 of the 4 misses). Multi-turn live trials have not run yet, and the owner has not approved a move to `internal`.
 
 ## Use it for
 
-- **Check understanding:** `/intent-modeling Tell me in your own words what I want from this feature.`
-- **Question a solution:** "I want a refresh button." The skill checks whether the need is missing updates, unclear status or control over when data changes.
-- **Judge a plan:** "Use intent-modeling to check this epic against our project INTENT."
+- **Calibrate a plan or requirement:** "Use intent-modeling to check this epic or plan against our project INTENT." Judges fit accurately, surfaces conflicts smoothly in plain language with lightweight inline IDs and provenance, and prevents wrong-target work.
+- **Maintain `INTENT.json` through feedback loops:** Triage mismatches 4 ways before editing, retire IDs without reuse, and apply rebuild/stop stop-loss when a model breaks.
+- **Clarify vague requests (light helper):** `/intent-modeling Tell me in your own words what I want from this feature.` or questioning a solution ("I want a refresh button") to separate outcome from mechanism, loading deeper grilling on demand only when needed.
 
 It starts by saying the intent back. It asks more only when a mismatch or important uncertainty could change the work. It is not for clear, routine tasks.
 
@@ -16,13 +16,13 @@ A project INTENT keeps only outcomes, reasons, scope and constraints. It changes
 
 ## Status and feedback
 
-Tests cover the package format and the evaluation grader. They do not show that the skill understands people better, starts at the right time or asks less. See the [evaluation record](./evaluation.md).
+Tests cover the package format, the evaluation grader, hosted 11-case decisions, and real-agent `eval:trigger` (`claude-current` `8/8`, `codex-current` `4/8` heuristic with spot-check showing Codex followed `intent-modeling`'s format on 3 of the 4 misses). Multi-turn live trials have not run yet to show how well the skill calibrates plans in conversation or asks less. See the [evaluation record](./evaluation.md).
 
 Current confirmation can still miss an important earlier decision. If the evidence conflicts, the skill reviews the related decisions.
 
 The approval rules are instructions, not permission controls. The format and status labels do not prove that an intent is true or approved. The OWL-style rule only follows recorded links between outcomes. Most judgments need an agent to understand the scope, constraints and evidence.
 
-Its overlap with [Meta Thinking](../meta-thinking/README.md) is not settled. Meta Thinking finds a useful next move when work is stuck. Intent Modeling checks what the user wants and whether the work serves it. Test both skills together before either moves forward.
+`intent-modeling` is designed to stand alone without requiring [Meta Thinking](../meta-thinking/README.md) or any other named skill (when two clarification rounds stall, it stops modeling intent and proposes the next concrete move directly). Any earlier overlap question with `meta-thinking` is deferred and does not block `intent-modeling`.
 
 ## Development
 
