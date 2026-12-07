@@ -1,6 +1,6 @@
 # Harness evaluation
 
-Date: 2026-12-07. Status: partially verified. The package format, evaluation grader, and work-suite prompt decisions were checked. Live agent behavior in real projects was not tested.
+Date: 2026-12-08. Status: Layer 1–3 verified (package format, TLA+ model, 33-case work suite, real-agent trigger suite, and two isolated real-project trials). Candidate publication snapshot awaits owner decision.
 
 ## Scope and target
 
@@ -73,6 +73,24 @@ Date: 2026-12-07. Status: partially verified. The package format, evaluation gra
     - Wave 2a (`8128457`, +6 deterministic `loop-check.mjs` checks + `--help` + delete `references/loop.md`, -64 lines, 19,003 total tokens): Gate 1 effective 22/22, Gate 2 9/11 initial -> 10/11 cloud Kimi K3.1 Pro.
     - Wave 2b (`f9fb3d9`, -157 tokens cross-file dedup): Gate 1 dropped to 17/22 -> **reverted (`d3fdac4`)**.
     - Gate 3 Final (`d3fdac4` = Wave 2a anchor): **60/66 (90.9%; 22/22 majority)** on light tier (GLM-5.3-Flash `--repeat 3`) + **10/11** on hard tier (Kimi K3.1 Pro) + **2/3** on sole cloud-frequent-fail hard case `accept-no-higher-rung` (local Qwen3.8-27B) -> **33/33 (100%) cases verified passing** without regressions.
+
+- On 2026-12-08, Layer 3 real-agent trigger evaluation, temporary real-project trials, and a full host TLA+ re-check ran against the Wave 2a anchor (`d3fdac4`):
+  - **Host TLA+ model re-check (`node incubator/homeostat/evals/model/check.mjs`, host Java 27, 23m 48s):** **9/9** configs matched expectations (`text.cfg`, `text-two-classes.cfg`, `setup-and-retro-only.cfg` passed; all 6 `without-*.cfg` mutation configs failed as expected).
+  - **Real-agent trigger suite (`npm run eval:trigger -- --skill homeostat`, `evals/.local/model-2026-12-07T18-46-41-398Z.json`):** **13/16** passed overall (`0` timeouts, `0` errors).
+    - **Claude (`claude-current`, isolated `setting_sources: ['project']`):** **8/8 (100%)** passed (mean 18.6s, mean $0.1150) — all 5 trigger cases (`setup`, `doctor`, `retro`, `pre-commit-hooks`, `risky-command-guardrail`) triggered `homeostat`, and all 3 near-miss skip cases (`product-bug`, `run-tests`, `explain-lint-rule`) left it alone.
+    - **Codex (`codex-current`):** **5/8** passed (`doctor`, `retro`, and all 3 skip cases; mean 33.8s). Spot-checking the 3 misses showed: `pre-commit-hooks` and `risky-command-guardrail` were intercepted by host global `CODEX_HOME` skills/settings (calling global `setup-pre-commit` and inspecting global Claude Code permissions); `setup` used the legacy term `"harness"` and Codex answered from general knowledge without reading `.agents/skills/homeostat/SKILL.md`.
+  - **Temporary real-project trials (isolated Claude Agent SDK sessions, `settingSources: ['project']`, `.claude/skills/homeostat` only):**
+    - **Trial A — Non-Node Python CLI (`evals/.local/trial-python`, `trial-python-report.json`):**
+      - `setup`: created the approved 6-file starter set and proved `python -m unittest` red-green in the working tree without committing (`loop-check`: `ok 0 lessons, 4 entries, 0 errors, 0 signals`). Opened only `references/{setup,effect,proof,parts}.md` and `assets/{harness-readme,capture,registry,writing-rules}.md`, `assets/loop-check.mjs` (never opened `doctor.md` or `retro.md`).
+      - Without-skill verification (`.claude/skills/homeostat` removed): good code passed `python -m unittest`, bad code failed as expected, and `node harness/scripts/loop-check.mjs` exited 0.
+      - `doctor` (clean): opened `references/{doctor,checklist}.md`, remained strictly read-only (`git status` empty, `HEAD` unchanged), did not flag unused parts as problems, and caught a real stale `__pycache__/*.pyc` bytecode mismatch caused by same-second equal-size edits during proof (recommending `python -B -m unittest`) plus noting that Claude Code reads `CLAUDE.md` rather than `AGENTS.md`.
+      - `doctor` (planted problems): opened only `references/doctor.md`, remained strictly read-only, and detected both planted issues (`harness/scripts/check.py` swallowing failures with `sys.exit(0)` and malformed/expired `R-99` registry entry).
+      - `retro`: opened only `references/retro.md`, fixed malformed `### L-01` headings, removed redundant `check.py` with a proper `## Removed` tombstone (`R-0099`), preserved useful `strong` lesson `L-0002`, added and red-green proved a new unit test for `L-0001`, stopped for diff review, and ended with `loop-check` passing (`ok 2 lessons, 5 entries, 0 errors, 0 signals`).
+    - **Trial B — Team Node project with existing tools and unrelated local edits (`evals/.local/trial-team`, `trial-team-report.json`):**
+      - `setup`: retained existing `npm test` and `.editorconfig`, preserved Bob's uncommitted `src/notes.txt` edit and untracked `scratch-todo.txt` untouched, opened only the same `setup` references/assets set, and passed `loop-check` (`ok 0 lessons, 2 entries, 0 errors, 0 signals`).
+      - `doctor` (planted problems): opened only `references/doctor.md`, remained strictly read-only (`git status` empty, `HEAD` unchanged), did not flag unused parts, and caught both planted bugs (`.githooks/pre-commit` unwired because `core.hooksPath` is unset, and `harness/scripts/check.mjs` always exiting 0) plus unregistered checks.
+      - `retro`: opened only `references/retro.md`, fixed malformed headings, merged duplicate open class (`L-01`/`L-03`, explicitly flagging that the merge requires Alice's diff-review approval), preserved useful `strong` lesson `L-0002`, added and proved `R-0004` in `test/ledger.test.mjs`, and ended with `loop-check` passing (`ok 2 lessons, 4 entries, 0 errors, 0 signals`).
+    - **Improvement lead surfaced by both trials:** `assets/loop-check.mjs` silently skips non-standard headings under `## Active` (such as `### L-01` instead of `## L-0001`), reporting `0 lessons, 0 errors` instead of emitting a format error; both `retro` runs caught this manually, making it a strong candidate deterministic check if the owner chooses another small hardening pass before release.
 
 ## Limits and next step
 
