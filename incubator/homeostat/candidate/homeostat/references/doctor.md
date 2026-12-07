@@ -13,7 +13,7 @@ Answer two separate questions:
 - Run a check, test or build only if it changes nothing except ignored output. Give any other check the verdict `not checked: outside scope`.
 - Use the installed dependencies. Give a check with a missing dependency the verdict `not checked: tool missing`.
 - Read a tracker or CI only when the check needs it and you already have access. Send project content to no outside service.
-- Run `node harness/scripts/loop-check.mjs` if it exists ([loop-check](../assets/loop-check.mjs); `--help` shows flags, TSV output, and exit codes). It is read-only. If it does not exist, report that. Report each error as `problem`, and put each signal in the **Signals** section of the report.
+- Run `node harness/scripts/loop-check.mjs` if it exists ([loop-check](../assets/loop-check.mjs)). If it does not exist, report that. Report each error as `problem`, and put each signal in the **Signals** section of the report.
 
 ## 1. Find the parts in use
 

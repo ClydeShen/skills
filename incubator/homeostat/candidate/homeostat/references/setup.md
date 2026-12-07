@@ -98,7 +98,7 @@ If the entry point is in scope:
 
 1. Retain existing instructions that still apply.
 2. Write or edit `AGENTS.md` as a short document for agents, by **Always-loaded instructions** in the [writing rules template](../assets/writing-rules.md), also when the writing rules are not in scope.
-3. Test each line: an agent needs it before it opens another file, no other project file holds it, and one look cannot find it. Move or delete each line that fails. A skill loads by its own description, so name a skill only for a project case that its description does not cover.
+3. Test each line against those rules. Move or delete each line that fails. A skill loads by its own description, so name a skill only for a project case that its description does not cover.
 4. For each agent tool, check its current official documentation for how it loads instructions.
 5. If a tool needs a different entry file, write that file as a small link or import. Load the shared content once.
 

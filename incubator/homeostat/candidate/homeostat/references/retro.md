@@ -9,7 +9,7 @@ Formats: the [lesson loop](../assets/harness-readme.md#lesson-loop), the lesson 
 ## 1. Select and trace the lessons
 
 1. Read the project's approval and writing rules.
-2. Run `node harness/scripts/loop-check.mjs` if it exists ([loop-check](../assets/loop-check.mjs); `--help` shows flags, TSV output, and exit codes). Fix each error first. Read every lesson in state `recurring` together with each `recurred-after-prevention` signal, then the other signals.
+2. Run `node harness/scripts/loop-check.mjs` if it exists ([loop-check](../assets/loop-check.mjs)). Fix each error first. Read every lesson in state `recurring` together with each `recurred-after-prevention` signal, then the other signals.
 3. Read Git for what nobody recorded, in the commits since the last retro or the range the user names: suppressions added, tests deleted, check configuration disabled, and a baseline file that grew or shrank.
 4. If the user names a target, select it. Otherwise, select the lessons, rules and related checks. Also look for mistake classes in recent commits, reverts, review comments, user corrections and comments that explain workarounds. Look where agents lose time or make mistakes: finding files, checks that exist but are not connected, a project without any commit or CI check, long always-loaded instructions, costly tool calls, rules that change nothing, and information that agents cannot reach. If the user names a doctor finding, confirm it against the current project. Use the related [doctor](doctor.md) checks as a read-only step if needed.
 5. For each selected lesson, find the observed problem, evidence, cause and source. The source can be intent, the plan, the code, a tool, a check or a rule.
@@ -32,7 +32,7 @@ Formats: the [lesson loop](../assets/harness-readme.md#lesson-loop), the lesson 
 
 ## 3. Choose prevention
 
-For each repeated or serious problem, choose the rung by the [decision order](../assets/harness-readme.md#decision-order). Move each lesson by the [lesson loop](../assets/harness-readme.md#lesson-loop). Name the registry ID in `Prevention` when the lesson becomes `strong`. Write a `Tried` item as that table says.
+For each repeated or serious problem, choose the rung by the [decision order](../assets/harness-readme.md#decision-order). Move each lesson by the [lesson loop](../assets/harness-readme.md#lesson-loop).
 
 For removing the cause or changing the structure, propose the product change and its acceptance condition. Change the product only if the user also requested that work. The lesson stays `recurring` until the result is confirmed and the rules owner approves.
 
