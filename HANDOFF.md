@@ -16,7 +16,7 @@
 
 ## Git state
 
-- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `d536e02`. Working tree clean after that commit.
+- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `f2e58b3`. Working tree clean after that commit.
 
 ## Findings
 
