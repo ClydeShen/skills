@@ -1,0 +1,47 @@
+[
+  {
+    "config": "text.cfg",
+    "expect": "pass",
+    "why": "With every fix on and all four entries, all safety and liveness properties hold for one class."
+  },
+  {
+    "config": "text-two-classes.cfg",
+    "expect": "pass",
+    "why": "The same properties hold when two classes share the harness and compete for the owner."
+  },
+  {
+    "config": "without-record.cfg",
+    "expect": "fail",
+    "why": "Without persisting a recurrence on a strong lesson, a recurrence after prevention is never handled."
+  },
+  {
+    "config": "without-date-check.cfg",
+    "expect": "fail",
+    "why": "Without the date check, an event noticed before the prevention took effect is counted as a recurrence."
+  },
+  {
+    "config": "without-removal-check.cfg",
+    "expect": "fail",
+    "why": "Without reading removals, setup re-adds a part that retro removes, forever."
+  },
+  {
+    "config": "without-notify-once.cfg",
+    "expect": "fail",
+    "why": "Without one notice per entry, the owner is told more than once for the same entry into recurring."
+  },
+  {
+    "config": "without-reject-raises-rung.cfg",
+    "expect": "fail",
+    "why": "Without raising the rung after a rejection, retro may propose the same rung again and the owner may reject it forever, so a recurring lesson never resolves."
+  },
+  {
+    "config": "without-retro.cfg",
+    "expect": "fail",
+    "why": "Without retro, a recurring lesson never becomes strong or accepted: the loop closes only through retro."
+  },
+  {
+    "config": "setup-and-retro-only.cfg",
+    "expect": "pass",
+    "why": "Setup and retro alone close the loop, because both run the capture rule."
+  }
+]

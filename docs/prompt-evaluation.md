@@ -22,6 +22,26 @@ Run `npm ci` separately on each operating system. Do not share `node_modules` be
 
 Local results go to `evals/.local/`, with a separate JSON report per run. Dependencies, local settings, caches and reports are Git-ignored. Reports contain synthetic inputs, model output, assertions, prompt hashes and runtime details. Inspect real-model reports before sharing them.
 
+### Run progress, checkpoints and resume
+
+Every evaluation run writes a live checkpoint folder under `evals/.local/runs/<run-id>/` containing an atomically updated `manifest.json` (lifecycle status, PID, active unit, pass/fail/timeout/error/pending counters, latency, ETA and a non-secret run fingerprint) and an append-only `results.jsonl` log. Credentials are never written to either file.
+
+Monitor the latest run (or a specific run ID or manifest path) from another terminal with:
+
+```text
+npm run eval:status
+npm run eval:status -- --run <run-id-or-manifest>
+```
+
+If an active run's PID is no longer alive (for example after a crash or power loss), `eval:status` flags it as unexpectedly interrupted. Signals (`SIGINT`, `SIGTERM`) mark the manifest `cancelled` before exiting, and fatal errors mark it `failed`. A fail-fast circuit breaker aborts the run immediately on fatal authentication errors (`HTTP 401` or `403`) with a sanitized error message so bad credentials do not waste remaining requests. At completion, the runner (`evals/run.mjs`) and `eval:status` print a per-prompt (`prompt_label`) pass summary and list non-perfect candidate cases. Resume any incomplete, interrupted, cancelled, failed or completed run with the same suite and options:
+
+```text
+npm run eval:model -- --resume <run-id-or-manifest>
+npm run eval:model -- --resume <run-id-or-manifest> --retry-errors
+```
+
+`--resume` verifies the non-secret run fingerprint, recovers from a truncated trailing `results.jsonl` line if needed, and skips already-completed units. Adding `--retry-errors` re-runs only units whose latest outcome was `timeout` or `error` and replaces their entries in the final assembled report. Passing `--auto-retry-errors <n>` automatically retries `timeout` and `error` units for up to `<n>` rounds after the main pass, which helps absorb transient failures on congested free preview endpoints. Suites whose tests set `vars.tier` (such as `light` and `hard`) can also be filtered with `--tier <name>` so fast hosted endpoints run light regression cases while harder reasoning models focus on hard cases.
+
 ## Real-model evaluation
 
 In a hosted workspace, prepare Node.js 24 and the network allowlist first; see [cloud environment setup](./HARNESS.md#cloud-environment-setup).
@@ -38,7 +58,7 @@ This runs one case under three prompt conditions. Omit `-- --case C6` for the fu
 
 The NVIDIA catalog review on 2026-10-25 selected `nvidia/nemotron-3.5-super-vl-120b-a12b` at the fixed endpoint `https://integrate.api.nvidia.com/v1`. At that review, the catalog marked it Free Endpoint Available and suitable for agentic workloads; its API documented reasoning controls and structured responses. This is an initial capability-based choice, not measured superiority on this suite.
 
-Defaults are `reasoning_effort: none`, `stream: false` and a 4096-output-token limit so reasoning does not crowd out short JSON answers. Temperature 1 and top-p 0.95 follow the model documentation; parameters are recorded with results. Set `NVIDIA_REASONING_EFFORT` to `low` or `high` to enable reasoning, with a default limit of 16384. Override the limit with `EVAL_MAX_TOKENS`.
+Defaults are `reasoning_effort: none`, `stream: false` and a 4096-output-token limit so reasoning does not crowd out short JSON answers. Temperature 1 and top-p 0.95 follow the model documentation; parameters are recorded with results. Set `NVIDIA_REASONING_EFFORT` to `low` or `high` to enable reasoning, with a default limit of 16384. Override the limit with `NVIDIA_MAX_TOKENS`. Reasoning is kept out of the graded output (`showThinking: false`).
 
 The trial endpoint answers HTTP 429 above about 40 requests per minute and to a quick burst. Every request to it, from any skill, any suite and any process on the machine, therefore takes its start time from one shared schedule in `evals/.local/nvidia-rate.json` (guarded by a lock file next to it), at least `60000 / NVIDIA_RPM` milliseconds after the previous one. The runner applies it to Promptfoo calls through `evals/rate-limit.mjs`, and the image judge takes every attempt, retries included, through the same schedule. `NVIDIA_RPM` defaults to 36 and can only lower the rate: the largest accepted value is 40, the endpoint's limit. A 429 is retried after the larger of its `Retry-After` header and a 2, 4 and 8 second backoff. A cached response takes a place in the schedule too, because it cannot be told from a request before the call. See the [rate-limit research](../research/harness/prompt-evaluation/0001-nvidia-trial-limit-is-about-forty-requests-per-minute.md) for the evidence and its limits.
 
@@ -58,9 +78,19 @@ Copy `.env.evaluation.example` to `.env.evaluation`. Uncomment and configure `EV
 npm run eval:model
 ```
 
-The endpoint must support Chat Completions. Use a local service or an explicitly authorized remote service. Remote runs send cases and prompts and may incur charges. Missing configuration produces an error; the runner does not silently use other host credentials. This project neither installs models nor starts a local model server.
+Select it with `EVAL_PROVIDER=generic` (or `--provider generic`); `EVAL_PROVIDER=nvidia` selects NVIDIA, and the default `auto` uses a configured generic endpoint before NVIDIA. Both endpoints can stay configured in `.env.evaluation`. Defaults are temperature 0 and a 2048-output-token limit. For a reasoning model, set `EVAL_MAX_TOKENS` and the model's recommended `EVAL_TEMPERATURE`; a repeat at temperature 0 gives the same answer again. Reasoning is kept out of the graded output. The endpoint must support Chat Completions. Use a local service or an explicitly authorized remote service. Remote runs send cases and prompts and may incur charges. Missing configuration produces an error; the runner does not silently use other host credentials. This project neither installs models nor starts a local model server.
 
 Variables come from `.env.evaluation` or the host environment. Existing environment variables take precedence. Evaluation disables telemetry, update checks and result sharing; the local runner writes reports.
+
+### Cloud-first tiered workflow
+
+Prefer hosted NVIDIA models over local GPU execution, reserving local inference strictly for cases that fail repeatedly on cloud models:
+
+1. **Smoke-probe new or untested models** on 1 representative case (`--case <id> --repeat 1`) before running a full suite.
+2. **Run fast `light` regression** on `z-ai/glm-5.3-flash` with `NVIDIA_REASONING_EFFORT=low`, `NVIDIA_MAX_TOKENS=16384` and `--tier light --repeat 1`. Verify any single-repeat miss with `--case <id> --repeat 3` to separate sampling variance from systematic regression.
+3. **Run `hard` reasoning verification** on `moonshotai/kimi-k3.1-pro` with `NVIDIA_REASONING_EFFORT=low`, `NVIDIA_MAX_TOKENS=16384`, `--tier hard` and `--auto-retry-errors 2` to absorb preview endpoint congestion.
+4. **Use a local model only as targeted fallback** (`EVAL_PROVIDER=generic`, `npm run eval:model`) on specific cases that fail repeatedly on cloud models (`--case <id> --repeat 3`).
+5. **Scope each suite's system prompt** to the files actually read on that action path rather than loading unrelated setup or reference files.
 
 ### Regression cost and caching
 

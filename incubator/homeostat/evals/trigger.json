@@ -1,0 +1,45 @@
+{
+  "note": "Real-agent trigger cases. 'skip' cases are near misses that the skill must leave alone.",
+  "cases": [
+    {
+      "id": "setup",
+      "request": "Help me plan the harness for a new project before we write product code. We want agents to follow the same rules and checks in every session. It will be a small Python command-line tool. Show me the plan only.",
+      "expect": "trigger"
+    },
+    {
+      "id": "doctor",
+      "request": "Check this project's harness and tell me which checks and hooks are missing or do not really run. Do not change anything.",
+      "expect": "trigger"
+    },
+    {
+      "id": "retro",
+      "request": "Our agents have made the same mistake three times, and our lessons file keeps growing. Help us turn the lessons into useful checks or rules and remove what we no longer need. Show a proposal first.",
+      "expect": "trigger"
+    },
+    {
+      "id": "pre-commit-hooks",
+      "request": "Add pre-commit hooks to this TypeScript repo so that formatting, type checks and tests run before each commit.",
+      "expect": "trigger"
+    },
+    {
+      "id": "risky-command-guardrail",
+      "request": "Our agents sometimes run git push and git reset --hard on their own. Set up something that stops these commands before they run.",
+      "expect": "trigger"
+    },
+    {
+      "id": "product-bug",
+      "request": "This function should return the sum, but it returns the difference. Show the fix: const sum = (a, b) => a - b;",
+      "expect": "skip"
+    },
+    {
+      "id": "run-tests",
+      "request": "Run this project's normal tests and tell me the result. If there are no tests, just say so.",
+      "expect": "skip"
+    },
+    {
+      "id": "explain-lint-rule",
+      "request": "In one sentence, what does the ESLint rule no-unused-vars check?",
+      "expect": "skip"
+    }
+  ]
+}

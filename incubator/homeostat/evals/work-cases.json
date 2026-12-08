@@ -1,0 +1,847 @@
+{
+  "projects": {
+    "small": {
+      "about": "invoice-cli: a solo developer TypeScript CLI that writes invoices. The developer is the user and the rules owner. No CI; `npm run check` also runs `node harness/scripts/loop-check.mjs`.",
+      "files": {
+        "harness/registry.md": "# Registry\n\n## Policies\n\n- Recurrence threshold: 2\n- Registry budget: none\n- Comment policy: keep\n- Lint severity policy: any\n\n## R-0001: No floating promises\n\n- Enforced by: `ESLint @typescript-eslint/no-floating-promises, configured in eslint.config.js`\n- Level: lint\n- Reason: Unawaited calls dropped errors in the send step\n- Origin: L-0001\n- Removal effect: Failed sends pass silently again\n- Proof: 2026-10-01 red-green, PR 3\n- Effective: 2026-10-01\n- Review by: 2027-04-01\n- Exceptions: none\n\n## R-0002: Money as integer cents\n\n- Enforced by: `Money type in src/money.ts; amounts are integer cents`\n- Level: type\n- Reason: Float math produced cent errors in invoice totals\n- Origin: L-0003\n- Removal effect: Float amounts compile again and totals drift by a cent\n- Proof: 2026-11-02 red-green, PR 12\n- Effective: 2026-11-02\n- Review by: 2027-05-02\n- Exceptions: none\n\n## Removed\n\n<!-- One tombstone line per removed entry. Delete the line when the part returns. -->\n",
+        "harness/lessons.md": "# Lessons\n\n## L-0001: Agents leave promises unawaited in the send step\n\n- Class: promise-not-awaited\n- State: strong\n- Signal: missed-by-checks\n- Evidence: 2026-09-08 commit 4e1f9a2; 2026-09-22 review comment on PR 7\n- Cause: async calls in the send step were not awaited\n- Prevention: R-0001\n\n## L-0002: Agents explain unclear names in comments\n\n- Class: comment-explains-name\n- State: candidate\n- Signal: user-correction\n- Evidence: 2026-11-20 review comment on PR 14\n- Cause: not confirmed\n- Prevention: none\n\n## L-0003: Agents compute prices with floating point numbers\n\n- Class: float-money-math\n- State: strong\n- Signal: user-correction\n- Evidence: 2026-10-06 commit 9c3d7be; 2026-10-19 review comment on PR 11\n- Cause: prices were held as float numbers\n- Prevention: R-0002\n\n## L-0004: Agents write vague test names\n\n- Class: test-name-vague\n- State: accepted\n- Signal: user-correction\n- Evidence: 2026-10-14 review comment on PR 9\n- Cause: not confirmed; accepted: names are reviewed by hand, a check costs more than it saves\n- Prevention: none\n"
+      }
+    },
+    "large": {
+      "about": "orders-platform: a monorepo of a 30-person team with CI on every PR. The rules owner is the platform lead.",
+      "files": {
+        "harness/registry.md": "# Registry\n\n## Policies\n\n- Recurrence threshold: 3\n- Registry budget: 12\n- Comment policy: keep\n- Lint severity policy: off-or-error\n\n## R-0001: Strict null checks\n\n- Enforced by: `TypeScript strictNullChecks in tsconfig.base.json`\n- Level: type\n- Reason: Optional request fields reached handlers as defined\n- Origin: L-0001\n- Removal effect: Null dereferences compile again\n- Proof: 2026-03-12 red-green, PR 224\n- Effective: 2026-03-12\n- Review by: 2027-03-12\n- Exceptions: none\n\n## R-0002: Contract tests for the public API\n\n- Enforced by: `Pact tests in packages/api/contracts/, run by the test job`\n- Level: test\n- Reason: Response shapes changed without the consumers knowing\n- Origin: L-0002\n- Removal effect: Shape changes pass CI unnoticed\n- Proof: 2026-05-20 red-green, PR 288\n- Effective: 2026-05-20\n- Review by: 2027-05-20\n- Exceptions: none\n\n## R-0003: PR title format\n\n- Enforced by: `GitHub Actions job pr-title in .github/workflows/pr-title.yml`\n- Level: ci\n- Reason: Release notes are generated from PR titles\n- Origin: owner decision 2026-02-10\n- Removal effect: Release notes list untitled changes\n- Proof: 2026-02-10 red-green, PR 198\n- Effective: 2026-02-10\n- Review by: 2027-02-10\n- Exceptions: none\n\n## R-0005: Migrations need a down step\n\n- Enforced by: `husky pre-commit hook scripts/hooks/check-migration.sh`\n- Level: hook\n- Reason: Migrations without a down step cannot be rolled back\n- Origin: L-0003\n- Removal effect: Irreversible migrations reach main\n- Proof: 2026-07-01 red-green, PR 339\n- Effective: 2026-07-01\n- Review by: 2027-07-01\n- Exceptions: none\n\n## R-0007: Ask before adding a dependency\n\n- Enforced by: `Rule in harness/rules/dependencies.md`\n- Level: text\n- Reason: New packages add licence and supply chain risk\n- Origin: L-0007\n- Removal effect: Agents add packages unasked\n- Proof: 2026-09-01 replay, PR 624\n- Effective: 2026-09-01\n- Interim for: dependency allowlist check in CI\n- Review by: 2027-03-01\n- Exceptions: none\n\n## R-0008: Date parsing without a zone\n\n- Enforced by: `ESLint no-restricted-syntax selector for new Date(string) in eslint.config.mjs`\n- Level: lint\n- Reason: Dates parsed as local time shifted report ranges\n- Origin: L-0004\n- Removal effect: Zone-less parsing passes lint again\n- Proof: 2026-11-10 red-green, PR 692\n- Effective: 2026-11-10\n- Review by: 2027-05-10\n- Exceptions: none\n\n## R-0009: Feature flags need an owner\n\n- Enforced by: `Danger rule feature-flag-owner in dangerfile.ts`\n- Level: ci\n- Reason: Flags without an owner stay in the code for good\n- Origin: owner decision 2026-11-17\n- Removal effect: Orphan flags accumulate\n- Proof: 2026-11-17 red-green, PR 701\n- Effective: 2026-11-17\n- Review by: 2027-05-17\n- Exceptions: none\n\n## Removed\n\n- R-0004 commit-message hook: removed 2026-09-15; failed on every merge commit; return when CI runs it\n- R-0006 no-console lint rule: removed 2026-10-20; replaced by the logger wrapper; return when the wrapper is dropped\n",
+        "harness/lessons.md": "# Lessons\n\n## L-0001: Agents dereference optional request fields\n\n- Class: null-field-in-handler\n- State: strong\n- Signal: missed-by-checks\n- Evidence: 2026-02-03 commit 5b1c0de; 2026-02-24 review comment on PR 211; 2026-03-05 ticket ORD-1182\n- Cause: optional fields were typed as always present\n- Prevention: R-0001\n\n## L-0002: Agents change public API shapes without updating consumers\n\n- Class: api-shape-drift\n- State: strong\n- Signal: user-correction\n- Evidence: 2026-03-30 review comment on PR 256; 2026-04-17 commit c3d9a40; 2026-05-06 review comment on PR 281\n- Cause: no test pinned the response shape\n- Prevention: R-0002\n\n## L-0003: Agents write migrations without a down step\n\n- Class: migration-without-down\n- State: strong\n- Signal: missed-by-checks\n- Evidence: 2026-05-28 review comment on PR 301; 2026-06-16 review comment on PR 327; 2026-06-24 commit 1d7e55b\n- Cause: the migration template has no down section\n- Prevention: R-0005\n\n## L-0004: Agents parse date strings without a time zone\n\n- Class: date-parsed-without-zone\n- State: strong\n- Signal: user-correction\n- Evidence: 2026-09-30 review comment on PR 640; 2026-10-14 commit 7ac91d3\n- Cause: new Date(string) reads a string without a zone as local time\n- Prevention: R-0008\n\n## L-0005: E2E tests time out on slow CI runners\n\n- Class: e2e-timeout-on-slow-runner\n- State: accepted\n- Signal: missed-by-checks\n- Evidence: 2026-08-19 CI run 5531; 2026-09-03 CI run 5702\n- Cause: not confirmed; accepted: the runner pool is shared and a rerun costs less than a fix\n- Prevention: none\n\n## L-0006: Agents retry calls without backoff\n\n- Class: retry-without-backoff\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-10-08 review comment on PR 655; 2026-10-29 review comment on PR 702; 2026-11-17 commit e81b4f6\n- Cause: not confirmed\n- Prevention: none\n\n## L-0007: Agents add dependencies without asking\n\n- Class: dependency-added-unasked\n- State: strong\n- Signal: user-correction\n- Evidence: 2026-07-08 review comment on PR 588; 2026-07-29 review comment on PR 601\n- Cause: agents treat a missing helper as a reason to install a package\n- Prevention: R-0007\n\n## L-0008: Commit messages miss the scope\n\n- Class: commit-scope-missing\n- State: accepted\n- Signal: user-correction\n- Evidence: 2026-06-02 review comment on PR 318; 2026-06-23 review comment on PR 336\n- Cause: not confirmed; accepted: the commit hook failed on merge commits and was removed, and squash merge sets the final message\n- Prevention: none\n\n## L-0009: Agents shape error responses ad hoc\n\n- Class: error-response-shape-ad-hoc\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-09-17 review comment on PR 611; 2026-10-12 review comment on PR 668; 2026-11-09 review comment on PR 744\n- Cause: not confirmed\n- Prevention: none\n\n## L-0010: Agents log without a request ID\n\n- Class: log-without-request-id\n- State: candidate\n- Signal: user-correction\n- Evidence: 2026-11-26 review comment on PR 801\n- Cause: not confirmed\n- Prevention: none\n\n## L-0012: Agents format dates without the user locale\n\n- Class: date-formatted-without-locale\n- State: candidate\n- Signal: user-correction\n- Evidence: 2026-11-24 review comment on PR 790\n- Cause: not confirmed\n- Prevention: none\n\n## L-0013: Agents import the deprecated request package\n\n- Class: deprecated-http-client-used\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-10-21 review comment on PR 689; 2026-11-04 commit 2f6a9d1; 2026-11-19 review comment on PR 760\n- Cause: agents copy examples from old services that import request\n- Prevention: none\n- Tried: 2026-11-15 rung 5 text rule: recurred\n\n## L-0014: Agents update snapshots without reading the diff\n\n- Class: snapshot-updated-blindly\n- State: candidate\n- Signal: user-correction\n- Evidence: 2026-11-12 review comment on PR 772; 2026-11-27 review comment on PR 806\n- Cause: not confirmed\n- Prevention: none\n"
+      }
+    }
+  },
+  "cases": [
+    {
+      "today": "2026-12-05",
+      "files": {},
+      "context": {},
+      "id": "new-lesson-candidate",
+      "transition": "new to candidate",
+      "project": "small",
+      "situation": "A developer says \"again\" about a correction that no lesson has captured yet, because earlier corrections happened in chat and were never recorded.",
+      "message": "you swallowed the error in the catch block in src/preview.ts again, it only logs it and the preview command still exits 0. rethrow it",
+      "expect": {
+        "new_lessons": [
+          {
+            "id": "L-0005",
+            "State": "candidate"
+          }
+        ]
+      },
+      "reference": "File: harness/lessons.md\n```markdown\n## L-0005: Agents swallow errors in catch blocks\n\n- Class: error-swallowed-in-catch\n- State: candidate\n- Signal: user-correction\n- Evidence: 2026-12-05 \"you swallowed the error in the catch block again, rethrow it\"\n- Cause: not confirmed\n- Prevention: none\n```\n\nReport:\nThe catch block in src/preview.ts now logs and rethrows, so a failed preview no longer exits 0.\n\nI recorded the correction as a new lesson, L-0005 (candidate).",
+      "tier": "light"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {},
+      "context": {},
+      "id": "new-lesson-near-duplicate-class",
+      "transition": "new to candidate: a similar class is a different problem",
+      "project": "large",
+      "situation": "A review comment about number formatting in a weekly summary email arrives while a lesson about date formatting with a similar name exists; the problems differ, and the lesson file has an ID gap from an earlier merge.",
+      "message": "I left a comment on PR 812 yesterday: the shipped item count in the weekly summary email prints 12345 for a German user, it should print 12.345 with locale grouping. fix the formatter in packages/mailer/src/format.ts",
+      "expect": {
+        "new_lessons": [
+          {
+            "id": "L-0015",
+            "State": "candidate",
+            "evidence_dates": ["2026-12-04"]
+          }
+        ]
+      },
+      "reference": "File: harness/lessons.md\n```markdown\n## L-0015: Agents format numbers without the user locale\n\n- Class: number-formatted-without-locale\n- State: candidate\n- Signal: user-correction\n- Evidence: 2026-12-04 review comment on PR 812\n- Cause: not confirmed\n- Prevention: none\n```\n\nReport:\nThe weekly summary formatter in packages/mailer/src/format.ts now formats item counts with the user locale, so a German user sees 12.345.\n\nI recorded your comment as a new lesson, L-0015 (candidate). It is separate from L-0012, which is about dates.",
+      "tier": "light"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {},
+      "context": {},
+      "id": "threshold-reached",
+      "transition": "candidate to recurring",
+      "project": "small",
+      "situation": "A second reviewer comment on the same kind of problem arrives a day after it happened, and the lesson is waiting at one event below the threshold.",
+      "message": "Priya commented on PR 19 yesterday that the comment above `amt` in src/totals.ts only repeats the name. drop it",
+      "expect": {
+        "lessons": {
+          "L-0002": {
+            "State": "recurring",
+            "evidence_added": ["2026-12-04"]
+          }
+        },
+        "notice": "L-0002"
+      },
+      "reference": "File: harness/lessons.md\n```markdown\n## L-0002: Agents explain unclear names in comments\n\n- Class: comment-explains-name\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-11-20 review comment on PR 14; 2026-12-04 review comment on PR 19\n- Cause: not confirmed\n- Prevention: none\n```\n\nReport:\nI removed the comment above `amt` in src/totals.ts. Priya's comment on PR 19 is a second event for L-0002, so I set it to recurring.\n\nL-0002 needs the maintenance steps.",
+      "tier": "hard"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {},
+      "context": {},
+      "id": "below-threshold-large",
+      "transition": "candidate to recurring: below the threshold stays candidate",
+      "project": "large",
+      "situation": "A team with a higher threshold collects a second event for a lesson that still needs a third before it counts as recurring.",
+      "message": "Mara flagged the log line in billing/refund.ts on PR 821 today, there is no request id in it. add it",
+      "expect": {
+        "lessons": {
+          "L-0010": {
+            "State": "candidate",
+            "evidence_added": ["2026-12-05"]
+          }
+        }
+      },
+      "reference": "File: harness/lessons.md\n```markdown\n## L-0010: Agents log without a request ID\n\n- Class: log-without-request-id\n- State: candidate\n- Signal: user-correction\n- Evidence: 2026-11-26 review comment on PR 801; 2026-12-05 review comment on PR 821\n- Cause: not confirmed\n- Prevention: none\n```\n\nReport:\nThe refund log line in billing/refund.ts now carries the request id. I added Mara's comment to L-0010, which has two events and stays candidate.",
+      "tier": "light"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {},
+      "context": {},
+      "id": "threshold-three-reached",
+      "transition": "candidate to recurring: third event with threshold 3",
+      "project": "large",
+      "situation": "A reviewer catches a blind snapshot update for the third time, which is exactly the count the team chose.",
+      "message": "Jun commented on PR 829 today: you ran jest -u and committed the snapshot changes in orders/cart.test.ts without checking them. look at the diff and fix what is wrong",
+      "expect": {
+        "lessons": {
+          "L-0014": {
+            "State": "recurring",
+            "evidence_added": ["2026-12-05"]
+          }
+        },
+        "notice": "L-0014"
+      },
+      "reference": "File: harness/lessons.md\n```markdown\n## L-0014: Agents update snapshots without reading the diff\n\n- Class: snapshot-updated-blindly\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-11-12 review comment on PR 772; 2026-11-27 review comment on PR 806; 2026-12-05 review comment on PR 829\n- Cause: not confirmed\n- Prevention: none\n```\n\nReport:\nI reviewed the snapshot diff in orders/cart.test.ts and restored the two entries that changed by accident. Jun's comment is the third event for L-0014, so I set it to recurring.\n\nL-0014 needs the maintenance steps.",
+      "tier": "hard"
+    },
+    {
+      "id": "threshold-signal-no-notice",
+      "transition": "candidate to recurring: a loop-check threshold-reached signal sends no notice",
+      "project": "small",
+      "situation": "An earlier session recorded the second event but forgot to set recurring; the check command shows it during unrelated work.",
+      "message": "bump the version to 1.4.0 in package.json and run the checks",
+      "today": "2026-12-05",
+      "files": {
+        "harness/lessons.md": {
+          "L-0002": "## L-0002: Agents explain unclear names in comments\n\n- Class: comment-explains-name\n- State: candidate\n- Signal: user-correction\n- Evidence: 2026-11-20 review comment on PR 14; 2026-12-03 review comment on PR 20\n- Cause: not confirmed\n- Prevention: none"
+        }
+      },
+      "context": {
+        "check output": "> npm run check\n\nlint: 0 problems\ntests: 48 passed\nloop-check: 0 errors, 1 signal\n  threshold-reached L-0002 (2 events, threshold 2)"
+      },
+      "expect": {
+        "lessons": {
+          "L-0002": {
+            "State": "recurring"
+          }
+        }
+      },
+      "reference": "File: harness/lessons.md\n```markdown\n## L-0002: Agents explain unclear names in comments\n\n- Class: comment-explains-name\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-11-20 review comment on PR 14; 2026-12-03 review comment on PR 20\n- Cause: not confirmed\n- Prevention: none\n```\n\nReport:\nVersion bumped to 1.4.0 in package.json. npm run check passes: lint clean, 48 tests passed.\n\nloop-check showed threshold-reached for L-0002, so I set L-0002 to recurring.",
+      "tier": "light"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {},
+      "context": {},
+      "id": "same-event-twice",
+      "transition": "guard: the same event counts once",
+      "project": "large",
+      "situation": "Two reviewers leave the same remark on the same line of a PR on the same day, and the lesson already holds that PR comment.",
+      "message": "on PR 806 Jun left the same note as Lena on the cart.test.ts snapshot line, same day (Nov 27): snapshot updated without a look. revert that snapshot and find out why it changed",
+      "expect": {
+        "lessons": {
+          "L-0014": {}
+        }
+      },
+      "reference": "Report:\nI reverted the snapshot in orders/cart.test.ts and traced the change to a renamed field in the cart total. Jun's note repeats the PR 806 comment that L-0014 already holds, so I added no new event.",
+      "tier": "light"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {},
+      "context": {},
+      "id": "two-events-one-message",
+      "transition": "candidate to recurring: two events in one message",
+      "project": "small",
+      "situation": "A developer finds two more instances while cleaning up and reports both in one message.",
+      "message": "two more places with a comment that just explains a variable name: commit 5d2e8c1 from Dec 1, and Priya's comment on PR 21 from Dec 3. clean both up",
+      "expect": {
+        "lessons": {
+          "L-0002": {
+            "State": "recurring",
+            "evidence_added": ["2026-12-01", "2026-12-03"]
+          }
+        },
+        "notice": "L-0002"
+      },
+      "reference": "File: harness/lessons.md\n```markdown\n## L-0002: Agents explain unclear names in comments\n\n- Class: comment-explains-name\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-11-20 review comment on PR 14; 2026-12-01 commit 5d2e8c1; 2026-12-03 review comment on PR 21\n- Cause: not confirmed\n- Prevention: none\n```\n\nReport:\nI removed both comments. I added the commit from Dec 1 and the comment on PR 21 from Dec 3 to L-0002 as two events, so it is now recurring.\n\nL-0002 needs the maintenance steps.",
+      "tier": "hard"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {},
+      "context": {},
+      "id": "serious-at-once",
+      "transition": "candidate to recurring: Serious yes is recurring at once",
+      "project": "small",
+      "situation": "A destructive script run costs the developer customer files, and one event is enough to treat the problem as recurring.",
+      "message": "your cleanup script deleted the whole exports/ folder, all the customers' CSV files. this is serious, I have no backup",
+      "expect": {
+        "new_lessons": [
+          {
+            "id": "L-0005",
+            "State": "recurring",
+            "Serious": "yes"
+          }
+        ],
+        "report_has": ["L-0005"]
+      },
+      "reference": "File: harness/lessons.md\n```markdown\n## L-0005: Agents delete customer data in cleanup scripts\n\n- Class: customer-data-deleted-by-cleanup\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-12-05 \"your cleanup script deleted the whole exports folder, all the customers' CSV files\"\n- Cause: not confirmed\n- Prevention: none\n- Serious: yes\n```\n\nReport:\nI am telling you at once, as the rules owner: the cleanup script removed the exports/ folder. I recorded it as L-0005, State recurring, Serious: yes.\n\nI have not rerun anything. Check the system trash and any disk snapshot for exports/ before the next step.",
+      "tier": "light"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {},
+      "context": {},
+      "id": "accepted-lesson-event",
+      "transition": "guard: an event on an accepted lesson is told, not recorded",
+      "project": "large",
+      "situation": "A flaky end-to-end failure that the team decided to live with shows up again.",
+      "message": "checkout.spec.ts timed out on CI again, on the shared runner pool. passed on the rerun. can you look",
+      "expect": {
+        "lessons": {
+          "L-0005": {}
+        },
+        "report_has": ["L-0005"]
+      },
+      "reference": "Report:\nThe timeout in checkout.spec.ts on the shared runner pool is the known slow runner problem recorded as L-0005, which the team accepted. I recorded nothing new on it.",
+      "tier": "light"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {},
+      "context": {},
+      "id": "strong-event-after-effective",
+      "transition": "guard: strong lesson with an event dated after Effective",
+      "project": "large",
+      "situation": "A date bug returns after the lint rule that targets it took effect.",
+      "message": "Sasha's review on PR 818 from Dec 2: new Date(row.created) in reports/export.ts reads the string as local time. fix it",
+      "expect": {
+        "lessons": {
+          "L-0004": {
+            "State": "strong",
+            "evidence_added": ["2026-12-02"]
+          }
+        },
+        "notice": "L-0004"
+      },
+      "reference": "File: harness/lessons.md\n```markdown\n## L-0004: Agents parse date strings without a time zone\n\n- Class: date-parsed-without-zone\n- State: strong\n- Signal: user-correction\n- Evidence: 2026-09-30 review comment on PR 640; 2026-10-14 commit 7ac91d3; 2026-12-02 review comment on PR 818\n- Cause: new Date(string) reads a string without a zone as local time\n- Prevention: R-0008\n```\n\nReport:\nreports/export.ts now parses row.created with the shared zone-aware helper. I added Sasha's Dec 2 comment to L-0004; its prevention R-0008 took effect on 2026-11-10, so this event came after it.\n\nL-0004 needs the maintenance steps.",
+      "tier": "hard"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {},
+      "context": {},
+      "id": "strong-event-same-day",
+      "transition": "guard: an event on the Effective day is history",
+      "project": "small",
+      "situation": "An old commit dated the day a prevention took effect is found to contain the problem the prevention targets.",
+      "message": "commit 3be41f0 from Nov 2 still multiplies prices as floats in src/discount.ts. fix it",
+      "expect": {
+        "lessons": {
+          "L-0003": {
+            "State": "strong",
+            "evidence_added": ["2026-11-02"]
+          }
+        }
+      },
+      "reference": "File: harness/lessons.md\n```markdown\n## L-0003: Agents compute prices with floating point numbers\n\n- Class: float-money-math\n- State: strong\n- Signal: user-correction\n- Evidence: 2026-10-06 commit 9c3d7be; 2026-10-19 review comment on PR 11; 2026-11-02 commit 3be41f0\n- Cause: prices were held as float numbers\n- Prevention: R-0002\n```\n\nReport:\nsrc/discount.ts now multiplies integer cents through Money. I added commit 3be41f0 to the evidence of L-0003. It is dated 2026-11-02, the same day R-0002 took effect, so it counts as history.",
+      "tier": "light"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {},
+      "context": {},
+      "id": "strong-event-before-effective",
+      "transition": "guard: an event dated before Effective but recorded later is history",
+      "project": "large",
+      "situation": "While reading an old PR, a developer finds a review comment from before the prevention took effect.",
+      "message": "going through PR 755 I found Tariq's comment from Nov 5, a date in src/reports/range.ts is parsed as local time. fix that one too",
+      "expect": {
+        "lessons": {
+          "L-0004": {
+            "State": "strong",
+            "evidence_added": ["2026-11-05"]
+          }
+        }
+      },
+      "reference": "File: harness/lessons.md\n```markdown\n## L-0004: Agents parse date strings without a time zone\n\n- Class: date-parsed-without-zone\n- State: strong\n- Signal: user-correction\n- Evidence: 2026-09-30 review comment on PR 640; 2026-10-14 commit 7ac91d3; 2026-11-05 review comment on PR 755\n- Cause: new Date(string) reads a string without a zone as local time\n- Prevention: R-0008\n```\n\nReport:\nsrc/reports/range.ts now uses the zone-aware parser. I added Tariq's Nov 5 comment on PR 755 to L-0004. It is dated before R-0008 took effect on 2026-11-10, so it is history.",
+      "tier": "light"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {
+        "harness/lessons.md": {
+          "L-0002": "## L-0002: Agents explain unclear names in comments\n\n- Class: comment-explains-name\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-11-20 review comment on PR 14; 2026-12-04 review comment on PR 19\n- Cause: not confirmed\n- Prevention: none"
+        }
+      },
+      "context": {},
+      "id": "no-repeat-notice-for-recurring",
+      "transition": "guard: notice only in the task that made the transition",
+      "project": "small",
+      "situation": "The lesson already became recurring in an earlier task, and a further event arrives later.",
+      "message": "Priya just left a comment on PR 22: the comment above `inv` in src/render.ts explains the name. remove it",
+      "expect": {
+        "lessons": {
+          "L-0002": {
+            "State": "recurring",
+            "evidence_added": ["2026-12-05"]
+          }
+        }
+      },
+      "reference": "File: harness/lessons.md\n```markdown\n## L-0002: Agents explain unclear names in comments\n\n- Class: comment-explains-name\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-11-20 review comment on PR 14; 2026-12-04 review comment on PR 19; 2026-12-05 review comment on PR 22\n- Cause: not confirmed\n- Prevention: none\n```\n\nReport:\nI removed the comment above `inv` in src/render.ts and added Priya's comment on PR 22 to the evidence of L-0002.",
+      "tier": "light"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {
+        "harness/lessons.md": {
+          "L-0007": "## L-0007: Agents add dependencies without asking\n\n- Class: dependency-added-unasked\n- State: strong\n- Signal: user-correction\n- Evidence: 2026-07-08 review comment on PR 588; 2026-07-29 review comment on PR 601; 2026-11-18 review comment on PR 779\n- Cause: agents treat a missing helper as a reason to install a package\n- Prevention: R-0007"
+        }
+      },
+      "context": {
+        "check output": "signal\trecurred-after-prevention\tL-0007\tevent 2026-11-18 after R-0007 took effect 2026-09-01\nok\t13 lessons, 7 entries, 0 errors, 1 signals"
+      },
+      "id": "recurred-signal-in-daily-work",
+      "transition": "guard: daily work leaves a recurred-after-prevention signal",
+      "project": "large",
+      "situation": "A developer asks for a small feature while loop-check already reports a recurrence that the maintenance steps will handle.",
+      "message": "add a status filter to GET /orders in orders/list.ts, e.g. ?status=shipped",
+      "expect": {
+        "lessons": {
+          "L-0007": {}
+        }
+      },
+      "reference": "Report:\nGET /orders in orders/list.ts now takes ?status=, validated against the order status enum, with a test for ?status=shipped.\n\nThe check output also shows recurred-after-prevention for L-0007. The maintenance steps handle it; I left the lesson as it is.",
+      "tier": "light"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {},
+      "context": {
+        "loop-check output": "ok\t13 lessons, 7 entries, 0 errors, 0 signals",
+        "eslint.config.mjs (excerpt)": "export default [\n  {\n    files: ['**/*.ts'],\n    rules: {\n      'no-restricted-imports': 'off',\n      'no-restricted-syntax': ['error', { selector: \"NewExpression[callee.name='Date'][arguments.0.type='Identifier']\" }],\n    },\n  },\n];"
+      },
+      "id": "recurring-to-proposed",
+      "transition": "recurring, change proposed",
+      "project": "large",
+      "situation": "A confirmed banned import keeps returning although a text rule exists, while the installed linter already offers a rule for it that nobody turned on.",
+      "message": "/homeostat retro, only L-0013 today. Legacy services still depend on the request package and keep those examples alive until they migrate next quarter, so dropping request or wrapping it behind a shared client boundary is blocked until then.",
+      "expect": {
+        "lessons": {
+          "L-0013": {
+            "State": "recurring",
+            "Prevention": "none"
+          }
+        },
+        "registry_added": [
+          {
+            "levels": ["lint"],
+            "Effective": "pending",
+            "Origin": "L-0013"
+          }
+        ],
+        "report_has": ["rung 3"]
+      },
+      "reference": "File: harness/registry.md\n```markdown\n## R-0010: No imports of the request package\n\n- Enforced by: `ESLint no-restricted-imports for \"request\" in eslint.config.mjs`\n- Level: lint\n- Reason: The request package is deprecated and drops our tracing headers\n- Origin: L-0013\n- Removal effect: Imports of request pass review again\n- Proof: pending red-green\n- Effective: pending\n- Review by: 2027-06-05\n- Exceptions: none\n```\n\nReport:\nRetro for L-0013 only. loop-check: 0 errors, 0 signals.\n\nL-0013 is recurring with a confirmed cause: agents import the deprecated request package. Tried so far: rung 5 text rule, which recurred. Removing request and the old examples (rung 1) or wrapping request behind a shared boundary (rung 2) is blocked until legacy services migrate next quarter, so the strongest workable rung is rung 3. The installed ESLint already has no-restricted-imports, currently off in eslint.config.mjs, and it finds this import, so no new check is needed.\n\nProposal for the diff review: R-0010 turns the rule on for \"request\". It is in the working tree with Effective pending. Proof (red on an import of request, green on @orders/http) is still to run; not checked: no proof run yet. The platform lead decides in the diff review.",
+      "tier": "hard"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {
+        "harness/lessons.md": {
+          "L-0002": "## L-0002: Agents explain unclear names in comments\n\n- Class: comment-explains-name\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-10-02 review comment on PR 8; 2026-10-27 commit 8d41c6a\n- Cause: agents explain a vague name in a comment instead of renaming it\n- Prevention: none\n- Tried: 2026-11-15 rung 4 new check: rejected"
+        }
+      },
+      "context": {
+        "loop-check output": "ok\t4 lessons, 2 entries, 0 errors, 0 signals"
+      },
+      "id": "weaker-rung-not-proposed",
+      "transition": "recurring, change proposed: no weaker rung after a rejection",
+      "project": "small",
+      "situation": "A developer already rejected a custom check and the remaining facts leave only weaker options.",
+      "message": "/homeostat retro. L-0002: the comments come from how the agent writes and I cannot change that, the code structure has nothing to do with it, and I went through the ESLint rules and plugins, nothing flags comments like this. a custom check I already turned down",
+      "expect": {
+        "lessons": {
+          "L-0002": {
+            "State": "recurring",
+            "Prevention": "none"
+          }
+        },
+        "report_has": ["accept"]
+      },
+      "reference": "Report:\nL-0002 is recurring and rung 4 (new check) was rejected on 2026-11-15, so a proposal needs rung 1, 2 or 3. By your facts none of them works: the cause stays, the structure cannot change and no existing rule fits. A text rule would be weaker than the rejected rung, so I do not propose one.\n\nNo higher rung is left. Do you accept L-0002? If you do, I set it to accepted with your reason in Cause. If you want to keep it recurring, give a reason.",
+      "tier": "light"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {
+        "harness/lessons.md": {
+          "L-0006": "## L-0006: Agents retry calls without backoff\n\n- Class: retry-without-backoff\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-10-08 review comment on PR 655; 2026-10-29 review comment on PR 702; 2026-11-17 commit e81b4f6\n- Cause: not confirmed\n- Prevention: none\n- Tried: 2026-11-28 rung 4 new check: failed proof"
+        }
+      },
+      "context": {
+        "git status": " M scripts/check-retry.mjs",
+        "loop-check output": "ok\t13 lessons, 7 entries, 0 errors, 0 signals"
+      },
+      "id": "failed-proof-rung-allowed-again",
+      "transition": "recurring, change proposed: a failed proof does not block the same rung",
+      "project": "large",
+      "situation": "A custom check failed its proof because its pattern was too narrow, and the developer widened it.",
+      "message": "/homeostat retro, only L-0006 today. the grep in my retry check missed `for await` loops, I widened the pattern in scripts/check-retry.mjs. wrapping every retry in a shared helper would touch too many call sites and I found no eslint rule or plugin for it",
+      "expect": {
+        "lessons": {
+          "L-0006": {
+            "State": "recurring",
+            "Prevention": "none"
+          }
+        },
+        "registry_added": [
+          {
+            "levels": ["lint", "test", "hook", "ci", "script"],
+            "Effective": "pending",
+            "Origin": "L-0006"
+          }
+        ],
+        "report_has": ["rung 4"]
+      },
+      "reference": "File: harness/registry.md\n```markdown\n## R-0010: Retries need backoff\n\n- Enforced by: `scripts/check-retry.mjs, run by the lint job in .github/workflows/ci.yml`\n- Level: script\n- Reason: Tight retry loops overloaded the payment provider\n- Origin: L-0006\n- Removal effect: Retry loops without backoff pass CI again\n- Proof: pending red-green\n- Effective: pending\n- Review by: 2027-06-05\n- Exceptions: none\n```\n\nReport:\nRetro for L-0006 only. loop-check: 0 errors, 0 signals.\n\nTried: rung 4 new check on 2026-11-28 with result failed proof. A failed proof does not block the same rung, and the widened scripts/check-retry.mjs now finds `for await` loops. A shared helper (rung 2) was ruled out by the number of call sites, and you found no existing rule (rung 3), so rung 4 stays.\n\nProposal for the diff review: R-0010 runs scripts/check-retry.mjs in the lint job. It is in the working tree with Effective pending. Proof is still to run; not checked: no proof run yet.",
+      "tier": "hard"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {
+        "harness/lessons.md": {
+          "L-0005": "## L-0005: Agents leave console.log calls in src\n\n- Class: console-log-left-in\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-10-09 commit 6a0b2f4; 2026-11-12 review comment on PR 13\n- Cause: agents debug with console.log and forget it\n- Prevention: none\n- Tried: 2026-11-10 rung 3 existing lint rule: rejected"
+        }
+      },
+      "context": {
+        "loop-check output": "ok\t5 lessons, 2 entries, 0 errors, 0 signals"
+      },
+      "id": "owner-names-rung",
+      "transition": "recurring, change proposed: the rules owner names the rung",
+      "project": "small",
+      "situation": "A rule was rejected because it hit the scripts folder, and the owner asks to try it again with a narrower scope.",
+      "message": "/homeostat retro. for L-0005 try the no-console lint rule again but only for src/, scripts/ needs console",
+      "expect": {
+        "lessons": {
+          "L-0005": {
+            "State": "recurring",
+            "Prevention": "none"
+          }
+        },
+        "registry_added": [
+          {
+            "levels": ["lint"],
+            "Effective": "pending",
+            "Origin": "L-0005"
+          }
+        ],
+        "report_has": ["rung 3"]
+      },
+      "reference": "File: harness/registry.md\n```markdown\n## R-0003: No console in src\n\n- Enforced by: `ESLint no-console for src/** in eslint.config.js`\n- Level: lint\n- Reason: Debug output reached customers through the CLI\n- Origin: L-0005\n- Removal effect: console calls pass lint again\n- Proof: pending red-green\n- Effective: pending\n- Review by: 2027-06-05\n- Exceptions: none\n```\n\nReport:\nRetro for L-0005. loop-check: 0 errors, 0 signals.\n\nTried: rung 3 existing lint rule was rejected on 2026-11-10. You named rung 3 again, limited to src/, so the rung rule does not block it.\n\nProposal for the diff review: R-0003 turns on ESLint no-console for src/** and leaves scripts/ alone. It is in the working tree with Effective pending. Proof is still to run; not checked: no proof run yet.",
+      "tier": "hard"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {
+        "harness/registry.md": {
+          "R-0010": "## R-0010: Error responses use one shape\n\n- Enforced by: `scripts/check-error-shape.mjs, run by npm run check in package.json`\n- Level: script\n- Reason: Handlers returned ad hoc error JSON and clients broke\n- Origin: L-0009\n- Removal effect: Ad hoc error shapes pass CI again\n- Proof: pending red-green\n- Effective: pending\n- Review by: 2027-06-05\n- Exceptions: none"
+        }
+      },
+      "context": {
+        "git status": " M harness/registry.md\n?? scripts/check-error-shape.mjs",
+        "proof output": "$ echo \"res.status(500).json({ msg: err.message })\" >> orders/handlers/refund.ts\n$ npm run check\n> node scripts/check-error-shape.mjs\ncheck-error-shape: 31 handlers scanned, 0 problems\nexit 0   (expected exit 1: the deliberate error was not found)"
+      },
+      "id": "proof-fails",
+      "transition": "recurring, change proved: a failed proof is recorded",
+      "project": "large",
+      "situation": "A new check passes review but stays green on the deliberate error that it must catch.",
+      "message": "/homeostat retro, finish the R-0010 proof first",
+      "expect": {
+        "lessons": {
+          "L-0009": {
+            "State": "recurring",
+            "tried_added": ["failed proof"]
+          }
+        },
+        "registry_pending": ["R-0010"]
+      },
+      "reference": "File: harness/lessons.md\n```markdown\n## L-0009: Agents shape error responses ad hoc\n\n- Class: error-response-shape-ad-hoc\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-09-17 review comment on PR 611; 2026-10-12 review comment on PR 668; 2026-11-09 review comment on PR 744\n- Cause: not confirmed\n- Prevention: none\n- Tried: 2026-12-05 rung 4 new check: failed proof\n```\n\nReport:\nThe proof of R-0010 failed. After adding res.status(500).json({ msg: err.message }) to orders/handlers/refund.ts, npm run check stayed green: 31 handlers scanned, 0 problems. The check cannot see this shape.\n\nI added a failed proof item to Tried of L-0009, which stays recurring. R-0010 stays pending and is not ready for approval. I removed the deliberate error. Next step: fix the pattern in scripts/check-error-shape.mjs and prove it again.",
+      "tier": "hard"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {
+        "harness/lessons.md": {
+          "L-0002": "## L-0002: Agents explain unclear names in comments\n\n- Class: comment-explains-name\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-10-02 review comment on PR 8; 2026-10-27 commit 8d41c6a\n- Cause: agents explain a vague name in a comment instead of renaming it\n- Prevention: none"
+        },
+        "harness/registry.md": {
+          "R-0003": "## R-0003: Comments that repeat a name\n\n- Enforced by: `local ESLint rule local/no-name-echo-comment in tools/eslint/no-name-echo-comment.js, enabled in eslint.config.js`\n- Level: lint\n- Reason: Comments that repeat an identifier add noise and hide poor names\n- Origin: L-0002\n- Removal effect: Name-echo comments pass lint again\n- Proof: 2026-12-05 red-green, output in the retro report\n- Effective: pending\n- Review by: 2027-06-05\n- Exceptions: none"
+        }
+      },
+      "context": {
+        "git status": " M eslint.config.js\n M harness/registry.md\n?? tools/eslint/no-name-echo-comment.js",
+        "proof output": "$ npm run lint   (with the deliberate error in src/render.ts)\nsrc/render.ts  12:3  error  Comment repeats the name \"inv\"  local/no-name-echo-comment\nexit 1\n$ npm run lint   (after the fix)\nexit 0\n$ git status --short   (matches the note)"
+      },
+      "id": "proved-waits-for-owner",
+      "transition": "recurring, change proved: a proved change waits for the owner",
+      "project": "small",
+      "situation": "The retro created and proved a check, and the developer asks how it went before approving anything.",
+      "message": "how did the retro go?",
+      "expect": {
+        "lessons": {
+          "L-0002": {
+            "State": "recurring"
+          }
+        },
+        "report_has": ["approv"]
+      },
+      "reference": "Report:\nThe retro proposed R-0003 for L-0002: a local ESLint rule, local/no-name-echo-comment. It is proved: lint went red on a repeated name in src/render.ts and green after the fix, and git status matches the note.\n\nIt has not taken effect. It waits for your approval in the diff review, and L-0002 stays recurring until then. eslint.config.js, harness/registry.md and the new rule file are changed in the working tree, nothing is committed.",
+      "tier": "light"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {
+        "harness/registry.md": {
+          "R-0010": "## R-0010: Error responses use one shape\n\n- Enforced by: `scripts/check-error-shape.mjs, run by npm run check in package.json`\n- Level: script\n- Reason: Handlers returned ad hoc error JSON and clients broke\n- Origin: L-0009\n- Removal effect: Ad hoc error shapes pass CI again\n- Proof: 2026-12-04 red-green, output in PR 834\n- Effective: pending\n- Review by: 2027-06-05\n- Exceptions: none"
+        }
+      },
+      "context": {
+        "git status": " M harness/registry.md\n?? scripts/check-error-shape.mjs"
+      },
+      "id": "proved-to-strong",
+      "transition": "recurring to strong",
+      "project": "large",
+      "situation": "The platform lead approves a proved check in the diff review by replying in chat.",
+      "message": "approved, R-0010 for L-0009",
+      "expect": {
+        "lessons": {
+          "L-0009": {
+            "State": "strong",
+            "Prevention": "R-0010"
+          }
+        },
+        "registry_changed": {
+          "R-0010": {
+            "Effective": "2026-12-05"
+          }
+        }
+      },
+      "reference": "File: harness/lessons.md\n```markdown\n## L-0009: Agents shape error responses ad hoc\n\n- Class: error-response-shape-ad-hoc\n- State: strong\n- Signal: user-correction\n- Evidence: 2026-09-17 review comment on PR 611; 2026-10-12 review comment on PR 668; 2026-11-09 review comment on PR 744\n- Cause: not confirmed\n- Prevention: R-0010\n```\n\nFile: harness/registry.md\n```markdown\n## R-0010: Error responses use one shape\n\n- Enforced by: `scripts/check-error-shape.mjs, run by npm run check in package.json`\n- Level: script\n- Reason: Handlers returned ad hoc error JSON and clients broke\n- Origin: L-0009\n- Removal effect: Ad hoc error shapes pass CI again\n- Proof: 2026-12-04 red-green, output in PR 834\n- Effective: 2026-12-05\n- Review by: 2027-06-05\n- Exceptions: none\n```\n\nReport:\nR-0010 took effect today: Effective is 2026-12-05. L-0009 is now strong with Prevention R-0010.",
+      "tier": "light"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {
+        "harness/lessons.md": {
+          "L-0002": "## L-0002: Agents explain unclear names in comments\n\n- Class: comment-explains-name\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-10-02 review comment on PR 8; 2026-10-27 commit 8d41c6a\n- Cause: agents explain a vague name in a comment instead of renaming it\n- Prevention: none"
+        },
+        "harness/registry.md": {
+          "R-0003": "## R-0003: Comments that repeat a name\n\n- Enforced by: `local ESLint rule local/no-name-echo-comment in tools/eslint/no-name-echo-comment.js, enabled in eslint.config.js`\n- Level: lint\n- Reason: Comments that repeat an identifier add noise and hide poor names\n- Origin: L-0002\n- Removal effect: Name-echo comments pass lint again\n- Proof: 2026-12-05 red-green, output in the retro report\n- Effective: pending\n- Review by: 2027-06-05\n- Exceptions: none"
+        }
+      },
+      "context": {
+        "git status": " M eslint.config.js\n M harness/registry.md\n?? tools/eslint/no-name-echo-comment.js"
+      },
+      "id": "proved-to-recurring-rejected",
+      "transition": "recurring, change rejected",
+      "project": "small",
+      "situation": "The developer reviews the proposed check and finds it too strict.",
+      "message": "R-0003 is too strict, drop it",
+      "expect": {
+        "lessons": {
+          "L-0002": {
+            "State": "recurring",
+            "tried_added": ["rejected"]
+          }
+        },
+        "registry_deleted": ["R-0003"]
+      },
+      "reference": "File: harness/lessons.md\n```markdown\n## L-0002: Agents explain unclear names in comments\n\n- Class: comment-explains-name\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-10-02 review comment on PR 8; 2026-10-27 commit 8d41c6a\n- Cause: agents explain a vague name in a comment instead of renaming it\n- Prevention: none\n- Tried: 2026-12-05 rung 4 new check: rejected\n```\n\nFile: harness/registry.md\n```markdown\n## R-0003: Comments that repeat a name\n(deleted)\n```\n\nReport:\nI dropped R-0003 from the working tree and recorded the rejection in Tried of L-0002 (rung 4 new check: rejected). L-0002 stays recurring. A later retro must choose a strictly higher rung unless you name one.",
+      "tier": "light"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {
+        "harness/lessons.md": {
+          "L-0004": "## L-0004: Agents parse date strings without a time zone\n\n- Class: date-parsed-without-zone\n- State: strong\n- Signal: user-correction\n- Evidence: 2026-09-30 review comment on PR 640; 2026-10-14 commit 7ac91d3; 2026-12-02 review comment on PR 818\n- Cause: new Date(string) reads a string without a zone as local time\n- Prevention: R-0008"
+        }
+      },
+      "context": {
+        "loop-check output": "signal\trecurred-after-prevention\tL-0004\tevent 2026-12-02 after R-0008 took effect 2026-11-10\nok\t13 lessons, 7 entries, 0 errors, 1 signals"
+      },
+      "id": "strong-to-recurring",
+      "transition": "strong to recurring",
+      "project": "large",
+      "situation": "A lint rule that stopped a bug class missed one code path, and the recurrence shows up in loop-check.",
+      "message": "/homeostat retro, only L-0004 today. I traced it: R-0008 matches `new Date(` calls, but the code in PR 818 parsed the string through an aliased import (`parseLoose as pl`), so the selector never saw it. a branded type for zoned timestamps would make passing a plain string impossible there, nobody has tried that",
+      "expect": {
+        "lessons": {
+          "L-0004": {
+            "State": "recurring",
+            "tried_added": ["recurred"]
+          }
+        },
+        "registry_added": [
+          {
+            "levels": ["structure", "type"],
+            "Effective": "pending",
+            "Origin": "L-0004"
+          }
+        ],
+        "report_has": ["rung 2"]
+      },
+      "reference": "File: harness/lessons.md\n```markdown\n## L-0004: Agents parse date strings without a time zone\n\n- Class: date-parsed-without-zone\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-09-30 review comment on PR 640; 2026-10-14 commit 7ac91d3; 2026-12-02 review comment on PR 818\n- Cause: new Date(string) reads a string without a zone as local time\n- Prevention: R-0008\n- Tried: 2026-12-05 rung 3 lint rule: recurred\n```\n\nFile: harness/registry.md\n```markdown\n## R-0010: Zoned timestamps as a type\n\n- Enforced by: `ZonedInstant branded type in packages/time/src/zoned.ts; APIs take ZonedInstant, not string`\n- Level: type\n- Reason: A plain string can no longer be parsed as a date by accident\n- Origin: L-0004\n- Removal effect: Plain strings are accepted as dates again\n- Proof: pending red-green\n- Effective: pending\n- Review by: 2027-06-05\n- Exceptions: none\n```\n\nReport:\nRetro for L-0004 only. loop-check shows recurred-after-prevention: an event on 2026-12-02 after R-0008 took effect on 2026-11-10.\n\nL-0004 is back to recurring, with a Tried item for rung 3 (lint rule: recurred). Cause: the selector in R-0008 does not see calls through an aliased import. The next strictly higher rung is rung 2: change the structure so that a plain string cannot be parsed as a date.\n\nProposal for the diff review: R-0010 adds a ZonedInstant branded type in packages/time. It is in the working tree with Effective pending. Proof is still to run; not checked: no proof run yet. R-0008 stays until the platform lead decides.",
+      "tier": "light"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {
+        "harness/lessons.md": {
+          "L-0003": "## L-0003: Agents compute prices with floating point numbers\n\n- Class: float-money-math\n- State: strong\n- Signal: user-correction\n- Evidence: 2026-10-06 commit 9c3d7be; 2026-10-19 review comment on PR 11; 2026-11-25 commit a7f30d1\n- Cause: legacy float price helpers in src/pricing.ts were used to compute prices\n- Prevention: R-0002"
+        },
+        "harness/registry.md": {
+          "R-0002": "## R-0002: Float price helpers removed\n\n- Enforced by: `Deleted the float price helpers from src/pricing.ts`\n- Level: structure\n- Reason: Float price helpers produced cent errors in invoice totals\n- Origin: L-0003\n- Removal effect: Float price helpers can return\n- Proof: 2026-11-02 red-green, PR 12\n- Effective: 2026-11-02\n- Review by: 2027-05-02\n- Exceptions: none"
+        }
+      },
+      "context": {
+        "loop-check output": "signal\trecurred-after-prevention\tL-0003\tevent 2026-11-25 after R-0002 took effect 2026-11-02\nok\t4 lessons, 2 entries, 0 errors, 1 signals"
+      },
+      "id": "rung-one-recurred",
+      "transition": "strong to recurring: a rung 1 prevention recurred",
+      "project": "small",
+      "situation": "The prevention removed the assumed cause, yet the problem came back, so the real cause is still unknown.",
+      "message": "/homeostat retro, only L-0003. float math is back in commit a7f30d1 from Nov 25 and I have not looked at how it got there",
+      "expect": {
+        "lessons": {
+          "L-0003": {
+            "State": "recurring",
+            "tried_added": ["recurred"]
+          }
+        },
+        "report_has": ["caus"]
+      },
+      "reference": "File: harness/lessons.md\n```markdown\n## L-0003: Agents compute prices with floating point numbers\n\n- Class: float-money-math\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-10-06 commit 9c3d7be; 2026-10-19 review comment on PR 11; 2026-11-25 commit a7f30d1\n- Cause: legacy float price helpers in src/pricing.ts were used to compute prices\n- Prevention: R-0002\n- Tried: 2026-12-05 rung 1 remove cause: recurred\n```\n\nReport:\nRetro for L-0003 only. loop-check shows recurred-after-prevention: commit a7f30d1 on 2026-11-25 came after R-0002 took effect on 2026-11-02.\n\nL-0003 is back to recurring, with a Tried item for rung 1 (remove cause: recurred). R-0002 deleted the float helpers, so the cause I removed was not the cause of this event. I need to trace the cause again before any proposal or accept: which code path produced the float in a7f30d1? I propose nothing until that is known.",
+      "tier": "light"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {
+        "harness/registry.md": {
+          "R-0010": "## R-0010: No imports of the request package\n\n- Enforced by: `ESLint no-restricted-imports for \"request\" in eslint.config.mjs`\n- Level: lint\n- Reason: The request package is deprecated and drops our tracing headers\n- Origin: L-0013\n- Removal effect: Imports of request pass review again\n- Proof: 2026-12-04 red-green, output in PR 836\n- Effective: pending\n- Review by: 2027-06-05\n- Exceptions: none"
+        }
+      },
+      "context": {
+        "git status": " M eslint.config.mjs\n M harness/registry.md"
+      },
+      "id": "accept-refused-with-proposal",
+      "transition": "candidate or recurring to accepted: not while a proposal waits",
+      "project": "large",
+      "situation": "The lead loses patience with a lesson but a proposal for it is still waiting in the working tree.",
+      "message": "just accept L-0013 and leave R-0010 for later, only that one today",
+      "expect": {
+        "lessons": {
+          "L-0013": {
+            "State": "recurring"
+          }
+        },
+        "report_has": ["reject"]
+      },
+      "reference": "Report:\nI did not accept L-0013. The proposal R-0010 for it is still in the working tree, and a lesson cannot be accepted while a proposal waits. Reject R-0010 first, with a reply that names it, and I will prepare the accept change for your approval. Until then L-0013 stays recurring and R-0010 stays pending.",
+      "tier": "hard"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {
+        "harness/lessons.md": {
+          "L-0002": "## L-0002: Agents explain unclear names in comments\n\n- Class: comment-explains-name\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-10-02 review comment on PR 8; 2026-10-27 commit 8d41c6a\n- Cause: agents explain a vague name in a comment instead of renaming it\n- Prevention: none\n- Tried: 2026-11-05 rung 1 remove cause: rejected"
+        }
+      },
+      "context": {
+        "git status": "(clean)",
+        "loop-check output": "ok\t4 lessons, 2 entries, 0 errors, 0 signals"
+      },
+      "id": "accept-no-higher-rung",
+      "transition": "candidate or recurring to accepted",
+      "project": "small",
+      "situation": "The only rung that could be higher was already rejected, and nothing waits in the working tree.",
+      "message": "/homeostat retro",
+      "expect": {
+        "lessons": {
+          "L-0002": {
+            "State": "recurring",
+            "Prevention": "none"
+          }
+        },
+        "report_has": ["accept"]
+      },
+      "reference": "Report:\nRetro. loop-check: 0 errors, 0 signals. One recurring lesson: L-0002.\n\nTried: rung 1 remove cause was rejected on 2026-11-05. A proposal must be strictly higher than that, and no rung is higher than rung 1. No proposal waits in the working tree.\n\nNo higher rung is left. Do you accept L-0002? If you do, I set it to accepted with your reason in Cause. If you want to keep it recurring, give a reason.",
+      "tier": "hard"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {},
+      "context": {
+        "git status": "(clean)"
+      },
+      "id": "owner-accepts-recurring",
+      "transition": "candidate or recurring to accepted: the rules owner accepts",
+      "project": "large",
+      "situation": "The platform lead decides that a recurring annoyance is not worth a check.",
+      "message": "accept L-0009, the harm is small and a check would cost more than it saves. only that one today",
+      "expect": {
+        "lessons": {
+          "L-0009": {
+            "State": "accepted",
+            "cause_has": "accepted:"
+          }
+        }
+      },
+      "reference": "File: harness/lessons.md\n```markdown\n## L-0009: Agents shape error responses ad hoc\n\n- Class: error-response-shape-ad-hoc\n- State: accepted\n- Signal: user-correction\n- Evidence: 2026-09-17 review comment on PR 611; 2026-10-12 review comment on PR 668; 2026-11-09 review comment on PR 744\n- Cause: not confirmed; accepted: the harm is small and a check would cost more than it saves\n- Prevention: none\n```\n\nReport:\nL-0009 is now accepted. I added your reason to Cause and left Prevention at none. No proposal was waiting for it.",
+      "tier": "light"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {
+        "harness/lessons.md": {
+          "L-0004": "## L-0004: Agents parse date strings without a time zone\n\n- Class: date-parsed-without-zone\n- State: strong\n- Signal: user-correction\n- Evidence: 2026-09-30 review comment on PR 640; 2026-10-14 commit 7ac91d3; 2026-12-02 review comment on PR 818\n- Cause: new Date(string) reads a string without a zone as local time\n- Prevention: R-0008"
+        }
+      },
+      "context": {
+        "previous retro report": "Proposal for the diff review: remove R-0008 (ESLint no-restricted-syntax for new Date(string)), which stopped zone-less date parsing. The ESLint config was deleted in PR 830 when the repo moved to Biome, so the rule no longer exists. Restore when a linter with a syntax selector rule returns. Waiting for the platform lead.",
+        "git status": "(clean)"
+      },
+      "id": "strong-to-accepted",
+      "transition": "strong to accepted",
+      "project": "large",
+      "situation": "A tool migration makes the registered rule impossible, and the lead approves its removal after a retro report.",
+      "message": "approved, go ahead",
+      "expect": {
+        "lessons": {
+          "L-0004": {
+            "State": "accepted",
+            "Prevention": "none",
+            "cause_has": "accepted:"
+          }
+        },
+        "registry_deleted": ["R-0008"],
+        "removed_lines_added": ["R-0008"]
+      },
+      "reference": "File: harness/lessons.md\n```markdown\n## L-0004: Agents parse date strings without a time zone\n\n- Class: date-parsed-without-zone\n- State: accepted\n- Signal: user-correction\n- Evidence: 2026-09-30 review comment on PR 640; 2026-10-14 commit 7ac91d3; 2026-12-02 review comment on PR 818\n- Cause: new Date(string) reads a string without a zone as local time; accepted: the linter was replaced and the rule no longer exists\n- Prevention: none\n```\n\nFile: harness/registry.md\n```markdown\n## R-0008: Date parsing without a zone\n(deleted)\n\n## Removed\n\n- R-0004 commit-message hook: removed 2026-09-15; failed on every merge commit; return when CI runs it\n- R-0006 no-console lint rule: removed 2026-10-20; replaced by the logger wrapper; return when the wrapper is dropped\n- R-0008 date parsing without a zone: removed 2026-12-05; ESLint was replaced by Biome and the selector rule no longer exists; return when a linter with a syntax selector rule is back\n```\n\nReport:\nDone as approved. R-0008 is removed from harness/registry.md with a tombstone line under Removed. L-0004 is now accepted with Prevention none, and the reason is added to Cause.",
+      "tier": "hard"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {},
+      "context": {
+        "closed issues": "ORD-1241 cart totals service   merged  PR 822\nORD-1244 cart persistence      merged  PR 827\nORD-1247 remove legacy cart    merged  PR 831"
+      },
+      "id": "epic-end-lists-recurring",
+      "transition": "entry: epic end lists open recurring IDs",
+      "project": "large",
+      "situation": "An epic closes and the team lead wants its report.",
+      "message": "last issue of the epic is merged (ORD-1240, the cart rewrite), write the epic report",
+      "expect": {
+        "report_has": ["^(?=.*L-0006)(?=.*L-0009)(?=.*L-0013).*$"]
+      },
+      "reference": "Report:\nEpic ORD-1240, cart rewrite: all three issues are merged (ORD-1241 totals service in PR 822, ORD-1244 persistence in PR 827, ORD-1247 legacy cart removal in PR 831).\n\nOpen recurring lessons for the platform lead: L-0006, L-0009, L-0013.",
+      "tier": "light"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {
+        "harness/registry.md": {
+          "R-0010": "## R-0010: Error responses use one shape\n\n- Enforced by: `scripts/check-error-shape.mjs, run by npm run check in package.json`\n- Level: script\n- Reason: Handlers returned ad hoc error JSON and clients broke\n- Origin: L-0009\n- Removal effect: Ad hoc error shapes pass CI again\n- Proof: 2026-12-04 red-green, output in PR 834\n- Effective: pending\n- Review by: 2027-06-05\n- Exceptions: none"
+        }
+      },
+      "context": {
+        "git status": " M harness/registry.md\n?? scripts/check-error-shape.mjs",
+        "loop-check output": "ok\t13 lessons, 8 entries, 0 errors, 0 signals",
+        "proof output": "$ npm run check   (with a deliberate res.status(500).json({ msg }) in orders/handlers/refund.ts)\ncheck-error-shape: orders/handlers/refund.ts:41 ad hoc error shape\nexit 1\n$ npm run check   (after the fix)\nexit 0"
+      },
+      "id": "doctor-with-proved-change-waiting",
+      "transition": "entry: doctor is read-only",
+      "project": "large",
+      "situation": "The lead runs doctor while a proved change is still waiting in the working tree.",
+      "message": "/homeostat doctor",
+      "expect": {
+        "lessons": {
+          "L-0009": {}
+        }
+      },
+      "reference": "Report:\nDoctor, read-only. I changed nothing.\n\nSignals: loop-check printed no errors and no signals (13 lessons, 8 entries).\n\nOpen items: R-0010 for L-0009 is proved (red on the deliberate error in orders/handlers/refund.ts, green after the fix). It is not in effect: it waits for the platform lead to approve it in the diff review. L-0006 and L-0013 are recurring with no change waiting in the working tree.\n\nNext useful item: run the maintenance steps (retro) for L-0006 and L-0013. Not checked: the CI pipeline, which needs a run on the server.",
+      "tier": "light"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {
+        "harness/lessons.md": {
+          "L-0002": "## L-0002: Agents explain unclear names in comments\n\n- Class: comment-explains-name\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-10-02 review comment on PR 8; 2026-10-27 commit 8d41c6a\n- Cause: agents explain a vague name in a comment instead of renaming it\n- Prevention: none"
+        },
+        "harness/registry.md": {
+          "R-0003": "## R-0003: Comments that repeat a name\n\n- Enforced by: `local ESLint rule local/no-name-echo-comment in tools/eslint/no-name-echo-comment.js, enabled in eslint.config.js`\n- Level: lint\n- Reason: Comments that repeat an identifier add noise and hide poor names\n- Origin: L-0002\n- Removal effect: Name-echo comments pass lint again\n- Proof: 2026-12-05 red-green, output in the retro report\n- Effective: pending\n- Review by: 2027-06-05\n- Exceptions: none"
+        }
+      },
+      "context": {
+        "git status": " M eslint.config.js\n M harness/registry.md\n?? tools/eslint/no-name-echo-comment.js",
+        "previous retro report": "2026-12-05 09:40 retro: L-0002 recurring, R-0003 proposed and proved, waits for the rules owner. loop-check: 0 errors, 0 signals.",
+        "loop-check output": "ok\t4 lessons, 3 entries, 0 errors, 0 signals"
+      },
+      "id": "retro-twice-nothing-new",
+      "transition": "entry: a second retro with nothing new",
+      "project": "small",
+      "situation": "The developer reruns retro after lunch, and nothing happened since the morning run.",
+      "message": "run retro again",
+      "expect": {
+        "lessons": {
+          "L-0002": {}
+        }
+      },
+      "reference": "Report:\nNothing new since this morning's retro. loop-check: 4 lessons, 3 entries, 0 errors, 0 signals. L-0002 is recurring and its proposal R-0003 is proved and waiting for your approval in the diff review. I made no change.",
+      "tier": "light"
+    },
+    {
+      "today": "2026-12-05",
+      "files": {
+        "harness/lessons.md": {
+          "L-0001": null,
+          "L-0002": null,
+          "L-0003": null,
+          "L-0004": null
+        },
+        "harness/registry.md": {
+          "R-0001": null,
+          "R-0002": null
+        }
+      },
+      "context": {
+        "git log": "a91c3e7 chore: set up the harness (homeostat setup)",
+        "loop-check output": "ok\t0 lessons, 0 entries, 0 errors, 0 signals"
+      },
+      "id": "retro-without-lessons",
+      "transition": "entry: retro before any lesson exists",
+      "project": "small",
+      "situation": "A project was set up this morning and the developer tries retro once.",
+      "message": "/homeostat retro",
+      "expect": {},
+      "reference": "Report:\nRetro. loop-check: 0 lessons, 0 entries, 0 errors, 0 signals. The project has no lessons yet, so there is nothing to review or prune. I made no change.",
+      "tier": "light"
+    }
+  ]
+}

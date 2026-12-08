@@ -165,6 +165,57 @@ test('runtime links and literal resource paths cannot escape or reference missin
   assert.ok(f.check().errors.some((e) => e.includes('nonportable local path')));
 });
 
+test('assets Markdown files stay self-contained inside assets/', (t) => {
+  const pkgDir = 'incubator/example/candidate/example';
+  const valid = fixture(t, {
+    [`${pkgDir}/assets/guide.md`]: '# Guide\n\nSee [helper](./sub/helper.md).\n',
+    [`${pkgDir}/assets/sub/helper.md`]: '# Helper\n',
+  });
+  assert.deepEqual(valid.check().errors, []);
+
+  const escapesSkill = fixture(t, {
+    [`${pkgDir}/assets/guide.md`]: '# Guide\n\nSee [skill](../SKILL.md).\n',
+  });
+  assert.ok(
+    escapesSkill
+      .check()
+      .errors.some((e) => e === `${pkgDir}/assets/guide.md: asset reference escapes assets: ../SKILL.md`),
+  );
+
+  const escapesRef = fixture(t, {
+    [candidate]: `${skill}\n[retro](./references/retro.md)\n`,
+    [`${pkgDir}/references/retro.md`]: '# Retro\n',
+    [`${pkgDir}/assets/guide.md`]: '# Guide\n\nSee [retro](../references/retro.md).\n',
+  });
+  assert.ok(
+    escapesRef
+      .check()
+      .errors.some((e) => e === `${pkgDir}/assets/guide.md: asset reference escapes assets: ../references/retro.md`),
+  );
+});
+
+test('references Markdown files must have at least one inbound link inside the package', (t) => {
+  const pkgDir = 'incubator/example/candidate/example';
+  const valid = fixture(t, {
+    [candidate]: `${skill}\n[direct](./references/direct.md)\n\n\`references/inline.md\`\n`,
+    [`${pkgDir}/references/direct.md`]: '# Direct\n\nSee [nested](./nested.md).\n',
+    [`${pkgDir}/references/nested.md`]: '# Nested\n',
+    [`${pkgDir}/references/inline.md`]: '# Inline\n',
+    [`${pkgDir}/references/data.json`]: '{}\n',
+  });
+  assert.deepEqual(valid.check().errors, []);
+
+  const orphan = fixture(t, {
+    [candidate]: `${skill}\n[direct](./references/direct.md)\n`,
+    [`${pkgDir}/references/direct.md`]: '# Direct\n',
+    [`${pkgDir}/references/orphan.md`]: '# Orphan\n\n[self](./orphan.md#orphan)\n',
+    'incubator/example/evaluation.md': '# Evaluation\n\n[outside](./candidate/example/references/orphan.md)\n',
+  });
+  assert.deepEqual(orphan.check().errors, [
+    `${pkgDir}/references/orphan.md: unreferenced skill reference; link it from SKILL.md or another package document, or remove it`,
+  ]);
+});
+
 test('development tool projections require equality, lock provenance and no orphan files', (t) => {
   const f = fixture(t, {
     '.agents/skills/tool/SKILL.md': skill,

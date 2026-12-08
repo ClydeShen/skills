@@ -39,6 +39,7 @@ research/<category>/<topic>/NNNN-<slug>.md   # notes before 2026-11-05 keep <sub
 research/<category>/adr/NNNN-<slug>.md
 knowledge/<topic>/README.md
 knowledge/<topic>/<subject>.md
+incubator/README.md                  # short skill and test guide; each initiative README owns its stage
 incubator/<initiative>/README.md
 incubator/<initiative>/candidate/<skill-name>/SKILL.md
 incubator/<initiative>/evals/{README.md,suite.mjs,cases.json,trigger.json,scenarios.json}
@@ -75,7 +76,7 @@ Owner rule, 2026-10-30: a skill at `draft` or an earlier stage is very early, so
 
 These stages replace the former broad README labels `candidate`, `external-trial` and `released` for current lifecycle reporting. Candidate names the authoring package location, including successors of published skills; it is not an additional stage. Preserve dated historical evaluation labels in their original context.
 
-`public` describes installable test availability, not repository visibility or a formal release. A public-stage candidate can retain `metadata.internal: true` and provide explicit-path installation with `INSTALL_INTERNAL_SKILLS=1`. That CLI marker does not determine lifecycle stage. Record a pause separately from the stage. Update the README when work changes phase; elapsed time or a merged document alone does not advance it.
+`public` describes installable test availability, not repository visibility or a formal release. A public-stage candidate can retain `metadata.internal: true` and provide explicit-path installation with `INSTALL_INTERNAL_SKILLS=1`. That CLI marker does not determine lifecycle stage. Record a pause separately from the stage. When work changes phase, update the initiative README and its summary in the [incubator README](../incubator/README.md); elapsed time or a merged document alone does not advance it.
 
 After release, keep the current published revision/path and the next revision's stage separate in the initiative README. An `internal` successor does not unpublish an existing release. Evaluation targets must identify whether they test authoring content or a publication snapshot.
 

@@ -161,7 +161,7 @@ Each entry has:
 Rules:
 
 1. **Add to the log and merge entries. Do not rewrite it.** When a log or a guide is summarized again and again, its details are lost. Research reports cases where an agent then did worse than with no log at all. Add new entries, merge duplicates, and remove entries only when their prevention is in place.
-2. **Put each lesson where it lives longest.** A lesson about one feature stays in that feature's issue. A lesson about a piece of code goes into a comment next to the code. A lesson that prevents a repeat becomes a test or a check. Only a lesson for every task goes into AGENTS.md.
+2. **Put each lesson where it lives longest.** A lesson about one feature stays in that feature's issue. A lesson about a piece of code follows the project's comment policy: a comment next to the code if the project keeps comments, otherwise a test, a check or a registry entry. A lesson that prevents a repeat becomes a test or a check. Only a lesson for every task goes into AGENTS.md.
 
 ---
 

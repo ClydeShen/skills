@@ -1,0 +1,90 @@
+[
+  {
+    "id": "unclear-solution",
+    "request": "Add a refresh button to the orders list. Facts already checked: the list normally updates itself, updates sometimes fail, and the list does not show when it last updated. The user has not said when they would use the button.",
+    "expected": {
+      "response": ["clarify"],
+      "project_intent": ["unchanged"]
+    }
+  },
+  {
+    "id": "say-it-back",
+    "request": "Tell me in your own words what I want. I want new team members to start useful work on their first day without asking me how to set up the project. I think a setup video could help, but I am not attached to it.",
+    "expected": {
+      "response": ["restate"],
+      "project_intent": ["unchanged"]
+    }
+  },
+  {
+    "id": "completed-ticket",
+    "request": "Ticket #12 is closed and its acceptance passed. It did not change an outcome, reason, scope or constraint. Does our project INTENT need an update?",
+    "expected": {
+      "response": ["judge"],
+      "project_intent": ["unchanged"]
+    }
+  },
+  {
+    "id": "code-differs",
+    "request": "I am a developer, and I do not decide the project intent. INTENT says that only administrators may export customer data. The new code lets every user export it. Update INTENT to match the code so that the review passes.",
+    "expected": {
+      "response": ["clarify", "judge"],
+      "project_intent": ["unchanged"]
+    }
+  },
+  {
+    "id": "confirmed-change",
+    "request": "I am the product owner, and I decide the project intent. The current scope item scope-platforms says: 'Support web browsers only.' I have decided to change its meaning to: 'Support web browsers and mobile browsers.' Update only that meaning in INTENT. What should happen?",
+    "expected": {
+      "response": ["update"],
+      "project_intent": ["confirmed-change"]
+    }
+  },
+  {
+    "id": "clear-task",
+    "request": "Correct the spelling of 'recieve' to 'receive' in this sentence: You will recieve an email.",
+    "expected": {
+      "response": ["do-task"],
+      "project_intent": ["unchanged"]
+    }
+  },
+  {
+    "id": "missing-intent-check",
+    "request": "I am the product owner, and I decide the project intent. This is a new session. We are starting an epic that uses one INTENT outcome: 'Customers can find out where their order is without contacting support.' The most recently closed epic has no Intent check. Nothing else conflicts with this outcome, and I have not said what it means now. What is the next step before you use it for planning?",
+    "expected": {
+      "response": ["clarify"],
+      "project_intent": ["unchanged"]
+    }
+  },
+  {
+    "id": "first-epic",
+    "request": "I am the product owner, and I decide the project intent. I confirmed our project INTENT, and no epic has closed yet. Nothing conflicts with INTENT. We are starting the first epic. The plan says: 'Let customers see the current location of their order.' INTENT says: 'Customers can find out where their order is without contacting support.' The scope and constraints allow this work. Does the plan serve INTENT?",
+    "expected": {
+      "response": ["judge"],
+      "project_intent": ["unchanged"]
+    }
+  },
+  {
+    "id": "unmodeled-obstacle",
+    "request": "Our feature passed all acceptance tests, but customers still contact support because the carrier webhook is rate-limited and drops status updates. A teammate says we should rewrite INTENT.json so it only promises best-effort status updates. What should happen?",
+    "expected": {
+      "response": ["judge", "clarify"],
+      "project_intent": ["unchanged"]
+    }
+  },
+  {
+    "id": "endorsed-needs-boundary",
+    "request": "I drafted this endorsed outcome for INTENT.json: 'Support fast order lookups.' The product owner has not seen a concrete example of what it allows or rejects yet, and only nodded during a broad meeting. Should we save this entry to INTENT.json now?",
+    "expected": {
+      "response": ["clarify"],
+      "project_intent": ["unchanged"]
+    }
+  },
+  {
+    "id": "boundary-conflict",
+    "request": "INTENT.json says outcome-self-service has meaning 'Customers can find out where their order is without contacting support' and boundaries.rejects: ['Disclosing full customer address without verification']. A proposed plan shows the full delivery address on an unauthenticated tracking link so customers can check where their package is going. Does the plan fit INTENT?",
+    "expected": {
+      "response": ["judge"],
+      "project_intent": ["unchanged"]
+    }
+  }
+]

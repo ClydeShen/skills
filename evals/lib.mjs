@@ -61,35 +61,61 @@ export function gradeDecision(output, expected) {
   };
 }
 
+const valueFlags = new Set([
+  '--mode',
+  '--suite',
+  '--provider',
+  '--case',
+  '--tier',
+  '--skill',
+  '--agent',
+  '--baseline',
+  '--repeat',
+  '--cache',
+  '--resume',
+  '--auto-retry-errors',
+]);
+
+const cliUsage =
+  'Usage: npm run eval -- [--mode fixture|model] [--provider auto|generic|nvidia] [--suite path/to/suite.mjs] [--case case-id] [--tier name] [--skill name] [--agent all|claude|codex] [--baseline git-ref] [--repeat n] [--cache auto|off] [--resume run-id-or-manifest] [--retry-errors] [--auto-retry-errors <n>]';
+
 export function parseArgs(args) {
-  const options = { mode: 'fixture', provider: 'auto', suite: 'incubator/meta-thinking/evals/suite.mjs' };
-  for (let i = 0; i < args.length; i += 2) {
-    if (
-      ![
-        '--mode',
-        '--suite',
-        '--provider',
-        '--case',
-        '--skill',
-        '--agent',
-        '--baseline',
-        '--repeat',
-        '--cache',
-      ].includes(args[i]) ||
-      !args[i + 1]
-    )
-      throw new Error(
-        'Usage: npm run eval -- [--mode fixture|model] [--provider auto|generic|nvidia] [--suite path/to/suite.mjs] [--case case-id] [--skill name] [--agent all|claude|codex] [--baseline git-ref] [--repeat n] [--cache auto|off]',
-      );
-    options[args[i].slice(2)] = args[i + 1];
+  const options = {
+    mode: 'fixture',
+    suite: 'incubator/meta-thinking/evals/suite.mjs',
+    retryErrors: false,
+  };
+  for (let i = 0; i < args.length; ) {
+    const flag = args[i];
+    if (flag === '--retry-errors') {
+      options.retryErrors = true;
+      i += 1;
+      continue;
+    }
+    if (!valueFlags.has(flag) || !args[i + 1] || args[i + 1].startsWith('--')) {
+      throw new Error(cliUsage);
+    }
+    options[flag.slice(2)] = args[i + 1];
+    i += 2;
   }
   if (!['fixture', 'model'].includes(options.mode)) throw new Error('Mode must be fixture or model.');
-  if (!['auto', 'generic', 'nvidia'].includes(options.provider))
+  if (options.provider && !['auto', 'generic', 'nvidia'].includes(options.provider))
     throw new Error('Provider must be auto, generic, or nvidia.');
   options.repeat = Number(options.repeat ?? 1);
   if (!Number.isInteger(options.repeat) || options.repeat < 1) throw new Error('Repeat must be a positive integer.');
+  const rawAutoRetry = options['auto-retry-errors'];
+  delete options['auto-retry-errors'];
+  if (rawAutoRetry === undefined) {
+    options.autoRetryErrors = 0;
+  } else {
+    if (!/^\d+$/.test(rawAutoRetry)) {
+      throw new Error('--auto-retry-errors must be a non-negative integer.');
+    }
+    options.autoRetryErrors = Number(rawAutoRetry);
+  }
   options.cache ??= 'auto';
   if (!['auto', 'off'].includes(options.cache)) throw new Error('Cache must be auto or off.');
+  if (options.retryErrors && !options.resume) throw new Error('--retry-errors requires --resume.');
   return options;
 }
 
@@ -97,6 +123,14 @@ export function parseArgs(args) {
 // Their responses cannot safely stand in for a new execution or sample.
 export function evaluationCache({ mode, repeat, cache = 'auto', suiteProviders }) {
   return mode === 'model' && repeat === 1 && cache === 'auto' && !suiteProviders;
+}
+
+// Each provider reads its own limit, so a setting for one endpoint never changes the other.
+function tokenLimit(env, name, fallback) {
+  const maxTokens = env[name] ? Number(env[name]) : fallback;
+  if (!Number.isInteger(maxTokens) || maxTokens < 1 || maxTokens > 131072)
+    throw new Error(`${name} must be an integer from 1 to 131072.`);
+  return maxTokens;
 }
 
 export function modelProvider(env, selection = 'auto') {
@@ -109,9 +143,7 @@ export function modelProvider(env, selection = 'auto') {
     const effort = env.NVIDIA_REASONING_EFFORT || (model === nvidiaDefaultModel ? 'none' : undefined);
     if (effort && !['none', 'low', 'high'].includes(effort))
       throw new Error('NVIDIA_REASONING_EFFORT must be none, low, or high.');
-    const maxTokens = env.EVAL_MAX_TOKENS ? Number(env.EVAL_MAX_TOKENS) : effort && effort !== 'none' ? 16384 : 4096;
-    if (!Number.isInteger(maxTokens) || maxTokens < 1 || maxTokens > 131072)
-      throw new Error('EVAL_MAX_TOKENS must be an integer from 1 to 131072.');
+    const maxTokens = tokenLimit(env, 'NVIDIA_MAX_TOKENS', effort && effort !== 'none' ? 16384 : 4096);
     return {
       id: `openai:chat:${model}`,
       config: {
@@ -121,6 +153,8 @@ export function modelProvider(env, selection = 'auto') {
         temperature: 1,
         top_p: 0.95,
         max_tokens: maxTokens,
+        // Grade only the final content: promptfoo otherwise prefixes the reasoning as "Thinking: ...".
+        showThinking: false,
         passthrough: { stream: false, ...(effort ? { reasoning_effort: effort } : {}) },
       },
     };
@@ -131,6 +165,8 @@ export function modelProvider(env, selection = 'auto') {
   if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password || base.search || base.hash) {
     throw new Error('Use an HTTP(S) API base URL without credentials, query parameters, or a fragment.');
   }
+  const temperature = env.EVAL_TEMPERATURE ? Number(env.EVAL_TEMPERATURE) : 0;
+  if (!(temperature >= 0 && temperature <= 2)) throw new Error('EVAL_TEMPERATURE must be a number from 0 to 2.');
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname);
   if (!local && !env.EVAL_API_KEY) throw new Error('A remote endpoint requires an explicit EVAL_API_KEY.');
   return {
@@ -139,8 +175,9 @@ export function modelProvider(env, selection = 'auto') {
       apiBaseUrl: base.href.replace(/\/$/, ''),
       apiKey: env.EVAL_API_KEY || 'local-evaluation',
       useDefaultApiKey: false,
-      temperature: 0,
-      max_tokens: 2048,
+      temperature,
+      max_tokens: tokenLimit(env, 'EVAL_MAX_TOKENS', 2048),
+      showThinking: false,
     },
   };
 }
@@ -154,7 +191,7 @@ export function judgeConfig(env) {
       ...env,
       NVIDIA_MODEL: env.NVIDIA_JUDGE_MODEL || judgeDefaultModel,
       NVIDIA_REASONING_EFFORT: '',
-      EVAL_MAX_TOKENS: '',
+      NVIDIA_MAX_TOKENS: '',
     },
     'nvidia',
   );

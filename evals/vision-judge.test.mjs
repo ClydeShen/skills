@@ -211,7 +211,7 @@ test('judge settings default to a model separate from generation and ignore gene
     NVIDIA_API_KEY: 'k',
     NVIDIA_MODEL: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
     NVIDIA_REASONING_EFFORT: 'high',
-    EVAL_MAX_TOKENS: '16384',
+    NVIDIA_MAX_TOKENS: '16384',
   };
   const config = judgeConfig(env);
   assert.equal(config.model, judgeDefaultModel);

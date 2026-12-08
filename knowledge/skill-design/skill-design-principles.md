@@ -30,6 +30,8 @@ For example, “Every question must include a recommendation” prescribes an ac
 
 Use established, precise domain concepts. Explain unfamiliar or easily confused concepts minimally, with discriminating examples. Keep a term only when it helps select, execute or detect an error; theoretical names cannot replace evidence and action. [M]
 
+Eliminate first-draft wording ambiguities directly instead of stacking clarifying footnotes or warnings. Check specifications and tables for opposite-direction numbering or adjectives (for instance, `higher` when the stronger option has a smaller rung number), colliding names between persistent states and transient workflow stages, and unclear boundaries between `pending` proposals and `effective` state. Replacing the ambiguous phrase in place prevents misreads at zero net token cost.
+
 ## 3. Match freedom to consequences
 
 Open-ended work needs room to choose methods. Fragile or consequential operations need explicit boundaries. Strictness should follow real risk, task invariants and observed failures, not a preference for writing MUST. [A][O][S]
@@ -62,6 +64,8 @@ State when to continue, stop or change methods. Prototype experience questions t
 
 Keep common goals, important decisions and required boundaries in the main instructions. Load branch-specific examples, rules or knowledge conditionally, with explicit reading conditions. Scripts can handle repeated, stable mechanics. Do not duplicate facts that the environment can reliably supply. Split files or add scripts for actual benefit. [M][A][O]
 
+Move deterministic format, enum, date and CLI validation into package scripts with `--help` self-documentation and positive and negative unit tests, rather than maintaining a separate reference file that restates CLI flags or field syntax. Isolate one-off setup branches in `references/` from everyday runtime paths, and keep copyable `assets/` completely self-contained with no links back to `SKILL.md` or `references/` (enforced here by `npm run check:repo`).
+
 Activation is a design choice. State when the skill is useful, then check adjacent non-applicable tasks so broad keywords do not turn ordinary work into a heavy workflow. Successful explicit invocation, accurate natural activation and correct reference loading are separate kinds of evidence. [A][O][V]
 
 Persistent project conventions may belong in host-supported standing instructions or a small index; specialized workflows suit on-demand loading. Consider model context cost alongside human discovery, selection and maintenance costs. Choose activation controls for the target client and confirmed interaction needs; one host's mechanism is not a cross-platform guarantee.
@@ -79,6 +83,8 @@ Match verification depth to change, risk and budget. Targeted checks may suffice
 ## 8. Prune continuously and allow retirement
 
 Every new rule should address a need, real failure or important boundary. Every deletion should consider behavioral damage. Check duplication, stale content, irrelevant branches and instructions the current model already follows reliably. Remove related small groups and compare behavior; do not use a universal word target. [M][A][O]
+
+Distinguish **mechanical duplication** from **load-bearing inline cues**. Reference wrappers that restate script behavior, templates or field syntax already enforced by deterministic checks can safely move into code and be deleted. By contrast, core authority and effect definitions in `SKILL.md` and local action reminders at mutation steps are often load-bearing: models frequently act on inline cues without following a link back to a single source-of-truth table. Start any pruning pass from an explicit do-not-prune invariant list covering authority boundaries, read-only guards and state-transition guards, and treat brevity as a byproduct of higher signal-to-noise rather than a target pursued at the expense of accuracy.
 
 Revisit assumptions after model, tool or host upgrades. Capability scaffolding may become redundant while preferences and essential constraints remain valuable. Keep temporary personal requirements in task or local configuration. Skills without sustained benefit may narrow, merge or retire instead of accumulating steps to justify their existence.
 
@@ -116,3 +122,4 @@ The synthesis and trade-offs are project judgments. Cross-author agreement is no
 
 - 2026-10-25: Established and adopted the initial guidance under the owner's authorization. The owner endorsed Matt's direction; the agent researched, synthesized and connected authoring entry points. That adoption did not itself rewrite candidate runtime behavior.
 - 2026-10-25: Translated the guidance into English under the owner's repository-language requirement. Runtime application is recorded in the Meta Thinking initiative.
+- 2026-12-08: Codified first-draft authoring and safe-pruning lessons from the [homeostat evaluation](../../incubator/homeostat/evaluation.md) (Wave 1 wording disambiguation and setup isolation; Wave 2a script `--help` and deterministic validation replacing `references/loop.md` without regression; Wave 2b showing an ~157-token removal of inline `Take effect` and mutation cues caused a drop to 17/22 (5 misses) and was reverted).
