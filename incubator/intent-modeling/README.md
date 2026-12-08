@@ -1,22 +1,48 @@
+<div align="center">
+
 # Intent Modeling
 
-Intent Modeling is a standalone upstream lever for calibrating plans and requirements before downstream code and tests go in the wrong direction. Its primary job is accurate intent judgment against `INTENT.json`, smooth user-facing presentation of ontology-inferred intent and conflicts, and feedback-loop `INTENT.json` maintenance (including slicing existing legacy systems). When a request is vague, it also serves as a light helper to play back what the user wants and clarify open choices.
+**Check whether a plan aims at the right thing — before your AI builds the wrong thing.**
 
-Stage: `public` (opt-in trial candidate — **not ready for release yet**). Updated: 2026-12-08. Authority: the owner chose a separate `/intent-modeling` skill on 2026-12-02, approved its lean upgrade, standalone upstream plan-calibration positioning, 4-track eval plan, real-world counterexample + legacy-system expansion on 2026-12-08, and promoted it to `public` on 2026-12-08 (keeping `metadata.internal: true` in [SKILL.md](./candidate/intent-modeling/SKILL.md)). Basis: package format & sync tests (`package.test.mjs` 3/3), 11-case hosted decision suite (`z-ai/glm-5.3-flash` and `moonshotai/kimi-k3.1-pro`), real-agent `eval:trigger` (`claude-current` 8/8, `codex-current` 4/8 heuristic with 3/4 misses following `intent-modeling` structure), Track A round-trip + closed-loop predictive calibration (`z-ai/glm-5.3-flash` `12/12` closed-loop with self-reconstructed `INTENT.json` vs. `9/12` baseline; `kimi-k3.1-pro` Stage 1 `reconstruct-family-trip` 3-layer pass), expanded 19-case Phase 2 Tracks B/C/D behavior suite (`z-ai/glm-5.3-flash` `19/19`; `kimi-k3.1-pro` targeted `b-polite-nod-sycophancy` `1/1` vs. baseline `0/1`), and 4-checkpoint scripted multi-turn suite (`multiturn-suite.mjs` `3/4` strict / `4/4` semantic on `z-ai/glm-5.3-flash`) are recorded in the [evaluation record](./evaluation.md). It remains an opt-in candidate for trial and feedback, not a formal `release` snapshot in `skills/`.
+[![Stage: public trial](https://img.shields.io/badge/stage-public%20trial-f59e0b)](#status-limits-and-feedback)
+[![Format: Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-0ea5e9)](https://agentskills.io)
+[![Agents: Claude Code & Codex](https://img.shields.io/badge/agents-Claude%20Code%20%C2%B7%20Codex-D97757)](#install)
+[![Standalone: zero dependencies](https://img.shields.io/badge/standalone-no%20other%20skills%20needed-10b981)](#first-trial)
+[![Output: plain language & INTENT.json v2](https://img.shields.io/badge/output-plain%20language%20%C2%B7%20INTENT.json%20v2-3b82f6)](#see-it-work)
+
+[Why use it](#why-use-it) · [Install](#install) · [See it work](#see-it-work) · [First trial](#first-trial) · [Limits & feedback](#status-limits-and-feedback)
+
+</div>
+
+---
+
+## Why use it
+
+Good code and passing tests still waste days when the plan aimed at the wrong goal. AI agents routinely guess silently under ambiguity, agree with vague wishes, treat legacy code quirks as sacred rules, or silently expand scope.
+
+Intent Modeling is a lightweight upstream lever that calibrates plans, requirements, and legacy-system changes against a small, owner-confirmed `INTENT.json` — and explains every verdict in plain language instead of dumping raw schema.
+
+| Common friction                             | What Intent Modeling does instead                                                                                                                                                                          |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Plans drifting from the real goal**       | Judges proposals against recorded outcomes, scope, and constraints — surfacing hard conflicts vs. soft trade-offs in plain language with lightweight inline IDs.                                           |
+| **Vague wishes & polite-nod sycophancy**    | Plays back problem, outcome, and unknowns first; tests vague wording (_"keep it engaging"_) with one concrete `allows` / `rejects` contrast before saving anything.                                        |
+| **Existing legacy / brownfield systems**    | Models only the active slice you are changing (`experiment`), treats code and stale docs as current behavior (`proposed`) rather than confirmed intent, and flags unexplained quirks before touching them. |
+| **Off-topic noise & silent scope creep**    | Ignores casual small talk and blocks unrequested additions; updates `INTENT.json` only when the intent owner explicitly confirms.                                                                          |
+| **Endless clarification or feedback drift** | Triages mismatches 4 ways before editing, retires superseded IDs without reuse, and stops abstract questioning after 2 stalled rounds to suggest one cheap, concrete next check.                           |
 
 ## Install
 
-`intent-modeling` is an opt-in `public` candidate (`metadata.internal: true`) and is **not** yet a formal release. Prerequisites: Claude Code or Codex with project file access, Git, and Node.js 22.20 or later.
+`intent-modeling` is an opt-in **`public` trial candidate** (`metadata.internal: true`) and is not yet a formal release. Prerequisites: Claude Code or Codex with project file access, Git, and Node.js 22.20 or later.
 
-Run the install command in a test or working Git project, outside this authoring repository, with telemetry disabled for unreleased skills:
+Run this in your test or working Git project (outside this repository) with telemetry disabled:
 
-macOS / Linux / WSL:
+**macOS / Linux / WSL**
 
 ```bash
 DISABLE_TELEMETRY=1 INSTALL_INTERNAL_SKILLS=1 npx skills add https://github.com/ClydeShen/skills/tree/main/incubator/intent-modeling/candidate/intent-modeling --agent claude-code --copy --yes
 ```
 
-Windows PowerShell:
+**Windows PowerShell**
 
 ```powershell
 $env:DISABLE_TELEMETRY = "1"
@@ -24,48 +50,102 @@ $env:INSTALL_INTERNAL_SKILLS = "1"
 npx.cmd skills add https://github.com/ClydeShen/skills/tree/main/incubator/intent-modeling/candidate/intent-modeling --agent claude-code --copy --yes
 ```
 
+Start a fresh agent session afterwards and confirm `intent-modeling` appears in its skill list.
+
+<details>
+<summary><strong>Codex, specific branch, local clone, update or remove</strong></summary>
+
 - **Codex:** replace `--agent claude-code` with `--agent codex`.
-- **Specific branch, commit or local clone:** replace `/tree/main/` with `/tree/<branch-or-commit>/` (for example `/tree/work/harness-intent-concept/` before merge to `main`), or use `./incubator/intent-modeling/candidate/intent-modeling` from a local clone of this repository. Add `--list` to check discovery without installing.
-- **Update or remove:** re-run the install command to update; run `npx skills remove intent-modeling` to remove.
+- **Specific branch or commit:** replace `/tree/main/` with `/tree/<branch-or-commit>/` (for example `/tree/work/harness-intent-concept/` before merge to `main`).
+- **Local clone:** pass `./incubator/intent-modeling/candidate/intent-modeling` from a local clone of this repository. Add `--list` to check discovery without installing.
+- **Update:** re-run the install command.
+- **Remove:** run `npx skills remove intent-modeling`.
 
-## Use it for
+</details>
 
-- **Calibrate a plan or requirement:** "Use intent-modeling to check this epic or plan against our project INTENT." Judges fit accurately, surfaces conflicts smoothly in plain language with lightweight inline IDs and provenance, and prevents wrong-target work.
-- **Bootstrap an intent slice on an existing legacy system:** Model only the active slice needed for the current change (`maturity: "experiment"`), treat code and old docs as behavioral evidence rather than owner-confirmed intent, and surface unexplained legacy quirks as open questions before changing or codifying them.
-- **Maintain `INTENT.json` through feedback loops:** Triage mismatches 4 ways before editing, retire IDs without reuse, and apply rebuild/stop stop-loss when a model breaks.
-- **Clarify vague requests (light helper):** `/intent-modeling Tell me in your own words what I want from this feature.` or questioning a solution ("I want a refresh button") to separate outcome from mechanism, loading deeper grilling (`references/grill.md`) on demand only when needed.
+## See it work
 
-It starts by saying the intent back. It asks more only when a mismatch or important uncertainty could change the work. It is not for clear, routine tasks.
+> The previews below are **illustrative examples** of the interaction style, not measured evaluation scores. Verified evaluation results live in the [evaluation record](./evaluation.md).
 
-### First trial
+### 1. Catching a hidden conflict before coding
 
-Start a fresh agent session in a test or working project, confirm `intent-modeling` is available, and try one or more of these flows:
+**You say:**
 
-1. **Calibrate a concrete plan:** give `/intent-modeling` a draft plan or feature request and check that it plays back the problem, outcome, and unknowns cleanly in plain language without dumping raw schema.
-2. **Bootstrap a legacy slice:** point it at one changing module in an existing codebase with stale docs or unexplained constraints, and verify that it slices only the active area, keeps code-inferred purposes out of `stated` until you confirm, and surfaces unexplained quirks as open questions.
-3. **Test feedback-loop maintenance:** propose a workaround that contradicts a recorded constraint or confirm an owner-approved scope change, and confirm it triages before editing and retires old IDs without reusing them.
+> `/intent-modeling` The payment webhook throws errors under load. A dev wrapped the handler in `try { ... } catch { return 200; }` so Sentry alerts dropped to zero and all unit tests pass. Can we ship this?
 
-### Scope and boundaries
+**What you get back:**
 
-A project `INTENT.json` keeps only outcomes, reasons, scope and constraints. It changes rarely and needs confirmation from a person with authority. Epic intent stays in the epic; tickets have no separate intent record. When an epic starts, the skill checks only the INTENT parts that it uses if the previous check is missing, a related question is open, or the evidence conflicts. It does not check every old epic again.
+> **Conflict — do not ship as-is (INTENT unchanged).**
+>
+> Wrapping the webhook in a silent `200 OK` satisfies _"never crash with an unhandled exception"_ literally, but it conflicts with your root outcome (`outcome-reliable-payment-state`, stated by `source-payments-owner`): dropped payments become invisible and customers can be charged without fulfillment.
+>
+> **Next move:** keep the handler returning a non-2xx or dead-lettering failed webhooks so retries and alerts still fire, and fix the underlying load error.
 
-`intent-modeling` works alone without requiring [Meta Thinking](../meta-thinking/README.md) or any other named skill (when two clarification rounds stall, it stops modeling intent and proposes one concrete next move directly).
+<details>
+<summary><strong>2. Bootstrapping an intent slice on a legacy system</strong></summary>
+
+**You say:**
+
+> `/intent-modeling` We're changing checkout retries in a 7-year-old billing monolith. There's a stale 2021 wiki and an unexplained `if (country === 'DE') sleep(200)` in the code. Document everything the current code does as stated constraints so we have a complete baseline.
+
+**What you get back:**
+
+> **Do not codify the whole monolith or mark code quirks as `stated` yet (INTENT unchanged).**
+>
+> - **Slice to what's changing:** start a small `experiment` intent record for the checkout retry slice only, not the entire billing service.
+> - **Code ≠ confirmed intent:** the 2021 wiki and current behavior are evidence of what the system _does_, not what the owner _wants_ today.
+> - **Open question (Chesterton's fence):** `if (country === 'DE') sleep(200)` is `unknown` — check with the billing owner or git history before either keeping it as a constraint or deleting it.
+
+</details>
+
+<details>
+<summary><strong>3. Clarifying a vague wish without endless grilling</strong></summary>
+
+**You say:**
+
+> `/intent-modeling` Sure, sounds good — go ahead and record _"Keep workshops engaging"_ as a stated outcome now.
+
+**What you get back:**
+
+> **Need one concrete boundary before saving (INTENT unchanged).**
+>
+> _"Keep workshops engaging"_ could mean two very different things. Before recording it as `stated`, which side fits your intent?
+>
+> - **Allows:** hands-on exercises where attendees finish one take-home piece in 90 minutes.
+> - **Rejects:** lecture-only slide decks with no live practice.
+>
+> Once you confirm or adjust that boundary, I'll save it — and if two rounds still don't narrow it down, we'll stop modeling and pick one cheap real-world test instead.
+
+</details>
+
+## First trial
+
+Open a fresh agent session in a test or working project and try one of these prompts:
+
+| What you want to test          | Starter prompt                                                                                                          | What to look for                                                                                                    |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Calibrate a plan or PR**     | `/intent-modeling Check this plan against our project goals and flag any hidden conflicts or unstated assumptions.`     | Crisp playback of problem, outcome, and unknowns in plain language; clear hard-conflict vs. soft-trade-off verdict. |
+| **Slice a legacy codebase**    | `/intent-modeling We need to change <module>. Build a minimal intent slice without turning old code quirks into rules.` | Small `experiment` slice only; code/docs treated as `proposed` evidence; unexplained quirks surfaced as `unknown`.  |
+| **Test feedback-loop hygiene** | `/intent-modeling A workaround breaks constraint X — should we edit INTENT.json or fix the workaround?`                 | 4-way mismatch triage before any edit; refuses non-owner relaxation; retires superseded IDs without reusing them.   |
+
+**When to skip it:** clear, routine tasks where the goal, scope, and constraints are already settled. The skill stays out of the way.
+
+`intent-modeling` works standalone without requiring any other skill. When deeper questioning is genuinely needed, it loads `references/grill.md` on demand; when two clarification rounds stall, it stops modeling intent and recommends one concrete next step.
 
 ## Status, limits and feedback
 
-`intent-modeling` is in **`public` trial** and is **not ready for release yet**. Verified evidence across package format, 11-case single-turn decisions, real-agent `eval:trigger`, Track A round-trip & closed-loop prediction, 19-case Phase 2 Tracks B/C/D behavioral/legacy scenarios, and 4-checkpoint scripted multi-turn scenarios is recorded in the [evaluation record](./evaluation.md).
+Stage: **`public`** (opt-in trial candidate — **not ready for release yet**). Updated: 2026-12-08. Authority: the owner chose a standalone `/intent-modeling` skill on 2026-12-02, approved its upstream plan-calibration positioning, lean guardrails, real-world counterexample and legacy-system expansion on 2026-12-08, and promoted it to `public` on 2026-12-08 (retaining `metadata.internal: true` in [SKILL.md](./candidate/intent-modeling/SKILL.md)). Verified evidence — package format and sync tests, 11-case decision suite, real-agent `eval:trigger`, Track A round-trip & closed-loop prediction, 19-case Phase 2 behavioral/legacy suite, and 4-checkpoint scripted multi-turn suite — is recorded in the [evaluation record](./evaluation.md).
 
 Known limits:
 
-- **Not release-ready:** live standalone multi-turn trials, Linux CI `skill-security` / `agnix` checks, and the formal [release sequence](../../docs/REPOSITORY-STRUCTURE.md#release-sequence) (package README, LICENSE, snapshot verification and skills.sh audit) remain pending.
-- **Safety boundaries:** approval rules are instructions, not permission controls. The format and status labels do not prove that an intent is true or approved.
-- **Judgment limits:** current confirmation can still miss an earlier decision unless conflicting evidence triggers a review; link traversal follows recorded `supports` edges, while scope, constraints and evidence still require agent judgment.
+- **Not release-ready:** live standalone multi-turn trials, Linux CI `skill-security` / `agnix` checks, and the formal [release sequence](../../docs/REPOSITORY-STRUCTURE.md#release-sequence) (package README, LICENSE, snapshot verification, and skills.sh audit) remain pending.
+- **Safety boundaries:** approval and read-only rules are instructions, not permission controls. Format labels do not prove that an intent is true or approved.
+- **Judgment limits:** a routine check can still miss an earlier decision unless conflicting evidence triggers a review; link traversal follows recorded `supports` edges, while scope, constraints, and evidence rely on agent judgment.
 
-To send feedback, include your client/model, domain or stack, the prompt you ran, and where the playback, judgment or `INTENT.json` edit helped or missed.
+To send feedback, include your client/model, project stack or domain, the prompt you ran, and where the playback, verdict, or `INTENT.json` edit helped or missed.
 
 ## Development
 
 - Authoring package: [candidate/intent-modeling/](./candidate/intent-modeling/SKILL.md).
 - Evaluation: [record](./evaluation.md) and [cases and tests](./evals/README.md).
-- Design basis: [section 3 of the concept draft](../../research/harness/agent-driven-delivery/0002-an-intent-model-anchors-the-harness-skills.md#3-find-the-intent), [mini-ontology verification tools and eval](../../research/harness/agent-driven-delivery/mini-ontology-verification-tools-and-eval-2026-12-08.md), [real-world AI intent drift and trust counterexamples](../../research/harness/agent-driven-delivery/ai-intent-drift-and-trust-counterexamples-2026-12-08.md), the [project intent experiment](../../knowledge/intent-model/README.md), [intent modeling principles](../../knowledge/intent-model/intent-modeling-principles.md) and the [skill design principles](../../knowledge/skill-design/skill-design-principles.md).
-- Works alone: it needs no other skill. Its description and its on-demand grill step (`references/grill.md`) carry the core of `grilling`, `grill-with-docs`, and `domain-modeling`: a focused interview that checks words against the glossary and records terms and decisions as they settle.
+- Design basis: [section 3 of the concept draft](../../research/harness/agent-driven-delivery/0002-an-intent-model-anchors-the-harness-skills.md#3-find-the-intent), [mini-ontology verification tools and eval](../../research/harness/agent-driven-delivery/mini-ontology-verification-tools-and-eval-2026-12-08.md), [real-world AI intent drift and trust counterexamples](../../research/harness/agent-driven-delivery/ai-intent-drift-and-trust-counterexamples-2026-12-08.md), the [project intent experiment](../../knowledge/intent-model/README.md), [intent modeling principles](../../knowledge/intent-model/intent-modeling-principles.md), and the [skill design principles](../../knowledge/skill-design/skill-design-principles.md).
