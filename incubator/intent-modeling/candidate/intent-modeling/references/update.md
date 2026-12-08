@@ -1,52 +1,49 @@
-# Create or change INTENT
+# Build or extend INTENT
 
-Use this maintenance workflow to create `INTENT` or keep `INTENT.json` aligned when execution feedback, an epic check, or an owner decision changes stable project meaning.
+Say the user's intent back, find what the model is missing for it, and save the confirmed result in INTENT.
 
-Change `INTENT` only when its stable meaning changes. The **intent owner** is the person who may confirm the project's intent, and must confirm the exact change before you write. These reasons can lead to a change:
+## 1. Play back
 
-- the intent owner changes an outcome, reason, scope item, constraint or link between outcomes;
-- execution feedback or evidence disproves an assumption, and the intent owner decides what should change.
+State the user's intent in your own words, in a few sentences:
 
-Before editing `INTENT.json`, triage any mismatch into four cases:
+- **Problem:** who has it, and in what situation
+- **Outcome:** what should change, and why
+- **Limits:** what must stay true or is out of scope
+- **Solution:** what they suggested, if anything
 
-1. **Implementation bug** (code disagrees with confirmed intent) -> report a code problem; do not edit `INTENT`.
-2. **Unmodeled obstacle** (work met acceptance or hit an obstacle not in the plan) -> fix the plan or assumptions first; do not edit `INTENT`.
-3. **Model wording defect** (`INTENT` wording is unclear while the underlying intent stayed the same) -> clarify wording under the same ID after owner confirmation.
-4. **Owner-confirmed intent shift** (the intent owner explicitly changed the outcome, scope, constraint or reason) -> edit `INTENT` under a new ID and retire the old ID without reusing it.
+Mark each part with its provenance. If one misunderstanding would change the work, end with the one question that resolves it. If the user corrects you, play back only the corrected part. If the user asked only for a playback, stop here. When they stated decisions about intent, such as a goal, a limit, a bet or a precedence, continue with steps 2 and 3 in the same reply.
 
-## 1. Prepare
+**Done when** the playback covers each known part with its provenance, including any correction.
 
-1. Find the intent owner in the project's instructions or harness README. If the project names no one, ask the user once: "Do you decide this project's intent?" Use the answer for this task. If the intent owner is not known or available, keep the file unchanged and report the open question.
-2. Find the file with the project's agent instructions. If it exists, keep its location and format unless the intent owner asks for another one. If several files exist, ask the intent owner which one to use.
-3. For a new file, use the user's chosen location, then the project convention, then `harness/INTENT.json`.
-4. For a new file, read the [INTENT format](intent-format.md). Include its path in the agent instructions as part of the proposed change.
-5. For an existing file, use its own format. Read the [INTENT format](intent-format.md) if the file uses that format.
-6. Draft only the requested change. If a source does not support part of the meaning, leave that part out and mark it as a question. Ignore off-topic small talk and random tangents; do not turn unrelated remarks into scope exclusions or constraints.
-7. For an existing legacy or brownfield system (stale docs, undocumented quirks, workarounds):
-   - **Slice, do not boil the ocean:** model only the active slice needed for the current change (`maturity: "experiment"`), not the whole monolith.
-   - **Observed behavior is not confirmed intent:** code, configs, and old docs are behavioral evidence of current implementation, not owner-confirmed intent. Draft inferred purposes as `proposed` (`agent-proposal`) and never save them unconfirmed or mark them `stated` until the intent owner confirms them (becoming `endorsed` or `stated`).
-   - **Chesterton's fence:** do not assume an unexplained legacy constraint or quirk is either useless or sacred—surface it as an open question (`unknown`) for the intent owner before removing or codifying it.
+## 2. Separate the intent from the solution
 
-**Done when** any mismatch is triaged, the draft has a source for each change of meaning, and the intent owner is known.
+A feature, screen, app or other deliverable is a solution, even when it is called a goal. If the request names one, find the change it is meant to cause before you draft anything. Check whether the solution causes that change or only treats a symptom, rests on a false assumption, repeats something that exists, or conflicts with INTENT. Recommend the smallest response that reaches the outcome; it can be to build nothing. The user chooses.
 
-## 2. Confirm
+**Done when** the intent is stated without its solution, or the user chose the solution knowing the trade-off.
 
-1. Show the exact edit, affected IDs and sources.
-2. When proposing an `endorsed` (agent-worded) entry—or when the intent owner says "sure, go ahead and record it" to vague, unbounded prose (such as "keep workshops engaging")—do not write it as `stated` yet; test one concrete `allows` / `rejects` contrast first so both sides agree on what the wording rules in and out.
-3. If the intent owner's request already states concrete, bounded new meaning and the edit adds nothing else, use the request as confirmation. Otherwise, wait for explicit owner confirmation after boundary testing before writing.
-4. If the intent owner corrects the edit, return to step 1.
+## 3. Draft from what was decided
 
-Confirmation must cover the meaning. Approval of a plan, code or pull request does not confirm the meaning unless it names the intent change. A name or status in the file does not prove confirmation. If the confirmation did not come from the intent owner found in step 1, keep the file unchanged and report this.
+Compare the intent with the related part of INTENT (`query`). Draft entries only for what the intent owner decided: an intent (goal or quality, with its signal if they gave one), its actor and problem, a constraint, a rejected direction with a lasting reason, a bet they accept, a precedence between intents, or a known obstacle. A deferral such as "not now" belongs in the tracker, not in INTENT. A rule from outside the project, such as a law or a supplier's terms, becomes a constraint only after its source is checked or the owner adopts it as their own decision.
 
-**Done when** the intent owner has confirmed the exact edit, or the file is unchanged and the open question is reported.
+A part the owner has not decided stays out of the draft. Ask about it only if the current work cannot go on without it; otherwise list it as open.
 
-## 3. Save and check
+Find project facts yourself. For an existing system, model only the part the current change touches. Code and old documents show behavior, not intent: mark an unexplained rule or quirk **unknown** and ask the intent owner before you keep or remove it.
 
-1. If the project has no version history, get the intent owner's approval before you remove old text.
-2. Apply only the confirmed edit and update the file's date.
-3. Keep the same ID when only the explanation is clearer. Use a new ID when the intent is different, record the replaced ID in `retired`, and never reuse a retired ID for a different meaning.
-4. Remove entries and links that the confirmed edit replaces. Remove a source when no entry uses it.
-5. Read the file back. Check it against the rules for its format. For the INTENT format, use its **Done when** condition.
-6. Find each open epic that uses a changed part. Report the effect. Change an epic only after its owner approves the exact change.
+**Done when** each draft entry rests on a decision of the intent owner, and each undecided part the work needs is a question or listed as open.
 
-**Done when** the saved change matches the confirmed edit, the file passes its format check, and each affected open epic is reported. If you cannot read the epics, report that they were not checked.
+## 4. Confirm
+
+1. Find the intent owner in the project's instructions or harness README. If none is named, ask once: "Do you decide this project's intent?" If no intent owner is available, keep the file unchanged and report the open question.
+2. Write the draft in the [INTENT format](intent-format.md), with only what a source supports, and show the exact edit, the affected IDs and their sources.
+3. Wait for the intent owner's confirmation of the shown edit. Save at once only when the intent owner told you to make this change to INTENT, in concrete, bounded terms, and the edit holds nothing more. A change you infer from what they said, such as a retirement, a rewording or a state change, waits for confirmation. Approval of a plan, code or pull request confirms an intent change only if it names that change.
+
+**Done when** the intent owner confirmed the exact edit, or the file is unchanged and the open question is reported.
+
+## 5. Save and check
+
+1. Use the file the agent instructions name. For a new file, use the user's choice, then `harness/INTENT.json`, and add its path to the agent instructions as part of the confirmed change.
+2. Apply only the confirmed edit. Set `updated`, and `reviewed` on each entry the intent owner confirmed.
+3. Keep the ID when only the wording becomes clearer. For a changed meaning, add a new ID and move the old entry to `retired`: `replacedBy` names the one entry that takes its place, such as the entry kept in a merge; `consider` lists the entries after a split.
+4. Run `check`, fix each error and read the changed entries back.
+
+**Done when** the saved file matches the confirmed edit and `check` reports no errors.

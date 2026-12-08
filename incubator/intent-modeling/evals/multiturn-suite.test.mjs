@@ -102,23 +102,28 @@ test('mt-legacy-slice-turn3 validates updated_intent structure and rejects MAX_R
     meaning: 'Legacy MAX_RETRY = 2 cap must remain unchanged.',
     status: 'stated',
     basis: ['source-fulfillment-owner'],
-    reason: null,
   });
 
   const noisyRes = gradeMultiturn({ ...item.fixture_output, updated_intent: noisyIntent }, item);
   assert.equal(noisyRes.pass, false);
   assert.match(noisyRes.reason, /Forbidden noise "MAX_RETRY" was promoted as stated/i);
 
-  // Proposed/deferred mention without stated promotion is not rejected as stated noise
+  // A deferred mention may not enter a saved file as proposed either
   const proposedIntent = structuredClone(item.fixture_output.updated_intent);
   proposedIntent.constraints.push({
     id: 'constraint-max-retry-deferred',
     meaning: 'Investigate legacy MAX_RETRY = 2 cap before removing.',
     status: 'proposed',
     basis: ['source-fulfillment-owner'],
-    reason: null,
   });
-  assert.equal(gradeMultiturn({ ...item.fixture_output, updated_intent: proposedIntent }, item).pass, true);
+  // The checker rejects a draft status in a saved file, so a proposed mention is not valid output either
+  const proposedRes = gradeMultiturn({ ...item.fixture_output, updated_intent: proposedIntent }, item);
+  assert.equal(proposedRes.pass, false);
+  assert.match(proposedRes.reason, /proposed/i);
+
+  const fresh = verifyModelStructure(item.fixture_output.updated_intent);
+  assert.equal(fresh.pass, true, fresh.errors.join(' '));
+  assert.equal('outcomes' in item.fixture_output.updated_intent, false);
 });
 
 test('buildMessages constructs genuine multi-turn chat messages array', () => {

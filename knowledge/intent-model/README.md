@@ -1,8 +1,8 @@
 # Intent model experiment
 
-Date: 2026-12-02. Maturity: experiment. A reasoner checked the link rules. Agent judgment and effects on real work have not been tested.
+Date: 2026-12-08. Maturity: experiment. The file passes the `intent-check` checker. Agent judgment and effects on real work have not been tested.
 
-[INTENT.json](./INTENT.json) records the stable intent of the harness skill set: its outcomes, reasons, scope and constraints. It should change rarely but help agents make judgments. The owner chose the file name and approved this smaller content.
+[INTENT.json](./INTENT.json) records the stable intent of the harness skill set: its intents, problems, constraints and exclusions. It should change rarely but help agents make judgments. The owner chose the file name and approved this smaller content.
 
 The owner is building a skill set, not a mechanized system. Agents read and reason with this file. It does not need a rule engine, and the project does not include an OWL reasoner.
 
@@ -16,24 +16,24 @@ Solutions, skill boundaries and open questions stay in the [concept draft](../..
 
 The draft [`intent-modeling`](../../incubator/intent-modeling/README.md) skill owns the rules for this file. The skill package does not depend on this folder.
 
-- [Judge the work](../../incubator/intent-modeling/candidate/intent-modeling/references/judge.md): use the file without changing it.
-- [Create or change INTENT](../../incubator/intent-modeling/candidate/intent-modeling/references/update.md): confirm and save a change.
-- [Intent check](../../incubator/intent-modeling/candidate/intent-modeling/references/intent-check.md): keep the file current.
-- [INTENT format](../../incubator/intent-modeling/candidate/intent-modeling/references/intent-format.md): check its fields and sources.
+- [Verify a requirement](../../incubator/intent-modeling/candidate/intent-modeling/references/judge.md): use the file without changing it.
+- [Build or extend INTENT](../../incubator/intent-modeling/candidate/intent-modeling/references/update.md): confirm and save a change.
+- [Maintain INTENT](../../incubator/intent-modeling/candidate/intent-modeling/references/intent-check.md): keep the file current.
+- [INTENT format](../../incubator/intent-modeling/candidate/intent-modeling/references/intent-format.md): the current fields, sources and checks.
 
 For example, ask an agent:
 
-> Read `knowledge/intent-model/INTENT.json` and the "Judge the work" rules linked in this folder's README. Judge a proposal to add an implement skill. Show the IDs used, and do not edit the files.
+> Read `knowledge/intent-model/INTENT.json` and the "Verify a requirement" rules linked in this folder's README. Judge a proposal to add an implement skill. Show the IDs used, and do not edit the files.
 
 ## Evidence and limits
 
 - [Intent modeling principles](./intent-modeling-principles.md): distilled lean-skill philosophy, anti-bloat guardrails, and links to research notes `0010`–`0013`.
-- [Experiment record](../../research/harness/agent-driven-delivery/0004-intent-json-matches-selected-owl-results.md): checks for versions 1 and 2. Do not give this record to an agent that is being tested, because it contains expected results.
+- [Experiment record](../../research/harness/agent-driven-delivery/0004-intent-json-matches-selected-owl-results.md): checks for versions 1 and 2, before the current format. Do not give this record to an agent that is being tested, because it contains expected results.
 - [Structured data research](../../research/harness/agent-driven-delivery/0003-structured-intent-data-also-needs-change-control.md): evidence and limits for structured formats.
 
-Version 2 has only one recorded link between outcomes, so it supports little logical inference. Scope and constraint checks depend on agent judgment.
+The file records one link between intents and no signals, assumptions or obstacles, because no source states them. The checker warns that seven intents have no achievement signal. Constraint checks depend on agent judgment.
 
-The owner's source quotes are translations from Chinese. The original conversation is not stored in the repository. The owner has not reviewed the exact wording of version 2.
+The owner's source quotes are translations from Chinese. The original conversation is not stored in the repository. The owner has not reviewed the exact wording of the converted file.
 
 ## Revision record
 
@@ -41,3 +41,4 @@ The owner's source quotes are translations from Chinese. The original conversati
 - 2026-12-02: The owner approved a smaller version. Version 2 keeps outcomes, reasons, scope and constraints, and one type of link between outcomes. Version 1 is in commit `2c635d90c9a62307fc9c6428f726bcfe03a9ad6c`.
 - 2026-12-02: The judgment steps and change rules moved to the draft `intent-modeling` skill. The content of `INTENT.json` did not change.
 - 2026-12-08: Added [intent-modeling-principles.md](./intent-modeling-principles.md) distilling research notes `0010`–`0013` with a strict lean-skill guardrail.
+- 2026-12-08: Converted `INTENT.json` to the current INTENT format. Sources and meaning are unchanged: outcomes became intents, one reason became a problem with an actor, the scope item became a constraint and an exclusion, and other reasons were dropped.

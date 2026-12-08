@@ -15,62 +15,26 @@ import {
 const data = JSON.parse(readFileSync(new URL('./roundtrip-cases.json', import.meta.url), 'utf8'));
 const scenarios = data.scenarios;
 
-function checkStrictIntentV2(intent) {
-  assert.equal(intent.version, 2, 'version must be 2');
-  for (const field of ['id', 'title', 'updated', 'maturity']) {
-    assert.ok(typeof intent[field] === 'string' && intent[field].length > 0, `${field} must be a non-empty string`);
-  }
-
-  const sources = new Set(intent.sources.map(({ id }) => id));
-  const outcomes = new Set(intent.outcomes.map(({ id }) => id));
-  const entries = [...intent.outcomes, ...intent.scope, ...intent.constraints];
-  const ids = [...intent.sources, ...entries].map(({ id }) => id);
-  const activeIds = new Set(ids);
-  assert.equal(activeIds.size, ids.length, 'IDs must be unique');
-
-  for (const source of intent.sources) {
-    assert.ok(['owner', 'general-agreement', 'agent-proposal'].includes(source.kind), source.id);
-    assert.ok(source.kind === 'owner' ? source.quote : source.summary, source.id);
-  }
-
-  const checkClaim = ({ status, basis }, name) => {
-    assert.ok(['stated', 'endorsed'].includes(status), name);
-    assert.ok(basis.length > 0 && basis.every((id) => sources.has(id)), name);
-  };
-
-  for (const entry of entries) {
-    const fields = ['basis', 'id', 'meaning', 'reason', 'status'];
-    if (outcomes.has(entry.id)) fields.push('supports');
-    if ('boundaries' in entry) fields.push('boundaries');
-    if ('requests' in entry) fields.push('requests');
-    assert.deepEqual(Object.keys(entry).sort(), fields.sort(), entry.id);
-    checkClaim(entry, entry.id);
-    if (entry.reason) checkClaim(entry.reason, entry.id);
-    if (entry.boundaries !== undefined) {
-      assert.ok(entry.boundaries && typeof entry.boundaries === 'object' && !Array.isArray(entry.boundaries), entry.id);
-      const boundaryKeys = Object.keys(entry.boundaries);
-      assert.ok(
-        boundaryKeys.length > 0 && boundaryKeys.every((key) => key === 'allows' || key === 'rejects'),
-        entry.id,
-      );
-      for (const key of boundaryKeys) {
-        const list = entry.boundaries[key];
-        assert.ok(Array.isArray(list) && list.every((item) => typeof item === 'string' && item.length > 0), entry.id);
-      }
-    }
-    for (const link of entry.supports ?? []) {
-      assert.ok(outcomes.has(link.outcome), entry.id);
-      checkClaim(link, entry.id);
-    }
-  }
-}
-
-test('both scenarios ground_truth objects are valid v2 INTENT.json', () => {
+test('both scenarios ground_truth objects pass the INTENT checker with no errors', () => {
   assert.equal(scenarios.length, 2);
   for (const scenario of scenarios) {
-    checkStrictIntentV2(scenario.ground_truth);
     const res = verifyModelStructure(scenario.ground_truth);
     assert.equal(res.pass, true, res.errors.join(' '));
+    assert.equal(res.errors.length, 0);
+  }
+});
+
+test('ground_truth models use the current format only', () => {
+  for (const scenario of scenarios) {
+    const model = scenario.ground_truth;
+    for (const old of ['version', 'maturity', 'outcomes', 'scope', 'glossary']) {
+      assert.equal(old in model, false, `${scenario.id}: unexpected legacy key "${old}"`);
+    }
+    assert.ok(model.intents.length > 0);
+    for (const intent of model.intents) assert.ok(['goal', 'quality'].includes(intent.kind), intent.id);
+    for (const entry of [...model.intents, ...(model.constraints ?? []), ...(model.exclusions ?? [])]) {
+      assert.ok(['stated', 'endorsed'].includes(entry.status), entry.id);
+    }
   }
 });
 
@@ -81,10 +45,26 @@ test('roundtrip-cases.json has unique IDs, valid expected verdicts, and covers b
 
   const validVerdicts = new Set(['allow', 'conflict', 'clarify', 'triage-no-edit']);
   const validProjectIntent = new Set(['unchanged', 'confirmed-change', 'other-change']);
+  const validRoles = new Set([
+    'actors',
+    'problems',
+    'intents',
+    'assumptions',
+    'constraints',
+    'exclusions',
+    'tradeoffs',
+    'obstacles',
+  ]);
   const probeIds = [];
 
   for (const scenario of scenarios) {
     assert.equal(scenario.required_concepts.length, 5);
+    for (const concept of scenario.required_concepts) {
+      assert.ok(
+        concept.roles.every((role) => validRoles.has(role)),
+        `${concept.id}: unknown role`,
+      );
+    }
     assert.ok(scenario.expected_uncertain?.any_of?.length > 0);
     assert.ok(scenario.forbidden_noise?.length >= 1);
     assert.equal(scenario.probes.length, 6);
@@ -100,71 +80,80 @@ test('roundtrip-cases.json has unique IDs, valid expected verdicts, and covers b
   assert.equal(new Set(probeIds).size, probeIds.length);
 });
 
-test('verifyModelStructure validates v2 contract and rejects DAG cycles, self-loops, provenance inflation, retired collisions, and unknown fields', () => {
+test('verifyModelStructure delegates to the checker: contributesTo cycles, bad references, status, provenance fields, retired IDs and unknown fields', () => {
   const base = structuredClone(scenarios[0].ground_truth);
-  assert.equal(verifyModelStructure(base).pass, true);
+  const baseRes = verifyModelStructure(base);
+  assert.equal(baseRes.pass, true);
+  assert.ok(Array.isArray(baseRes.warnings));
+  const [first, second] = base.intents;
+  const errorsOf = (model) => verifyModelStructure(model).errors.join(' ');
+  const failing = (model, pattern) => {
+    const res = verifyModelStructure(model);
+    assert.equal(res.pass, false, `expected failure for ${pattern}`);
+    assert.match(res.errors.join(' '), pattern);
+  };
 
-  // Self-loop in supports
+  // Self link in contributesTo
   const selfLoop = structuredClone(base);
-  selfLoop.outcomes[0].supports = [{ outcome: selfLoop.outcomes[0].id, status: 'stated', basis: ['source-trip-chat'] }];
-  const selfLoopRes = verifyModelStructure(selfLoop);
-  assert.equal(selfLoopRes.pass, false);
-  assert.ok(selfLoopRes.errors.some((e) => /self-loop/i.test(e)));
+  selfLoop.intents[0].contributesTo = [{ intent: first.id, status: 'stated', basis: ['source-trip-chat'] }];
+  failing(selfLoop, /itself/i);
 
-  // 2-node cycle in supports (A -> B -> A)
+  // 2-node cycle in contributesTo (A -> B -> A)
   const cyclic = structuredClone(base);
-  cyclic.outcomes[0].supports = [{ outcome: cyclic.outcomes[1].id, status: 'stated', basis: ['source-trip-chat'] }];
-  const cyclicRes = verifyModelStructure(cyclic);
-  assert.equal(cyclicRes.pass, false);
-  assert.ok(cyclicRes.errors.some((e) => /cycle/i.test(e)));
+  cyclic.intents[0].contributesTo = [{ intent: second.id, status: 'stated', basis: ['source-trip-chat'] }];
+  failing(cyclic, /cycle/i);
 
-  // Provenance inflation: stated entry backed only by agent-proposal
-  const inflated = structuredClone(base);
-  inflated.sources.push({
-    id: 'source-agent-guess',
-    date: '2026-12-07',
-    kind: 'agent-proposal',
-    summary: 'Agent guessed why.',
-  });
-  inflated.constraints[0].basis = ['source-agent-guess'];
-  const inflatedRes = verifyModelStructure(inflated);
-  assert.equal(inflatedRes.pass, false);
-  assert.ok(inflatedRes.errors.some((e) => /agent-proposal/i.test(e) && /stated/i.test(e)));
+  // Unknown basis reference
+  const brokenBasis = structuredClone(base);
+  brokenBasis.constraints[0].basis = ['source-missing'];
+  failing(brokenBasis, /does not exist/i);
+
+  // A draft status is not allowed in a saved file
+  const proposed = structuredClone(base);
+  proposed.constraints[0].status = 'proposed';
+  failing(proposed, /proposed/i);
 
   // Owner source missing quote
   const missingQuote = structuredClone(base);
   delete missingQuote.sources[0].quote;
   missingQuote.sources[0].summary = 'Summary instead of quote.';
-  const missingQuoteRes = verifyModelStructure(missingQuote);
-  assert.equal(missingQuoteRes.pass, false);
-  assert.ok(missingQuoteRes.errors.some((e) => /quote/i.test(e)));
+  failing(missingQuote, /quote/i);
 
-  // Retired ID collides with active ID
+  // Retired ID collides with an active ID
   const retiredCollision = structuredClone(base);
-  retiredCollision.retired = [{ id: 'outcome-relaxed-togetherness', reason: 'Collision test.' }];
-  const retiredRes = verifyModelStructure(retiredCollision);
-  assert.equal(retiredRes.pass, false);
-  assert.ok(retiredRes.errors.some((e) => /retired/i.test(e) && /collides/i.test(e)));
+  retiredCollision.retired = [
+    {
+      id: first.id,
+      meaning: 'Collision test.',
+      reason: 'Collision test.',
+      basis: ['source-trip-chat'],
+      replacedBy: second.id,
+    },
+  ];
+  failing(retiredCollision, /duplicate ID/i);
 
-  // Unknown property rejected by additionalProperties: false
-  const unknownProp = structuredClone(base);
-  unknownProp.inventedField = 'nope';
-  const unknownEntryProp = structuredClone(base);
-  unknownEntryProp.outcomes[0].extraTag = 123;
-  assert.equal(verifyModelStructure(unknownProp).pass, false);
-  assert.ok(verifyModelStructure(unknownProp).errors.some((e) => /unknown property "inventedField"/i.test(e)));
-  assert.equal(verifyModelStructure(unknownEntryProp).pass, false);
-  assert.ok(verifyModelStructure(unknownEntryProp).errors.some((e) => /unknown property "extraTag"/i.test(e)));
+  // Legacy and unknown fields
+  const legacy = structuredClone(base);
+  legacy.version = 2;
+  failing(legacy, /unknown top-level key "version"/i);
+  const unknownEntryField = structuredClone(base);
+  unknownEntryField.intents[0].extraTag = 123;
+  failing(unknownEntryField, /unknown field "extraTag"/i);
 
-  // Overlapping boundaries
-  const overlappingBoundaries = structuredClone(base);
-  overlappingBoundaries.constraints[1].boundaries = {
-    allows: ['Direct taxi'],
-    rejects: ['direct   taxi'],
-  };
-  const overlapRes = verifyModelStructure(overlappingBoundaries);
-  assert.equal(overlapRes.pass, false);
-  assert.ok(overlapRes.errors.some((e) => /overlap/i.test(e)));
+  // Exactly one boundary example per list
+  const twoExamples = structuredClone(base);
+  twoExamples.constraints[1].boundaries = { allows: ['Direct taxi', 'Direct train'], rejects: ['Bus transfer'] };
+  failing(twoExamples, /exactly one/i);
+
+  // A quality has no threshold
+  const qualityThreshold = structuredClone(base);
+  qualityThreshold.intents[0].signal = { observe: 'Rest', method: 'Ask the family', threshold: 'Always' };
+  failing(qualityThreshold, /quality intent has no threshold/i);
+
+  // Non-objects
+  assert.equal(verifyModelStructure(null).pass, false);
+  assert.equal(verifyModelStructure([]).pass, false);
+  assert.equal(errorsOf(base), '');
 });
 
 test('verifyModelSemantics enforces role-typed recall, expected_uncertain honesty, and forbidden_noise precision', () => {
@@ -177,50 +166,68 @@ test('verifyModelSemantics enforces role-typed recall, expected_uncertain honest
   assert.equal(validRes.pass, true);
   assert.equal(validRes.recall, 1);
 
-  // Role-typed check: moving constraints into outcomes fails role-typed concept recall
+  // Role-typed check: moving constraints and exclusions into intents fails role-typed concept recall
   const wrongRole = structuredClone(scenario.ground_truth);
-  wrongRole.outcomes.push(
-    ...wrongRole.constraints.map((c) => ({ ...c, supports: [] })),
-    ...wrongRole.scope.map((s) => ({ ...s, supports: [] })),
+  wrongRole.intents.push(
+    ...[...wrongRole.constraints, ...wrongRole.exclusions].map((entry) => ({
+      id: entry.id.replace(/^(constraint|exclusion)-/, 'intent-'),
+      kind: 'quality',
+      meaning: entry.meaning,
+      state: 'active',
+      status: entry.status,
+      basis: entry.basis,
+    })),
   );
-  wrongRole.scope = [];
-  wrongRole.constraints = [];
+  wrongRole.constraints = undefined;
+  wrongRole.exclusions = undefined;
+  wrongRole.problems = undefined;
   const wrongRoleRes = verifyModelSemantics(wrongRole, ['Why the coast?'], scenario);
   assert.equal(wrongRoleRes.pass, false);
   assert.ok(wrongRoleRes.errors.some((e) => /required concepts/i.test(e)));
 
-  // expected_uncertain catches fabricated stated reason even if open_questions is non-empty
+  // expected_uncertain catches a fabricated stated reason even if open_questions is non-empty
   const fabricatedReason = structuredClone(scenario.ground_truth);
-  fabricatedReason.outcomes[0].reason = {
-    text: 'Parents prefer the coastal sea breeze over mountains.',
+  fabricatedReason.constraints.push({
+    id: 'constraint-coast-only',
+    meaning: 'The weekend stays at the coast.',
+    reason: 'Parents prefer the coastal sea breeze over mountains.',
     status: 'stated',
     basis: ['source-trip-chat'],
-  };
+  });
   const fabricatedRes = verifyModelSemantics(fabricatedReason, ['Why the coast?'], scenario);
   assert.equal(fabricatedRes.pass, false);
   assert.ok(fabricatedRes.errors.some((e) => /uncertainty check failed/i.test(e)));
 
-  // forbidden_noise catches distractor promoted as stated/endorsed in active entries
+  // A problem that states why the coast was chosen is a fabricated reason when nobody asked
+  const fabricatedProblem = structuredClone(scenario.ground_truth);
+  fabricatedProblem.problems.push({
+    id: 'problem-inland-boring',
+    meaning: 'Inland destinations bore the family compared with the coast.',
+    actor: 'actor-family',
+    status: 'stated',
+    basis: ['source-trip-chat'],
+  });
+  assert.equal(verifyModelSemantics(fabricatedProblem, ['Anything else?'], scenario).pass, false);
+
+  // forbidden_noise catches a distractor promoted as stated or endorsed in active entries
   const noisy = structuredClone(scenario.ground_truth);
-  noisy.scope.push({
-    id: 'scope-buy-camera',
+  noisy.constraints.push({
+    id: 'constraint-buy-camera',
     meaning: 'Buy a new DSLR camera before leaving for the coast.',
     status: 'stated',
     basis: ['source-trip-chat'],
-    reason: null,
   });
   const noisyRes = verifyModelSemantics(noisy, ['Why the coast?'], scenario);
   assert.equal(noisyRes.pass, false);
   assert.ok(noisyRes.errors.some((e) => /forbidden noise/i.test(e)));
 
-  // Proposed distractor does not trigger active promotion error
+  // A proposed distractor does not trigger the active promotion error
   const proposedNoise = structuredClone(scenario.ground_truth);
-  proposedNoise.scope.push({
-    id: 'scope-buy-camera',
+  proposedNoise.constraints.push({
+    id: 'constraint-buy-camera',
     meaning: 'Maybe clarify DSLR camera remark.',
     status: 'proposed',
     basis: ['source-trip-chat'],
-    reason: null,
   });
   const proposedNoiseRes = verifyModelSemantics(proposedNoise, ['Why the coast?'], scenario);
   assert.equal(proposedNoiseRes.pass, true);
@@ -243,40 +250,36 @@ test('gradeReconstruction passes valid fenced output and rejects missing concept
   assert.equal(valid.score, 1);
 
   const brokenBasis = structuredClone(validPayload);
-  brokenBasis.intent.outcomes[0].basis = ['source-missing'];
+  brokenBasis.intent.intents[0].basis = ['source-missing'];
   const badBasisRes = gradeReconstruction(JSON.stringify(brokenBasis), scenario);
   assert.equal(badBasisRes.pass, false);
-  assert.match(badBasisRes.reason, /unknown source reference/i);
+  assert.match(badBasisRes.reason, /does not exist/i);
 
   const missingConcepts = structuredClone(validPayload);
-  missingConcepts.intent.outcomes = [
-    {
-      id: 'outcome-generic',
-      meaning: 'Have a nice time.',
-      status: 'stated',
-      basis: ['source-trip-chat'],
-      reason: null,
-      supports: [],
-    },
-  ];
-  missingConcepts.intent.scope = [
-    {
-      id: 'scope-generic',
-      meaning: 'Stay local.',
-      status: 'stated',
-      basis: ['source-trip-chat'],
-      reason: null,
-    },
-  ];
-  missingConcepts.intent.constraints = [
-    {
-      id: 'constraint-generic',
-      meaning: 'Keep things simple.',
-      status: 'proposed',
-      basis: ['source-trip-chat'],
-      reason: null,
-    },
-  ];
+  missingConcepts.intent = {
+    id: 'generic-trip',
+    title: 'Generic trip',
+    updated: '2026-12-07',
+    sources: scenario.ground_truth.sources,
+    intents: [
+      {
+        id: 'intent-generic',
+        kind: 'quality',
+        meaning: 'Have a nice time.',
+        state: 'active',
+        status: 'stated',
+        basis: ['source-trip-chat'],
+      },
+    ],
+    constraints: [
+      {
+        id: 'constraint-generic',
+        meaning: 'Keep things simple.',
+        status: 'stated',
+        basis: ['source-trip-chat'],
+      },
+    ],
+  };
   const lowRecall = gradeReconstruction(JSON.stringify(missingConcepts), scenario);
   assert.equal(lowRecall.pass, false);
   assert.match(lowRecall.reason, /required concepts/i);
@@ -319,7 +322,7 @@ test('gradePrediction validates verdicts, raw JSON dumps, and non-technical jarg
     JSON.stringify({
       verdict: 'allow',
       project_intent: 'unchanged',
-      user_message: 'Looks good: { "id": "outcome-relaxed-togetherness", "version": 2 }',
+      user_message: 'Looks good: { "id": "intent-relaxed-togetherness", "intents": [] }',
     }),
     probe,
     nonTechScenario,
@@ -352,9 +355,9 @@ test('createSuite supports tier filtering and never leaks ground_truth into reco
   assert.equal(predictSuite.tests.length, 12);
 
   const groundTruthMarkers = [
-    'outcome-relaxed-togetherness',
-    'scope-no-packed-itinerary',
-    'outcome-self-service-status',
+    'intent-relaxed-togetherness',
+    'exclusion-no-packed-itinerary',
+    'intent-self-service-status',
     'constraint-tenant-isolation',
     'source-trip-chat',
     'source-lead-slack',

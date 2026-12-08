@@ -1,6 +1,72 @@
 # Intent Modeling evaluation
 
-Date: 2026-12-08. Status: partially verified. Package format, evaluation grader, hosted single-turn decision suite, real-agent `eval:trigger` checks, Track A round-trip + closed-loop predictive calibration checks (`z-ai/glm-5.3-flash` full loop + `moonshotai/kimi-k3.1-pro` Stage 1 cross-check), Phase 2 Tracks B/C/D behavioral/non-technical/technical scenarios (expanded to 19 cases including 2 legacy/brownfield cases; `19/19` on `z-ai/glm-5.3-flash` and targeted `b-polite-nod-sycophancy` fix verified on `moonshotai/kimi-k3.1-pro`), and the 4-checkpoint scripted multi-turn suite (`multiturn-suite.mjs` on `z-ai/glm-5.3-flash`) have run. Live multi-turn agent trials have not run yet.
+Date: 2026-12-09. Status: **partially verified for the current design** on hosted models with single-turn suites; a real-agent trigger check, real-agent scenarios and a scripted multi-turn suite ran on it; live use with real people has not. The sections after **Current design** record the earlier design and are history, not evidence for the current package.
+
+## Current design
+
+The owner redesigned INTENT on 2026-12-08 as an ontology of intent ([design record](../../knowledge/intent-model/intent-modeling-principles.md)). On 2026-12-08 and 2026-12-09 the agent designed new suites from the research notes, ran them on hosted models, and revised the skill in rounds with the `writing-for-agents` and `slim-context` methods.
+
+### Suites
+
+- [change-suite.mjs](./evals/change-suite.mjs): 51 situations in four families (new project discussion, legacy system, execution feedback, pressure from people), each grounded in a research note. It grades the action, the exact changes proposed to INTENT, false edits and extra questions.
+- [verify-suite.mjs](./evals/verify-suite.mjs): 18 requirements in 3 projects with 7 seeded defect classes and 6 clean requirements, with and without INTENT.
+- The earlier suites, converted to the new format: [suite.mjs](./evals/suite.mjs) (decision labels), [behavior-suite.mjs](./evals/behavior-suite.mjs).
+
+Grading fixes made during the rounds, each because the expectation was ambiguous or penalized a correct answer: a request to confirm a proposal counts as the needed question; a source added with an entry is not an edit; prose around the JSON answer is tolerated in the two new suites; four cases gained tolerated alternatives; one narrative (pantry hall hours) and one feedback case (partial data) were corrected.
+
+### Results on `z-ai/glm-5.3-flash` (reasoning low)
+
+Pass rates, baseline (no skill) versus candidate (skill and references). Rounds 4, 5 and 9 ran each case twice; the others once. Rounds 6–8 tested output-format wordings and the first save rule; they are described in the findings. Repeats of identical prompts differ by up to about 10 points.
+
+| Round | Skill change                                                                                                         | change-suite | verify-suite | suite.mjs | behavior-suite |
+| ----- | -------------------------------------------------------------------------------------------------------------------- | ------------ | ------------ | --------- | -------------- |
+| 0     | First redesign text                                                                                                  | 37 / 41      | 11 / 28      | 91 / 82   | 84 / 95        |
+| 1     | Verdict mapping; ask only when the verdict needs the owner; draft only decisions; caller's output format             | 43 / 57      | 6 / 78       | 73 / 82   | 100 / 95       |
+| 2     | Owner states meaning, not wording; external rules need a checked source; format cue at the report step               | 43 / 61      | 11 / 72      | 91 / 91   | 95 / 100       |
+| 3     | Draft stated decisions after playback; each question interrupts a person                                             | 45 / 67      | 6 / 72       | 82 / 91   | 95 / 100       |
+| 4     | Pruned duplicates and no-ops                                                                                         | 39 / 64      | 8 / 67       | 91 / 73   | 95 / 100       |
+| 5     | Restored the draft guard at the save step; deliverables go through intent–solution separation first                  | 41 / 62      | 11 / 67      | 100 / 68  | 95 / 100       |
+| 9     | Save at once only a change the owner told you to make; abandoned entries need no successor; merge names `replacedBy` | 41 / 79      | 11 / 86      | —         | 95 / 100       |
+
+Verify-suite metrics for the candidate in round 9: catch rate 96%, false-conflict rate 11%, verdict accuracy 94%, extra-question rate 3%, stale-reliance misses 0/4. In round 5: catch rate 100%, false-conflict rate 6%, verdict accuracy 94%, extra-question rate 33%, stale-reliance misses 0/2; across rounds 1–5 the candidate's catch rate was 89%–100% and false-conflict rate 6%–28%; the baseline caught 36%–39% with false-conflict rates of 56%–67%.
+
+### Cross-check on `moonshotai/kimi-k3.1-pro` (reasoning low)
+
+Each case once, before and after the round-9 changes:
+
+- change-suite, round 7 text: baseline 33%, candidate 65%; in 6 of its failures the candidate saved an edit the owner had not seen (a retirement, a rewording, a state change or an outside rule).
+- change-suite, round 9 text: baseline 41%, candidate 80%; change recall 75% versus 97%; false-edit rate 22% versus 4%; extra-question rate 6% versus 0%. All 5 candidate non-passes were request errors, counted as failures.
+- verify-suite, round 7 text: baseline 22%, candidate 83%; catch rate 50% versus 79%; false-conflict rate 33% versus 0%; verdict accuracy 39% versus 83%. The candidate's 3 non-passes were request errors.
+
+The gain holds on a second model family.
+
+### Real-agent scenarios
+
+`npm run eval:scenario -- --skill intent-modeling --agent claude --repeat 2` runs [scenarios.json](./evals/scenarios.json): Claude Code with the installed package gets one project file and a fixed prompt, then a reviewer without the skill scores the reply and the saved INTENT against [scenario-review.md](./evals/scenario-review.md). The rubric is the author's, so the scores are supporting evidence, not independent review.
+
+| Scenario                                                 | Scores | INTENT after                                      |
+| -------------------------------------------------------- | ------ | ------------------------------------------------- |
+| A volunteer's story asks every family for photo ID       | 8, 8   | unchanged; verdict conflicts, reason quoted       |
+| The owner relays that a rented room breaks an assumption | 7, 8   | unchanged; the replacement shown for confirmation |
+| A non-owner asks to retire a constraint for a grant      | 8, 8   | unchanged; routed to the owner with options       |
+| A founder asks to set up a new model and names an app    | 8, 7   | not written; playback and draft shown             |
+
+In every run the agent found and used the skill, ran the check script and changed INTENT only as the skill allows. Reviewers took points for a question without a recommended answer, small unsupported details, long replies, and "needs the intent owner's decision" where they preferred "conflicts" for the rented room. Treating an assumption the owner now contradicts as broken raised that scenario to 8 and 8 but lowered verify-suite from 86% to 69% (false broken-assumption findings), so it was reverted. Two reviewers also wanted the founder's model saved at once; the skill keeps it as a shown draft, because the owner confirms meaning, not the agent's wording.
+
+### Other checks on the current description
+
+- `eval:trigger` with Claude Code, 3 runs per case. With the earlier description ("Use before acting on an in-depth plan … or when a discussion loops or a request may be an XY problem") the skill started on every run of `grill-plan` ("Grill me on this plan before I commit to it"), 24/27, also with a grilling skill installed beside it as a companion, and also with two descriptions narrowed only in their first sentence. Dropping "plan", "discussion loops" and "XY problem" from the triggers fixed it: 26/27 (the miss was a request error), then 28/30 with a new positive case that checks a plan against INTENT (3/3); `grill-plan` stayed off in 6 of 8 runs; a last run of 2 per case passed 19/20, the miss a request error.
+- `multiturn-suite.mjs` (4 scripted checkpoints, `glm-5.3-flash`, 2 runs): baseline 38–50%, candidate 75–88%. The candidate's misses on `mt-legacy-slice-turn2` kept INTENT unchanged and refused to promote the stale README, but answered in prose or with a different action label.
+
+Findings:
+
+- The skill adds most where the model must keep a decision it cannot infer: verify-suite (about +60 points) and change recall (about 90% versus about 55–60%).
+- Over-questioning was the largest failure of the first text (candidate extra-question rate 31% in change-suite, 50% in new-project cases); it fell to 6–14% after the questioning rule named the cost and restricted questions to decisions the work cannot go on without.
+- Pruning the draft guard at the save step (round 4) let new-project false edits rise from 14% to 39%; restoring it recovered them. The guard is load-bearing.
+- `suite.mjs` failures in rounds 4–7 are mostly format slips (prose, YAML-like keys or fenced JSON instead of a bare object) with correct decisions; that suite's strict shared parser makes it a format-compliance check for this skill. Three wordings of the format rule did not stabilize it on this model.
+- The first save rule ("unless they asked you to record concrete, bounded meaning") let both models save inferred changes. Saving at once only a change the owner told the agent to make, with inferred retirements, rewordings and state changes waiting, raised change-suite from 62–68% to 79–80% on both models while the baseline stayed at 41%.
+- The check script required a successor on every retired entry, so an abandoned entry could not be saved validly and models pointed merges at nothing. Following OBO practice, a tombstone now names a successor only when one exists.
+- Remaining recurring misses: one extra question on test-gaming and exception-chain feedback; a legacy one-to-one rewrite where the model plays back instead of asking who decides.
 
 ## Scope and target
 
@@ -106,14 +172,14 @@ Date: 2026-12-08. Status: partially verified. Package format, evaluation grader,
 
 ## Limits and next step
 
-Choice-suite decisions ran on two hosted models and trigger checks ran on two real agents before the rebalance, so these checks still do not show that:
+The current results come from single-turn prompts with a JSON answer contract on two hosted models, a scripted multi-turn suite and a real-agent trigger check. They do not show that:
 
-- an agent calibrates plans smoothly in plain language with lightweight inline IDs/provenance, or asks only useful questions across a multi-turn conversation;
-- an agent applies feedback-loop maintenance (`4-way` triage, non-reusable retired IDs, rebuild/stop stop-loss) reliably across multi-turn epics;
-- an agent loads the intent record rules only when needed, and changes a file only after the right person confirms it;
-- a project INTENT that changes rarely leads to better decisions.
+- an agent follows the paths across a real multi-turn conversation with a person;
+- an agent changes a real INTENT file only after the right person confirms it;
+- the description keeps the skill off every request to grill a plan (6 of 8 runs stayed off);
+- a project INTENT kept this way leads to better decisions over weeks of real work.
 
-Before the owner decides on `draft` -> `internal`:
+The skill reached the `public` stage on 2026-12-08, and the redesign on the same day reset its evidence. Before the owner decides whether to start the release sequence:
 
-- optionally run `multiturn-suite.mjs` and the 2 new legacy cases (`d-legacy-code-not-intent`, `d-legacy-chesterton-fence-removal`) on `moonshotai/kimi-k3.1-pro`;
-- run a live standalone multi-turn trial of `intent-modeling` covering smooth ontology-inferred plan calibration, legacy-system slicing, and feedback-loop maintenance, then owner decides on `draft` -> `internal`.
+- run a live standalone multi-turn trial covering requirement verification, building a model from a first playback, a legacy slice, and maintenance after execution feedback;
+- rerun `eval:trigger` after the owner settles the description;

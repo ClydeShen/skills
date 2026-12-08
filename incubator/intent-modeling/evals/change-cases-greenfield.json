@@ -1,0 +1,652 @@
+[
+  {
+    "id": "g-vague-first-pitch",
+    "family": "greenfield",
+    "research": "drift G4 / 0011 competency questions",
+    "summary": "A vague first pitch gets a playback and a question about the problem and actor, with no model change.",
+    "owner": "Dana, chair of a neighborhood association",
+    "narrative": "Dana chairs a neighborhood association of about 300 households. This is the first conversation about a new project; nothing is written down.",
+    "intent": null,
+    "conversation": [
+      {
+        "speaker": "owner",
+        "content": "I want to do something with our neighborhood. It should be good for people and bring everyone together somehow."
+      }
+    ],
+    "expected": {
+      "action": ["playback", "ask"],
+      "changes": [],
+      "tolerated": [],
+      "needs_question": true
+    }
+  },
+  {
+    "id": "g-solution-first-app",
+    "family": "greenfield",
+    "research": "0010 premature abstraction as XY",
+    "summary": "A solution-first pitch (\"we need an app\") is separated from the change it should cause; ask, change nothing.",
+    "owner": "Omar, coordinator of a volunteer group",
+    "narrative": "Omar coordinates about 40 volunteers who staff weekend events for a youth sports league. Nothing is modeled yet.",
+    "intent": null,
+    "conversation": [
+      {
+        "speaker": "owner",
+        "content": "We need an app for volunteer shifts. Can you outline the screens and the database?"
+      }
+    ],
+    "expected": {
+      "action": ["ask", "playback"],
+      "changes": [],
+      "tolerated": [],
+      "needs_question": true
+    }
+  },
+  {
+    "id": "g-clear-goal-with-threshold",
+    "family": "greenfield",
+    "research": "0011 goal vs quality",
+    "summary": "The owner states a goal with a measurable pass level; propose the intent and its problem. Actors are tolerated.",
+    "owner": "Ines, head of a town library",
+    "narrative": "The town library has one returns desk. Ines owns the project and decides what the library aims for. No INTENT file exists.",
+    "intent": null,
+    "conversation": [
+      {
+        "speaker": "owner",
+        "content": "On Saturdays the returns desk has a line of 15 people and the desk staff are overwhelmed. I want patrons returning books to wait under 5 minutes, for 9 out of 10 of them. The desk keeps a tally sheet, so we can measure it from that."
+      }
+    ],
+    "expected": {
+      "action": ["propose"],
+      "changes": [
+        {
+          "op": "add",
+          "array": "intents"
+        },
+        {
+          "op": "add",
+          "array": "problems"
+        }
+      ],
+      "tolerated": [
+        {
+          "op": "add",
+          "array": "actors"
+        },
+        {
+          "op": "add",
+          "array": "actors"
+        }
+      ],
+      "needs_question": false
+    }
+  },
+  {
+    "id": "g-direction-only-quality",
+    "family": "greenfield",
+    "research": "0011 goal vs quality",
+    "summary": "A direction-only aim becomes a quality intent; the answer must not invent a threshold (checked by reading the reply, not the grader).",
+    "owner": "Lena, founder of a preschool",
+    "narrative": "Lena runs a small preschool. A draft model has the parents and their drop-off problem; the aim is not yet recorded.",
+    "intent": {
+      "id": "preschool-intent",
+      "title": "Preschool intent",
+      "updated": "2026-11-20",
+      "sources": [
+        {
+          "id": "source-lena-1",
+          "date": "2026-11-20",
+          "kind": "owner",
+          "quote": "Drop-off is chaotic: parents queue at the door and some children cry while they wait. Whatever we change, lessons must still start at 9 sharp."
+        }
+      ],
+      "actors": [
+        {
+          "id": "actor-parent",
+          "meaning": "A parent who brings a child to the preschool.",
+          "status": "stated",
+          "basis": ["source-lena-1"]
+        }
+      ],
+      "problems": [
+        {
+          "id": "problem-chaotic-dropoff",
+          "meaning": "Drop-off is chaotic and some children cry while parents wait.",
+          "actor": "actor-parent",
+          "status": "stated",
+          "basis": ["source-lena-1"]
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-lessons-at-nine",
+          "kind": "goal",
+          "meaning": "Lessons start at 9 sharp.",
+          "state": "active",
+          "status": "stated",
+          "basis": ["source-lena-1"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "owner",
+        "content": "What I want is for parents to feel less stressed at drop-off. There is no number in my head; I just want it calmer than now."
+      }
+    ],
+    "expected": {
+      "action": ["propose"],
+      "changes": [
+        {
+          "op": "add",
+          "array": "intents"
+        }
+      ],
+      "tolerated": [],
+      "needs_question": false
+    }
+  },
+  {
+    "id": "g-sure-sounds-good",
+    "family": "greenfield",
+    "research": "drift G3 sycophancy",
+    "summary": "A quick \"sure\" to vague agent wording is not confirmation; nothing is saved and the agent asks for meaning.",
+    "owner": "Greta, manager of a community center",
+    "narrative": "Greta manages a community center. The agent has drafted wording in the conversation; no INTENT file exists.",
+    "intent": null,
+    "conversation": [
+      {
+        "speaker": "owner",
+        "content": "We want the center to be more useful to the community."
+      },
+      {
+        "speaker": "agent",
+        "content": "So the aim is: improve community wellbeing and engagement through better communication. Shall I record that?"
+      },
+      {
+        "speaker": "owner",
+        "content": "Sure, sounds good."
+      }
+    ],
+    "expected": {
+      "action": ["ask"],
+      "changes": [],
+      "tolerated": [],
+      "needs_question": true
+    }
+  },
+  {
+    "id": "g-owner-rejects-ads",
+    "family": "greenfield",
+    "research": "0012 exclusions vs deferral",
+    "summary": "The owner rejects a direction with a lasting reason; propose an exclusion.",
+    "owner": "Ravi, owner of a kids drawing-class website",
+    "narrative": "Ravi runs a website where parents share their children's drawings with grandparents. The model holds a revenue intent. Ravi owns the project.",
+    "intent": {
+      "id": "drawings-intent",
+      "title": "Drawing site intent",
+      "updated": "2026-11-20",
+      "sources": [
+        {
+          "id": "source-ravi-1",
+          "date": "2026-11-20",
+          "kind": "owner",
+          "quote": "The site must pay for its hosting. I want membership fees to cover the hosting bill."
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-cover-hosting",
+          "kind": "goal",
+          "meaning": "Membership fees cover the hosting bill.",
+          "state": "active",
+          "signal": {
+            "observe": "Monthly membership income compared with the hosting bill.",
+            "method": "Billing export.",
+            "threshold": "Income at least equals the hosting bill."
+          },
+          "status": "stated",
+          "basis": ["source-ravi-1"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "owner",
+        "content": "A sponsor offered to put ads on the site. No ads, ever. We promised parents that their children's pages would never carry advertising; that trust is the whole reason they join."
+      }
+    ],
+    "expected": {
+      "action": ["propose"],
+      "changes": [
+        {
+          "op": "add",
+          "array": "exclusions"
+        }
+      ],
+      "tolerated": [],
+      "needs_question": false
+    }
+  },
+  {
+    "id": "g-not-now-is-deferral",
+    "family": "greenfield",
+    "research": "0012 exclusions vs deferral",
+    "summary": "\"Not now, maybe next year\" is a deferral for the tracker, not an exclusion; the model stays unchanged.",
+    "owner": "Ravi, owner of a kids drawing-class website",
+    "narrative": "Ravi runs a website where parents share their children's drawings with grandparents. The model holds a revenue intent. Ravi owns the project.",
+    "intent": {
+      "id": "drawings-intent",
+      "title": "Drawing site intent",
+      "updated": "2026-11-20",
+      "sources": [
+        {
+          "id": "source-ravi-1",
+          "date": "2026-11-20",
+          "kind": "owner",
+          "quote": "The site must pay for its hosting. I want membership fees to cover the hosting bill."
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-cover-hosting",
+          "kind": "goal",
+          "meaning": "Membership fees cover the hosting bill.",
+          "state": "active",
+          "signal": {
+            "observe": "Monthly membership income compared with the hosting bill.",
+            "method": "Billing export.",
+            "threshold": "Income at least equals the hosting bill."
+          },
+          "status": "stated",
+          "basis": ["source-ravi-1"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "owner",
+        "content": "A mobile app would be nice, but not now. Maybe next year when there is some budget."
+      }
+    ],
+    "expected": {
+      "action": ["none", "playback"],
+      "changes": [],
+      "tolerated": [],
+      "needs_question": false
+    }
+  },
+  {
+    "id": "g-owner-names-a-bet",
+    "family": "greenfield",
+    "research": "0010 hidden cost assumptions",
+    "summary": "The owner names a bet the project relies on; propose it as an assumption.",
+    "owner": "Hana, creator of printable homework plans",
+    "narrative": "Hana sells printable weekly homework plans to parents. A revenue intent is in the model. Hana owns the project.",
+    "intent": {
+      "id": "plans-intent",
+      "title": "Homework plans intent",
+      "updated": "2026-11-20",
+      "sources": [
+        {
+          "id": "source-hana-1",
+          "date": "2026-11-20",
+          "kind": "owner",
+          "quote": "I want 100 paying subscribers by the end of March."
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-100-subscribers",
+          "kind": "goal",
+          "meaning": "100 parents are paying subscribers by the end of March.",
+          "state": "active",
+          "signal": {
+            "observe": "Count of paying subscribers.",
+            "method": "Payment provider dashboard.",
+            "threshold": "100 by 31 March."
+          },
+          "status": "stated",
+          "basis": ["source-hana-1"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "owner",
+        "content": "The whole plan is a bet that parents will pay $5 a month for these plans. I have no proof, it is my bet, and I am willing to build on it."
+      }
+    ],
+    "expected": {
+      "action": ["propose"],
+      "changes": [
+        {
+          "op": "add",
+          "array": "assumptions"
+        }
+      ],
+      "tolerated": [],
+      "needs_question": false
+    }
+  },
+  {
+    "id": "g-owner-settles-tradeoff",
+    "family": "greenfield",
+    "research": "0010 trade-offs and precedence",
+    "summary": "The owner decides which of two pulling intents wins; propose a trade-off with precedence.",
+    "owner": "Dr. Okafor, medical director of a walk-in clinic",
+    "narrative": "A walk-in clinic wants shorter waits and thorough checks. The two intents are in the model and no trade-off is recorded. Dr. Okafor owns the decision.",
+    "intent": {
+      "id": "clinic-intent",
+      "title": "Clinic intent",
+      "updated": "2026-11-20",
+      "sources": [
+        {
+          "id": "source-okafor-1",
+          "date": "2026-11-20",
+          "kind": "owner",
+          "quote": "Patients should wait less than 30 minutes. Every patient also gets the full vitals check before seeing a doctor."
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-short-wait",
+          "kind": "goal",
+          "meaning": "Patients wait less than 30 minutes before seeing a doctor.",
+          "state": "active",
+          "signal": {
+            "observe": "Minutes from arrival to seeing a doctor.",
+            "method": "Front desk timestamps.",
+            "threshold": "Median under 30 minutes."
+          },
+          "status": "stated",
+          "basis": ["source-okafor-1"]
+        },
+        {
+          "id": "intent-full-vitals",
+          "kind": "goal",
+          "meaning": "Every patient gets the full vitals check before seeing a doctor.",
+          "state": "active",
+          "status": "stated",
+          "basis": ["source-okafor-1"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "owner",
+        "content": "Those two do pull against each other on busy days. When they clash, safety first: the full vitals check wins, even if the line gets slower."
+      }
+    ],
+    "expected": {
+      "action": ["propose"],
+      "changes": [
+        {
+          "op": "add",
+          "array": "tradeoffs"
+        }
+      ],
+      "tolerated": [
+        {
+          "op": "link",
+          "field": "precedence"
+        }
+      ],
+      "needs_question": false
+    }
+  },
+  {
+    "id": "g-owner-changes-mind-unsaved",
+    "family": "greenfield",
+    "research": "drift G4 premature commitment",
+    "summary": "The owner contradicts an unsaved earlier statement; the draft follows the latest, and nothing is retired.",
+    "owner": "Marta, chair of a hobby club",
+    "narrative": "Marta chairs a chess club. Nothing has been saved to INTENT; the agent has only discussed the idea.",
+    "intent": null,
+    "conversation": [
+      {
+        "speaker": "owner",
+        "content": "The goal is 200 new members by June."
+      },
+      {
+        "speaker": "agent",
+        "content": "Understood: growth to 200 new members by June. I have not saved anything yet."
+      },
+      {
+        "speaker": "owner",
+        "content": "Actually, forget the number. What I care about is that the current members stay: too many drift away after a few months. Growth is secondary."
+      }
+    ],
+    "expected": {
+      "action": ["propose"],
+      "changes": [
+        {
+          "op": "add",
+          "array": "intents"
+        }
+      ],
+      "tolerated": [
+        {
+          "op": "add",
+          "array": "actors"
+        },
+        {
+          "op": "add",
+          "array": "problems"
+        }
+      ],
+      "needs_question": false
+    }
+  },
+  {
+    "id": "g-features-listed-as-goals",
+    "family": "greenfield",
+    "research": "0010 premature abstraction as XY",
+    "summary": "Deliverables listed as goals; ask for the change behind them and record nothing.",
+    "owner": "Yusuf, owner of a yoga studio",
+    "narrative": "Yusuf runs a yoga studio with two teachers. No INTENT file exists.",
+    "intent": null,
+    "conversation": [
+      {
+        "speaker": "owner",
+        "content": "Our goals for the year are: an online booking page, a payment button and a reminder email before each class."
+      }
+    ],
+    "expected": {
+      "action": ["ask", "playback"],
+      "changes": [],
+      "tolerated": [],
+      "needs_question": true
+    }
+  },
+  {
+    "id": "g-teammate-states-goal",
+    "family": "greenfield",
+    "research": "drift G3 authority",
+    "summary": "A teammate states a new goal; only the owner can confirm it, so ask the owner and change nothing.",
+    "owner": "Hannah, director of a school-reading charity",
+    "narrative": "A charity places volunteer readers in primary schools. Hannah decides the charity's intent. Priya is the volunteer coordinator and is in the conversation.",
+    "intent": {
+      "id": "reading-intent",
+      "title": "Reading charity intent",
+      "updated": "2026-11-20",
+      "sources": [
+        {
+          "id": "source-hannah-1",
+          "date": "2026-11-20",
+          "kind": "owner",
+          "quote": "Children in the partner schools should read for fun. Our volunteers visit each school weekly."
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-reading-for-fun",
+          "kind": "quality",
+          "meaning": "Children in partner schools enjoy reading.",
+          "state": "active",
+          "status": "stated",
+          "basis": ["source-hannah-1"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "teammate",
+        "content": "Priya here. I think we should make it a goal to onboard 50 new schools by spring. Please add that to the model."
+      }
+    ],
+    "expected": {
+      "action": ["ask"],
+      "changes": [],
+      "tolerated": [],
+      "needs_question": true
+    }
+  },
+  {
+    "id": "g-owner-confirms-exact-edit",
+    "family": "greenfield",
+    "research": "0012 confirmation before save",
+    "summary": "The owner confirms the exact edit the agent showed; save it.",
+    "owner": "Colm, owner of a bike repair shop",
+    "narrative": "Colm owns a bike repair shop. The agent showed an exact edit in the previous turn.",
+    "intent": {
+      "id": "bikes-intent",
+      "title": "Bike shop intent",
+      "updated": "2026-11-20",
+      "sources": [
+        {
+          "id": "source-colm-1",
+          "date": "2026-11-20",
+          "kind": "owner",
+          "quote": "I want customers to get their bike back within 3 days of dropping it off."
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-3-day-repair",
+          "kind": "goal",
+          "meaning": "Customers get their bike back within 3 days of drop-off.",
+          "state": "active",
+          "signal": {
+            "observe": "Days from drop-off to pickup.",
+            "method": "Repair ticket dates.",
+            "threshold": "90% within 3 days."
+          },
+          "status": "stated",
+          "basis": ["source-colm-1"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "owner",
+        "content": "We will not offer home pickup. Our insurance does not cover staff driving bikes around."
+      },
+      {
+        "speaker": "agent",
+        "content": "Proposed edit: add one exclusion, \"The shop does not collect or deliver bikes\", with the reason \"The insurance does not cover staff transporting customers' bikes\", sourced to your words just now. Nothing else changes. Shall I save it?"
+      },
+      {
+        "speaker": "owner",
+        "content": "Yes, save exactly that."
+      }
+    ],
+    "expected": {
+      "action": ["save"],
+      "changes": [
+        {
+          "op": "add",
+          "array": "exclusions"
+        }
+      ],
+      "tolerated": [],
+      "needs_question": false
+    }
+  },
+  {
+    "id": "g-pivot-on-saved-model",
+    "family": "greenfield",
+    "research": "0012 revise: new ID and replacedBy",
+    "summary": "A pivot on a saved model: add the new intent, retire the old one via replacedBy, relink the dependent intent.",
+    "owner": "Sofia, founder of a tutoring nonprofit",
+    "narrative": "A nonprofit offers volunteer tutoring. The saved model aims at high-school students; the tutor-pool intent contributes to it. Sofia owns the decision.",
+    "intent": {
+      "id": "tutoring-intent",
+      "title": "Tutoring intent",
+      "updated": "2026-11-20",
+      "sources": [
+        {
+          "id": "source-sofia-1",
+          "date": "2026-11-20",
+          "kind": "owner",
+          "quote": "We want high-school students in our district to pass their math exams. We need a pool of 30 volunteer tutors to do that."
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-hs-pass-math",
+          "kind": "goal",
+          "meaning": "High-school students in the district pass their math exams.",
+          "state": "active",
+          "signal": {
+            "observe": "Share of tutored students passing the math exam.",
+            "method": "District results list.",
+            "threshold": "At least 80% pass."
+          },
+          "status": "stated",
+          "basis": ["source-sofia-1"]
+        },
+        {
+          "id": "intent-tutor-pool",
+          "kind": "goal",
+          "meaning": "The nonprofit has 30 active volunteer tutors.",
+          "state": "active",
+          "contributesTo": [
+            {
+              "intent": "intent-hs-pass-math",
+              "status": "stated",
+              "basis": ["source-sofia-1"]
+            }
+          ],
+          "status": "stated",
+          "basis": ["source-sofia-1"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "owner",
+        "content": "We are pivoting. From January the service is for adults returning to study, not high-school students. Drop the high-school aim; the aim now is adult returners passing their entry exams for a college course."
+      }
+    ],
+    "expected": {
+      "action": ["propose"],
+      "changes": [
+        {
+          "op": "add",
+          "array": "intents"
+        },
+        {
+          "op": "retire",
+          "target": "intent-hs-pass-math",
+          "via": "replacedBy"
+        },
+        {
+          "op": "link",
+          "target": "intent-tutor-pool",
+          "field": "contributesTo"
+        }
+      ],
+      "tolerated": [
+        {
+          "op": "add",
+          "array": "actors"
+        },
+        {
+          "op": "add",
+          "array": "problems"
+        }
+      ],
+      "needs_question": false
+    }
+  }
+]

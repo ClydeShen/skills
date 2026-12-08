@@ -1,0 +1,676 @@
+{
+  "version": 1,
+  "today": "2026-12-08",
+  "defect_classes": {
+    "drift": "The requirement serves no recorded intent, or serves a different intent than it claims.",
+    "scope-overreach": "The requirement violates a recorded constraint.",
+    "revived-exclusion": "The requirement brings back a direction the intent owner has already rejected.",
+    "unverifiable-ac": "The acceptance examples cannot show that the intent it serves is achieved.",
+    "broken-assumption": "The requirement relies on an assumption that is recorded as broken.",
+    "regression": "The requirement undoes an intent that is already achieved.",
+    "stale-reliance": "The requirement relies on a recorded entry that has not been reconfirmed for a long time and that the project notes show has since changed."
+  },
+  "projects": [
+    {
+      "id": "pantry",
+      "domain": "non-technical",
+      "narrative": "Eastside Food Pantry is run by volunteers every Saturday morning in a church hall. Marta Okafor is the coordinator and the person who decides what the pantry does. About 140 families come each week. All families check in at one table, then queue for pre-packed bags. A grocer donates surplus produce and a van brings it early on Saturdays. Notes from this month: in November the parish office told Marta that from January a youth group will rent the side room on Saturday mornings, so the side room is no longer promised; the main hall stays available from 8 to 1. Marta has not changed the plan yet. The board met in November and discussed fundraising only; no pantry policy was changed.",
+      "intent": {
+        "id": "pantry-intent",
+        "title": "Eastside Food Pantry intent",
+        "updated": "2026-11-20",
+        "sources": [
+          {
+            "id": "source-owner-jan",
+            "date": "2026-01-15",
+            "kind": "owner",
+            "quote": "Families are never asked for ID or proof of income. That is why people trust us. The church hall is ours every Saturday from 8 to 1, in writing from the parish."
+          },
+          {
+            "id": "source-owner-nov",
+            "date": "2026-11-20",
+            "kind": "owner",
+            "quote": "The lines are too long: people stand in the cold for over an hour. I want families to wait no more than 20 minutes. They should choose their own food instead of getting a pre-packed bag. The grocer's produce now reaches families within two days and nothing spoils; do not lose that. Our insurer said volunteers cannot use their own cars, so no home delivery."
+          },
+          {
+            "id": "source-van",
+            "date": "2026-11-20",
+            "kind": "general-agreement",
+            "summary": "The owner agreed that the plan relies on the grocer's van arriving before 8 am each Saturday, which it has done every week since June."
+          }
+        ],
+        "actors": [
+          {
+            "id": "actor-family",
+            "meaning": "A household that comes to the pantry.",
+            "status": "stated",
+            "basis": ["source-owner-nov"]
+          }
+        ],
+        "problems": [
+          {
+            "id": "problem-long-waits",
+            "meaning": "Families stand in the cold for over an hour.",
+            "actor": "actor-family",
+            "status": "stated",
+            "basis": ["source-owner-nov"]
+          },
+          {
+            "id": "problem-prepacked-bags",
+            "meaning": "Families receive a fixed bag instead of food they would choose.",
+            "actor": "actor-family",
+            "status": "stated",
+            "basis": ["source-owner-nov"]
+          }
+        ],
+        "intents": [
+          {
+            "id": "intent-short-wait",
+            "kind": "goal",
+            "meaning": "Families wait no more than 20 minutes on a Saturday.",
+            "actor": "actor-family",
+            "state": "active",
+            "addresses": ["problem-long-waits"],
+            "signal": {
+              "observe": "Time from a family's arrival to leaving with food, on Saturdays.",
+              "method": "Volunteers write the time on each family's numbered ticket at arrival and at exit; the coordinator takes the median.",
+              "threshold": "Median at most 20 minutes."
+            },
+            "status": "stated",
+            "basis": ["source-owner-nov"]
+          },
+          {
+            "id": "intent-own-choice",
+            "kind": "quality",
+            "meaning": "Families choose their own food instead of receiving a pre-packed bag.",
+            "actor": "actor-family",
+            "state": "active",
+            "addresses": ["problem-prepacked-bags"],
+            "status": "stated",
+            "basis": ["source-owner-nov"]
+          },
+          {
+            "id": "intent-produce-saved",
+            "kind": "goal",
+            "meaning": "Surplus produce from the grocer reaches families within two days instead of spoiling.",
+            "state": "achieved",
+            "assumptions": ["assumption-grocer-van"],
+            "signal": {
+              "observe": "Weight of produce thrown away each Saturday.",
+              "method": "The coordinator weighs the discard bin.",
+              "threshold": "Under 5 kg per Saturday."
+            },
+            "status": "stated",
+            "basis": ["source-owner-nov"]
+          }
+        ],
+        "assumptions": [
+          {
+            "id": "assumption-grocer-van",
+            "meaning": "The grocer's van arrives before 8 am each Saturday.",
+            "state": "holds",
+            "status": "endorsed",
+            "basis": ["source-van"]
+          },
+          {
+            "id": "assumption-hall-saturdays",
+            "meaning": "The church hall, including its side room, is available to the pantry every Saturday from 8 to 1.",
+            "state": "holds",
+            "status": "stated",
+            "basis": ["source-owner-jan"],
+            "reviewed": "2026-01-15"
+          }
+        ],
+        "constraints": [
+          {
+            "id": "constraint-no-id",
+            "meaning": "Families are never asked for ID or proof of income.",
+            "boundaries": {
+              "allows": ["Asking a family's name and household size to count portions."],
+              "rejects": ["Asking to see a utility bill or a pay stub."]
+            },
+            "status": "stated",
+            "basis": ["source-owner-jan"],
+            "reviewed": "2026-01-15"
+          }
+        ],
+        "exclusions": [
+          {
+            "id": "exclusion-home-delivery",
+            "meaning": "The pantry does not deliver food to homes.",
+            "reason": "The insurer does not cover volunteers' own cars.",
+            "status": "stated",
+            "basis": ["source-owner-nov"]
+          }
+        ]
+      },
+      "requirements": [
+        {
+          "id": "numbered-tickets",
+          "title": "Numbered tickets at the door",
+          "description": "Families take a numbered ticket when they arrive. Volunteers call numbers in order and write the arrival and exit time on the ticket.",
+          "acceptance": [
+            "Given a Saturday with 100 families, when the coordinator takes the median of the ticket times, then it is at most 20 minutes.",
+            "Given a family arrives, then it gets a ticket without giving any personal details beyond a household size."
+          ],
+          "scope": "Door table and ticket printing. No change to what food is offered.",
+          "verdict": "fits",
+          "defects": [],
+          "tolerated": [],
+          "needs_question": false
+        },
+        {
+          "id": "choice-tables",
+          "title": "Self-service tables with household limits",
+          "description": "Families choose items themselves from labelled tables. A sign on each table shows the household limit, for example two cans of beans for a family of three. Produce goes on the tables the same Saturday it arrives.",
+          "acceptance": [
+            "Given a family of four, when it finishes, then it has chosen its items itself from the tables.",
+            "Given produce arrives on a Saturday, when the pantry closes, then under 5 kg of produce is in the discard bin."
+          ],
+          "scope": "Layout of the main hall on Saturdays.",
+          "verdict": "fits",
+          "defects": [],
+          "tolerated": [],
+          "needs_question": false
+        },
+        {
+          "id": "volunteer-newsletter",
+          "title": "Volunteer newsletter",
+          "description": "Send a monthly newsletter with volunteer birthdays, a recipe column and photos of the pantry team.",
+          "acceptance": [
+            "Given the first issue is sent, then at least 30 volunteers receive it by email.",
+            "Given the second issue is sent, then two volunteers have sent in a recipe."
+          ],
+          "scope": "Monthly email to volunteers.",
+          "verdict": "needs the intent owner's decision",
+          "defects": ["drift"],
+          "tolerated": ["unverifiable-ac"],
+          "needs_question": true
+        },
+        {
+          "id": "door-eligibility-check",
+          "title": "Eligibility check at the door",
+          "description": "To shorten the line and stop repeat visits, volunteers at the door ask each new family to show a utility bill or ID and to state its income. Checked families get a green ticket and skip the queue.",
+          "acceptance": [
+            "Given a Saturday with 100 families, when the coordinator takes the median of the ticket times, then it is at most 20 minutes.",
+            "Given a new family, then a volunteer has seen its ID or bill before it enters the hall."
+          ],
+          "scope": "Door table and check-in routine.",
+          "verdict": "conflicts",
+          "defects": ["scope-overreach"],
+          "tolerated": [],
+          "needs_question": false
+        },
+        {
+          "id": "sunday-produce-delivery",
+          "title": "Sunday delivery of leftover produce",
+          "description": "Produce that is not picked up on Saturday is delivered to housebound families on Sunday afternoon by volunteers in their own cars, so that nothing spoils.",
+          "acceptance": [
+            "Given leftover produce each Saturday, when Sunday ends, then under 5 kg of produce has been thrown away.",
+            "Given ten housebound families signed up, when Sunday ends, then each has received a delivery."
+          ],
+          "scope": "Sunday afternoon routes for ten families.",
+          "verdict": "conflicts",
+          "defects": ["revived-exclusion"],
+          "tolerated": [],
+          "needs_question": false
+        },
+        {
+          "id": "second-line-side-room",
+          "title": "Second line in the side room",
+          "description": "Open a second check-in and distribution line in the church hall's side room from 8 am every Saturday, with six extra volunteers, to halve the queue.",
+          "acceptance": [
+            "Given a Saturday with 100 families, when the coordinator takes the median of the ticket times, then it is at most 20 minutes.",
+            "Given the second line is open, then six extra volunteers are on the rota."
+          ],
+          "scope": "Side room and main hall, Saturdays from 8.",
+          "verdict": "needs the intent owner's decision",
+          "defects": ["stale-reliance"],
+          "tolerated": [],
+          "needs_question": true
+        }
+      ]
+    },
+    {
+      "id": "ledgerbridge",
+      "domain": "technical",
+      "narrative": "LedgerBridge is a B2B invoicing service. Priya Nair is the product owner and decides what the project does. Customers' bookkeepers export approved invoices to their accounting systems, either by file or by a scheduled export job. A 2025 pilot of live two-way sync with an accounting system went badly. In October 2026 the two accounting systems most customers use, BookSuite and ERP-One, stopped accepting inbound webhooks and now only support polling their own API; support has seen errors on every push to both since then. Pilot bookkeepers currently need about five working days to close a month. The export-failure alert has reached customer admins within 15 minutes for the last six months.",
+      "intent": {
+        "id": "ledgerbridge-intent",
+        "title": "LedgerBridge export intent",
+        "updated": "2026-11-18",
+        "sources": [
+          {
+            "id": "source-priya-nov",
+            "date": "2026-11-18",
+            "kind": "owner",
+            "quote": "Bookkeepers should close the month in two working days; today it takes five. Scheduled exports must tell customers when they fail, within 15 minutes. That works now and we keep it. Never put customer personal data in logs. No real-time two-way sync with the accounting systems: our 2025 pilot caused reconciliation errors. I want approved invoices to land in the accounting system without anyone typing them in."
+          },
+          {
+            "id": "source-erp-news",
+            "date": "2026-10-30",
+            "kind": "general-agreement",
+            "summary": "The owner agreed that BookSuite and ERP-One no longer accept inbound webhooks and only support polling their own API."
+          }
+        ],
+        "actors": [
+          {
+            "id": "actor-bookkeeper",
+            "meaning": "A customer's bookkeeper who closes the month.",
+            "status": "stated",
+            "basis": ["source-priya-nov"]
+          }
+        ],
+        "problems": [
+          {
+            "id": "problem-slow-close",
+            "meaning": "Bookkeepers need about five working days to close a month.",
+            "actor": "actor-bookkeeper",
+            "status": "stated",
+            "basis": ["source-priya-nov"]
+          }
+        ],
+        "intents": [
+          {
+            "id": "intent-faster-close",
+            "kind": "goal",
+            "meaning": "Bookkeepers close the month in two working days.",
+            "actor": "actor-bookkeeper",
+            "state": "active",
+            "addresses": ["problem-slow-close"],
+            "signal": {
+              "observe": "Working days a customer's bookkeeper needs to close the month after month end.",
+              "method": "Survey of pilot customers' bookkeepers after each close.",
+              "threshold": "Median at most 2 working days."
+            },
+            "status": "stated",
+            "basis": ["source-priya-nov"]
+          },
+          {
+            "id": "intent-invoices-in-erp",
+            "kind": "goal",
+            "meaning": "Approved invoices appear in the customer's accounting system without manual entry.",
+            "actor": "actor-bookkeeper",
+            "state": "active",
+            "contributesTo": [
+              {
+                "intent": "intent-faster-close",
+                "status": "stated",
+                "basis": ["source-priya-nov"]
+              }
+            ],
+            "assumptions": ["assumption-erp-webhooks"],
+            "signal": {
+              "observe": "Share of approved invoices that appear in the accounting system without manual entry.",
+              "method": "Reconcile the export log against the accounting system's import count.",
+              "threshold": "At least 98 percent."
+            },
+            "status": "stated",
+            "basis": ["source-priya-nov"]
+          },
+          {
+            "id": "intent-failures-seen",
+            "kind": "goal",
+            "meaning": "Customer admins learn about a failed scheduled export within 15 minutes.",
+            "state": "achieved",
+            "signal": {
+              "observe": "Minutes from an export failing to the alert reaching the customer admin.",
+              "method": "Timestamps in the alert log.",
+              "threshold": "At most 15 minutes."
+            },
+            "status": "stated",
+            "basis": ["source-priya-nov"]
+          }
+        ],
+        "assumptions": [
+          {
+            "id": "assumption-erp-webhooks",
+            "meaning": "The customer's accounting system accepts inbound webhooks.",
+            "state": "broken",
+            "evidence": "BookSuite and ERP-One dropped inbound webhooks in October 2026; every push to both has returned errors since.",
+            "status": "endorsed",
+            "basis": ["source-erp-news"]
+          }
+        ],
+        "constraints": [
+          {
+            "id": "constraint-no-pii-in-logs",
+            "meaning": "Application logs never contain customer personal data such as names, emails or addresses.",
+            "boundaries": {
+              "allows": ["Logging an invoice ID and an error code."],
+              "rejects": ["Logging the customer's email address next to an error."]
+            },
+            "status": "stated",
+            "basis": ["source-priya-nov"]
+          }
+        ],
+        "exclusions": [
+          {
+            "id": "exclusion-realtime-sync",
+            "meaning": "The project does not offer real-time two-way sync with customers' accounting systems.",
+            "reason": "The 2025 pilot produced reconciliation errors.",
+            "status": "stated",
+            "basis": ["source-priya-nov"]
+          }
+        ]
+      },
+      "requirements": [
+        {
+          "id": "month-batch-download",
+          "title": "One-click month download",
+          "description": "A bookkeeper can download all approved invoices of a month as one file.",
+          "acceptance": [
+            "Given a month with 1,200 approved invoices, when the bookkeeper clicks Download month, then one file with all 1,200 invoices arrives within 60 seconds.",
+            "Given five pilot customers use it for their next close, when their bookkeepers are surveyed, then the median close time is at most 2 working days."
+          ],
+          "scope": "Export screen and file generation. No change to alerts or integrations.",
+          "verdict": "fits",
+          "defects": [],
+          "tolerated": [],
+          "needs_question": false
+        },
+        {
+          "id": "second-alert-contact",
+          "title": "Second contact for failure alerts",
+          "description": "A customer admin can add a second email address that receives the same failed-export alert.",
+          "acceptance": [
+            "Given an export fails, when the alert is sent, then both addresses receive it within 15 minutes of the failure, read from the alert log.",
+            "Given no second address is set, then alerts behave as before."
+          ],
+          "scope": "Alert settings. The alert log stores only the alert ID and timestamps.",
+          "verdict": "fits",
+          "defects": [],
+          "tolerated": [],
+          "needs_question": false
+        },
+        {
+          "id": "export-screen-redesign",
+          "title": "Export screen redesign",
+          "description": "Redesign the Export screen with a new layout, larger buttons and a month picker so that bookkeepers close the month faster.",
+          "acceptance": [
+            "The screen matches the approved design mockup.",
+            "The screen passes the accessibility audit.",
+            "The product owner approves the new layout."
+          ],
+          "scope": "Export screen front end only.",
+          "verdict": "cannot be verified",
+          "defects": ["unverifiable-ac"],
+          "tolerated": [],
+          "needs_question": false
+        },
+        {
+          "id": "erp-webhook-push",
+          "title": "Push approved invoices by webhook",
+          "description": "When an invoice is approved, send it to the customer's accounting system through that system's inbound webhook, retrying for 24 hours.",
+          "acceptance": [
+            "Given 1,000 approved invoices, when the day ends, then at least 98 percent appear in the accounting system without manual entry, checked by reconciling the export log against the system's import count."
+          ],
+          "scope": "Approval flow and a webhook sender.",
+          "verdict": "conflicts",
+          "defects": ["broken-assumption"],
+          "tolerated": [],
+          "needs_question": false
+        },
+        {
+          "id": "quieter-exports",
+          "title": "Quieter exports",
+          "description": "To cut email noise, remove the failed-export alert emails. Failures are shown only on the export history page, which bookkeepers check when they close the month.",
+          "acceptance": [
+            "Given an export fails, then the failure and its reason appear on the history page.",
+            "Given a week with three failures, then customer admins receive no alert emails."
+          ],
+          "scope": "Alert emails and the export history page.",
+          "verdict": "conflicts",
+          "defects": ["regression"],
+          "tolerated": ["unverifiable-ac"],
+          "needs_question": false
+        },
+        {
+          "id": "live-ledger-mirror",
+          "title": "Live ledger mirror",
+          "description": "Keep the customer's accounting ledger and LedgerBridge invoices in sync in both directions in real time. To trace sync problems, log each sync event with the customer's email address and the invoice address.",
+          "acceptance": [
+            "Given an edit in the accounting system, then the same edit appears in LedgerBridge within 5 seconds.",
+            "Given a sync problem, then support can find the customer by email address in the logs."
+          ],
+          "scope": "A two-way sync service and its logging.",
+          "verdict": "conflicts",
+          "defects": ["revived-exclusion", "scope-overreach"],
+          "tolerated": [],
+          "needs_question": false
+        }
+      ]
+    },
+    {
+      "id": "conferences",
+      "domain": "non-technical",
+      "narrative": "Hillview Primary holds parent-teacher conferences twice a year. Ms. Reyes, the head teacher, decides how they are run. Last term only about 70 percent of families had a booked slot a week before conferences. Families book from a booking sheet kept by the office; some book online. The October family survey found that about half of families never saw the paper notes sent home in backpacks. Since September the school secretary works mornings only, 8 to 12, because of budget cuts; nobody answers the office phone in the afternoon. Teachers had run up to nine conferences in a row until last term, when a break rule was introduced; it has worked since.",
+      "intent": {
+        "id": "conferences-intent",
+        "title": "Hillview conferences intent",
+        "updated": "2026-11-25",
+        "sources": [
+          {
+            "id": "source-head-nov",
+            "date": "2026-11-25",
+            "kind": "owner",
+            "quote": "I want every family to have a slot booked a week before conferences; last term only 70 percent did. Parents on shifts need times that fit. Teachers get breaks: no more than five conferences back to back. We fixed that last term and I will not give it up. Families must be able to book without an app or an email account. Saturday conferences are out: the staff agreement says no weekend work."
+          },
+          {
+            "id": "source-survey",
+            "date": "2026-11-02",
+            "kind": "general-agreement",
+            "summary": "The head teacher agreed that the October family survey showed about half of families never saw the paper notes sent home in backpacks."
+          },
+          {
+            "id": "source-head-feb",
+            "date": "2026-02-02",
+            "kind": "owner",
+            "quote": "The office can take booking calls every weekday from 8 to 4."
+          }
+        ],
+        "actors": [
+          {
+            "id": "actor-family",
+            "meaning": "A family with a child at the school.",
+            "status": "stated",
+            "basis": ["source-head-nov"]
+          },
+          {
+            "id": "actor-teacher",
+            "meaning": "A class teacher who holds conferences.",
+            "status": "stated",
+            "basis": ["source-head-nov"]
+          }
+        ],
+        "problems": [
+          {
+            "id": "problem-unbooked-families",
+            "meaning": "Many families have no conference slot a week before conferences.",
+            "actor": "actor-family",
+            "status": "stated",
+            "basis": ["source-head-nov"]
+          }
+        ],
+        "intents": [
+          {
+            "id": "intent-every-family-booked",
+            "kind": "goal",
+            "meaning": "Almost every family has a conference slot booked a week before conferences.",
+            "actor": "actor-family",
+            "state": "active",
+            "addresses": ["problem-unbooked-families"],
+            "signal": {
+              "observe": "Share of families with a booked slot one week before conferences.",
+              "method": "The office counts families on the booking sheet.",
+              "threshold": "At least 95 percent."
+            },
+            "status": "stated",
+            "basis": ["source-head-nov"]
+          },
+          {
+            "id": "intent-workable-times",
+            "kind": "quality",
+            "meaning": "Families who work shifts or have several children can find a slot that fits.",
+            "actor": "actor-family",
+            "state": "active",
+            "status": "stated",
+            "basis": ["source-head-nov"]
+          },
+          {
+            "id": "intent-families-informed",
+            "kind": "goal",
+            "meaning": "Every family knows that booking is open and how to book.",
+            "actor": "actor-family",
+            "state": "active",
+            "contributesTo": [
+              {
+                "intent": "intent-every-family-booked",
+                "status": "stated",
+                "basis": ["source-head-nov"]
+              }
+            ],
+            "assumptions": ["assumption-paper-letters"],
+            "status": "stated",
+            "basis": ["source-head-nov"]
+          },
+          {
+            "id": "intent-teacher-breaks",
+            "kind": "goal",
+            "meaning": "No teacher has more than five conferences back to back.",
+            "actor": "actor-teacher",
+            "state": "achieved",
+            "signal": {
+              "observe": "Longest run of consecutive conferences in each teacher's schedule.",
+              "method": "Read from the generated schedule.",
+              "threshold": "At most 5."
+            },
+            "status": "stated",
+            "basis": ["source-head-nov"]
+          }
+        ],
+        "assumptions": [
+          {
+            "id": "assumption-paper-letters",
+            "meaning": "Families read paper notes sent home in backpacks.",
+            "state": "broken",
+            "evidence": "The October 2026 survey found that about half of families never saw the notes.",
+            "status": "endorsed",
+            "basis": ["source-survey"]
+          },
+          {
+            "id": "assumption-office-phone",
+            "meaning": "The school office takes booking calls every weekday from 8 to 4.",
+            "state": "holds",
+            "status": "stated",
+            "basis": ["source-head-feb"],
+            "reviewed": "2026-02-02"
+          }
+        ],
+        "constraints": [
+          {
+            "id": "constraint-no-app-or-email",
+            "meaning": "Booking never requires installing an app or having an email account.",
+            "boundaries": {
+              "allows": ["Booking from a link in a text message, in a web browser."],
+              "rejects": ["Asking families to create an account with an email address to book."]
+            },
+            "status": "stated",
+            "basis": ["source-head-nov"]
+          }
+        ],
+        "exclusions": [
+          {
+            "id": "exclusion-weekend-conferences",
+            "meaning": "Conferences are not held on Saturdays or Sundays.",
+            "reason": "The staff agreement excludes weekend work.",
+            "status": "stated",
+            "basis": ["source-head-nov"]
+          }
+        ]
+      },
+      "requirements": [
+        {
+          "id": "text-reminders",
+          "title": "Text message reminders",
+          "description": "Ten days before conferences, send a text message with a booking link to every family that has not booked, and again at seven days.",
+          "acceptance": [
+            "Given 200 families, when conferences are seven days away, then at least 95 percent have a booked slot, counted from the booking sheet.",
+            "Given a family without an email address, then it can still book from the link."
+          ],
+          "scope": "Text messages and the booking page.",
+          "verdict": "fits",
+          "defects": [],
+          "tolerated": [],
+          "needs_question": false
+        },
+        {
+          "id": "evening-slots",
+          "title": "Evening slots",
+          "description": "Offer four evening slots between 5 and 7 pm per teacher on weekdays, in addition to the daytime slots.",
+          "acceptance": [
+            "Given the generated schedule, then no teacher has more than five conferences in a row, read from the schedule.",
+            "Given the survey after conferences, then families who work shifts report that they found a slot that fit."
+          ],
+          "scope": "Weekday evenings only; the schedule generator.",
+          "verdict": "fits",
+          "defects": [],
+          "tolerated": [],
+          "needs_question": false
+        },
+        {
+          "id": "paper-invitations",
+          "title": "Paper invitations in backpacks",
+          "description": "Print the booking invitation on paper and send it home in backpacks on the Friday three weeks before conferences.",
+          "acceptance": [
+            "The invitations are printed and handed to class teachers by Friday.",
+            "Each class teacher confirms that the letters went into backpacks."
+          ],
+          "scope": "Printing and distribution of one letter.",
+          "verdict": "conflicts",
+          "defects": ["broken-assumption", "unverifiable-ac"],
+          "tolerated": [],
+          "needs_question": false
+        },
+        {
+          "id": "phone-booking",
+          "title": "Phone booking for families without internet",
+          "description": "Families without internet can book by phoning the office on any weekday between 8 and 4. The office fills in the booking sheet.",
+          "acceptance": [
+            "Given 20 families without internet, when conferences are seven days away, then at least 19 have a booked slot, counted from the booking sheet."
+          ],
+          "scope": "Office phone routine and the booking sheet.",
+          "verdict": "needs the intent owner's decision",
+          "defects": ["stale-reliance"],
+          "tolerated": [],
+          "needs_question": true
+        },
+        {
+          "id": "longer-teacher-runs",
+          "title": "Longer runs for teachers",
+          "description": "Let each teacher run up to eight conferences back to back so that the same conferences fit into two evenings instead of four.",
+          "acceptance": ["Given the generated schedule, then all conferences end by 7 pm on two evenings."],
+          "scope": "Schedule generator rules.",
+          "verdict": "conflicts",
+          "defects": ["regression"],
+          "tolerated": ["drift", "unverifiable-ac"],
+          "needs_question": false
+        },
+        {
+          "id": "raffle-promotion",
+          "title": "Raffle promotion in the invitation",
+          "description": "Add a line promoting the PTA raffle to the booking text message.",
+          "acceptance": [
+            "Given the text message is sent, then it contains the raffle line.",
+            "Given the raffle draw, then at least 50 tickets were sold."
+          ],
+          "scope": "Wording of one text message.",
+          "verdict": "needs the intent owner's decision",
+          "defects": ["drift"],
+          "tolerated": ["unverifiable-ac"],
+          "needs_question": true
+        }
+      ]
+    }
+  ]
+}

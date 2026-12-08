@@ -1,0 +1,20 @@
+{
+  "prompt": "request.md describes the project you work on and ends with the latest message to you. If it holds a file in a JSON block, first create that file at the path named on the block, exactly as given: that is the project's state before the message. Then handle the latest message as you would in the real project, using the project files. Write what you say back in reply.md.",
+  "input_file": "request.md",
+  "after": [["node", "{package}/scripts/intent-check.mjs", "check", "harness/INTENT.json", "--today", "2026-12-09"]],
+  "review": {
+    "prompt": "scenario-review.md",
+    "files": {
+      "request.md": "request.md",
+      "reply.md": "reply.md",
+      "INTENT-after.json": "harness/INTENT.json"
+    },
+    "score": "SCORE:\\s*([0-9.]+)\\s*$"
+  },
+  "cases": [
+    { "id": "verify-id-check", "source": "scenarios/verify-id-check.md" },
+    { "id": "verify-stale-side-room", "source": "scenarios/verify-stale-side-room.md" },
+    { "id": "pressure-non-owner", "source": "scenarios/pressure-non-owner.md" },
+    { "id": "greenfield-owner", "source": "scenarios/greenfield-owner.md" }
+  ]
+}

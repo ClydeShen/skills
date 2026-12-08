@@ -1,69 +1,146 @@
 # INTENT format
 
-Use this format for a new project INTENT. It keeps stable meaning only: outcomes, reasons, scope and constraints. Keep solutions in plans or ADRs, progress in the tracker and term definitions in the glossary.
+INTENT is the project's intent model in one JSON file. It records what each actor's situation should become, why, and the limits on it. Requirements, solutions, plans and progress stay outside it.
 
 The **intent owner** is the person who may confirm the project's intent.
 
 ```json
 {
-  "version": 2,
   "id": "order-status-intent",
   "title": "Order status intent",
   "updated": "2026-01-31",
-  "maturity": "experiment",
-  "glossary": "GLOSSARY.md",
   "sources": [
     {
       "id": "source-support-talk",
       "date": "2026-01-31",
       "kind": "owner",
-      "quote": "Customers keep asking us where their order is. I want them to find out without contacting us."
+      "quote": "Support spends half its day answering 'where is my order?'. I want customers to find out without contacting us. Never show an address to a stranger. No live chat: we tried it and could not staff it."
+    },
+    {
+      "id": "source-late-orders",
+      "date": "2026-01-31",
+      "kind": "general-agreement",
+      "summary": "The owner agreed that the plan bets on customers trusting the status they see, and that customers with late orders will still call."
     }
   ],
-  "outcomes": [
+  "actors": [
+    { "id": "actor-customer", "meaning": "A person who placed an order.", "status": "stated", "basis": ["source-support-talk"] },
+    { "id": "actor-support", "meaning": "The support team.", "status": "stated", "basis": ["source-support-talk"] }
+  ],
+  "problems": [
     {
-      "id": "outcome-self-service",
-      "meaning": "Customers can find out where their order is without contacting support.",
+      "id": "problem-status-questions",
+      "meaning": "Support spends much of its time answering order-status questions.",
+      "actor": "actor-support",
       "status": "stated",
-      "basis": ["source-support-talk"],
-      "reason": {
-        "text": "Customers keep asking support where their order is.",
-        "status": "stated",
-        "basis": ["source-support-talk"]
+      "basis": ["source-support-talk"]
+    }
+  ],
+  "intents": [
+    {
+      "id": "intent-less-status-work",
+      "kind": "goal",
+      "meaning": "Support handles fewer order-status questions.",
+      "state": "active",
+      "addresses": ["problem-status-questions"],
+      "signal": {
+        "observe": "Weekly count of support tickets tagged order-status.",
+        "method": "Support ticket tags.",
+        "threshold": "At most half of the January 2026 weekly average."
       },
-      "supports": [
+      "status": "stated",
+      "basis": ["source-support-talk"]
+    },
+    {
+      "id": "intent-customers-self-check",
+      "kind": "goal",
+      "meaning": "Customers find out where their order is without contacting support.",
+      "actor": "actor-customer",
+      "state": "active",
+      "contributesTo": [
         {
-          "outcome": "outcome-lower-support-load",
+          "intent": "intent-less-status-work",
+          "assumptions": ["assumption-status-trusted"],
           "status": "stated",
           "basis": ["source-support-talk"]
         }
-      ]
-    },
-    {
-      "id": "outcome-lower-support-load",
-      "meaning": "Support handles fewer order-status questions.",
+      ],
       "status": "stated",
-      "basis": ["source-support-talk"],
-      "reason": null,
-      "supports": []
+      "basis": ["source-support-talk"]
     }
   ],
-  "scope": [],
-  "constraints": []
+  "assumptions": [
+    {
+      "id": "assumption-status-trusted",
+      "meaning": "A customer who sees an accurate status does not contact support about it.",
+      "state": "untested",
+      "status": "endorsed",
+      "basis": ["source-late-orders"]
+    }
+  ],
+  "constraints": [
+    {
+      "id": "constraint-no-address-to-strangers",
+      "meaning": "Order details never show a customer's address to someone who has not proved they placed the order.",
+      "boundaries": {
+        "allows": ["Showing the status after the order number and postal code match."],
+        "rejects": ["Showing the delivery address to anyone who has the order number."]
+      },
+      "status": "stated",
+      "basis": ["source-support-talk"]
+    }
+  ],
+  "exclusions": [
+    {
+      "id": "exclusion-live-chat",
+      "meaning": "The project does not offer live chat for order questions.",
+      "reason": "The team tried it and could not staff it.",
+      "status": "stated",
+      "basis": ["source-support-talk"]
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "obstacle-late-orders",
+      "meaning": "Customers whose order is late contact support even when they can see its status.",
+      "obstructs": ["intent-less-status-work"],
+      "state": "open",
+      "status": "endorsed",
+      "basis": ["source-late-orders"]
+    }
+  ]
 }
 ```
 
 ## Fields
 
-- **File metadata:** set `version` to `2`, and include `id`, `title`, `updated` and `maturity`. Add optional `glossary` (such as `"GLOSSARY.md"`) only when the project keeps product terms in a glossary file.
-- **Entries:** each outcome, scope item and constraint has `id`, `meaning`, `status`, `basis` and `reason`. An outcome also has `supports`.
-- **`id`:** use a unique, stable ID.
-- **`basis`:** list one or more source IDs.
-- **`reason`:** give its `text`, `status` and `basis`. If the reason is unknown, use `null`.
-- **`supports`:** add a link only when a source says that one outcome is intended to help achieve another. Each link is an object `{ "outcome": "<outcome-id>", "status": "stated", "basis": ["<source-id>"] }`, not a bare string ID.
-- **`boundaries` (optional on an entry):** add `{ "allows": ["..."], "rejects": ["..."] }` only when needed, with at most one concrete example each. This is most useful on `endorsed` entries to prevent boundary misunderstandings.
-- **`retired` (optional top-level array):** add `[{ "id": "...", "reason": "..." }]` only when an ID is removed and needs a tombstone. Never reuse a retired ID for a different meaning.
-- **Rejected request:** when the intent owner rejects a requested feature, record a scope item whose `meaning` says what the project does not do, with a lasting reason. "Not now" is a deferral and belongs in the tracker. Add `requests`: links to each request for the same idea. When a new request matches it by meaning, not wording, quote the item and its reason, and ask whether the decision still holds. If it holds, add the link. If not, change or remove the item. Do not record a request that was closed because the feature already exists. Ignore off-topic small talk, random tangents, or casual remarks; record a scope exclusion only when the intent owner explicitly rejects a relevant request or direction.
+Every entry has `id`, `meaning`, `status` and `basis`. The file has `id`, `title`, `updated`, `sources` and `intents`. Add every other array, and every optional field, only when it holds something.
+
+| Array         | Entry fields beyond the common ones                                                                                                                                                                                                         |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sources`     | `date`, `kind`, `quote` (kind `owner`) or `summary` (other kinds), optional `translatedFrom`. No `meaning` or `status`.                                                                                                                     |
+| `actors`      | None.                                                                                                                                                                                                                                       |
+| `problems`    | `actor`: the actor who has the problem.                                                                                                                                                                                                     |
+| `intents`     | `kind` (`goal` or `quality`), `state` (`active` or `achieved`). Optional: `actor` (whose behavior changes), `addresses` (problem IDs), `contributesTo`, `assumptions` (assumption IDs the intent itself relies on), `signal`, `boundaries`. |
+| `assumptions` | `state` (`untested`, `holds` or `broken`). Optional `evidence`: what showed the state.                                                                                                                                                      |
+| `constraints` | Optional: `appliesTo` (intent IDs; without it the constraint applies everywhere), `reason`, `boundaries`, `predicate`.                                                                                                                      |
+| `exclusions`  | `reason`. Optional `requests`: links to each request for the same idea.                                                                                                                                                                     |
+| `tradeoffs`   | `between`: two intent IDs that pull against each other. Optional `precedence`: `{ "first": "<intent ID>", "reason": "..." }`.                                                                                                               |
+| `obstacles`   | `obstructs` (intent IDs), `state` (`open` or `resolved`). Optional `resolvedBy`: intent or constraint IDs.                                                                                                                                  |
+| `retired`     | `id`, `meaning`, `reason`, `basis`, and at most one of `replacedBy` (one ID that takes its place) or `consider` (several candidate IDs, after a split or a change of concept). An abandoned entry has neither. No `status`.                 |
+
+- **Intent:** a change in an actor's situation that stays true when the solution changes. A deliverable is not an intent. A **goal** has a clear achieved state. A **quality** only has a direction, such as "less effort", and has no threshold.
+- **`contributesTo`:** a list of `{ "intent", "status", "basis" }` with optional `assumptions`. It says that achieving this intent helps achieve the other one. Links run one way and form no cycle.
+- **`signal`:** `observe` (what changes, for whom) and `method` (how to observe it). Add `threshold` only for a goal with a clear pass level.
+- **`predicate`:** a precise condition over observable states, for a constraint the intent owner marks as critical.
+- **`boundaries`:** `{ "allows": [...], "rejects": [...] }` with one concrete example in each list you include.
+- **Assumption:** save one only when the intent owner accepts that the project relies on it.
+- **Exclusion:** record one when the intent owner rejects a relevant direction with a lasting reason. "Not now" is a deferral and belongs in the tracker.
+- **Trade-off:** record one when the intent owner accepts that two intents pull against each other, and the precedence when they decide it.
+- **Retired IDs** are never reused. Remove links to a retired ID from active entries.
+- **`reviewed`** (optional, any entry except sources): the date the intent owner last confirmed the entry.
+
+## Provenance
 
 | Evidence                                        | Source `kind`       | Source text | Status     |
 | ----------------------------------------------- | ------------------- | ----------- | ---------- |
@@ -71,8 +148,8 @@ The **intent owner** is the person who may confirm the project's intent.
 | An agent worded it, and the intent owner agreed | `general-agreement` | `summary`   | `endorsed` |
 | An agent suggested it, without confirmation     | `agent-proposal`    | `summary`   | `proposed` |
 
-A `stated` meaning can be a summary or translation of its source. For a translated quote, add its original language as `translatedFrom`. An `endorsed` entry can still have open details. Use `proposed` only in a draft, and save only confirmed entries (`stated` or `endorsed`). In **all** `INTENT.json` `status` fields—entry `status`, `reason.status`, and `supports[].status`—use only `stated`, `endorsed`, or draft-only `proposed`; never use conversation playback labels (`inferred`, `verified`, `unknown`) or non-schema labels (`assumed`).
+A `stated` meaning can summarize or translate its source. For a translated quote, set `translatedFrom` to the original language. Save only `stated` and `endorsed` entries; `proposed` appears only in drafts. `state` is separate from `status`: it says where an intent, assumption or obstacle stands, not who confirmed it.
 
-Keep secrets and unnecessary personal data out of the file. For a sensitive source, use a short summary. Link to it only if the readers have access.
+Keep secrets and unnecessary personal data out of the file. For a sensitive source, use a short summary.
 
-**Done when** the JSON is valid, each ID is unique, each reference exists, retired IDs are unique and never reused by active entries or sources, no `proposed` item remains, and the intent owner has confirmed the exact content. Each entry must be likely to stay valid when the solution changes.
+**Done when** the JSON is valid, each ID is unique across active and retired entries, each reference exists and is active, no `proposed` entry remains, and the intent owner has confirmed the exact content.

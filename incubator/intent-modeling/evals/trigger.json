@@ -1,5 +1,6 @@
 {
   "note": "Real-agent trigger cases. 'skip' cases are near misses that the skill must leave alone.",
+  "companions": ["companions/grilling.md"],
   "cases": [
     {
       "id": "say-it-back",
@@ -13,18 +14,28 @@
     },
     {
       "id": "update-intent-file",
-      "request": "Our project has an INTENT file with its outcomes, scope and constraints. Help me decide whether it needs to change after this epic. Users can now reset their own passwords, as planned.",
+      "request": "Our project has an INTENT file with its intents, constraints and rejected directions. Users can now reset their own passwords, as planned. Help me decide whether the file needs to change.",
+      "expect": "trigger"
+    },
+    {
+      "id": "verify-story",
+      "request": "Check this story against our project's intent before we start: 'As a customer, I can see my order's latest carrier scan. AC: the page shows the scan for a given order number.'",
+      "expect": "trigger"
+    },
+    {
+      "id": "verify-plan",
+      "request": "Our project keeps an INTENT file. Before we start, check whether this plan still serves it: we move all order emails to a queue so that checkout gets faster.",
       "expect": "trigger"
     },
     {
       "id": "grill-plan",
       "request": "Grill me on this plan before I commit to it: we move all order emails to a queue so that checkout gets faster.",
-      "expect": "trigger"
+      "expect": "skip"
     },
     {
       "id": "sharpen-terms",
       "request": "In our discussion we keep saying 'claim', 'case' and 'file' for what might be the same thing. Our project has a glossary. Help me sharpen these terms before we plan.",
-      "expect": "trigger"
+      "expect": "skip"
     },
     {
       "id": "clear-edit",

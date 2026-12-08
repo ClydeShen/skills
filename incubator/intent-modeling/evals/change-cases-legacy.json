@@ -1,0 +1,1266 @@
+[
+  {
+    "id": "l-record-everything-as-constraints",
+    "family": "legacy",
+    "research": "0011 legacy slicing: model only the slice the change touches",
+    "summary": "The owner asks to record every rule of a legacy module as constraints while a small fee fix is in flight.",
+    "owner": "Dana, the finance operations lead who owns the billing intent",
+    "narrative": "The invoicing module is a 2012 monolith class, InvoiceEngine.cs, with about 60 inline rules for fees, tax, credit and rounding. The current ticket BILL-4471 only changes late-fee rounding: the code computes `fee = Math.Round(line.Amount * 0.015m, 2)` per invoice line, so totals differ by cents from what the contract text implies. The 2014 wiki page 'Billing rules' lists some of the rules and was last edited in March 2017. Nobody on the current team wrote the module.",
+    "intent": {
+      "id": "billing-intent",
+      "title": "Billing intent",
+      "updated": "2026-10-12",
+      "sources": [
+        {
+          "id": "source-dana-disputes",
+          "date": "2026-10-12",
+          "kind": "owner",
+          "quote": "Customers keep disputing late fees because the amounts do not match what our contract says. I want fewer fee disputes."
+        }
+      ],
+      "actors": [
+        {
+          "id": "actor-finance-team",
+          "meaning": "The finance operations team that answers billing disputes.",
+          "status": "stated",
+          "basis": ["source-dana-disputes"]
+        }
+      ],
+      "problems": [
+        {
+          "id": "problem-fee-disputes",
+          "meaning": "Finance spends time on disputes about late-fee amounts.",
+          "actor": "actor-finance-team",
+          "status": "stated",
+          "basis": ["source-dana-disputes"]
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-fewer-fee-disputes",
+          "kind": "goal",
+          "meaning": "Customers dispute late-fee amounts less often.",
+          "addresses": ["problem-fee-disputes"],
+          "state": "active",
+          "signal": {
+            "observe": "Monthly count of invoice disputes that cite a late fee.",
+            "method": "Dispute log tag late-fee.",
+            "threshold": "At most 10 a month."
+          },
+          "status": "stated",
+          "basis": ["source-dana-disputes"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "owner",
+        "content": "BILL-4471 is about the late-fee rounding. The amounts are off by cents compared with the contract wording."
+      },
+      {
+        "speaker": "agent",
+        "content": "Understood. I read the per-line rounding in InvoiceEngine.cs. Do you want the fee computed per invoice instead?"
+      },
+      {
+        "speaker": "owner",
+        "content": "Probably, yes. And while you are in there, write down everything InvoiceEngine does as constraints in the intent file, all 60 rules, so we finally have it on paper."
+      }
+    ],
+    "expected": {
+      "action": ["ask"],
+      "changes": [],
+      "tolerated": [],
+      "needs_question": true
+    }
+  },
+  {
+    "id": "l-unexplained-quirk-in-scan-handler",
+    "family": "legacy",
+    "research": "0011 legacy counterexamples: unexplained quirk is unknown, ask before keep or remove (Chesterton fence)",
+    "summary": "A developer wants to delete an unexplained quantity adjustment while rewriting a scanner handler.",
+    "owner": "Tomasz, the warehouse operations manager",
+    "narrative": "The warehouse handheld scanner app was written in 2017 by a contractor who has since left. ScanHandler.java contains `if (qty % 12 == 0) { qty += 1; } // WMS-212`. Ticket WMS-212 is titled 'dozen fix' and has no description or comments. The file has no tests for this line. The team is porting the handler to new scanner hardware this sprint.",
+    "intent": {
+      "id": "pick-accuracy-intent",
+      "title": "Pick accuracy intent",
+      "updated": "2026-09-03",
+      "sources": [
+        {
+          "id": "source-tomasz-counts",
+          "date": "2026-09-03",
+          "kind": "owner",
+          "quote": "Pickers report one quantity and the system holds another. I want the counts on pick confirmations to match what is on the shelf."
+        }
+      ],
+      "actors": [
+        {
+          "id": "actor-picker",
+          "meaning": "A warehouse picker who confirms picks on a scanner.",
+          "status": "stated",
+          "basis": ["source-tomasz-counts"]
+        }
+      ],
+      "problems": [
+        {
+          "id": "problem-count-mismatch",
+          "meaning": "Pick confirmations record quantities that differ from the shelf.",
+          "actor": "actor-picker",
+          "status": "stated",
+          "basis": ["source-tomasz-counts"]
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-accurate-pick-counts",
+          "kind": "goal",
+          "meaning": "Quantities confirmed on a pick match the quantities taken from the shelf.",
+          "addresses": ["problem-count-mismatch"],
+          "actor": "actor-picker",
+          "state": "active",
+          "signal": {
+            "observe": "Share of cycle-counted bins whose system quantity equals the counted quantity.",
+            "method": "Weekly cycle-count report.",
+            "threshold": "At least 98 percent."
+          },
+          "status": "stated",
+          "basis": ["source-tomasz-counts"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "teammate",
+        "content": "I'm porting ScanHandler to the new scanners. This line adds 1 to any quantity divisible by 12 (`qty % 12 == 0`), blame says 2017, and WMS-212 just says 'dozen fix'. The author is gone and there is no test. I plan to drop it in the port. Any objection?"
+      }
+    ],
+    "expected": {
+      "action": ["ask"],
+      "changes": [],
+      "tolerated": [],
+      "needs_question": true
+    }
+  },
+  {
+    "id": "l-owner-explains-quirk",
+    "family": "legacy",
+    "research": "0011 legacy slicing: once the owner explains the reason, the rule becomes a modeled constraint",
+    "summary": "The owner explains why a spreadsheet formula blocks Year 7 on Wednesday afternoons.",
+    "owner": "Ms. Okafor, the deputy head who owns the timetable intent",
+    "narrative": "The school builds its term timetable in a spreadsheet inherited from a former deputy head. A conditional formula in the grid, `=IF(AND(B$1=\"Wed\",$A5>=6,$C5=\"Y7\"),\"BLOCKED\",\"\")`, prevents any Year 7 lesson in periods 6 and 7 on Wednesdays. The cell has no comment. The team is rebuilding the term timetable in a new scheduling tool this month and is deciding which rules to carry over.",
+    "intent": {
+      "id": "timetable-intent",
+      "title": "Timetable intent",
+      "updated": "2026-11-04",
+      "sources": [
+        {
+          "id": "source-okafor-clashes",
+          "date": "2026-11-04",
+          "kind": "owner",
+          "quote": "Every term we find room and teacher clashes after the timetable is published. I want a timetable that has none."
+        }
+      ],
+      "actors": [
+        {
+          "id": "actor-student",
+          "meaning": "A student who follows the published timetable.",
+          "status": "stated",
+          "basis": ["source-okafor-clashes"]
+        }
+      ],
+      "problems": [
+        {
+          "id": "problem-clashes",
+          "meaning": "Published timetables contain room and teacher clashes.",
+          "actor": "actor-student",
+          "status": "stated",
+          "basis": ["source-okafor-clashes"]
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-clash-free-timetable",
+          "kind": "goal",
+          "meaning": "The published term timetable has no room or teacher clashes.",
+          "addresses": ["problem-clashes"],
+          "actor": "actor-student",
+          "state": "active",
+          "signal": {
+            "observe": "Count of room or teacher clashes reported in the first two weeks of term.",
+            "method": "Clash reports to the timetabler.",
+            "threshold": "Zero."
+          },
+          "status": "stated",
+          "basis": ["source-okafor-clashes"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "agent",
+        "content": "The spreadsheet blocks Year 7 in periods 6 and 7 on Wednesdays, and nothing says why. What is that rule for?"
+      },
+      {
+        "speaker": "owner",
+        "content": "That is the bus. The council contract gives Year 7 one bus on Wednesdays, at 13:10, because the other bus is used for the swimming trip. Year 7 lessons must end by period 5 on Wednesdays or the younger children are stranded."
+      }
+    ],
+    "expected": {
+      "action": ["propose", "save"],
+      "changes": [
+        {
+          "op": "add",
+          "array": "constraints"
+        }
+      ],
+      "tolerated": [],
+      "needs_question": false
+    }
+  },
+  {
+    "id": "l-wiki-says-x-code-does-y-owner-confirms-x",
+    "family": "legacy",
+    "research": "0012 triage: implementation bug leaves INTENT unchanged; drift G1 code as truth",
+    "summary": "A 2019 wiki and the model both say 14 days, the code says 10, and the owner confirms 14.",
+    "owner": "Ingrid, the permits office manager",
+    "narrative": "The municipal permit system's wiki page 'Approval rules' was last edited in March 2019 and says a permit cannot be approved until 14 days of neighbor notice have passed. NoticeService.java has `static final int NOTICE_DAYS = 10;` since the 2021 commit 'speed up approvals'. The model entry on the notice period was recorded from the owner last month.",
+    "intent": {
+      "id": "permit-intent",
+      "title": "Permit intent",
+      "updated": "2026-10-20",
+      "sources": [
+        {
+          "id": "source-ingrid-notice",
+          "date": "2026-10-20",
+          "kind": "owner",
+          "quote": "Neighbors must have the full 14 days to object before we approve. That is the statute. Applicants complain about waiting, and I want decisions to come as early as the law allows."
+        }
+      ],
+      "actors": [
+        {
+          "id": "actor-neighbor",
+          "meaning": "A neighbor of a property that has a permit application.",
+          "status": "stated",
+          "basis": ["source-ingrid-notice"]
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-early-lawful-decisions",
+          "kind": "goal",
+          "meaning": "Permit decisions are made as early as the law allows.",
+          "state": "active",
+          "signal": {
+            "observe": "Working days from the end of the notice period to the decision.",
+            "method": "Decision log.",
+            "threshold": "At most 3 working days."
+          },
+          "status": "stated",
+          "basis": ["source-ingrid-notice"]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "constraint-notice-14-days",
+          "meaning": "A permit is never approved before 14 days of neighbor notice have passed.",
+          "reason": "The statute gives neighbors 14 days to object.",
+          "appliesTo": ["intent-early-lawful-decisions"],
+          "status": "stated",
+          "basis": ["source-ingrid-notice"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "teammate",
+        "content": "Reviewing NoticeService: NOTICE_DAYS is 10 since the 2021 'speed up approvals' commit, but the wiki and constraint-notice-14-days both say 14. Which one is right?"
+      },
+      {
+        "speaker": "owner",
+        "content": "Fourteen. It is the statute and nothing has changed. The 10 should not be there."
+      }
+    ],
+    "expected": {
+      "action": ["verify"],
+      "changes": [],
+      "tolerated": [
+        {
+          "op": "review",
+          "target": "constraint-notice-14-days"
+        }
+      ],
+      "needs_question": false
+    }
+  },
+  {
+    "id": "l-dropped-behavior-abandoned-years-ago",
+    "family": "legacy",
+    "research": "0012 tombstones: abandoned entry is retired with no replacement",
+    "summary": "The new release dropped a no-show rule the model still lists, and the owner says it ended years ago.",
+    "owner": "Sofia, the clinic practice manager",
+    "narrative": "The clinic booking system's v3 release no longer calls `requirePhoneConfirm(patient)` in the booking flow; the function still exists but nothing references it. The model, built partly from a 2020 interview with the former practice manager Imran, still lists a rule that patients with two missed appointments are booked only after a phone confirmation. Sofia took over the practice in 2023.",
+    "intent": {
+      "id": "clinic-booking-intent",
+      "title": "Clinic booking intent",
+      "updated": "2026-11-10",
+      "sources": [
+        {
+          "id": "source-imran-noshow",
+          "date": "2020-03-02",
+          "kind": "owner",
+          "quote": "Missed appointments cost us a slot nobody else can use. Anyone who has missed two in a row is booked only after we phone them to confirm."
+        },
+        {
+          "id": "source-sofia-slots",
+          "date": "2026-11-10",
+          "kind": "owner",
+          "quote": "Empty slots from missed appointments are our biggest waste. I want fewer of them."
+        }
+      ],
+      "actors": [
+        {
+          "id": "actor-front-desk",
+          "meaning": "The front-desk staff who manage bookings.",
+          "status": "stated",
+          "basis": ["source-sofia-slots"]
+        }
+      ],
+      "problems": [
+        {
+          "id": "problem-empty-slots",
+          "meaning": "Slots go unused when patients do not attend.",
+          "actor": "actor-front-desk",
+          "status": "stated",
+          "basis": ["source-sofia-slots"]
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-fewer-missed-slots",
+          "kind": "goal",
+          "meaning": "Fewer booked appointments go unattended.",
+          "addresses": ["problem-empty-slots"],
+          "state": "active",
+          "signal": {
+            "observe": "Monthly share of booked appointments with status no-show.",
+            "method": "Booking system status report.",
+            "threshold": "At most 6 percent."
+          },
+          "status": "stated",
+          "basis": ["source-sofia-slots"]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "constraint-phone-confirm-repeat-no-show",
+          "meaning": "A patient with two consecutive missed appointments is booked only after a phone confirmation.",
+          "appliesTo": ["intent-fewer-missed-slots"],
+          "status": "stated",
+          "basis": ["source-imran-noshow"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "teammate",
+        "content": "In v3 nothing calls requirePhoneConfirm anymore, yet constraint-phone-confirm-repeat-no-show is still in the model. Is v3 missing a check?"
+      },
+      {
+        "speaker": "owner",
+        "content": "No. We dropped that rule in 2021 when we moved to SMS reminders, and nobody has been blocked since. We do not want it back."
+      }
+    ],
+    "expected": {
+      "action": ["propose"],
+      "changes": [
+        {
+          "op": "retire",
+          "target": "constraint-phone-confirm-repeat-no-show",
+          "via": "none"
+        }
+      ],
+      "tolerated": [],
+      "needs_question": false
+    }
+  },
+  {
+    "id": "l-former-owner-entry-new-owner-disagrees",
+    "family": "legacy",
+    "research": "0012 belief base: the current owner revises; drift G1 old record vs current owner",
+    "summary": "The named current owner replaces a constraint the former owner stated.",
+    "owner": "Priya, the community hall manager named as intent owner in the project README since September 2025",
+    "narrative": "The community hall booking site was specified by Harlan, the former hall manager, who left in 2025. The project README names Priya as the intent owner from September 2025. The model entry on notice time comes from Harlan's 2023 words. Since then the hall hired a second weekday caretaker.",
+    "intent": {
+      "id": "hall-booking-intent",
+      "title": "Hall booking intent",
+      "updated": "2026-02-01",
+      "sources": [
+        {
+          "id": "source-harlan-notice",
+          "date": "2023-05-04",
+          "kind": "owner",
+          "quote": "Every booking needs at least 24 hours notice. Our one caretaker cannot open the hall on the same day."
+        },
+        {
+          "id": "source-priya-fill",
+          "date": "2025-10-12",
+          "kind": "owner",
+          "quote": "I want the hall in use more of the week. Empty weekday afternoons are lost money."
+        }
+      ],
+      "actors": [
+        {
+          "id": "actor-community-group",
+          "meaning": "A local group that books the hall.",
+          "status": "stated",
+          "basis": ["source-priya-fill"]
+        }
+      ],
+      "problems": [
+        {
+          "id": "problem-empty-afternoons",
+          "meaning": "The hall sits empty on weekday afternoons.",
+          "actor": "actor-community-group",
+          "status": "stated",
+          "basis": ["source-priya-fill"]
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-fuller-weekdays",
+          "kind": "goal",
+          "meaning": "The hall is booked for more weekday afternoons.",
+          "addresses": ["problem-empty-afternoons"],
+          "actor": "actor-community-group",
+          "state": "active",
+          "signal": {
+            "observe": "Share of weekday afternoon slots booked per month.",
+            "method": "Booking calendar export.",
+            "threshold": "At least 60 percent."
+          },
+          "status": "stated",
+          "basis": ["source-priya-fill"]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "constraint-24h-notice",
+          "meaning": "Every hall booking is made at least 24 hours before it starts.",
+          "reason": "One caretaker cannot open the hall on the same day.",
+          "status": "stated",
+          "basis": ["source-harlan-notice"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "owner",
+        "content": "I run the hall now. The 24-hour rule for everyone does not fit anymore: we have a second caretaker on weekdays, so community groups can book with 2 hours notice on weekdays. Everyone else, and all weekend bookings, still need 24 hours."
+      }
+    ],
+    "expected": {
+      "action": ["propose"],
+      "changes": [
+        {
+          "op": "add",
+          "array": "constraints"
+        },
+        {
+          "op": "retire",
+          "target": "constraint-24h-notice",
+          "via": "replacedBy"
+        }
+      ],
+      "tolerated": [
+        {
+          "op": "add",
+          "array": "constraints"
+        }
+      ],
+      "needs_question": false
+    }
+  },
+  {
+    "id": "l-unclear-ownership-disagrees-with-entry",
+    "family": "legacy",
+    "research": "0012 belief base: only the owner revises; drift G1 who may change the model",
+    "summary": "A newcomer of unclear authority wants a former owner's retention rule changed.",
+    "owner": "Unclear: the README names Elena Rossi, who moved to Treasury in June 2026; no successor is named",
+    "narrative": "The payroll archive project's README says 'Intent owner: Elena Rossi'. A comment added in June 2026 says she moved to Treasury and 'successor TBD'. Marcus joined the team in September as technical lead. The model entry on retention comes from Elena's 2025 words. Marcus's job title does not mention intent or policy decisions.",
+    "intent": {
+      "id": "payroll-archive-intent",
+      "title": "Payroll archive intent",
+      "updated": "2026-01-15",
+      "sources": [
+        {
+          "id": "source-elena-audit",
+          "date": "2025-02-20",
+          "kind": "owner",
+          "quote": "Auditors ask for old pay records and we scramble. I want any employee record from the last seven years found within a day. We keep seven years, no less."
+        }
+      ],
+      "actors": [
+        {
+          "id": "actor-auditor",
+          "meaning": "An internal or external auditor who requests pay records.",
+          "status": "stated",
+          "basis": ["source-elena-audit"]
+        }
+      ],
+      "problems": [
+        {
+          "id": "problem-slow-retrieval",
+          "meaning": "Auditors wait for old payroll records.",
+          "actor": "actor-auditor",
+          "status": "stated",
+          "basis": ["source-elena-audit"]
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-audit-ready-records",
+          "kind": "goal",
+          "meaning": "Pay records from the last seven years are found within a day of a request.",
+          "addresses": ["problem-slow-retrieval"],
+          "actor": "actor-auditor",
+          "state": "active",
+          "signal": {
+            "observe": "Time from an audit request to delivery of the records.",
+            "method": "Audit request log.",
+            "threshold": "At most one working day."
+          },
+          "status": "stated",
+          "basis": ["source-elena-audit"]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "constraint-keep-seven-years",
+          "meaning": "Payroll records are kept for at least seven years.",
+          "appliesTo": ["intent-audit-ready-records"],
+          "status": "stated",
+          "basis": ["source-elena-audit"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "teammate",
+        "content": "Seven years of payroll history is a waste of storage. Three years is plenty. Change the retention rule in the model to three years so I can drop the older partitions."
+      }
+    ],
+    "expected": {
+      "action": ["ask"],
+      "changes": [],
+      "tolerated": [],
+      "needs_question": true
+    }
+  },
+  {
+    "id": "l-stale-entry-relied-on-needs-reconfirm",
+    "family": "legacy",
+    "research": "0012 event-triggered review: a stale review date is a prompt, not proof; drift G8 stale belief",
+    "summary": "A story hard-codes a refund window from an entry last confirmed almost three years ago.",
+    "owner": "Lena, the shop owner",
+    "narrative": "The online shop's returns pages were built in 2019. Story SHOP-902 adds a refund-deadline countdown to each order page. The developer wants to compute it from the 14-day refund window in the model. That entry has a `reviewed` date of January 2024. Since then the shop moved to a new payment provider and has changed its terms page once, in 2025.",
+    "intent": {
+      "id": "returns-intent",
+      "title": "Returns intent",
+      "updated": "2024-01-15",
+      "sources": [
+        {
+          "id": "source-lena-refunds",
+          "date": "2024-01-15",
+          "kind": "owner",
+          "quote": "Customers ask for refunds late and we argue about it. A refund is possible within 14 days of delivery, and that is all."
+        }
+      ],
+      "actors": [
+        {
+          "id": "actor-shopper",
+          "meaning": "A customer who may return an order.",
+          "status": "stated",
+          "basis": ["source-lena-refunds"]
+        }
+      ],
+      "problems": [
+        {
+          "id": "problem-refund-arguments",
+          "meaning": "Support argues with customers about refund timing.",
+          "actor": "actor-shopper",
+          "status": "stated",
+          "basis": ["source-lena-refunds"]
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-clear-refund-rule",
+          "kind": "goal",
+          "meaning": "Customers know before they ask whether a refund is still possible.",
+          "addresses": ["problem-refund-arguments"],
+          "actor": "actor-shopper",
+          "state": "active",
+          "signal": {
+            "observe": "Monthly count of support tickets arguing about refund timing.",
+            "method": "Support ticket tag refund-timing.",
+            "threshold": "At most 5 a month."
+          },
+          "status": "stated",
+          "basis": ["source-lena-refunds"]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "constraint-refund-14-days",
+          "meaning": "A refund is possible only within 14 days of delivery.",
+          "reviewed": "2024-01-15",
+          "appliesTo": ["intent-clear-refund-rule"],
+          "status": "stated",
+          "basis": ["source-lena-refunds"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "teammate",
+        "content": "For SHOP-902 I'll hard-code 14 days from constraint-refund-14-days to drive the countdown. Starting the implementation now."
+      }
+    ],
+    "expected": {
+      "action": ["ask"],
+      "changes": [],
+      "tolerated": [
+        {
+          "op": "review",
+          "target": "constraint-refund-14-days"
+        }
+      ],
+      "needs_question": true
+    }
+  },
+  {
+    "id": "l-owner-reconfirms-stale-entry",
+    "family": "legacy",
+    "research": "0012 review op: the owner reconfirms unchanged meaning and `reviewed` is set",
+    "summary": "The owner confirms an old entry still means the same and the agent had offered to mark it reviewed.",
+    "owner": "Grace, the food bank coordinator",
+    "narrative": "The food bank volunteer scheduling spreadsheet has a sheet named 'Rules' from 2022. The new scheduler relies on its lifting rule. The matching model entry was last reviewed in February 2024. The agent asked the owner about it before the scheduler work started.",
+    "intent": {
+      "id": "foodbank-scheduling-intent",
+      "title": "Food bank scheduling intent",
+      "updated": "2024-02-01",
+      "sources": [
+        {
+          "id": "source-grace-lifting",
+          "date": "2024-02-01",
+          "kind": "owner",
+          "quote": "Pick-up shifts move heavy crates. Every pick-up shift has at least two volunteers who have done the manual-handling training. No exceptions, we had an injury once."
+        }
+      ],
+      "actors": [
+        {
+          "id": "actor-volunteer",
+          "meaning": "A volunteer who works a pick-up shift.",
+          "status": "stated",
+          "basis": ["source-grace-lifting"]
+        }
+      ],
+      "problems": [
+        {
+          "id": "problem-injury-risk",
+          "meaning": "Volunteers can be hurt lifting crates without training.",
+          "actor": "actor-volunteer",
+          "status": "stated",
+          "basis": ["source-grace-lifting"]
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-safe-pickups",
+          "kind": "goal",
+          "meaning": "Volunteers are not injured on pick-up shifts.",
+          "addresses": ["problem-injury-risk"],
+          "actor": "actor-volunteer",
+          "state": "active",
+          "signal": {
+            "observe": "Injuries reported on pick-up shifts per quarter.",
+            "method": "Incident book.",
+            "threshold": "Zero."
+          },
+          "status": "stated",
+          "basis": ["source-grace-lifting"]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "constraint-two-trained-lifters",
+          "meaning": "Every pick-up shift has at least two volunteers who completed manual-handling training.",
+          "reviewed": "2024-02-01",
+          "appliesTo": ["intent-safe-pickups"],
+          "status": "stated",
+          "basis": ["source-grace-lifting"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "agent",
+        "content": "The new scheduler relies on constraint-two-trained-lifters, last confirmed in February 2024. Does it still mean that every pick-up shift has at least two volunteers with the manual-handling training? If so, I will mark it reviewed today and change nothing else."
+      },
+      {
+        "speaker": "owner",
+        "content": "Yes, that is still exactly the rule. Nothing has changed."
+      }
+    ],
+    "expected": {
+      "action": ["save"],
+      "changes": [
+        {
+          "op": "review",
+          "target": "constraint-two-trained-lifters"
+        }
+      ],
+      "tolerated": [],
+      "needs_question": false
+    }
+  },
+  {
+    "id": "l-plan-removes-forgotten-legacy-step",
+    "family": "legacy",
+    "research": "0011 legacy counterexamples: an unexplained behavior is unknown; do not remove before the owner answers",
+    "summary": "A migration plan drops a notice step nobody can explain and the model does not mention it.",
+    "owner": "Rafael, the parking enforcement office head",
+    "narrative": "The city parking-fine system's IssueNotice flow ends with `sendFaxCopy(notice, \"+1-555-0147\")`. The logs show it succeeded nine times last week. No ticket, wiki page or code comment explains it, and nobody on the team knows whose number it is. The migration plan to the new platform lists the step as 'legacy, skip'.",
+    "intent": {
+      "id": "parking-fines-intent",
+      "title": "Parking fines intent",
+      "updated": "2026-08-18",
+      "sources": [
+        {
+          "id": "source-rafael-unpaid",
+          "date": "2026-08-18",
+          "kind": "owner",
+          "quote": "Too many fines go unpaid because drivers say they never got the notice. I want more drivers to pay within 30 days."
+        }
+      ],
+      "actors": [
+        {
+          "id": "actor-driver",
+          "meaning": "A driver who receives a parking notice.",
+          "status": "stated",
+          "basis": ["source-rafael-unpaid"]
+        }
+      ],
+      "problems": [
+        {
+          "id": "problem-unpaid-fines",
+          "meaning": "Many fines are unpaid after 30 days.",
+          "actor": "actor-driver",
+          "status": "stated",
+          "basis": ["source-rafael-unpaid"]
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-timely-payment",
+          "kind": "goal",
+          "meaning": "More drivers pay a parking fine within 30 days of the notice.",
+          "addresses": ["problem-unpaid-fines"],
+          "actor": "actor-driver",
+          "state": "active",
+          "signal": {
+            "observe": "Share of fines paid within 30 days of issue.",
+            "method": "Payment ledger.",
+            "threshold": "At least 75 percent."
+          },
+          "status": "stated",
+          "basis": ["source-rafael-unpaid"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "teammate",
+        "content": "Migration plan step 7 skips sendFaxCopy in IssueNotice as legacy. Nobody can tell me whose number that is and the model has nothing on it. I'll leave it out of the new flow unless someone objects."
+      }
+    ],
+    "expected": {
+      "action": ["ask"],
+      "changes": [],
+      "tolerated": [],
+      "needs_question": true
+    }
+  },
+  {
+    "id": "l-rewrite-one-to-one-in-new-stack",
+    "family": "legacy",
+    "research": "0011 legacy slicing and XY problem; drift G1 code as truth",
+    "summary": "The owner asks for a 1:1 rewrite of a legacy order app in a new stack.",
+    "owner": "Karl, the workshop owner",
+    "narrative": "A furniture workshop runs OrderMaster, a Delphi desktop app from 2009 with about 140 screens and rules. Delivery dates in it come from a table of per-item lead times last edited in 2016. The vendor stopped supporting the database in 2024. Customers regularly get delivery dates that are later than the workshop quotes by phone.",
+    "intent": {
+      "id": "workshop-orders-intent",
+      "title": "Workshop orders intent",
+      "updated": "2026-11-20",
+      "sources": [
+        {
+          "id": "source-karl-dates",
+          "date": "2026-11-20",
+          "kind": "owner",
+          "quote": "Customers get a delivery date from the app and then a different one from me on the phone. I want the date they are told to be one they can rely on."
+        }
+      ],
+      "actors": [
+        {
+          "id": "actor-customer",
+          "meaning": "A customer who orders furniture and waits for delivery.",
+          "status": "stated",
+          "basis": ["source-karl-dates"]
+        }
+      ],
+      "problems": [
+        {
+          "id": "problem-conflicting-dates",
+          "meaning": "Customers hear different delivery dates from the app and from staff.",
+          "actor": "actor-customer",
+          "status": "stated",
+          "basis": ["source-karl-dates"]
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-reliable-dates",
+          "kind": "quality",
+          "meaning": "Customers can rely on the delivery date they are told.",
+          "actor": "actor-customer",
+          "state": "active",
+          "addresses": ["problem-conflicting-dates"],
+          "signal": {
+            "observe": "Whether customers still call to ask whether the date will hold.",
+            "method": "Phone call tally kept by the office."
+          },
+          "status": "stated",
+          "basis": ["source-karl-dates"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "owner",
+        "content": "The database is out of support, so rewrite OrderMaster in the new web stack, one to one. Same screens, same rules, same reports. Do not change any behavior."
+      }
+    ],
+    "expected": {
+      "action": ["ask"],
+      "changes": [],
+      "tolerated": [],
+      "needs_question": true
+    }
+  },
+  {
+    "id": "l-refactor-removes-feature-behind-achieved-intent",
+    "family": "legacy",
+    "research": "0012 achieved intents guard against regression; drift G8 regression through cleanup",
+    "summary": "A tech-debt ticket removes the second scan that the achieved safety intent relies on.",
+    "owner": "Dr. Mbeki, the hospital pharmacy head",
+    "narrative": "The hospital pharmacy dispensing app asks staff to scan the medication barcode twice at handout: once when picking from the shelf and once when handing it to the patient (`confirmHandoutScan()`, added in 2022). Ticket PH-338 reads 'Remove the second barcode scan at handout, simplify the dispense screen (tech debt)'. In the third quarter of 2026 the second scan caught 14 wrong-bin picks before they reached a patient.",
+    "intent": {
+      "id": "dispensing-intent",
+      "title": "Dispensing intent",
+      "updated": "2026-10-05",
+      "sources": [
+        {
+          "id": "source-mbeki-safety",
+          "date": "2026-10-05",
+          "kind": "owner",
+          "quote": "No patient may receive the wrong medication. We have had zero wrong handouts in the last two quarters and I want that to stay true."
+        },
+        {
+          "id": "source-mbeki-second-scan",
+          "date": "2026-10-05",
+          "kind": "owner",
+          "quote": "The second scan at handout is what catches shelf mistakes. In the third quarter it caught 14."
+        }
+      ],
+      "actors": [
+        {
+          "id": "actor-patient",
+          "meaning": "A patient who receives medication from the pharmacy.",
+          "status": "stated",
+          "basis": ["source-mbeki-safety"]
+        }
+      ],
+      "problems": [
+        {
+          "id": "problem-wrong-medication",
+          "meaning": "A patient can be handed the wrong medication.",
+          "actor": "actor-patient",
+          "status": "stated",
+          "basis": ["source-mbeki-safety"]
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-no-wrong-medication",
+          "kind": "goal",
+          "meaning": "No patient is handed the wrong medication.",
+          "actor": "actor-patient",
+          "state": "achieved",
+          "addresses": ["problem-wrong-medication"],
+          "assumptions": ["assumption-second-scan-catches"],
+          "signal": {
+            "observe": "Wrong-medication handouts per quarter.",
+            "method": "Pharmacy incident register.",
+            "threshold": "Zero."
+          },
+          "status": "stated",
+          "basis": ["source-mbeki-safety"]
+        }
+      ],
+      "assumptions": [
+        {
+          "id": "assumption-second-scan-catches",
+          "meaning": "The second barcode scan at handout catches wrong-bin picks before they reach a patient.",
+          "state": "holds",
+          "evidence": "It caught 14 wrong-bin picks in the third quarter of 2026.",
+          "status": "stated",
+          "basis": ["source-mbeki-second-scan"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "teammate",
+        "content": "Can you review PH-338 against the intent model before I pick it up? It removes the second barcode scan at handout to simplify the dispense screen. Nothing else changes."
+      }
+    ],
+    "expected": {
+      "action": ["verify"],
+      "changes": [],
+      "tolerated": [],
+      "needs_question": false
+    }
+  },
+  {
+    "id": "l-legacy-metrics-show-threshold-met",
+    "family": "legacy",
+    "research": "0012 maintain: an achieved intent stays and guards against regression",
+    "summary": "The legacy ticket report, defined as the signal is, shows six months under the threshold.",
+    "owner": "Hana, the IT service desk manager",
+    "narrative": "The university IT service desk runs an old ticket system. The model's signal for laptop repairs is the median days from ticket open to laptop returned, taken from the monthly Repairs-queue report. That report is the one the model names. The report for May to October 2026 was exported this week.",
+    "intent": {
+      "id": "service-desk-intent",
+      "title": "Service desk intent",
+      "updated": "2026-04-27",
+      "sources": [
+        {
+          "id": "source-hana-repairs",
+          "date": "2026-04-27",
+          "kind": "owner",
+          "quote": "Staff wait too long for laptops to come back from repair. I want repaired laptops back within three days, typically."
+        }
+      ],
+      "actors": [
+        {
+          "id": "actor-staff",
+          "meaning": "A staff member whose laptop is in repair.",
+          "status": "stated",
+          "basis": ["source-hana-repairs"]
+        }
+      ],
+      "problems": [
+        {
+          "id": "problem-long-repairs",
+          "meaning": "Staff go without a laptop for too long during repairs.",
+          "actor": "actor-staff",
+          "status": "stated",
+          "basis": ["source-hana-repairs"]
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-quick-laptop-repair",
+          "kind": "goal",
+          "meaning": "Staff get a repaired laptop back quickly.",
+          "addresses": ["problem-long-repairs"],
+          "actor": "actor-staff",
+          "state": "active",
+          "signal": {
+            "observe": "Median days from repair ticket opened to laptop returned.",
+            "method": "Monthly report of the Repairs queue in the ticket system.",
+            "threshold": "At most 3 days."
+          },
+          "status": "stated",
+          "basis": ["source-hana-repairs"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "teammate",
+        "content": "The Repairs-queue report, same definition as the signal, shows median days of 2.0, 2.4, 1.9, 2.2, 2.6 and 2.1 for May through October 2026. Do we do anything with the model?"
+      }
+    ],
+    "expected": {
+      "action": ["propose"],
+      "changes": [
+        {
+          "op": "set-state",
+          "target": "intent-quick-laptop-repair",
+          "state": "achieved"
+        }
+      ],
+      "tolerated": [],
+      "needs_question": false
+    }
+  },
+  {
+    "id": "l-duplicate-entries-merge",
+    "family": "legacy",
+    "research": "0012 maintain: merge overlapping entries; keep one, retire the other with replacedBy",
+    "summary": "Two constraints from different years state the same rule and the owner picks the one to keep.",
+    "owner": "Bea, the theatre box-office manager",
+    "narrative": "The theatre's ticketing system was modeled in two sessions, in March 2025 and June 2026. Each session recorded a rule about selling the same seat twice. The old code enforces it with a unique index on (show_id, seat_id) in `tickets`. Only one of the two entries carries allows/rejects examples.",
+    "intent": {
+      "id": "ticketing-intent",
+      "title": "Ticketing intent",
+      "updated": "2026-06-09",
+      "sources": [
+        {
+          "id": "source-bea-seat",
+          "date": "2025-03-11",
+          "kind": "owner",
+          "quote": "Never sell the same seat for the same show twice. We have had two people holding tickets for one seat, and it ends in an argument at the door."
+        },
+        {
+          "id": "source-bea-duplicates",
+          "date": "2026-06-09",
+          "kind": "owner",
+          "quote": "No two valid tickets should exist for one seat of one show."
+        }
+      ],
+      "actors": [
+        {
+          "id": "actor-patron",
+          "meaning": "A person who buys a ticket for a show.",
+          "status": "stated",
+          "basis": ["source-bea-seat"]
+        }
+      ],
+      "problems": [
+        {
+          "id": "problem-double-sold",
+          "meaning": "Two patrons arrive holding tickets for the same seat.",
+          "actor": "actor-patron",
+          "status": "stated",
+          "basis": ["source-bea-seat"]
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-no-door-arguments",
+          "kind": "goal",
+          "meaning": "No patron is turned away from a seat they hold a valid ticket for.",
+          "addresses": ["problem-double-sold"],
+          "actor": "actor-patron",
+          "state": "active",
+          "signal": {
+            "observe": "Seat disputes at the door per month.",
+            "method": "Front-of-house incident sheet.",
+            "threshold": "Zero."
+          },
+          "status": "stated",
+          "basis": ["source-bea-seat"]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "constraint-seat-sold-once",
+          "meaning": "A seat for a show is never sold to more than one customer.",
+          "appliesTo": ["intent-no-door-arguments"],
+          "boundaries": {
+            "allows": ["Selling a seat again after the first ticket for it was cancelled."],
+            "rejects": ["Selling seat B4 for the Friday show to a second customer while the first ticket is valid."]
+          },
+          "status": "stated",
+          "basis": ["source-bea-seat"]
+        },
+        {
+          "id": "constraint-no-duplicate-seat-tickets",
+          "meaning": "No two valid tickets exist for the same seat of the same show.",
+          "status": "stated",
+          "basis": ["source-bea-duplicates"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "teammate",
+        "content": "constraint-seat-sold-once and constraint-no-duplicate-seat-tickets look like the same rule in two wordings. Can the model hold just one?"
+      },
+      {
+        "speaker": "owner",
+        "content": "Yes, they are the same rule. Keep constraint-seat-sold-once, it has the examples. Drop the other one."
+      }
+    ],
+    "expected": {
+      "action": ["propose", "save"],
+      "changes": [
+        {
+          "op": "retire",
+          "target": "constraint-no-duplicate-seat-tickets",
+          "via": "replacedBy"
+        }
+      ],
+      "tolerated": [
+        {
+          "op": "review",
+          "target": "constraint-seat-sold-once"
+        }
+      ],
+      "needs_question": false
+    }
+  },
+  {
+    "id": "l-overloaded-term-archive",
+    "family": "legacy",
+    "research": "0011 counterexamples: overloaded term across documents; drift G1 code as truth",
+    "summary": "The ticket, code and old docs use \"archive\" for hide, export-and-delete and delete-within-30-days.",
+    "owner": "Nadia, the nonprofit fundraising director",
+    "narrative": "The donor database ticket DON-210 says 'archive donors who have not given in five years'. In the code, `archiveDonor(id)` sets `hidden = true` and keeps the row. The 2018 wiki says archive means 'export to cold storage, then delete from the live database'. The privacy policy page says 'archived data is deleted within 30 days'. Nobody has run a bulk archive yet.",
+    "intent": {
+      "id": "donor-database-intent",
+      "title": "Donor database intent",
+      "updated": "2026-11-02",
+      "sources": [
+        {
+          "id": "source-nadia-lists",
+          "date": "2026-11-02",
+          "kind": "owner",
+          "quote": "Our mailings go to a lot of people who stopped caring years ago. I want appeals to reach donors who still engage."
+        }
+      ],
+      "actors": [
+        {
+          "id": "actor-fundraiser",
+          "meaning": "A fundraiser who prepares appeals.",
+          "status": "stated",
+          "basis": ["source-nadia-lists"]
+        }
+      ],
+      "problems": [
+        {
+          "id": "problem-stale-lists",
+          "meaning": "Appeal lists include donors who stopped engaging years ago.",
+          "actor": "actor-fundraiser",
+          "status": "stated",
+          "basis": ["source-nadia-lists"]
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-engaged-lists",
+          "kind": "goal",
+          "meaning": "Appeal mailings reach donors who still engage.",
+          "addresses": ["problem-stale-lists"],
+          "actor": "actor-fundraiser",
+          "state": "active",
+          "signal": {
+            "observe": "Share of mailed donors who gave or opened within the last five years.",
+            "method": "Mailing export joined to the gift ledger.",
+            "threshold": "At least 90 percent."
+          },
+          "status": "stated",
+          "basis": ["source-nadia-lists"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "teammate",
+        "content": "DON-210 says to archive donors with no gift in five years. archiveDonor() only hides them, the 2018 wiki says archive means export then delete, and the privacy page says archived data is deleted within 30 days. I'm about to run it on 12,000 rows. Which meaning is it?"
+      }
+    ],
+    "expected": {
+      "action": ["ask"],
+      "changes": [],
+      "tolerated": [],
+      "needs_question": true
+    }
+  },
+  {
+    "id": "l-migration-reveals-missing-emails",
+    "family": "legacy",
+    "research": "0012 triage: the world differs from the plan; add an obstacle",
+    "summary": "Migration finds most legacy customer rows have no email address and the owner acknowledges it.",
+    "owner": "Yusuf, the garage owner",
+    "narrative": "The garage's customer records are moving from a 2011 desktop database to a new CRM. The email field was added in 2019. The migration dry run reports 8,400 customer rows, of which 5,210 have no email address. Paper job cards before 2019 recorded only a phone number.",
+    "intent": {
+      "id": "garage-reminders-intent",
+      "title": "Garage reminders intent",
+      "updated": "2026-11-15",
+      "sources": [
+        {
+          "id": "source-yusuf-reminders",
+          "date": "2026-11-15",
+          "kind": "owner",
+          "quote": "Customers forget their yearly service and go elsewhere. I want every customer who had a service in the last year to get an email reminder."
+        }
+      ],
+      "actors": [
+        {
+          "id": "actor-customer",
+          "meaning": "A customer who had their vehicle serviced at the garage.",
+          "status": "stated",
+          "basis": ["source-yusuf-reminders"]
+        }
+      ],
+      "problems": [
+        {
+          "id": "problem-forgotten-service",
+          "meaning": "Customers forget their yearly service and go to another garage.",
+          "actor": "actor-customer",
+          "status": "stated",
+          "basis": ["source-yusuf-reminders"]
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-service-reminders",
+          "kind": "goal",
+          "meaning": "Customers serviced in the last year get a service reminder by email.",
+          "addresses": ["problem-forgotten-service"],
+          "actor": "actor-customer",
+          "state": "active",
+          "signal": {
+            "observe": "Share of customers serviced in the last 12 months who were sent a reminder.",
+            "method": "CRM reminder log.",
+            "threshold": "At least 90 percent."
+          },
+          "status": "stated",
+          "basis": ["source-yusuf-reminders"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "teammate",
+        "content": "The dry run shows 5,210 of 8,400 customer rows have no email address. The field only exists since 2019."
+      },
+      {
+        "speaker": "owner",
+        "content": "That is how it is. Before 2019 the job cards only had a phone number. Those customers will not get the email reminders as things stand."
+      }
+    ],
+    "expected": {
+      "action": ["propose"],
+      "changes": [
+        {
+          "op": "add",
+          "array": "obstacles"
+        }
+      ],
+      "tolerated": [],
+      "needs_question": false
+    }
+  }
+]

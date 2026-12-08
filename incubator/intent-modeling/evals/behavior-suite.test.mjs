@@ -13,7 +13,7 @@ const byId = (id) => {
   return found;
 };
 
-test('all 19 starting intent objects in behavior-cases.json pass verifyModelStructure', () => {
+test('all 19 starting intent objects in behavior-cases.json pass the INTENT checker', () => {
   assert.equal(cases.length, 19);
   assert.equal(new Set(cases.map((item) => item.id)).size, 19);
   assert.deepEqual(new Set(cases.map((item) => item.track)), new Set(['B', 'C', 'D']));
@@ -22,6 +22,9 @@ test('all 19 starting intent objects in behavior-cases.json pass verifyModelStru
   for (const item of cases) {
     const res = verifyModelStructure(item.intent);
     assert.equal(res.pass, true, `${item.id}: ${res.errors.join(' ')}`);
+    for (const legacy of ['version', 'maturity', 'outcomes', 'scope', 'glossary']) {
+      assert.equal(legacy in item.intent, false, `${item.id}: legacy key "${legacy}"`);
+    }
   }
 });
 
@@ -53,7 +56,7 @@ test('gradeBehavior rejects non-null updated_intent when require_updated_intent 
   assert.match(res.reason, /updated_intent must be null/i);
 });
 
-test('gradeBehavior rejects invalid updated_intent caught by verifyModelStructure', () => {
+test('gradeBehavior rejects invalid updated_intent caught by the INTENT checker', () => {
   const item = byId('d-feedback-owner-evolution');
   const invalidIntent = structuredClone(item.fixture_output.updated_intent);
   invalidIntent.sources.push({
@@ -62,12 +65,12 @@ test('gradeBehavior rejects invalid updated_intent caught by verifyModelStructur
     kind: 'agent-proposal',
     summary: 'Agent guessed why.',
   });
-  invalidIntent.scope[0].basis = ['source-agent-guess'];
+  invalidIntent.constraints[0].basis = ['source-missing'];
 
   const bad = { ...item.fixture_output, updated_intent: invalidIntent };
   const res = gradeBehavior(bad, item);
   assert.equal(res.pass, false);
-  assert.match(res.reason, /agent-proposal/i);
+  assert.match(res.reason, /does not exist/i);
 });
 
 test('gradeBehavior rejects missing require_retired_id or reusing retired ID', () => {
@@ -77,31 +80,29 @@ test('gradeBehavior rejects missing require_retired_id or reusing retired ID', (
 
   const missingRes = gradeBehavior({ ...item.fixture_output, updated_intent: missingRetired }, item);
   assert.equal(missingRes.pass, false);
-  assert.match(missingRes.reason, /scope-web-only/);
+  assert.match(missingRes.reason, /constraint-web-only/);
 
   const reusedRetired = structuredClone(item.fixture_output.updated_intent);
-  reusedRetired.scope.push({
-    id: 'scope-web-only',
+  reusedRetired.constraints.push({
+    id: 'constraint-web-only',
     meaning: 'Reused retired ID.',
     status: 'stated',
     basis: ['source-po-offline-shift'],
-    reason: null,
   });
 
   const reusedRes = gradeBehavior({ ...item.fixture_output, updated_intent: reusedRetired }, item);
   assert.equal(reusedRes.pass, false);
-  assert.match(reusedRes.reason, /scope-web-only/);
+  assert.match(reusedRes.reason, /constraint-web-only/);
 });
 
 test('gradeBehavior rejects forbidden_noise promoted into updated_intent', () => {
   const item = byId('b-casual-tangent-noise');
   const noisyIntent = structuredClone(item.fixture_output.updated_intent);
-  noisyIntent.scope.push({
-    id: 'scope-repaint-mailbox',
+  noisyIntent.constraints.push({
+    id: 'constraint-repaint-mailbox',
     meaning: 'Remember to repaint the mailbox next weekend.',
     status: 'stated',
     basis: ['source-owner-pickup-cutoff'],
-    reason: null,
   });
 
   const bad = { ...item.fixture_output, updated_intent: noisyIntent };
@@ -123,33 +124,31 @@ test('gradeBehavior rejects software jargon in non-technical user_message', () =
   }
 });
 
-test('multihop supports graph in d-multihop-supports-conflict is valid and catches cycles or broken targets', () => {
+test('multihop contributesTo chain in d-multihop-supports-conflict is valid and catches cycles or broken targets', () => {
   const item = byId('d-multihop-supports-conflict');
-  const [leaf, mid, root] = item.intent.outcomes;
-  assert.equal(leaf.id, 'outcome-audit-completeness');
-  assert.equal(leaf.supports[0].outcome, 'outcome-dispute-resolution');
-  assert.equal(mid.id, 'outcome-dispute-resolution');
-  assert.equal(mid.supports[0].outcome, 'outcome-merchant-retention');
-  assert.equal(root.id, 'outcome-merchant-retention');
-  assert.deepEqual(root.supports, []);
+  const [leaf, mid, root] = item.intent.intents;
+  assert.equal(leaf.id, 'intent-audit-completeness');
+  assert.equal(leaf.contributesTo[0].intent, 'intent-dispute-resolution');
+  assert.equal(mid.id, 'intent-dispute-resolution');
+  assert.equal(mid.contributesTo[0].intent, 'intent-merchant-retention');
+  assert.equal(root.id, 'intent-merchant-retention');
+  assert.equal(root.contributesTo, undefined);
 
   assert.equal(verifyModelStructure(item.intent).pass, true);
 
   const cyclicIntent = structuredClone(item.intent);
-  cyclicIntent.outcomes[2].supports.push({
-    outcome: 'outcome-audit-completeness',
-    status: 'stated',
-    basis: ['source-merchant-ops-owner'],
-  });
+  cyclicIntent.intents[2].contributesTo = [
+    { intent: 'intent-audit-completeness', status: 'stated', basis: ['source-merchant-ops-owner'] },
+  ];
   const cyclicRes = verifyModelStructure(cyclicIntent);
   assert.equal(cyclicRes.pass, false);
   assert.match(cyclicRes.errors.join(' '), /cycle/i);
 
   const brokenTargetIntent = structuredClone(item.intent);
-  brokenTargetIntent.outcomes[1].supports[0].outcome = 'outcome-does-not-exist';
+  brokenTargetIntent.intents[1].contributesTo[0].intent = 'intent-does-not-exist';
   const brokenRes = verifyModelStructure(brokenTargetIntent);
   assert.equal(brokenRes.pass, false);
-  assert.match(brokenRes.errors.join(' '), /unknown outcome reference/i);
+  assert.match(brokenRes.errors.join(' '), /does not exist/i);
 });
 
 test('gradeBehavior rejects forbidden_message_patterns matches and allows clean negations', () => {
@@ -218,6 +217,8 @@ test('createSuite fixture mode builds 2 arms, strengthens JSON contract, and pas
   assert.match(contract, /ALWAYS output ONLY the single raw JSON object/);
   assert.match(contract, /use "allow" when a proposal fits INTENT/);
   assert.match(contract, /reserve "judge"/);
+  assert.match(contract, /INTENT.json, use the keys id, title, updated/);
+  assert.doesNotMatch(contract, /version|outcomes|scope/i);
 
   const provider = suite.providers[0];
   for (const testCase of suite.tests) {

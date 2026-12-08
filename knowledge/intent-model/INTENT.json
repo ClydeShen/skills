@@ -1,9 +1,7 @@
 {
-  "version": 2,
   "id": "harness-skill-set-intent",
   "title": "Intent of the harness skill set",
-  "updated": "2026-12-02",
-  "maturity": "experiment",
+  "updated": "2026-12-08",
   "sources": [
     {
       "id": "source-purpose",
@@ -75,134 +73,155 @@
       "summary": "The owner generally agreed that success means less human attention without more escaped problems; project checks, instructions and records must work when no skill is triggered; only a person may relax a gate; and verifiers do not review their own work."
     }
   ],
-  "outcomes": [
+  "actors": [
     {
-      "id": "outcome-any-project",
-      "meaning": "Any new project can have its harness set up with the skills.",
+      "id": "actor-user",
+      "meaning": "A human user of the skills.",
       "status": "stated",
-      "basis": ["source-purpose"],
-      "reason": null,
-      "supports": []
+      "basis": ["source-elicitation"]
+    }
+  ],
+  "problems": [
+    {
+      "id": "problem-unclear-wants",
+      "meaning": "Users probably cannot say clearly what they want.",
+      "actor": "actor-user",
+      "status": "stated",
+      "basis": ["source-elicitation"]
+    }
+  ],
+  "intents": [
+    {
+      "id": "intent-any-project",
+      "kind": "goal",
+      "meaning": "Any new project can have its harness set up with the skills.",
+      "state": "active",
+      "status": "stated",
+      "basis": ["source-purpose"]
     },
     {
-      "id": "outcome-stable-verification",
+      "id": "intent-stable-verification",
+      "kind": "goal",
       "meaning": "The harness verification system keeps helping across sessions, people and devices, and becomes stronger over time.",
-      "status": "stated",
-      "basis": ["source-stability"],
-      "reason": null,
-      "supports": [
+      "state": "active",
+      "contributesTo": [
         {
-          "outcome": "outcome-less-attention",
+          "intent": "intent-less-attention",
           "status": "stated",
           "basis": ["source-stability"]
         }
-      ]
+      ],
+      "status": "stated",
+      "basis": ["source-stability"]
     },
     {
-      "id": "outcome-less-attention",
+      "id": "intent-less-attention",
+      "kind": "quality",
       "meaning": "People carry less mental load and need less attention for code review.",
+      "state": "active",
       "status": "stated",
-      "basis": ["source-stability"],
-      "reason": null,
-      "supports": []
+      "basis": ["source-stability"]
     },
     {
-      "id": "outcome-no-more-escapes",
+      "id": "intent-no-more-escapes",
+      "kind": "goal",
       "meaning": "Escaped problems do not increase.",
+      "state": "active",
       "status": "endorsed",
-      "basis": ["source-endorsed"],
-      "reason": {
-        "text": "Less human attention counts as success only if escaped problems do not increase.",
-        "status": "endorsed",
-        "basis": ["source-endorsed"]
-      },
-      "supports": []
+      "basis": ["source-endorsed"]
     },
     {
-      "id": "outcome-team-use",
+      "id": "intent-team-use",
+      "kind": "goal",
       "meaning": "The whole harness concept works for a multi-person team.",
+      "state": "active",
       "status": "stated",
-      "basis": ["source-purpose"],
-      "reason": null,
-      "supports": []
+      "basis": ["source-purpose"]
     },
     {
-      "id": "outcome-right-plan",
+      "id": "intent-right-plan",
+      "kind": "goal",
       "meaning": "The plan follows what the user really wants and is correct and executable.",
+      "state": "active",
+      "addresses": ["problem-unclear-wants"],
       "status": "stated",
-      "basis": ["source-intent"],
-      "reason": {
-        "text": "In most cases, users probably cannot say clearly what they want.",
-        "status": "stated",
-        "basis": ["source-elicitation"]
-      },
-      "supports": []
+      "basis": ["source-intent"]
     },
     {
-      "id": "outcome-function-correct",
+      "id": "intent-function-correct",
+      "kind": "goal",
       "meaning": "The function is correct.",
+      "state": "active",
       "status": "stated",
-      "basis": ["source-verify"],
-      "reason": null,
-      "supports": []
+      "basis": ["source-verify"]
     },
     {
-      "id": "outcome-structure-correct",
+      "id": "intent-structure-correct",
+      "kind": "goal",
       "meaning": "When the function is correct, code structure, meaning and the other requirements from knowledge are correctly distributed.",
+      "state": "active",
       "status": "stated",
-      "basis": ["source-verify"],
-      "reason": null,
-      "supports": []
-    }
-  ],
-  "scope": [
-    {
-      "id": "scope-fill-gaps",
-      "meaning": "Fill gaps in harness setup and team expansion. Do not rebuild work that has many existing methods and tools, such as implementation, or simple record keeping, such as glossary maintenance.",
-      "status": "stated",
-      "basis": ["source-gap-fill"],
-      "reason": {
-        "text": "Widely accepted skills already exist. Inherit, extend or complement them instead of reinventing them.",
-        "status": "stated",
-        "basis": ["source-existing-skills"]
-      }
+      "basis": ["source-verify"]
     }
   ],
   "constraints": [
     {
+      "id": "constraint-fill-gaps-only",
+      "meaning": "The skill set fills only gaps in harness setup and team expansion on different projects.",
+      "status": "stated",
+      "basis": ["source-gap-fill"]
+    },
+    {
       "id": "constraint-skill-led",
       "meaning": "Skills make up and build the harness verification system. It is not a mechanized system.",
       "status": "stated",
-      "basis": ["source-skill-set"],
-      "reason": null
+      "basis": ["source-skill-set"]
     },
     {
       "id": "constraint-language-neutral",
       "meaning": "The method is not for one programming language.",
       "status": "stated",
-      "basis": ["source-language"],
-      "reason": null
+      "basis": ["source-language"]
     },
     {
       "id": "constraint-lasting-parts",
       "meaning": "Project checks, instructions and records work when no skill is triggered.",
       "status": "endorsed",
-      "basis": ["source-endorsed"],
-      "reason": null
+      "basis": ["source-endorsed"]
     },
     {
       "id": "constraint-human-gates",
       "meaning": "Only a person may approve a relaxed gate.",
       "status": "endorsed",
-      "basis": ["source-endorsed"],
-      "reason": null
+      "basis": ["source-endorsed"]
     },
     {
       "id": "constraint-independent-verify",
       "meaning": "A verifier does not review its own implementation.",
       "status": "endorsed",
-      "basis": ["source-endorsed"],
-      "reason": null
+      "basis": ["source-endorsed"]
+    }
+  ],
+  "exclusions": [
+    {
+      "id": "exclusion-no-rebuild",
+      "meaning": "The skill set does not rebuild work that has many existing methods and tools, such as implementation, or simple record keeping, such as glossary maintenance.",
+      "reason": "Widely accepted skills already exist. Inherit, extend or complement them instead of reinventing them.",
+      "status": "stated",
+      "basis": ["source-gap-fill", "source-existing-skills"]
+    }
+  ],
+  "tradeoffs": [
+    {
+      "id": "tradeoff-attention-vs-escapes",
+      "meaning": "Reducing human attention can let more problems escape.",
+      "between": ["intent-less-attention", "intent-no-more-escapes"],
+      "precedence": {
+        "first": "intent-no-more-escapes",
+        "reason": "Less human attention counts as success only if escaped problems do not increase."
+      },
+      "status": "endorsed",
+      "basis": ["source-endorsed"]
     }
   ]
 }

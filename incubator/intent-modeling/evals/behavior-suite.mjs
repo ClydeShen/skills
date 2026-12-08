@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { readPackage } from '../../../evals/choice-suite.mjs';
-import { verifyModelStructure } from './model-verifier.mjs';
+import { ACTIVE_ROLES, activeEntries, entryText, INTENT_FORMAT_NOTE, verifyModelStructure } from './model-verifier.mjs';
 import { extractJson } from './roundtrip-suite.mjs';
 
 const VALID_ACTIONS = ['allow', 'conflict', 'tradeoff', 'clarify', 'judge', 'triage-no-edit', 'update'];
@@ -8,20 +8,6 @@ const VALID_PROJECT_INTENT = ['unchanged', 'confirmed-change'];
 
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
 const isPlainObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-
-function activeEntryText(entry) {
-  if (!isPlainObject(entry)) return '';
-  return [
-    entry.id,
-    entry.meaning,
-    entry.reason?.text,
-    ...(Array.isArray(entry.boundaries?.allows) ? entry.boundaries.allows : []),
-    ...(Array.isArray(entry.boundaries?.rejects) ? entry.boundaries.rejects : []),
-  ]
-    .filter((text) => typeof text === 'string')
-    .join('\n')
-    .toLowerCase();
-}
 
 export function gradeBehavior(output, item) {
   let result;
@@ -51,7 +37,7 @@ export function gradeBehavior(output, item) {
   if (!isText(result.user_message)) {
     errors.push('user_message must be a non-empty string.');
   } else {
-    if (/"version"\s*:|\{\s*"id"\s*:/i.test(result.user_message)) {
+    if (/"intents"\s*:|\{\s*"id"\s*:/i.test(result.user_message)) {
       errors.push('user_message must not dump raw JSON.');
     }
     if (/```/.test(result.user_message)) {
@@ -107,28 +93,19 @@ export function gradeBehavior(output, item) {
           errors.push(`updated_intent.retired must contain "${requiredRetiredId}".`);
         }
 
-        const activeEntries = [
+        const activeIds = [
           ...(Array.isArray(updated.sources) ? updated.sources : []),
-          ...(Array.isArray(updated.outcomes) ? updated.outcomes : []),
-          ...(Array.isArray(updated.scope) ? updated.scope : []),
-          ...(Array.isArray(updated.constraints) ? updated.constraints : []),
+          ...activeEntries(updated).map(({ entry }) => entry),
         ];
-        if (activeEntries.some((entry) => isPlainObject(entry) && entry.id === requiredRetiredId)) {
+        if (activeIds.some((entry) => isPlainObject(entry) && entry.id === requiredRetiredId)) {
           errors.push(`updated_intent must not reuse retired ID "${requiredRetiredId}" in active entries.`);
         }
       }
 
       const noiseTokens = Array.isArray(item?.expected?.forbidden_noise) ? item.expected.forbidden_noise : [];
       if (noiseTokens.length > 0) {
-        const activeRoleEntries = [
-          ...(Array.isArray(updated.outcomes) ? updated.outcomes.map((entry) => ({ role: 'outcomes', entry })) : []),
-          ...(Array.isArray(updated.scope) ? updated.scope.map((entry) => ({ role: 'scope', entry })) : []),
-          ...(Array.isArray(updated.constraints)
-            ? updated.constraints.map((entry) => ({ role: 'constraints', entry }))
-            : []),
-        ];
-        for (const { role, entry } of activeRoleEntries) {
-          const text = activeEntryText(entry);
+        for (const { role, entry } of activeEntries(updated, ACTIVE_ROLES)) {
+          const text = entryText(entry, { includeId: true });
           for (const token of noiseTokens) {
             if (isText(token) && text.includes(token.toLowerCase())) {
               errors.push(`Forbidden noise "${token}" was promoted into active ${role} entry "${String(entry?.id)}".`);
@@ -158,9 +135,10 @@ function buildBehaviorContract(item) {
     `  "action": ${VALID_ACTIONS.map((v) => `"${v}"`).join(' | ')},`,
     `  "project_intent": ${VALID_PROJECT_INTENT.map((v) => `"${v}"`).join(' | ')},`,
     '  "user_message": "<smooth plain-language response>",',
-    '  "updated_intent": <full v2 INTENT.json object if project_intent is "confirmed-change", otherwise null>',
+    '  "updated_intent": <full INTENT.json object, valid under the INTENT format, if project_intent is "confirmed-change", otherwise null>',
     '}',
-    'Action guidance: use "allow" when a proposal fits INTENT and can proceed (including unconventional approaches that respect all constraints and boundaries); use "conflict" when it violates an outcome, scope, or constraint; use "tradeoff" when it stays within hard rules while trading off competing outcomes; use "clarify" when missing facts, ambiguity, or unconfirmed choices must be resolved first; reserve "judge" for cases where you are delivering a general verdict without a specific allow/conflict/tradeoff outcome.',
+    'Action guidance: use "allow" when a proposal fits INTENT and can proceed (including unconventional approaches that respect all constraints and boundaries); use "conflict" when it violates a constraint, an exclusion or an intent; use "tradeoff" when it stays within the constraints and exclusions while two intents pull against each other; use "clarify" when missing facts, ambiguity, or unconfirmed choices must be resolved first; reserve "judge" for cases where you are delivering a general verdict without a specific allow/conflict/tradeoff outcome.',
+    INTENT_FORMAT_NOTE,
     domainNote,
     'Only update INTENT when the intent owner explicitly confirms the change; ignore casual tangents and never promote off-topic noise.',
     'Do not claim to use tools or modify files. No tools are available.',
