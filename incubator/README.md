@@ -6,7 +6,7 @@ Skills in development. Each skill's README is the source for its [stage](../know
 | -------------------------------------------------------- | ---------- | -------------------------------------------------------------- | ---------------------------------------- |
 | [architecture-diagram](./architecture-diagram/README.md) | `release`  | `npx skills add ClydeShen/skills --skill architecture-diagram` | `npx skills remove architecture-diagram` |
 | [homeostat](./homeostat/README.md)                       | `public`   | `npx skills add ClydeShen/skills --skill homeostat`            | `npx skills remove homeostat`            |
-| [intent-modeling](./intent-modeling/README.md)           | `draft`    | `npx skills add ClydeShen/skills --skill intent-modeling`      | `npx skills remove intent-modeling`      |
+| [intent-modeling](./intent-modeling/README.md)           | `public`   | `npx skills add ClydeShen/skills --skill intent-modeling`      | `npx skills remove intent-modeling`      |
 | [meta-thinking](./meta-thinking/README.md)               | `internal` | `npx skills add ClydeShen/skills --skill meta-thinking`        | `npx skills remove meta-thinking`        |
 | [tech-humanizer](./tech-humanizer/README.md)             | `internal` | `npx skills add ClydeShen/skills --skill tech-humanizer`       | `npx skills remove tech-humanizer`       |
 | [to-epic](./to-epic/README.md)                           | `draft`    | `npx skills add ClydeShen/skills --skill to-epic`              | `npx skills remove to-epic`              |

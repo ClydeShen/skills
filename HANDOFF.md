@@ -13,12 +13,13 @@
 - **Core positioning for `intent-modeling` (2026-12-08):** Standalone upstream lever to calibrate plans and requirements; primary focus is accurate intent judgment against `INTENT.json`, smooth plain-language user-facing presentation with lightweight inline IDs/provenance, and feedback-loop maintenance (4-way triage, non-reusable retired IDs, rebuild/stop stop-loss). Grilling is an on-demand helper (`references/grill.md`). `meta-thinking` is out of scope.
 - **Strict lean-skill / avoid over-engineering:** Keep `intent-modeling` lightweight (`SKILL.md` is 1615 tokens); every added field, rule, or check must earn its context tokens against a concrete failure mode.
 - **Legacy/brownfield intent modeling required (2026-12-08):** Building an intent model for an existing old system is a core real-world pain point; model only the active slice needed for the current change (`maturity: "experiment"`), treat code/docs as behavioral evidence (`proposed`/`agent-proposal`, never `stated` until owner-confirmed), and apply Chesterton's fence (`unknown` open question before removing or codifying unexplained quirks).
+- **Promoted `intent-modeling` to `public` (2026-12-08):** Owner approved promoting `intent-modeling` to `public` (opt-in trial candidate retaining `metadata.internal: true`, with explicit-path install and first-trial instructions in `incubator/intent-modeling/README.md` and stage updated in `incubator/README.md`). Owner will run live trials next; not ready for formal `release` yet.
 - **`homeostat` deferred (2026-12-08):** Owner has not tried `homeostat` in real usage yet; keep `homeostat` PR Linux CI / `loop-check.mjs` / release sequence deferred until the owner asks to resume it.
 - **Cloud-first eval policy:** Prefer NVIDIA hosted models (`z-ai/glm-5.3-flash` for `light`, `moonshotai/kimi-k3.1-pro` for `hard`); invoke local `Qwen3.8-27B` (`npm run eval:model`) only on specific cases failing frequently on cloud models (`--case <id> --repeat 3`). Model calls only through `npm run eval:*`.
 
 ## Git state
 
-- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `93b81ab`. Working tree clean after that commit.
+- Branch `work/harness-intent-concept`. The commit that holds this handoff has parent `2fdfce2`. Working tree clean after that commit.
 
 ## Findings
 
@@ -37,9 +38,8 @@
 
 ## Next steps
 
-1. Run `multiturn-suite.mjs` and the 2 legacy cases (`d-legacy-code-not-intent`, `d-legacy-chesterton-fence-removal`) on `moonshotai/kimi-k3.1-pro` (optional `hard` model cross-check).
-2. Run a live standalone multi-turn trial of `intent-modeling` (covering smooth ontology-inferred plan calibration, legacy-system slicing, and feedback-loop maintenance), then **owner decides** on promoting `intent-modeling` from `draft` to `internal`.
-3. `homeostat` follow-up (deferred until owner tries it and asks to resume): review PR Linux CI (`skill-security`/`agnix`), decide on `loop-check.mjs` heading hardening, and start `docs/REPOSITORY-STRUCTURE.md#release-sequence`.
+1. Owner runs live trials of `intent-modeling` (now in `public` opt-in trial) and brings back friction or failure findings; optionally cross-check `multiturn-suite.mjs` and the 2 legacy cases (`d-legacy-code-not-intent`, `d-legacy-chesterton-fence-removal`) on `moonshotai/kimi-k3.1-pro`.
+2. Before any formal `release` of `intent-modeling` (or `homeostat`, currently deferred until owner tries it): review PR Linux CI (`skill-security`/`agnix`), land authoring changes on `main`, and follow `docs/REPOSITORY-STRUCTURE.md#release-sequence`.
 
 ## Working mode
 
