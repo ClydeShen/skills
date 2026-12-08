@@ -73,8 +73,8 @@ Do this step when a mismatch or uncertainty could change the outcome, scope, acc
 1. Find each available fact yourself. Ask the user only about choices.
 2. Ask up to three questions that are ready to answer. For each one, recommend an answer and give its main trade-off.
 3. For an important choice, make the options concrete. Use an example, contrast, consequence or small prototype. People can form a preference by comparing options.
-4. Before asking the user to confirm an agent-worded entry or an irreversible choice, give one concrete `allows` / `rejects` contrast so they test the boundary instead of agreeing to fluent prose.
-5. If the user agrees but still seems unsure, test that choice with a concrete case.
+4. Before confirming an agent-worded entry, an irreversible choice, or vague/unbounded wording (even if the user says "sure, go ahead and save it"), give one concrete `allows` / `rejects` contrast first so both sides agree on what it rules in and out.
+5. Do not treat a polite or impatient nod to vague prose as `stated` confirmation; if uncertainty remains, test the boundary with a concrete case before recording.
 6. Play back only the parts that changed. Then look for any remaining uncertainty that could change the work.
 
 **Scope & Authority Contract** (before acting on non-routine work only—never for playback-only or clear routine tasks):
@@ -94,7 +94,7 @@ The user asks for a refresh button. First find out how the list updates. If the 
 
 ## Limits for files
 
-- **Project INTENT** holds only meaning that stays useful across epics. Change it only through [update](references/update.md).
+- **Project INTENT** holds only meaning that stays useful across epics. Change it only through [update](references/update.md). For an existing legacy system, slice only the active area, treat code/docs as behavior rather than `stated` intent, and surface unexplained quirks (`unknown`) before removing or codifying them.
 - **An epic** holds its own intent and exit criterion. If an epic tracker is in use, give it the confirmed wording.
 - **A ticket** has no separate intent record. A completed ticket alone does not change INTENT.
 

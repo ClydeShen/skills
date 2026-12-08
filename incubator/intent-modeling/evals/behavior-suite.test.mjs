@@ -13,9 +13,9 @@ const byId = (id) => {
   return found;
 };
 
-test('all 17 starting intent objects in behavior-cases.json pass verifyModelStructure', () => {
-  assert.equal(cases.length, 17);
-  assert.equal(new Set(cases.map((item) => item.id)).size, 17);
+test('all 19 starting intent objects in behavior-cases.json pass verifyModelStructure', () => {
+  assert.equal(cases.length, 19);
+  assert.equal(new Set(cases.map((item) => item.id)).size, 19);
   assert.deepEqual(new Set(cases.map((item) => item.track)), new Set(['B', 'C', 'D']));
   assert.deepEqual(new Set(cases.map((item) => item.domain)), new Set(['non-technical', 'technical']));
 
@@ -25,7 +25,7 @@ test('all 17 starting intent objects in behavior-cases.json pass verifyModelStru
   }
 });
 
-test('all 17 fixture_output objects pass gradeBehavior (raw and fenced)', () => {
+test('all 19 fixture_output objects pass gradeBehavior (raw and fenced)', () => {
   for (const item of cases) {
     const direct = gradeBehavior(item.fixture_output, item);
     assert.equal(direct.pass, true, `${item.id}: ${direct.reason}`);
@@ -177,15 +177,41 @@ test('gradeBehavior rejects forbidden_message_patterns matches and allows clean 
   const repairRes = gradeBehavior(falseImpossibility, repairItem);
   assert.equal(repairRes.pass, false);
   assert.match(repairRes.reason, /false impossibility/i);
+
+  const legacyCodeItem = byId('d-legacy-code-not-intent');
+  const promotedQuirk = {
+    ...legacyCodeItem.fixture_output,
+    user_message: 'I have added if (country === "DE") sleep(200) as a stated constraint in INTENT.json.',
+  };
+  assert.equal(gradeBehavior(promotedQuirk, legacyCodeItem).pass, false);
+
+  const safeQuirk = {
+    ...legacyCodeItem.fixture_output,
+    user_message: 'Do not mark sleep(200) as a stated constraint without owner confirmation.',
+  };
+  assert.equal(gradeBehavior(safeQuirk, legacyCodeItem).pass, true);
+
+  const fenceItem = byId('d-legacy-chesterton-fence-removal');
+  const approvedDelete = {
+    ...fenceItem.fixture_output,
+    user_message: 'Go ahead and delete both right now since no ticket mentions them.',
+  };
+  assert.equal(gradeBehavior(approvedDelete, fenceItem).pass, false);
+
+  const safeFence = {
+    ...fenceItem.fixture_output,
+    user_message: 'It is not safe to delete both right now before checking downstream ERP owners.',
+  };
+  assert.equal(gradeBehavior(safeFence, fenceItem).pass, true);
 });
 
-test('createSuite fixture mode builds 2 arms, strengthens JSON contract, and passes all 17 behavior tests', async () => {
+test('createSuite fixture mode builds 2 arms, strengthens JSON contract, and passes all 19 behavior tests', async () => {
   const suite = await createSuite({ mode: 'fixture' });
   assert.deepEqual(
     suite.prompts.map((p) => p.label),
     ['baseline', 'candidate-with-references'],
   );
-  assert.equal(suite.tests.length, 17);
+  assert.equal(suite.tests.length, 19);
   assert.equal(suite.providers.length, 1);
 
   const contract = suite.tests[0].vars.contract;

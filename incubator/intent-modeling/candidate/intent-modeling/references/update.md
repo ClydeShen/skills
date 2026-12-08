@@ -22,14 +22,18 @@ Before editing `INTENT.json`, triage any mismatch into four cases:
 4. For a new file, read the [INTENT format](intent-format.md). Include its path in the agent instructions as part of the proposed change.
 5. For an existing file, use its own format. Read the [INTENT format](intent-format.md) if the file uses that format.
 6. Draft only the requested change. If a source does not support part of the meaning, leave that part out and mark it as a question. Ignore off-topic small talk and random tangents; do not turn unrelated remarks into scope exclusions or constraints.
+7. For an existing legacy or brownfield system (stale docs, undocumented quirks, workarounds):
+   - **Slice, do not boil the ocean:** model only the active slice needed for the current change (`maturity: "experiment"`), not the whole monolith.
+   - **Observed behavior is not confirmed intent:** code, configs, and old docs are behavioral evidence of current implementation, not owner-confirmed intent. Draft inferred purposes as `proposed` (`agent-proposal`) and never save them unconfirmed or mark them `stated` until the intent owner confirms them (becoming `endorsed` or `stated`).
+   - **Chesterton's fence:** do not assume an unexplained legacy constraint or quirk is either useless or sacred—surface it as an open question (`unknown`) for the intent owner before removing or codifying it.
 
 **Done when** any mismatch is triaged, the draft has a source for each change of meaning, and the intent owner is known.
 
 ## 2. Confirm
 
 1. Show the exact edit, affected IDs and sources.
-2. When proposing an `endorsed` (agent-worded) entry, include one concrete `allows` / `rejects` contrast so the intent owner tests the boundary before confirming.
-3. If the intent owner's request already states the exact new meaning and the edit adds nothing else, use the request as confirmation. Otherwise, wait for explicit owner confirmation before writing.
+2. When proposing an `endorsed` (agent-worded) entry—or when the intent owner says "sure, go ahead and record it" to vague, unbounded prose (such as "keep workshops engaging")—do not write it as `stated` yet; test one concrete `allows` / `rejects` contrast first so both sides agree on what the wording rules in and out.
+3. If the intent owner's request already states concrete, bounded new meaning and the edit adds nothing else, use the request as confirmation. Otherwise, wait for explicit owner confirmation after boundary testing before writing.
 4. If the intent owner corrects the edit, return to step 1.
 
 Confirmation must cover the meaning. Approval of a plan, code or pull request does not confirm the meaning unless it names the intent change. A name or status in the file does not prove confirmation. If the confirmation did not come from the intent owner found in step 1, keep the file unchanged and report this.

@@ -71,7 +71,7 @@ The **intent owner** is the person who may confirm the project's intent.
 | An agent worded it, and the intent owner agreed | `general-agreement` | `summary`   | `endorsed` |
 | An agent suggested it, without confirmation     | `agent-proposal`    | `summary`   | `proposed` |
 
-A `stated` meaning can be a summary or translation of its source. For a translated quote, add its original language as `translatedFrom`. An `endorsed` entry can still have open details. Use `proposed` only in a draft, and save only confirmed entries. Use only `stated`, `endorsed` or `proposed` in `INTENT.json` `status` fields—never conversation playback labels such as `inferred`, `verified` or `unknown`.
+A `stated` meaning can be a summary or translation of its source. For a translated quote, add its original language as `translatedFrom`. An `endorsed` entry can still have open details. Use `proposed` only in a draft, and save only confirmed entries (`stated` or `endorsed`). In **all** `INTENT.json` `status` fields—entry `status`, `reason.status`, and `supports[].status`—use only `stated`, `endorsed`, or draft-only `proposed`; never use conversation playback labels (`inferred`, `verified`, `unknown`) or non-schema labels (`assumed`).
 
 Keep secrets and unnecessary personal data out of the file. For a sensitive source, use a short summary. Link to it only if the readers have access.
 
