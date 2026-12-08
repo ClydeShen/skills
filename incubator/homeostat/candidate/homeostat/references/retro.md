@@ -15,7 +15,7 @@ Formats: the [lesson loop](../assets/harness-readme.md#lesson-loop), the lesson 
 5. For each selected lesson, find the observed problem, evidence, cause and source. The source can be intent, the plan, the code, a tool, a check or a rule.
 6. Confirm each claim with a result, code, a log, a review or a user correction. An agent's claim is only a lead. Mark an unconfirmed cause as "not confirmed".
 7. Count a repeat only when separate events have the same cause. A user correction of a rule that already exists, but that nothing enforces, is a repeat. Several notes about one event count as one event. A serious problem needs evidence, but it does not need to repeat.
-8. If the source is unclear intent, use `intent-modeling` if available. Otherwise, ask the intent owner.
+8. If the source is unclear intent, ask the intent owner.
 9. If the same correction keeps failing, or two fixes keep replacing each other, check their shared assumption. Do this before you propose another rule.
 
 **Done when** each selected lesson has a problem, evidence, cause status and source. A gap is allowed only after you searched Git, reviews and corrections for the evidence.

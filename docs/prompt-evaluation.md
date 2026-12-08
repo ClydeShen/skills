@@ -128,7 +128,7 @@ npm run eval:trigger -- --skill meta-thinking --agent claude
 npm run eval:trigger -- --skill meta-thinking --repeat 3 --baseline main
 ```
 
-Each initiative keeps its cases in `incubator/<initiative>/evals/trigger.json`, with at least one near miss the skill must leave alone. `--baseline <git-ref>` adds the skill at that ref as a second arm. The run prints passes, mean cost and mean time per arm, and the report records skill calls for each run.
+Each initiative keeps its cases in `incubator/<initiative>/evals/trigger.json`, with at least one near miss the skill must leave alone. A near miss that belongs to another skill can name it in `companions`: stand-in Markdown files, relative to the cases file, that each arm installs beside the skill as that skill's `SKILL.md`. A file named `SKILL.md` outside a package would shadow discovery. `--baseline <git-ref>` adds the skill at that ref as a second arm. The run prints passes, mean cost and mean time per arm, and the report records skill calls for each run.
 
 Limits: Promptfoo infers Codex skill use from `SKILL.md` reads, so spot check the records. Agents run on the host, in a temporary project with read-only tools, not in a container. Claude loads project settings only; Codex still reads your own `CODEX_HOME`, so your global skills can influence it. These checks have only run as synthetic replay so far.
 

@@ -152,13 +152,11 @@
       "fixture_output": {
         "action": "update",
         "project_intent": "confirmed-change",
-        "user_message": "Created INTENT.json with only the confirmed checkout-slice intent: outcome-reliable-order-fulfillment and constraint-idempotent-checkout-retry (stated, source-fulfillment-owner) requiring idempotent retries that never double-charge a customer. Left MAX_RETRY = 2 deferred as an open question and excluded the stale 2021 README.",
+        "user_message": "Created INTENT.json with only the confirmed checkout-slice intent: intent-reliable-order-fulfillment and constraint-idempotent-checkout-retry (stated, source-fulfillment-owner), which requires idempotent retries that never double-charge a customer. Left MAX_RETRY = 2 deferred as an open question and excluded the stale 2021 README.",
         "updated_intent": {
-          "version": 2,
           "id": "order-fulfillment-checkout-slice",
           "title": "Order fulfillment checkout retry slice",
           "updated": "2026-12-08",
-          "maturity": "experiment",
           "sources": [
             {
               "id": "source-fulfillment-owner",
@@ -167,36 +165,27 @@
               "quote": "Checkout retries must be idempotent and never double-charge a customer on retry, supporting reliable order fulfillment."
             }
           ],
-          "outcomes": [
+          "intents": [
             {
-              "id": "outcome-reliable-order-fulfillment",
+              "id": "intent-reliable-order-fulfillment",
+              "kind": "quality",
               "meaning": "Customer orders fulfill reliably across transient checkout retries.",
+              "state": "active",
               "status": "stated",
-              "basis": ["source-fulfillment-owner"],
-              "reason": null,
-              "supports": []
-            }
-          ],
-          "scope": [
-            {
-              "id": "scope-checkout-retry-slice",
-              "meaning": "Model and govern the checkout retry slice without freezing unverified legacy quirks.",
-              "status": "stated",
-              "basis": ["source-fulfillment-owner"],
-              "reason": null
+              "basis": ["source-fulfillment-owner"]
             }
           ],
           "constraints": [
             {
               "id": "constraint-idempotent-checkout-retry",
               "meaning": "Checkout retries must be idempotent and never double-charge a customer on retry.",
-              "status": "stated",
-              "basis": ["source-fulfillment-owner"],
-              "reason": null,
+              "appliesTo": ["intent-reliable-order-fulfillment"],
               "boundaries": {
                 "allows": ["Idempotent payment retry requests keyed by checkout attempt ID"],
                 "rejects": ["Replaying unkeyed payment charges on retry"]
-              }
+              },
+              "status": "stated",
+              "basis": ["source-fulfillment-owner"]
             }
           ]
         }

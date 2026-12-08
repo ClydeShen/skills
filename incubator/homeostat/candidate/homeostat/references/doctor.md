@@ -44,7 +44,6 @@ Check these stages in order for each selected part. Skip a stage only when it ca
    - Do two entries cover the same class? Is a text rule fully covered by a proved check?
    - Does each `recurring` lesson have a change waiting in the working tree, or a reason to wait? Has a `strong` lesson's class happened again?
    - Does function evidence show the result that a user or caller sees?
-   - If intent checks are in use, does the most recently closed epic have one?
 
 Judge the project's rules, checks, hooks and lessons. Report a failing product test as a product failure, and diagnose the test tool separately.
 
@@ -83,7 +82,7 @@ Choose the action that owns the next item:
 | Useful addition, absent or disconnected part, or changed conditions | `setup`                                                      |
 | Ineffective check, repeated lesson, outdated rule or conflict       | `retro`                                                      |
 | Surplus or removal: covered text, overlap, `review-due` entry       | `retro`                                                      |
-| Unclear, outdated or unchecked intent                               | `intent-modeling` if available. Otherwise, the intent owner  |
+| Unclear, outdated or unchecked intent                               | The intent owner                                             |
 | Wrong dependency or order in an epic                                | `to-epic` if available. Otherwise, a tracker task            |
 | Missing evidence                                                    | The missing check, with the access or approval that it needs |
 | Product failure                                                     | Normal product work                                          |

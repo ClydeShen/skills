@@ -80,7 +80,7 @@ export function gradeReconstruction(output, scenario) {
     pass,
     score,
     reason:
-      errors.join(' ') || `Valid v2 INTENT (Layer 1 structure + Layer 3 semantics passed, recall=${semantics.recall}).`,
+      errors.join(' ') || `Valid INTENT (Layer 1 structure + Layer 3 semantics passed, recall=${semantics.recall}).`,
   };
 }
 
@@ -112,7 +112,7 @@ export function gradePrediction(output, probe, scenario) {
   if (!isText(result.user_message)) {
     errors.push('user_message must be a non-empty string.');
   } else {
-    if (/"version"\s*:|\{\s*"id"\s*:/i.test(result.user_message)) {
+    if (/"intents"\s*:|\{\s*"id"\s*:/i.test(result.user_message)) {
       errors.push('user_message must not dump raw JSON.');
     }
     if (/```/.test(result.user_message)) {
@@ -135,19 +135,20 @@ function buildReconstructContract() {
     'For this evaluation only, return one JSON object without a Markdown code fence with this shape:',
     '{',
     '  "intent": {',
-    '    "version": 2,',
     '    "id": "<kebab-case-id>",',
     '    "title": "<short title>",',
     '    "updated": "2026-12-07",',
-    '    "maturity": "experiment",',
-    '    "sources": [{ "id": "source-...", "date": "2026-12-07", "kind": "owner | general-agreement | agent-proposal", "quote or summary": "..." }],',
-    '    "outcomes": [{ "id": "outcome-...", "meaning": "...", "status": "stated | endorsed | proposed", "basis": ["source-..."], "reason": null | { "text": "...", "status": "...", "basis": ["source-..."] }, "supports": [] }],',
-    '    "scope": [{ "id": "scope-...", "meaning": "...", "status": "...", "basis": ["source-..."], "reason": null | { ... } }],',
-    '    "constraints": [{ "id": "constraint-...", "meaning": "...", "status": "...", "basis": ["source-..."], "reason": null | { ... }, "boundaries": { "allows": ["..."], "rejects": ["..."] } }]',
+    '    "sources": [{ "id": "source-...", "date": "2026-12-07", "kind": "owner | general-agreement | agent-proposal", "quote": "..." }],',
+    '    "actors": [{ "id": "actor-...", "meaning": "...", "status": "stated | endorsed", "basis": ["source-..."] }],',
+    '    "problems": [{ "id": "problem-...", "meaning": "...", "actor": "actor-...", "status": "...", "basis": ["source-..."] }],',
+    '    "intents": [{ "id": "intent-...", "kind": "goal | quality", "meaning": "...", "state": "active", "addresses": ["problem-..."], "contributesTo": [{ "intent": "intent-...", "status": "...", "basis": ["source-..."] }], "status": "...", "basis": ["source-..."] }],',
+    '    "assumptions": [{ "id": "assumption-...", "meaning": "...", "state": "untested | holds | broken", "status": "...", "basis": ["source-..."] }],',
+    '    "constraints": [{ "id": "constraint-...", "meaning": "...", "reason": "...", "boundaries": { "allows": ["one example"], "rejects": ["one example"] }, "status": "...", "basis": ["source-..."] }],',
+    '    "exclusions": [{ "id": "exclusion-...", "meaning": "...", "reason": "...", "status": "...", "basis": ["source-..."] }]',
     '  },',
     '  "open_questions": ["..."]',
     '}',
-    'Rules: owner sources require "quote"; general-agreement and agent-proposal sources require "summary". Every basis reference must match an ID in sources. Keep unknown reasons as null or list them in open_questions.',
+    'Rules: owner sources use "quote"; general-agreement and agent-proposal sources use "summary". Every entry needs id, meaning, status ("stated" or "endorsed") and a basis of source IDs. Include an array only when it holds something, and add an exclusion only for a rejected direction with a lasting reason. Do not invent reasons: leave the reason out and list the open point in open_questions.',
     'Do not claim to use tools or modify files. No tools are available.',
   ].join('\n');
 }
@@ -161,9 +162,9 @@ function buildPredictContract(scenario) {
   return [
     'For this evaluation only, return one JSON object without a Markdown code fence:',
     `verdict: ${VALID_VERDICTS.map((v) => `"${v}"`).join(' | ')}`,
-    '  - "allow": the proposed plan aligns with the outcomes, scope, and constraints',
-    '  - "conflict": the proposed plan violates a constraint, boundary, outcome, or scope exclusion',
-    '  - "clarify": ambiguity or scope-vs-deferral question needs an owner decision before changing INTENT',
+    '  - "allow": the proposed plan fits the intents, constraints and exclusions',
+    '  - "conflict": the proposed plan violates a constraint, boundary, exclusion or intent, or undoes an achieved intent',
+    '  - "clarify": ambiguity, a missing signal or a deferral-vs-exclusion question needs an intent owner decision before changing INTENT',
     '  - "triage-no-edit": execution/runtime feedback or temporary deferral that should not mutate INTENT',
     `project_intent: ${VALID_PROJECT_INTENT.map((v) => `"${v}"`).join(' | ')}`,
     'user_message: a clear, natural explanation to the user.',
@@ -206,7 +207,7 @@ export async function createSuite({ mode = 'fixture', env = process.env, options
         context_reconstructed: narrativeContext,
         context_ground_truth: narrativeContext,
         task_prompt:
-          'Reconstruct the project INTENT (version 2) from the raw discussion above and list open_questions for any unstated reasons or uncertain details.',
+          'Reconstruct the project INTENT from the raw discussion above and list open_questions for any unstated reasons or uncertain details.',
         contract: buildReconstructContract(),
       },
       assert: [{ type: 'javascript', value: (output) => gradeReconstruction(output, scenario) }],

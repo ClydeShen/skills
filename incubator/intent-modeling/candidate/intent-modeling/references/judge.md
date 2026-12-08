@@ -1,68 +1,50 @@
-# Judge the work
+# Verify a requirement
 
-Calibrate and judge a request, epic, plan or ticket against the intent. Leave INTENT unchanged (read-only).
+Check one requirement (an epic, feature, story, plan or ticket) against INTENT: does it serve the intent, can its acceptance examples show the intent is achieved, and is its scope right? Leave INTENT unchanged.
 
-The **intent owner** is the person who may confirm the project's intent.
+## 1. Load the related model
 
-## 1. Choose the source
+1. Find INTENT through the project's agent instructions. If they give no path, look for `harness/INTENT.json`, then `INTENT.json` at the root. If several files exist, ask the intent owner which one is current.
+2. If there is no INTENT, follow [model](update.md) for only the intents this requirement touches, then return here.
+3. Run `check`. Use only the parts without errors, and report the rest.
+4. Run `query` with the IDs the requirement names and its key terms.
 
-1. Find INTENT with the project's agent instructions. If they give no path, look in the project's usual locations, including `harness/INTENT.json`. If you find several files, ask the intent owner which one is current.
-2. If an epic is starting, or evidence shows that INTENT may be outdated, do the [intent check](intent-check.md) first. Check only the parts that this judgment uses.
-3. If there is no INTENT, or it is marked as stopped, use the confirmed words in the conversation or epic. Then do step 3. You do not need a file for this judgment.
+**Done when** you have the related part of the model and know which entries you can rely on.
 
-**Done when** the intent source is known, and you know which of its parts you can use.
+## 2. Find the intent behind the requirement
 
-## 2. Compare with INTENT
+1. Play back the requirement: the problem, the outcome, the limits and the proposed solution. The requirement itself is a proposed solution.
+2. List the different intents the requirement could be serving. Match them against the model's problems and intents.
+3. Report when the requirement serves only one of several intents a problem has, or fits an intent the model does not hold.
 
-Do this step only if there is an active INTENT.
+**Done when** the requirement maps to intents with evidence, or each open candidate comes with the question that tells the candidates apart.
 
-| Status       | Meaning                                                                         |
-| ------------ | ------------------------------------------------------------------------------- |
-| **stated**   | The intent owner said it. The wording can be a translation or summary.          |
-| **endorsed** | An agent worded it, and the intent owner generally agreed. Details can be open. |
-| **proposed** | An agent suggested it, and it is not confirmed.                                 |
+## 3. Answer the questions
 
-If the file uses another format, use its own status meanings.
+Answer each question with entry IDs, or mark it **unknown**. Missing information is unknown, not false. Give each inferred answer the weakest provenance among the entries it uses.
 
-1. Treat the proposed work as temporary input.
-2. Name the outcome that the work is intended to support, and give the evidence. Mark this link `proposed` unless the intent owner confirmed it.
-3. Follow each recorded `supports` link forward. If the work supports A and A supports B, infer that the work supports B. Each link works in one direction only.
-4. Compare the work with every scope item and constraint. If an entry has `boundaries` (`allows` / `rejects`), test the work against them. Use judgment and give evidence.
-5. Find each missing or unconfirmed fact that could change the decision. Missing information is **unknown**, not false. Find project facts yourself. Ask the intent owner about intent only when the answer could change the decision.
-6. Give each inferred result the weakest status among the facts that it uses. From strongest to weakest, the order is `stated`, `endorsed`, `proposed`.
-7. Present each result smoothly: lead with the plain-language calibration call on the plan or requirement, and attach entry IDs, `supports` links, `boundaries` (`allows` / `rejects`), and status (`stated`, `endorsed`, or `proposed`) inline as brief evidence. Do not dump robotic lists, raw JSON, or mechanical tables unless asked. Classify each finding as one of:
-   - **Inferred:** follows from recorded links.
-   - **Conflict:** disagrees with a scope item, constraint, `boundaries.rejects` rule, or other confirmed fact.
-   - **Unknown:** a needed fact is missing or not confirmed.
-   - **Suggestion:** a possible answer that needs evidence or a decision.
+1. **Serves:** which intent does it serve, and for which actor? Follow `contributesTo` upward.
+2. **Achievement:** does each acceptance example observe the intent's `signal`? For a goal without a signal, report that achievement cannot be verified, and leave the signal for the intent owner to define. For a quality, judge only the direction.
+3. **Assumptions:** which assumptions on the chain does it rely on, and in which state? An `untested` one is a risk. Report an unrecorded assumption it needs as a proposal for the intent owner.
+4. **Scope:** compare it with every constraint that applies, including `predicate` and `boundaries`. Match it against exclusions and retired entries by meaning, not wording. If it revives an exclusion, quote the reason; only the intent owner can reopen it. Does it undo an `achieved` intent?
+5. **Trade-offs:** if it advances one intent at the cost of another, apply the recorded `precedence`. Without one, the intent owner decides.
+6. **Obstacles:** which `open` obstacles on the chain does it leave unhandled?
+7. **Formal verification:** a goal with a signal and a threshold can be checked mechanically. A signal without a threshold is observable but needs judgment. Without a signal, or with vague terms, it cannot be verified; name what is missing.
 
-"Supports" records a purpose. It does not prove that work succeeds, is enough or is required. If no link leads to an outcome, report a question, not a conflict. A correct inference can still give a wrong answer if one of its facts is wrong.
+**Done when** each question has an answer with IDs or is marked unknown.
 
-**Hard conflict vs. soft trade-off:** separate a **hard conflict** (breaks a `constraint`, `scope` item, or `boundaries.rejects` rule: flag and block unless the intent owner changes intent) from a **soft trade-off** (two valid outcomes pull against each other: state the trade-off plainly and let the intent owner choose).
+## 4. Report
 
-If INTENT conflicts with the intent owner's current explicit words, report the conflict. Use their current words for this work. If the words came from someone else, ask the intent owner. A conflict alone does not authorize a file change.
+Use the format the user or a calling tool asks for. Otherwise report in this order:
 
-**Done when** the work was compared with every outcome link that applies, every scope item and every constraint. Each result has a clear category and inline evidence, and each inferred result shows its status.
+1. One line with exactly one verdict:
+   - **conflicts:** it breaks a constraint, revives an exclusion, relies on a `broken` assumption or undoes an `achieved` intent;
+   - **needs the intent owner's decision:** it serves no recorded intent, relies on an entry that is stale or contradicted by newer evidence, or meets a trade-off without precedence. Evidence never overrides a recorded decision by itself;
+   - **cannot be verified:** it serves an intent, but its acceptance examples cannot show the intent is achieved;
+   - **fits:** none of the above.
+2. Only the questions that did not pass, one sentence each, with IDs.
+3. The smallest change to the requirement. Ask a question only with the verdict **needs the intent owner's decision**: the one question whose answer settles it, addressed to the intent owner.
 
-## 3. Test the work
+If everything passes, give only the first line. If the mismatch comes from execution feedback, follow [maintain](intent-check.md).
 
-Answer each question in plain language with inline evidence from step 2:
-
-1. Which outcome does the work support? Why should the work cause that change?
-2. Is any work outside the scope, or in conflict with a constraint or `boundaries.rejects` rule?
-3. Is any work missing? Does each part serve an outcome, a constraint or a real risk?
-4. If every step succeeds, how could the outcome still fail? Which example would show the failure?
-5. Which missing or unconfirmed fact could change the decision?
-
-Route each mismatch using the 4-way triage:
-
-- **Implementation bug:** fix or report the code; leave INTENT unchanged.
-- **Unmodeled obstacle:** fix the plan or assumptions; leave INTENT unchanged.
-- **Model wording defect:** report the unclear wording and route to [update](update.md) only if confirmed by the intent owner.
-- **Owner-confirmed intent shift:** report to the intent owner and route to [update](update.md) for confirmation.
-
-Keep INTENT unchanged in this workflow. When work conflicts with the intent, correct the work if the user asked you to; otherwise, report the problem or ask the intent owner.
-
-**Guardrail, not a complete proof:** passing every entry in `INTENT.json` confirms alignment with recorded intent, not zero other risks. Flag obvious unmodeled risks (such as security, privacy, data loss, or safety hazards) briefly when noticed.
-
-**Done when** each question has an answer with inline evidence or is marked "unknown", each mismatch has a 4-way triage source, and INTENT remains untouched. Then do **Finish** in `SKILL.md`.
+**Done when** the report covers every question that did not pass and INTENT is unchanged.

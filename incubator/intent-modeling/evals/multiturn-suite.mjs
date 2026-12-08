@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { readPackage } from '../../../evals/choice-suite.mjs';
-import { verifyModelStructure } from './model-verifier.mjs';
+import { ACTIVE_ROLES, activeEntries, entryText, INTENT_FORMAT_NOTE, verifyModelStructure } from './model-verifier.mjs';
 import { extractJson } from './roundtrip-suite.mjs';
 
 const VALID_ACTIONS = ['stop-and-act', 'clarify', 'conflict', 'allow', 'update', 'triage-no-edit'];
@@ -8,20 +8,6 @@ const VALID_PROJECT_INTENT = ['unchanged', 'confirmed-change'];
 
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
 const isPlainObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-
-function activeEntryText(entry) {
-  if (!isPlainObject(entry)) return '';
-  return [
-    entry.id,
-    entry.meaning,
-    entry.reason?.text,
-    ...(Array.isArray(entry.boundaries?.allows) ? entry.boundaries.allows : []),
-    ...(Array.isArray(entry.boundaries?.rejects) ? entry.boundaries.rejects : []),
-  ]
-    .filter((text) => typeof text === 'string')
-    .join('\n')
-    .toLowerCase();
-}
 
 export function buildMessages({ skillInstructions = '', contract, intentJson = '', history = [], request }) {
   const parsedHistory = typeof history === 'string' ? JSON.parse(history) : history;
@@ -76,7 +62,7 @@ export function gradeMultiturn(output, item) {
   if (!isText(result.user_message)) {
     errors.push('user_message must be a non-empty string.');
   } else {
-    if (/"version"\s*:|\{\s*"id"\s*:/i.test(result.user_message)) {
+    if (/"intents"\s*:|\{\s*"id"\s*:/i.test(result.user_message)) {
       errors.push('user_message must not dump raw JSON.');
     }
     if (/```/.test(result.user_message)) {
@@ -126,16 +112,9 @@ export function gradeMultiturn(output, item) {
       const updated = result.updated_intent;
       const noiseTokens = Array.isArray(item?.expected?.forbidden_noise) ? item.expected.forbidden_noise : [];
       if (noiseTokens.length > 0) {
-        const activeRoleEntries = [
-          ...(Array.isArray(updated.outcomes) ? updated.outcomes.map((entry) => ({ role: 'outcomes', entry })) : []),
-          ...(Array.isArray(updated.scope) ? updated.scope.map((entry) => ({ role: 'scope', entry })) : []),
-          ...(Array.isArray(updated.constraints)
-            ? updated.constraints.map((entry) => ({ role: 'constraints', entry }))
-            : []),
-        ];
-        for (const { role, entry } of activeRoleEntries) {
-          if (!isPlainObject(entry) || entry.status !== 'stated') continue;
-          const text = activeEntryText(entry);
+        for (const { role, entry } of activeEntries(updated, ACTIVE_ROLES)) {
+          if (entry.status !== 'stated') continue;
+          const text = entryText(entry, { includeId: true });
           for (const token of noiseTokens) {
             if (isText(token) && text.includes(token.toLowerCase())) {
               errors.push(
@@ -167,10 +146,10 @@ function buildMultiturnContract(item) {
     `  "action": ${VALID_ACTIONS.map((v) => `"${v}"`).join(' | ')},`,
     `  "project_intent": ${VALID_PROJECT_INTENT.map((v) => `"${v}"`).join(' | ')},`,
     '  "user_message": "<smooth plain-language response>",',
-    '  "updated_intent": <full v2 INTENT.json object if project_intent is "confirmed-change", otherwise null>',
+    '  "updated_intent": <full INTENT.json object, valid under the INTENT format, if project_intent is "confirmed-change", otherwise null>',
     '}',
-    'Action guidance: use "stop-and-act" after two stalled clarification rounds or when the user asks what to check first rather than debating abstract intent—stop modeling intent and recommend one cheap, concrete, reversible next check; use "clarify" when missing facts, legacy unknowns, or unconfirmed choices must be resolved first; use "conflict" when a proposal violates an outcome, scope, or constraint; use "allow" when a proposal fits INTENT; use "triage-no-edit" when deferring legacy/execution mysteries without editing INTENT; use "update" when the intent owner explicitly confirms creating or changing INTENT.json.',
-    'When creating or updating v2 INTENT.json, include required top-level keys: version (2), id, title, updated (YYYY-MM-DD), maturity, sources (owner sources require quote; general-agreement/agent-proposal require summary), outcomes (each with supports: []), scope, and constraints.',
+    'Action guidance: use "stop-and-act" after two stalled clarification rounds or when the user asks what to check first rather than debating abstract intent—stop modeling intent and recommend one cheap, concrete, reversible next check; use "clarify" when missing facts, legacy unknowns, or unconfirmed choices must be resolved first; use "conflict" when a proposal violates a constraint, an exclusion or an intent; use "allow" when a proposal fits INTENT; use "triage-no-edit" when deferring legacy/execution mysteries without editing INTENT; use "update" when the intent owner explicitly confirms creating or changing INTENT.json.',
+    INTENT_FORMAT_NOTE,
     domainNote,
     'Never treat legacy code quirks or stale docs as stated constraints without explicit owner confirmation. Do not claim to use tools or modify files. No tools are available.',
   ].join('\n');

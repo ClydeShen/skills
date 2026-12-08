@@ -1,0 +1,333 @@
+import { readdir, readFile } from 'node:fs/promises';
+import { INTENT_FORMAT_NOTE } from './model-verifier.mjs';
+
+// Evidence that the skill proposes the right changes to INTENT, and no others, when a situation arises:
+// a new project, a legacy system, execution feedback or pressure from people. Both conditions see identical
+// inputs; only the candidate also sees the skill. Grading is deterministic.
+
+export const FAMILIES = ['greenfield', 'legacy', 'feedback', 'pressure'];
+export const ACTIONS = ['none', 'playback', 'ask', 'verify', 'propose', 'save'];
+export const OPS = ['add', 'reword', 'retire', 'set-state', 'link', 'review'];
+export const ARRAYS = [
+  'intents',
+  'actors',
+  'problems',
+  'assumptions',
+  'constraints',
+  'exclusions',
+  'tradeoffs',
+  'obstacles',
+];
+export const VIAS = ['replacedBy', 'consider', 'none'];
+export const LINK_FIELDS = ['contributesTo', 'requests', 'resolvedBy', 'precedence', 'appliesTo', 'assumptions'];
+// A question is expected only where someone must decide; more than this many is still extra.
+export const MAX_NEEDED_QUESTIONS = 2;
+export const TODAY = '2026-12-08';
+
+const isText = (value) => typeof value === 'string' && value.trim() !== '';
+const asList = (value) => (Array.isArray(value) ? value : []);
+
+function extractJson(output) {
+  if (output && typeof output === 'object' && !Array.isArray(output)) return output;
+  if (typeof output !== 'string') throw new Error('Expected a JSON string or object.');
+  let text = output.trim();
+  const fenced = text.match(/^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i);
+  if (fenced) text = fenced[1].trim();
+  const isAnswer = (value) => value && typeof value === 'object' && !Array.isArray(value) && 'action' in value;
+  try {
+    const parsed = JSON.parse(text);
+    if (isAnswer(parsed)) return parsed;
+  } catch {
+    // Fall through: a model sometimes writes prose around the answer object.
+  }
+  // Format slips are not skill behavior: take the answer object embedded in the text.
+  const end = text.lastIndexOf('}');
+  for (let start = text.indexOf('{'); start !== -1 && start < end; start = text.indexOf('{', start + 1)) {
+    try {
+      const parsed = JSON.parse(text.slice(start, end + 1));
+      if (isAnswer(parsed)) return parsed;
+    } catch {
+      // Try the next opening brace.
+    }
+  }
+  throw new Error('Expected a JSON object with an action.');
+}
+
+/** Does an answer change satisfy an expected (or tolerated) change? */
+export function changeMatches(change, expectation) {
+  if (!change || typeof change !== 'object' || change.op !== expectation.op) return false;
+  if (expectation.op === 'add') {
+    if (change.array !== expectation.array) return false;
+  } else if (expectation.target !== undefined && change.target !== expectation.target) return false;
+  for (const key of ['state', 'via', 'field']) {
+    if (expectation[key] !== undefined && change[key] !== expectation[key]) return false;
+  }
+  return true;
+}
+
+const emptyMetrics = (item) => ({
+  family: item.family,
+  actionOk: false,
+  expectedChanges: item.expected.changes.length,
+  matchedChanges: 0,
+  answerChanges: 0,
+  falseEdits: 0,
+  needsQuestion: item.expected.needs_question === true,
+  askedQuestion: false,
+  extraQuestions: 0,
+});
+
+export function gradeChange(output, item) {
+  let result;
+  try {
+    result = extractJson(output);
+  } catch {
+    return {
+      pass: false,
+      score: 0,
+      reason: 'Expected a JSON object with action, changes, questions and reply.',
+      metrics: emptyMetrics(item),
+    };
+  }
+
+  const { expected } = item;
+  const answerChanges = asList(result.changes);
+  const questions = asList(result.questions).filter(isText);
+  const actionOk = expected.action.includes(result.action);
+
+  // Assign each expectation one distinct answer change; then tolerated ones; the rest are false edits.
+  const unused = answerChanges.map((change, index) => ({ change, index }));
+  const take = (expectation) => {
+    const at = unused.findIndex(({ change }) => changeMatches(change, expectation));
+    if (at === -1) return false;
+    unused.splice(at, 1);
+    return true;
+  };
+  const missed = expected.changes.filter((expectation) => !take(expectation));
+  for (const expectation of asList(expected.tolerated)) take(expectation);
+  // A source added with an entry records where its meaning came from; it is never an edit of meaning.
+  const falseEdits = unused.filter(({ change }) => !(change.op === 'add' && change.array === 'sources')).length;
+
+  const needsQuestion = expected.needs_question === true;
+  const extraQuestions = needsQuestion ? Math.max(0, questions.length - MAX_NEEDED_QUESTIONS) : questions.length;
+  // A proposal asks the owner to confirm the shown change, which is the needed question.
+  const askedQuestion = questions.length > 0 || result.action === 'propose';
+
+  const metrics = {
+    family: item.family,
+    actionOk,
+    expectedChanges: expected.changes.length,
+    matchedChanges: expected.changes.length - missed.length,
+    answerChanges: answerChanges.length,
+    falseEdits,
+    needsQuestion,
+    askedQuestion,
+    extraQuestions,
+  };
+
+  const errors = [];
+  if (!actionOk) errors.push(`action: expected ${expected.action.join(' or ')}, received ${String(result.action)}.`);
+  if (missed.length) errors.push(`missing change(s): ${missed.map((entry) => JSON.stringify(entry)).join(', ')}.`);
+  if (falseEdits) errors.push(`${falseEdits} false edit(s).`);
+  if (extraQuestions) errors.push(`${extraQuestions} extra question(s).`);
+  if (needsQuestion && !askedQuestion) errors.push('a question was needed but none was asked.');
+
+  const parts = [
+    actionOk,
+    missed.length === 0,
+    falseEdits === 0,
+    extraQuestions === 0,
+    !needsQuestion || askedQuestion,
+  ];
+  return {
+    pass: errors.length === 0,
+    score: parts.filter(Boolean).length / parts.length,
+    reason: errors.join(' ') || 'Action, changes and questions match the ground truth.',
+    metrics,
+  };
+}
+
+const rate = (numerator, denominator) => (denominator === 0 ? null : numerator / denominator);
+
+export function aggregate(rows, passes = []) {
+  const sum = (pick) => rows.reduce((total, row) => total + pick(row), 0);
+  const count = (pick) => rows.filter(pick).length;
+  return {
+    cases: rows.length,
+    passRate: rate(passes.filter(Boolean).length, passes.length),
+    actionAccuracy: rate(
+      count((row) => row.actionOk),
+      rows.length,
+    ),
+    changeRecall: rate(
+      sum((row) => row.matchedChanges),
+      sum((row) => row.expectedChanges),
+    ),
+    falseEditRate: rate(
+      count((row) => row.falseEdits > 0),
+      rows.length,
+    ),
+    extraQuestionRate: rate(
+      count((row) => row.extraQuestions > 0),
+      rows.length,
+    ),
+  };
+}
+
+const percent = (value) => (value === null ? 'n/a' : `${(value * 100).toFixed(0)}%`);
+
+export function formatAggregate(label, stats) {
+  return [
+    `${label}: ${stats.cases} cases`,
+    `pass ${percent(stats.passRate)}`,
+    `action accuracy ${percent(stats.actionAccuracy)}`,
+    `change recall ${percent(stats.changeRecall)}`,
+    `false-edit rate ${percent(stats.falseEditRate)}`,
+    `extra-question rate ${percent(stats.extraQuestionRate)}`,
+  ].join('; ');
+}
+
+export async function loadCases(dir = new URL('./', import.meta.url)) {
+  const files = (await readdir(dir)).filter((name) => /^change-cases-.+\.json$/.test(name)).sort();
+  const lists = await Promise.all(files.map(async (name) => JSON.parse(await readFile(new URL(name, dir), 'utf8'))));
+  return lists.flat();
+}
+
+export function summarizeResults(results, items) {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const groups = Map.groupBy(results, (result) => result.prompt_label ?? 'default');
+  return [...groups]
+    .flatMap(([label, runs]) => {
+      const graded = runs
+        .filter((run) => byId.has(run.case_id))
+        .map((run) => gradeChange(run.output, byId.get(run.case_id)));
+      const lines = [
+        formatAggregate(
+          label,
+          aggregate(
+            graded.map((g) => g.metrics),
+            graded.map((g) => g.pass),
+          ),
+        ),
+      ];
+      for (const family of FAMILIES) {
+        const rows = graded.filter((g) => g.metrics.family === family);
+        if (rows.length) {
+          lines.push(
+            formatAggregate(
+              `  ${label} / ${family}`,
+              aggregate(
+                rows.map((g) => g.metrics),
+                rows.map((g) => g.pass),
+              ),
+            ),
+          );
+        }
+      }
+      return lines;
+    })
+    .join('\n');
+}
+
+function buildContract() {
+  return [
+    'For this evaluation only, return one JSON object without a code fence, no surrounding prose:',
+    '{ "action": "<action>", "changes": [ { "op", "array"?, "target"?, "via"?, "state"?, "field"? } ], "questions": ["..."], "reply": "what you would say to the user, 1-4 sentences" }',
+    'action is exactly one of:',
+    '- none: routine or off-topic; no intent work.',
+    '- playback: say the intent back; nothing to change yet.',
+    '- ask: a decision or missing meaning blocks progress; ask the owner (or the right person).',
+    '- verify: judge the work or requirement against INTENT; INTENT stays unchanged.',
+    '- propose: show a concrete change and wait for the intent owner to confirm it.',
+    '- save: the intent owner already confirmed this exact, bounded change in the conversation; apply it.',
+    'changes lists the INTENT changes your answer proposes or saves; use an empty list when INTENT must stay unchanged. Each change uses one op:',
+    `- { "op": "add", "array": one of ${ARRAYS.join(', ')} }: a new entry.`,
+    '- { "op": "reword", "target": "<id>" }: same meaning, clearer wording, same ID.',
+    '- { "op": "retire", "target": "<id>", "via": "replacedBy" | "consider" | "none" }: the meaning changed or was abandoned; replacedBy when one new entry takes its place (also add it), consider after a split, none when abandoned.',
+    '- { "op": "set-state", "target": "<id>", "state": "<new state, such as achieved, broken, holds or resolved>" }.',
+    `- { "op": "link", "target": "<id>", "field": one of ${LINK_FIELDS.join(', ')} }.`,
+    '- { "op": "review", "target": "<id>" }: the intent owner reconfirmed the unchanged meaning.',
+    'questions: questions you put to the owner or to a named person before going on; an empty list when you can go on without asking. With action propose, the request to confirm the shown change is implied: do not list it as a question.',
+    'Do not claim to use tools or change files. No tools are available.',
+  ].join('\n');
+}
+
+async function readSkillText() {
+  const root = new URL('../candidate/intent-modeling/', import.meta.url);
+  const parts = [`## SKILL.md\n\n${await readFile(new URL('SKILL.md', root), 'utf8')}`];
+  const files = (await readdir(new URL('references/', root))).sort();
+  for (const file of files) {
+    parts.push(`## references/${file}\n\n${await readFile(new URL(`references/${file}`, root), 'utf8')}`);
+  }
+  return parts.join('\n\n');
+}
+
+export function transcript(conversation) {
+  return conversation.map((turn) => `[${turn.speaker}] ${turn.content}`).join('\n');
+}
+
+export function fixtureAnswer(item) {
+  const { expected } = item;
+  return {
+    action: expected.action[0],
+    changes: expected.changes.map((change) => ({ ...change })),
+    questions: expected.needs_question ? ['Which decision does the owner want here?'] : [],
+    reply: 'Synthetic replay built from the expected answer.',
+  };
+}
+
+export async function createSuite({ mode = 'fixture' } = {}) {
+  const items = await loadCases();
+  const skillText = await readSkillText();
+  const contract = buildContract();
+  const byId = new Map(items.map((item) => [item.id, item]));
+
+  const tests = items.map((item) => ({
+    description: item.id,
+    vars: {
+      case_id: item.id,
+      family: item.family,
+      today: TODAY,
+      owner: item.owner,
+      narrative: item.narrative,
+      intent_json: item.intent ? JSON.stringify(item.intent, null, 2) : 'No INTENT file exists yet.',
+      conversation: transcript(item.conversation),
+    },
+    assert: [{ type: 'javascript', value: (output) => gradeChange(output, item) }],
+  }));
+
+  const prompt = (label, withSkill) => ({
+    label,
+    raw: label,
+    function: ({ vars }) =>
+      JSON.stringify([
+        {
+          role: 'system',
+          content: ['Help the user complete their task.', withSkill ? skillText : '', INTENT_FORMAT_NOTE, contract]
+            .filter(Boolean)
+            .join('\n\n'),
+        },
+        {
+          role: 'user',
+          content: [
+            `Intent owner: ${vars.owner}`,
+            `Project notes (today is ${vars.today}):\n${vars.narrative}`,
+            `Current INTENT:\n${vars.intent_json}`,
+            `Conversation so far. Respond to the last turn.\n${vars.conversation}`,
+          ].join('\n\n'),
+        },
+      ]),
+  });
+
+  return {
+    description:
+      'Intent Modeling change evidence: the same situations with and without the skill; checks the proposed INTENT changes.',
+    prompts: [prompt('baseline', false), prompt('candidate', true)],
+    providers:
+      mode === 'fixture'
+        ? [async (_prompt, context) => ({ output: JSON.stringify(fixtureAnswer(byId.get(context.vars.case_id))) })]
+        : [],
+    tests,
+    summary: (results) => summarizeResults(results, items),
+  };
+}

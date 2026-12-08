@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { packages } from '../harness/skill-quality.mjs';
 import { agentProvider } from './agents.mjs';
 import { armSummary } from './lib.mjs';
-import { createSuite, readTriggerCases } from './trigger-suite.mjs';
+import { createSuite, readCompanions, readTriggerCases } from './trigger-suite.mjs';
 
 const skills = packages().map(({ name }) => name);
 
@@ -21,6 +21,16 @@ test('every authored skill has positive and near-miss trigger cases', () => {
     );
     assert.equal(new Set(cases.map((item) => item.id)).size, cases.length, skill);
   }
+});
+
+test('declared companions exist and never shadow the skill under test', () => {
+  for (const skill of skills) {
+    for (const companion of readCompanions(skill)) assert.notEqual(companion.name, skill, skill);
+  }
+  assert.deepEqual(
+    readCompanions('intent-modeling').map(({ name }) => name),
+    ['grilling'],
+  );
 });
 
 test('a near-miss case asserts that the skill stayed unused', async () => {

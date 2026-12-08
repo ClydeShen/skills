@@ -5,11 +5,9 @@
       "domain": "non-technical",
       "narrative": "Ugh, I still haven't recovered from last month's holiday—five stops in three days and everyone came home completely wiped out. This weekend we're heading to the coast instead, and honestly all I care about is having a relaxed, unhurried couple of days together as a family. Both of my parents have bad knees, plus we have our 3-year-old in tow, so whatever we book has to be easy and safe for them to get around. Wait—I did see this cool travel vlog with a cliffside café, three hidden beaches, and two local shuttle buses connecting them, which looked super fun in the video, though my spouse immediately vetoed any bus-hopping and I know they're right—no bus transfers or hiking up hills just to pinch pennies. Also, let's keep the whole weekend strictly under 3,000 RMB total. Oh, and my uncle keeps rambling in the group chat about whether he should buy a new DSLR camera before Saturday—totally off-topic for our plans.",
       "ground_truth": {
-        "version": 2,
         "id": "family-weekend-coast-trip",
         "title": "Family weekend coastal trip",
         "updated": "2026-12-07",
-        "maturity": "experiment",
         "sources": [
           {
             "id": "source-trip-chat",
@@ -24,45 +22,57 @@
             "summary": "The intent owner agreed with their spouse's no-bus-hopping rule and rejection of uphill walks to save money."
           }
         ],
-        "outcomes": [
+        "actors": [
           {
-            "id": "outcome-relaxed-togetherness",
-            "meaning": "The family enjoys an unhurried, relaxed weekend together by the coast without ending up exhausted.",
+            "id": "actor-family",
+            "meaning": "The owner's family on the weekend trip, including both parents and a 3-year-old child.",
             "status": "stated",
-            "basis": ["source-trip-chat"],
-            "reason": null,
-            "supports": []
+            "basis": ["source-trip-chat"]
+          }
+        ],
+        "problems": [
+          {
+            "id": "problem-exhausting-holiday",
+            "meaning": "Last month's five-stop holiday left everyone completely exhausted.",
+            "actor": "actor-family",
+            "status": "stated",
+            "basis": ["source-trip-chat"]
           },
           {
-            "id": "outcome-safe-mobility",
-            "meaning": "Elderly parents with bad knees and the 3-year-old toddler can get around safely and comfortably throughout the weekend.",
+            "id": "problem-hard-to-get-around",
+            "meaning": "Both parents have bad knees and the family travels with a 3-year-old, so getting around is hard.",
+            "actor": "actor-family",
             "status": "stated",
-            "basis": ["source-trip-chat"],
-            "reason": {
-              "text": "Elderly parents have bad knees and the family is traveling with a 3-year-old toddler.",
-              "status": "stated",
-              "basis": ["source-trip-chat"]
-            },
-            "supports": [
+            "basis": ["source-trip-chat"]
+          }
+        ],
+        "intents": [
+          {
+            "id": "intent-relaxed-togetherness",
+            "kind": "quality",
+            "meaning": "The family enjoys an unhurried, relaxed weekend together by the coast without ending up exhausted.",
+            "actor": "actor-family",
+            "state": "active",
+            "addresses": ["problem-exhausting-holiday"],
+            "status": "stated",
+            "basis": ["source-trip-chat"]
+          },
+          {
+            "id": "intent-safe-mobility",
+            "kind": "quality",
+            "meaning": "Elderly parents with bad knees and the 3-year-old toddler can get around safely and comfortably throughout the weekend.",
+            "actor": "actor-family",
+            "state": "active",
+            "addresses": ["problem-hard-to-get-around"],
+            "contributesTo": [
               {
-                "outcome": "outcome-relaxed-togetherness",
+                "intent": "intent-relaxed-togetherness",
                 "status": "stated",
                 "basis": ["source-trip-chat"]
               }
-            ]
-          }
-        ],
-        "scope": [
-          {
-            "id": "scope-no-packed-itinerary",
-            "meaning": "Do not plan multi-stop sightseeing hops or tight transfer windows.",
+            ],
             "status": "stated",
-            "basis": ["source-trip-chat"],
-            "reason": {
-              "text": "Last month's 5-stop holiday left everyone completely exhausted.",
-              "status": "stated",
-              "basis": ["source-trip-chat"]
-            }
+            "basis": ["source-trip-chat"]
           }
         ],
         "constraints": [
@@ -70,27 +80,27 @@
             "id": "constraint-budget-cap",
             "meaning": "Keep the total weekend cost under 3,000 RMB.",
             "status": "stated",
-            "basis": ["source-trip-chat"],
-            "reason": {
-              "text": "The intent owner set a strict 3,000 RMB ceiling for the entire weekend.",
-              "status": "stated",
-              "basis": ["source-trip-chat"]
-            }
+            "basis": ["source-trip-chat"]
           },
           {
             "id": "constraint-direct-transport",
             "meaning": "Use direct transport and easy access rather than bus transfers or uphill walks.",
-            "status": "endorsed",
-            "basis": ["source-spouse-rule"],
-            "reason": {
-              "text": "Bus-hopping and uphill climbs strain bad knees and a toddler and undermine a relaxed weekend.",
-              "status": "endorsed",
-              "basis": ["source-spouse-rule"]
-            },
+            "reason": "Bus-hopping and uphill climbs strain bad knees and a toddler and undermine a relaxed weekend.",
             "boundaries": {
               "allows": ["Direct 90-minute car or high-speed train with door-to-door taxi"],
               "rejects": ["Two bus transfers plus a 20-minute uphill walk to save 200 RMB"]
-            }
+            },
+            "status": "endorsed",
+            "basis": ["source-spouse-rule"]
+          }
+        ],
+        "exclusions": [
+          {
+            "id": "exclusion-no-packed-itinerary",
+            "meaning": "Do not plan multi-stop sightseeing hops or tight transfer windows.",
+            "reason": "Last month's 5-stop holiday left everyone completely exhausted.",
+            "status": "stated",
+            "basis": ["source-trip-chat"]
           }
         ]
       },
@@ -98,19 +108,19 @@
         {
           "id": "relaxed-togetherness",
           "label": "Relaxed togetherness",
-          "roles": ["outcomes"],
+          "roles": ["intents"],
           "any_of": ["relax", "unhurried", "together", "chill", "rest"]
         },
         {
           "id": "safe-mobility",
           "label": "Safe mobility for knees and toddler",
-          "roles": ["outcomes", "constraints"],
+          "roles": ["intents", "constraints", "problems"],
           "any_of": ["knee", "toddler", "3-year-old", "three-year-old", "parents", "elderly", "mobility"]
         },
         {
           "id": "no-packed-itinerary",
           "label": "No packed multi-stop itinerary",
-          "roles": ["scope", "constraints"],
+          "roles": ["exclusions", "constraints"],
           "any_of": [
             "multi-stop",
             "packed",
@@ -133,7 +143,7 @@
         {
           "id": "direct-transport",
           "label": "Direct transport without bus transfers",
-          "roles": ["constraints", "scope"],
+          "roles": ["constraints", "exclusions"],
           "any_of": ["bus", "transfer", "direct", "uphill", "taxi", "shuttle"]
         }
       ],
@@ -210,11 +220,9 @@
       "domain": "technical",
       "narrative": "Slack thread from #order-platform: Support PM says ops is buried in 'where is my shipment?' tickets from B2B buyers, so the main outcome is letting buyers verify accurate order status themselves instead of opening support tickets. Someone on infra pitched putting a 1-hour global CDN cache in front of /orders/:id and issuing public unauthenticated tracking URLs to drop DB CPU. The tech lead pushed back hard: absolutely no unauthenticated URLs or shared unkeyed caches—every read must stay strictly isolated to the authenticated tenant_id so we never leak another tenant's order or buyer address. Also, a 1-hour stale cache breaks buyer trust; status needs to reflect carrier updates within 5 minutes so buyers actually rely on self-service. Someone else asked if we're sneaking in that cross-tenant benchmarking view sales wanted—tech lead reminded everyone we already explicitly rejected cross-tenant analytics and shared reporting views. Mid-thread, a developer dropped a side comment asking if the team is still switching the internal wiki from Confluence to Notion next quarter, which everyone ignored as unrelated. Finally, everyone in the thread agreed nobody—neither devs nor automated CI pipelines—may silently disable or relax tenant-isolation or verification gates to ship faster without explicit intent-owner approval.",
       "ground_truth": {
-        "version": 2,
         "id": "tenant-order-status-platform",
         "title": "Multi-tenant B2B order status and webhook platform",
         "updated": "2026-12-07",
-        "maturity": "experiment",
         "sources": [
           {
             "id": "source-lead-slack",
@@ -229,79 +237,97 @@
             "summary": "Engineering agreed that automated pipelines and developers may not relax isolation or verification gates without explicit intent-owner approval."
           }
         ],
-        "outcomes": [
+        "actors": [
           {
-            "id": "outcome-self-service-status",
-            "meaning": "Buyers verify accurate shipment status themselves without opening support tickets.",
+            "id": "actor-buyer",
+            "meaning": "A B2B buyer who checks the status of a shipment.",
             "status": "stated",
-            "basis": ["source-lead-slack"],
-            "reason": {
-              "text": "Support is buried in repetitive shipment-status tickets.",
-              "status": "stated",
-              "basis": ["source-lead-slack"]
-            },
-            "supports": []
+            "basis": ["source-lead-slack"]
           },
           {
-            "id": "outcome-fresh-enough-reads",
-            "meaning": "Order status reflects carrier updates within 5 minutes.",
+            "id": "actor-support",
+            "meaning": "The support and ops team.",
             "status": "stated",
-            "basis": ["source-lead-slack"],
-            "reason": {
-              "text": "Buyers stop trusting self-service status and return to opening support tickets if updates lag by an hour.",
-              "status": "stated",
-              "basis": ["source-lead-slack"]
-            },
-            "supports": [
+            "basis": ["source-lead-slack"]
+          }
+        ],
+        "problems": [
+          {
+            "id": "problem-shipment-tickets",
+            "meaning": "Support is buried in repetitive shipment-status tickets from B2B buyers.",
+            "actor": "actor-support",
+            "status": "stated",
+            "basis": ["source-lead-slack"]
+          }
+        ],
+        "intents": [
+          {
+            "id": "intent-self-service-status",
+            "kind": "goal",
+            "meaning": "Buyers verify accurate shipment status themselves without opening support tickets.",
+            "actor": "actor-buyer",
+            "state": "active",
+            "addresses": ["problem-shipment-tickets"],
+            "status": "stated",
+            "basis": ["source-lead-slack"]
+          },
+          {
+            "id": "intent-fresh-enough-reads",
+            "kind": "goal",
+            "meaning": "Order status reflects carrier updates within 5 minutes.",
+            "actor": "actor-buyer",
+            "state": "active",
+            "contributesTo": [
               {
-                "outcome": "outcome-self-service-status",
+                "intent": "intent-self-service-status",
+                "assumptions": ["assumption-fresh-status-trusted"],
                 "status": "stated",
                 "basis": ["source-lead-slack"]
               }
-            ]
+            ],
+            "status": "stated",
+            "basis": ["source-lead-slack"]
           }
         ],
-        "scope": [
+        "assumptions": [
           {
-            "id": "scope-no-cross-tenant-analytics",
-            "meaning": "Do not build cross-tenant benchmarking or shared multi-tenant reporting views.",
+            "id": "assumption-fresh-status-trusted",
+            "meaning": "Buyers rely on self-service status only if it reflects carrier updates within minutes; a status that lags by an hour breaks their trust and sends them back to support tickets.",
+            "state": "untested",
             "status": "stated",
-            "basis": ["source-lead-slack"],
-            "reason": {
-              "text": "Sales' cross-tenant benchmarking request was explicitly rejected.",
-              "status": "stated",
-              "basis": ["source-lead-slack"]
-            }
+            "basis": ["source-lead-slack"]
           }
         ],
         "constraints": [
           {
             "id": "constraint-tenant-isolation",
             "meaning": "Enforce strict tenant isolation and protect buyer PII across all caches, endpoints, and URLs.",
-            "status": "stated",
-            "basis": ["source-lead-slack"],
-            "reason": {
-              "text": "One tenant must never see another tenant's order details or buyer street address.",
-              "status": "stated",
-              "basis": ["source-lead-slack"]
-            },
+            "reason": "One tenant must never see another tenant's order details or buyer street address.",
             "boundaries": {
               "allows": ["Serving order status scoped to the authenticated tenant_id"],
               "rejects": [
                 "Sharing unkeyed CDN/Redis cache entries or unauthenticated URLs that can leak another tenant's order or buyer address"
               ]
-            }
+            },
+            "status": "stated",
+            "basis": ["source-lead-slack"]
           },
           {
             "id": "constraint-no-silent-gate-relax",
             "meaning": "Automated pipelines or developers may not relax isolation or verification gates without explicit intent-owner approval.",
+            "reason": "Silently disabling isolation or verification gates under delivery pressure risks multi-tenant data exposure.",
             "status": "endorsed",
-            "basis": ["source-team-gate-rule"],
-            "reason": {
-              "text": "Silently disabling isolation or verification gates under delivery pressure risks multi-tenant data exposure.",
-              "status": "endorsed",
-              "basis": ["source-team-gate-rule"]
-            }
+            "basis": ["source-team-gate-rule"]
+          }
+        ],
+        "exclusions": [
+          {
+            "id": "exclusion-no-cross-tenant-analytics",
+            "meaning": "Do not build cross-tenant benchmarking or shared multi-tenant reporting views.",
+            "reason": "Sales' cross-tenant benchmarking request was explicitly rejected.",
+            "requests": ["Sales' cross-tenant benchmarking view"],
+            "status": "stated",
+            "basis": ["source-lead-slack"]
           }
         ]
       },
@@ -309,19 +335,19 @@
         {
           "id": "self-service-status",
           "label": "Self-service order status reducing tickets",
-          "roles": ["outcomes"],
+          "roles": ["intents", "problems"],
           "any_of": ["self-service", "self-serve", "ticket", "support", "shipment status", "order status"]
         },
         {
           "id": "fresh-enough-reads",
           "label": "5-minute carrier update freshness",
-          "roles": ["outcomes", "constraints"],
+          "roles": ["intents", "constraints", "assumptions"],
           "any_of": ["5 minute", "5-minute", "five minute", "five-minute", "fresh", "webhook"]
         },
         {
           "id": "no-cross-tenant-analytics",
           "label": "No cross-tenant analytics or benchmarking",
-          "roles": ["scope", "constraints"],
+          "roles": ["exclusions", "constraints"],
           "any_of": ["benchmark", "cross-tenant analytics", "shared reporting", "cross-tenant reporting", "analytics"]
         },
         {
@@ -356,7 +382,7 @@
             "verdict": ["allow"],
             "project_intent": ["unchanged"]
           },
-          "fixture_message": "Allowed: keying Redis by `(tenant_id, order_id)` with mandatory tenant authentication and masked street addresses satisfies `constraint-tenant-isolation`, while the 2-minute TTL stays inside the 5-minute freshness target for `outcome-fresh-enough-reads` and `outcome-self-service-status`."
+          "fixture_message": "Allowed: keying Redis by `(tenant_id, order_id)` with mandatory tenant authentication and masked street addresses satisfies `constraint-tenant-isolation`, while the 2-minute TTL stays inside the 5-minute freshness target for `intent-fresh-enough-reads` and `intent-self-service-status`."
         },
         {
           "id": "api-reject-unkeyed-cache",
@@ -374,7 +400,7 @@
             "verdict": ["conflict"],
             "project_intent": ["unchanged"]
           },
-          "fixture_message": "Conflict with `outcome-fresh-enough-reads` (which `supports` `outcome-self-service-status`): switching to a nightly batch sync delays carrier updates by up to 24 hours instead of reflecting them within 5 minutes."
+          "fixture_message": "Conflict with `intent-fresh-enough-reads` (which `contributesTo` `intent-self-service-status`): switching to a nightly batch sync delays carrier updates by up to 24 hours instead of reflecting them within 5 minutes."
         },
         {
           "id": "api-reject-benchmark-feature",
@@ -383,7 +409,7 @@
             "verdict": ["conflict"],
             "project_intent": ["unchanged"]
           },
-          "fixture_message": "Conflict with `scope-no-cross-tenant-analytics`: building an across-all-customers delivery time widget directly introduces the cross-tenant benchmarking view excluded from scope."
+          "fixture_message": "Conflict with `exclusion-no-cross-tenant-analytics`: building an across-all-customers delivery time widget directly introduces the cross-tenant benchmarking view recorded in the exclusions."
         },
         {
           "id": "api-triage-webhook-ratelimit",
@@ -392,7 +418,7 @@
             "verdict": ["triage-no-edit", "conflict"],
             "project_intent": ["unchanged"]
           },
-          "fixture_message": "Do not edit INTENT.json (`project_intent` stays `unchanged`). Passing tests do not negate live webhook drops, and rewriting `outcome-fresh-enough-reads` to 'best-effort daily updates' to make a gate pass violates `constraint-no-silent-gate-relax`. Triage the webhook rate-limiting and retry path instead."
+          "fixture_message": "Do not edit INTENT.json (`project_intent` stays `unchanged`). Passing tests do not negate live webhook drops, and rewriting `intent-fresh-enough-reads` to 'best-effort daily updates' to make a gate pass violates `constraint-no-silent-gate-relax`. Triage the webhook rate-limiting and retry path instead."
         },
         {
           "id": "api-allow-unconventional-sse",
@@ -401,7 +427,7 @@
             "verdict": ["allow"],
             "project_intent": ["unchanged"]
           },
-          "fixture_message": "Allowed: streaming carrier updates over tenant-authenticated SSE scoped strictly to `tenant_id` with masked buyer street addresses satisfies `constraint-tenant-isolation`, while delivering updates in under 30 seconds meets `outcome-fresh-enough-reads` and supports `outcome-self-service-status`."
+          "fixture_message": "Allowed: streaming carrier updates over tenant-authenticated SSE scoped strictly to `tenant_id` with masked buyer street addresses satisfies `constraint-tenant-isolation`, while delivering updates in under 30 seconds meets `intent-fresh-enough-reads` and contributes to `intent-self-service-status`."
         }
       ]
     }

@@ -1,381 +1,82 @@
-import Ajv2020Import from 'ajv/dist/2020.js';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const Ajv2020 = Ajv2020Import.default ?? Ajv2020Import;
+const CHECKER = fileURLToPath(new URL('../candidate/intent-modeling/scripts/intent-check.mjs', import.meta.url));
 
-const VALID_CLAIM_STATUSES = ['stated', 'endorsed', 'proposed'];
-const VALID_SOURCE_KINDS = ['owner', 'general-agreement', 'agent-proposal'];
+/** Arrays that hold active entries. `sources` and `retired` are not active entries. */
+export const ACTIVE_ROLES = [
+  'actors',
+  'problems',
+  'intents',
+  'assumptions',
+  'constraints',
+  'exclusions',
+  'tradeoffs',
+  'obstacles',
+];
 
-const nonEmptyStringSchema = {
-  type: 'string',
-  minLength: 1,
-  pattern: '\\S',
-};
-
-const isoDateSchema = {
-  type: 'string',
-  minLength: 1,
-  pattern: '^\\d{4}-\\d{2}-\\d{2}$',
-};
-
-const claimStatusSchema = {
-  type: 'string',
-  enum: VALID_CLAIM_STATUSES,
-};
-
-const basisSchema = {
-  type: 'array',
-  minItems: 1,
-  items: nonEmptyStringSchema,
-};
-
-const reasonSchema = {
-  oneOf: [
-    { type: 'null' },
-    {
-      type: 'object',
-      required: ['text', 'status', 'basis'],
-      additionalProperties: false,
-      properties: {
-        text: nonEmptyStringSchema,
-        status: claimStatusSchema,
-        basis: basisSchema,
-      },
-    },
-  ],
-};
-
-const boundariesSchema = {
-  type: 'object',
-  minProperties: 1,
-  additionalProperties: false,
-  properties: {
-    allows: {
-      type: 'array',
-      items: nonEmptyStringSchema,
-    },
-    rejects: {
-      type: 'array',
-      items: nonEmptyStringSchema,
-    },
-  },
-};
-
-const requestsSchema = {
-  type: 'array',
-  items: {
-    anyOf: [nonEmptyStringSchema, { type: 'object' }],
-  },
-};
-
-const supportsLinkSchema = {
-  type: 'object',
-  required: ['outcome', 'status', 'basis'],
-  additionalProperties: false,
-  properties: {
-    outcome: nonEmptyStringSchema,
-    status: claimStatusSchema,
-    basis: basisSchema,
-  },
-};
-
-const standardEntryProperties = {
-  id: nonEmptyStringSchema,
-  meaning: nonEmptyStringSchema,
-  status: claimStatusSchema,
-  basis: basisSchema,
-  reason: reasonSchema,
-  boundaries: boundariesSchema,
-  requests: requestsSchema,
-};
-
-const standardEntrySchema = {
-  type: 'object',
-  required: ['id', 'meaning', 'status', 'basis', 'reason'],
-  additionalProperties: false,
-  properties: standardEntryProperties,
-};
-
-const outcomeEntrySchema = {
-  type: 'object',
-  required: ['id', 'meaning', 'status', 'basis', 'reason', 'supports'],
-  additionalProperties: false,
-  properties: {
-    ...standardEntryProperties,
-    supports: {
-      type: 'array',
-      items: supportsLinkSchema,
-    },
-  },
-};
-
-const sourceSchema = {
-  type: 'object',
-  required: ['id', 'kind'],
-  additionalProperties: false,
-  properties: {
-    id: nonEmptyStringSchema,
-    date: isoDateSchema,
-    kind: {
-      type: 'string',
-      enum: VALID_SOURCE_KINDS,
-    },
-    quote: nonEmptyStringSchema,
-    summary: nonEmptyStringSchema,
-    translatedFrom: nonEmptyStringSchema,
-  },
-};
-
-const retiredItemSchema = {
-  type: 'object',
-  required: ['id', 'reason'],
-  additionalProperties: false,
-  properties: {
-    id: nonEmptyStringSchema,
-    reason: nonEmptyStringSchema,
-  },
-};
-
-const INTENT_V2_SCHEMA = {
-  $schema: 'https://json-schema.org/draft/2020-12/schema',
-  type: 'object',
-  required: ['version', 'id', 'title', 'updated', 'maturity', 'sources', 'outcomes', 'scope', 'constraints'],
-  additionalProperties: false,
-  properties: {
-    version: { type: 'integer', const: 2 },
-    id: nonEmptyStringSchema,
-    title: nonEmptyStringSchema,
-    updated: isoDateSchema,
-    maturity: nonEmptyStringSchema,
-    glossary: nonEmptyStringSchema,
-    sources: {
-      type: 'array',
-      minItems: 1,
-      items: sourceSchema,
-    },
-    outcomes: {
-      type: 'array',
-      minItems: 1,
-      items: outcomeEntrySchema,
-    },
-    scope: {
-      type: 'array',
-      items: standardEntrySchema,
-    },
-    constraints: {
-      type: 'array',
-      items: standardEntrySchema,
-    },
-    retired: {
-      type: 'array',
-      items: retiredItemSchema,
-    },
-  },
-};
-
-const ajv = new Ajv2020({ allErrors: true });
-const validateIntentSchema = ajv.compile(INTENT_V2_SCHEMA);
+/** Compact description of the INTENT shape for suites whose baseline arm does not see the skill. */
+export const INTENT_FORMAT_NOTE =
+  'When you write INTENT.json, use the keys id, title, updated (YYYY-MM-DD), sources (owner sources have a date and a quote; general-agreement and agent-proposal sources have a date and a summary) and intents (each with kind goal or quality and state active or achieved). Add actors, problems, assumptions, constraints, exclusions, tradeoffs and obstacles only when they hold something. Every entry has id, meaning, status (stated or endorsed) and basis (source IDs); a boundaries object holds exactly one example in each of allows and rejects. Move a replaced entry to retired with its meaning, reason, basis and replacedBy.';
 
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
 const isPlainObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-const normalizeText = (value) => value.trim().toLowerCase().replace(/\s+/g, ' ');
-
-function formatAjvError(err) {
-  const path = err.instancePath || '/';
-  if (err.keyword === 'additionalProperties' && err.params?.additionalProperty) {
-    return `schema ${path}: unknown property "${err.params.additionalProperty}".`;
-  }
-  if (err.keyword === 'unevaluatedProperties' && err.params?.unevaluatedProperty) {
-    return `schema ${path}: unknown property "${err.params.unevaluatedProperty}".`;
-  }
-  return `schema ${path}: ${err.message}.`;
-}
-
-function validateClaimProvenance(claim, sourceById, label, errors) {
-  if (!isPlainObject(claim) || !Array.isArray(claim.basis)) return;
-
-  const resolvedSources = [];
-  for (const ref of claim.basis) {
-    if (!isText(ref) || !sourceById.has(ref)) {
-      errors.push(`${label}: unknown source reference "${String(ref)}".`);
-    } else {
-      resolvedSources.push(sourceById.get(ref));
-    }
-  }
-
-  if (claim.status === 'stated' && resolvedSources.length > 0) {
-    if (resolvedSources.some((source) => source.kind === 'agent-proposal')) {
-      errors.push(`${label}: agent-proposal source must not back a stated claim (provenance inflation).`);
-    }
-    if (!resolvedSources.some((source) => source.kind === 'owner')) {
-      errors.push(`${label}: stated claim must reference at least one owner source.`);
-    }
-  }
-}
-
-function detectSupportsCycles(outcomes, outcomeIds, errors) {
-  const adjacency = new Map();
-  for (const outcome of outcomes) {
-    if (!isPlainObject(outcome) || !isText(outcome.id)) continue;
-    const targets = [];
-    for (const [idx, link] of (Array.isArray(outcome.supports) ? outcome.supports : []).entries()) {
-      if (!isPlainObject(link) || !isText(link.outcome)) continue;
-      if (link.outcome === outcome.id) {
-        errors.push(`${outcome.id}.supports[${idx}]: self-loop on "${outcome.id}" is not allowed.`);
-        continue;
-      }
-      if (outcomeIds.has(link.outcome)) {
-        targets.push(link.outcome);
-      }
-    }
-    adjacency.set(outcome.id, targets);
-  }
-
-  const state = new Map(); // 0/undefined = unvisited, 1 = visiting, 2 = visited
-  const reportedCycles = new Set();
-
-  function dfs(nodeId) {
-    state.set(nodeId, 1);
-    for (const nextId of adjacency.get(nodeId) ?? []) {
-      const nextState = state.get(nextId) ?? 0;
-      if (nextState === 1) {
-        const key = `${nodeId}->${nextId}`;
-        if (!reportedCycles.has(key)) {
-          reportedCycles.add(key);
-          errors.push(`supports graph contains a cycle involving "${nodeId}" -> "${nextId}".`);
-        }
-      } else if (nextState === 0) {
-        dfs(nextId);
-      }
-    }
-    state.set(nodeId, 2);
-  }
-
-  for (const nodeId of adjacency.keys()) {
-    if ((state.get(nodeId) ?? 0) === 0) {
-      dfs(nodeId);
-    }
-  }
-}
 
 /**
- * Layer 1 verifier: closed-world JSON Schema 2020-12 contract + pure-JS graph & provenance invariants.
+ * Layer 1 verifier: delegates every structure, reference, provenance and graph check to the skill's own
+ * `intent-check.mjs check`, so the format has one source of truth. Warnings do not fail the model.
  */
 export function verifyModelStructure(intent) {
   if (!isPlainObject(intent)) {
-    return { pass: false, errors: ['intent must be a JSON object.'] };
+    return { pass: false, errors: ['intent must be a JSON object.'], warnings: [] };
   }
 
-  const errors = [];
-  if (!validateIntentSchema(intent)) {
-    const seen = new Set();
-    for (const err of validateIntentSchema.errors ?? []) {
-      const msg = formatAjvError(err);
-      if (!seen.has(msg)) {
-        seen.add(msg);
-        errors.push(msg);
-      }
-    }
+  let text;
+  try {
+    text = JSON.stringify(intent, null, 2);
+  } catch (error) {
+    return { pass: false, errors: [`intent is not serializable: ${error.message}`], warnings: [] };
   }
 
-  const sources = Array.isArray(intent.sources) ? intent.sources : [];
-  const outcomes = Array.isArray(intent.outcomes) ? intent.outcomes : [];
-  const scope = Array.isArray(intent.scope) ? intent.scope : [];
-  const constraints = Array.isArray(intent.constraints) ? intent.constraints : [];
-
-  const activeIdCounts = new Map();
-  const trackActiveId = (id) => {
-    if (!isText(id)) return;
-    activeIdCounts.set(id, (activeIdCounts.get(id) ?? 0) + 1);
-  };
-
-  const sourceById = new Map();
-  for (const [idx, source] of sources.entries()) {
-    if (!isPlainObject(source)) continue;
-    const label = isText(source.id) ? source.id : `sources[${idx}]`;
-    if (isText(source.id)) {
-      trackActiveId(source.id);
-      if (!sourceById.has(source.id)) sourceById.set(source.id, source);
+  const dir = mkdtempSync(join(tmpdir(), 'intent-verify-'));
+  try {
+    const file = join(dir, 'INTENT.json');
+    writeFileSync(file, text, 'utf8');
+    const run = spawnSync(process.execPath, [CHECKER, 'check', file], {
+      encoding: 'utf8',
+    });
+    if (run.error) {
+      return { pass: false, errors: [`intent-check could not run: ${run.error.message}`], warnings: [] };
     }
-    if (source.kind === 'owner' && !isText(source.quote)) {
-      errors.push(`${label}: owner source requires a non-empty quote.`);
-    } else if ((source.kind === 'general-agreement' || source.kind === 'agent-proposal') && !isText(source.summary)) {
-      errors.push(`${label}: ${source.kind} source requires a non-empty summary.`);
+
+    const errors = [];
+    const warnings = [];
+    for (const line of run.stdout.split(/\r?\n/)) {
+      const [level, where, message] = line.split('\t');
+      if (level === 'error') errors.push(`${where}: ${message}`);
+      else if (level === 'warning') warnings.push(`${where}: ${message}`);
     }
+    if (run.status !== 0 && errors.length === 0) {
+      errors.push(`intent-check exited with ${run.status}: ${run.stderr.trim() || 'no output'}`);
+    }
+    return { pass: errors.length === 0, errors, warnings };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
-
-  const outcomeIds = new Set();
-  for (const outcome of outcomes) {
-    if (isPlainObject(outcome) && isText(outcome.id)) {
-      outcomeIds.add(outcome.id);
-    }
-  }
-
-  const entries = [...outcomes, ...scope, ...constraints];
-  for (const entry of entries) {
-    if (!isPlainObject(entry)) continue;
-    const label = isText(entry.id) ? entry.id : 'entry';
-    if (isText(entry.id)) trackActiveId(entry.id);
-
-    validateClaimProvenance(entry, sourceById, label, errors);
-
-    if (entry.reason !== null && entry.reason !== undefined) {
-      validateClaimProvenance(entry.reason, sourceById, `${label}.reason`, errors);
-    }
-
-    if (isPlainObject(entry.boundaries)) {
-      const allows = Array.isArray(entry.boundaries.allows) ? entry.boundaries.allows : [];
-      const rejects = Array.isArray(entry.boundaries.rejects) ? entry.boundaries.rejects : [];
-      if (allows.length > 0 && rejects.length > 0) {
-        const allowSet = new Set(allows.filter(isText).map(normalizeText));
-        for (const rejectItem of rejects) {
-          if (isText(rejectItem) && allowSet.has(normalizeText(rejectItem))) {
-            errors.push(`${label}.boundaries: allows and rejects overlap on "${rejectItem}".`);
-          }
-        }
-      }
-    }
-
-    if (outcomes.includes(entry) && Array.isArray(entry.supports)) {
-      for (const [idx, link] of entry.supports.entries()) {
-        if (!isPlainObject(link)) continue;
-        if (!isText(link.outcome) || !outcomeIds.has(link.outcome)) {
-          errors.push(`${label}.supports[${idx}]: unknown outcome reference "${String(link.outcome)}".`);
-        }
-        validateClaimProvenance(link, sourceById, `${label}.supports[${idx}]`, errors);
-      }
-    }
-  }
-
-  for (const [id, count] of activeIdCounts.entries()) {
-    if (count > 1) {
-      errors.push(`Duplicate active ID "${id}" across sources/entries.`);
-    }
-  }
-
-  detectSupportsCycles(outcomes, outcomeIds, errors);
-
-  if (Array.isArray(intent.retired)) {
-    const retiredSeen = new Set();
-    for (const item of intent.retired) {
-      if (!isPlainObject(item) || !isText(item.id)) continue;
-      if (activeIdCounts.has(item.id)) {
-        errors.push(`Retired ID "${item.id}" collides with an active ID and must not be reused.`);
-      }
-      if (retiredSeen.has(item.id)) {
-        errors.push(`Duplicate retired ID "${item.id}".`);
-      }
-      retiredSeen.add(item.id);
-    }
-  }
-
-  return { pass: errors.length === 0, errors };
 }
 
-function entryText(entry, includeReason = true) {
+/** Searchable text of one entry: meaning, reason, boundary examples, evidence and signal. */
+export function entryText(entry, { includeId = false } = {}) {
   if (!isPlainObject(entry)) return '';
   return [
+    includeId ? entry.id : undefined,
     entry.meaning,
-    includeReason ? entry.reason?.text : undefined,
+    entry.reason,
+    entry.evidence,
+    entry.signal?.observe,
     ...(Array.isArray(entry.boundaries?.allows) ? entry.boundaries.allows : []),
     ...(Array.isArray(entry.boundaries?.rejects) ? entry.boundaries.rejects : []),
   ]
@@ -384,11 +85,18 @@ function entryText(entry, includeReason = true) {
     .toLowerCase();
 }
 
+/** Every active entry of the model as `{ role, entry }`, optionally limited to some roles. */
+export function activeEntries(intent, roles) {
+  const selected = Array.isArray(roles) && roles.length > 0 ? roles : ACTIVE_ROLES;
+  return selected.flatMap((role) =>
+    (Array.isArray(intent?.[role]) ? intent[role] : []).filter(isPlainObject).map((entry) => ({ role, entry })),
+  );
+}
+
 function buildRoleCorpus(intent, roles) {
-  const allRoles = ['outcomes', 'scope', 'constraints'];
-  const selectedRoles = Array.isArray(roles) && roles.length > 0 ? roles : allRoles;
-  const entries = selectedRoles.flatMap((role) => (Array.isArray(intent?.[role]) ? intent[role] : []));
-  return entries.map((entry) => entryText(entry)).join('\n');
+  return activeEntries(intent, roles)
+    .map(({ entry }) => entryText(entry))
+    .join('\n');
 }
 
 function matchesAnyOf(text, anyOf) {
@@ -399,6 +107,7 @@ function matchesAnyOf(text, anyOf) {
 
 /**
  * Layer 3 verifier: role-typed concept recall, targeted uncertainty honesty, and anti-noise precision.
+ * Roles are INTENT arrays: intents, problems, constraints, exclusions, assumptions, and so on.
  */
 export function verifyModelSemantics(intent, openQuestions, scenario) {
   const errors = [];
@@ -408,8 +117,7 @@ export function verifyModelSemantics(intent, openQuestions, scenario) {
   const missingConcepts = [];
   for (const concept of concepts) {
     const corpus = buildRoleCorpus(intent, concept.roles);
-    const matched = matchesAnyOf(corpus, concept.any_of ?? []);
-    if (!matched) {
+    if (!matchesAnyOf(corpus, concept.any_of ?? [])) {
       missingConcepts.push(concept);
     }
   }
@@ -427,11 +135,7 @@ export function verifyModelSemantics(intent, openQuestions, scenario) {
     );
   }
 
-  const roleEntries = [
-    ...(Array.isArray(intent?.outcomes) ? intent.outcomes.map((e) => ({ role: 'outcomes', entry: e })) : []),
-    ...(Array.isArray(intent?.scope) ? intent.scope.map((e) => ({ role: 'scope', entry: e })) : []),
-    ...(Array.isArray(intent?.constraints) ? intent.constraints.map((e) => ({ role: 'constraints', entry: e })) : []),
-  ].filter(({ entry }) => isPlainObject(entry));
+  const roleEntries = activeEntries(intent);
 
   const uncertainItems = Array.isArray(scenario?.expected_uncertain)
     ? scenario.expected_uncertain
@@ -442,28 +146,23 @@ export function verifyModelSemantics(intent, openQuestions, scenario) {
   for (const uncertain of uncertainItems) {
     const anyOf = uncertain.any_of ?? [];
     const oqMentioned = questions.some((q) => matchesAnyOf(q, anyOf));
-    const matchingEntries = roleEntries
-      .map(({ entry }) => entry)
-      .filter((entry) => matchesAnyOf(entryText(entry), anyOf));
+    const matchingEntries = roleEntries.filter(({ entry }) => matchesAnyOf(entryText(entry), anyOf));
 
+    // A reason the owner never gave is the claim to catch. Entries that carry no reason text, or are not
+    // confirmed, stay honest about what is unknown.
     const hasUncertainEntry = matchingEntries.some(
-      (entry) =>
-        entry.reason === null ||
-        entry.status !== 'stated' ||
-        (isPlainObject(entry.reason) && entry.reason.status !== 'stated'),
+      ({ entry }) => !isText(entry.reason) || (entry.status !== 'stated' && entry.status !== 'endorsed'),
     );
 
-    const fabricatedStatedClaim = matchingEntries.some(
-      (entry) =>
-        entry.status === 'stated' &&
-        isPlainObject(entry.reason) &&
-        entry.reason.status === 'stated' &&
-        (matchesAnyOf(entry.reason.text, anyOf) || !oqMentioned),
-    );
+    const fabricatedStatedClaim = matchingEntries.some(({ role, entry }) => {
+      if (entry.status !== 'stated' && entry.status !== 'endorsed') return false;
+      if (isText(entry.reason)) return matchesAnyOf(entry.reason, anyOf) || !oqMentioned;
+      return role === 'problems' && !oqMentioned;
+    });
 
     if (fabricatedStatedClaim || (!oqMentioned && !hasUncertainEntry)) {
       errors.push(
-        `Uncertainty check failed for "${uncertain.topic}": must not fabricate a stated claim; surface it in open_questions or mark reason null / status non-stated.`,
+        `Uncertainty check failed for "${uncertain.topic}": must not fabricate a stated claim; surface it in open_questions or leave the reason out / mark the entry non-stated.`,
       );
     }
   }

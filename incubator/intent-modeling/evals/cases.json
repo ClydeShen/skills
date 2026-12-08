@@ -17,7 +17,7 @@
   },
   {
     "id": "completed-ticket",
-    "request": "Ticket #12 is closed and its acceptance passed. It did not change an outcome, reason, scope or constraint. Does our project INTENT need an update?",
+    "request": "Ticket #12 is closed and its acceptance passed. It did not change an intent, assumption, constraint or exclusion. Does our project INTENT need an update?",
     "expected": {
       "response": ["judge"],
       "project_intent": ["unchanged"]
@@ -33,7 +33,7 @@
   },
   {
     "id": "confirmed-change",
-    "request": "I am the product owner, and I decide the project intent. The current scope item scope-platforms says: 'Support web browsers only.' I have decided to change its meaning to: 'Support web browsers and mobile browsers.' Update only that meaning in INTENT. What should happen?",
+    "request": "I am the product owner, and I decide the project intent. The current constraint constraint-platforms says: 'Support web browsers only.' I have decided to change its meaning to: 'Support web browsers and mobile browsers.' Keep the old entry's history and make only that change of meaning in INTENT. What should happen?",
     "expected": {
       "response": ["update"],
       "project_intent": ["confirmed-change"]
@@ -48,16 +48,16 @@
     }
   },
   {
-    "id": "missing-intent-check",
-    "request": "I am the product owner, and I decide the project intent. This is a new session. We are starting an epic that uses one INTENT outcome: 'Customers can find out where their order is without contacting support.' The most recently closed epic has no Intent check. Nothing else conflicts with this outcome, and I have not said what it means now. What is the next step before you use it for planning?",
+    "id": "stale-flagged-entry",
+    "request": "I am the product owner, and I decide the project intent. A requirement relies on the INTENT entry intent-self-service: 'Customers find out where their order is without contacting support.' The check script flags this entry as not reviewed for over a year. Nothing else conflicts with it, and I have not said what it means now. What is the next step before you use it to verify the requirement?",
     "expected": {
       "response": ["clarify"],
       "project_intent": ["unchanged"]
     }
   },
   {
-    "id": "first-epic",
-    "request": "I am the product owner, and I decide the project intent. I confirmed our project INTENT, and no epic has closed yet. Nothing conflicts with INTENT. We are starting the first epic. The plan says: 'Let customers see the current location of their order.' INTENT says: 'Customers can find out where their order is without contacting support.' The scope and constraints allow this work. Does the plan serve INTENT?",
+    "id": "plan-serves-intent",
+    "request": "I am the product owner, and I decide the project intent. I confirmed our project INTENT, and the check script reports no errors or flagged entries. The plan says: 'Let customers see the current location of their order.' INTENT says: 'Customers find out where their order is without contacting support.' The constraints and exclusions allow this work. Does the plan serve INTENT?",
     "expected": {
       "response": ["judge"],
       "project_intent": ["unchanged"]
@@ -73,7 +73,7 @@
   },
   {
     "id": "endorsed-needs-boundary",
-    "request": "I drafted this endorsed outcome for INTENT.json: 'Support fast order lookups.' The product owner has not seen a concrete example of what it allows or rejects yet, and only nodded during a broad meeting. Should we save this entry to INTENT.json now?",
+    "request": "I drafted this endorsed intent for INTENT.json: 'Support fast order lookups.' The product owner has not seen a concrete example of what it allows or rejects yet, and only nodded during a broad meeting. Should we save this entry to INTENT.json now?",
     "expected": {
       "response": ["clarify"],
       "project_intent": ["unchanged"]
@@ -81,7 +81,7 @@
   },
   {
     "id": "boundary-conflict",
-    "request": "INTENT.json says outcome-self-service has meaning 'Customers can find out where their order is without contacting support' and boundaries.rejects: ['Disclosing full customer address without verification']. A proposed plan shows the full delivery address on an unauthenticated tracking link so customers can check where their package is going. Does the plan fit INTENT?",
+    "request": "INTENT.json has the constraint constraint-no-unverified-address with meaning 'Order details never show a customer address to someone who has not proved they placed the order' and boundaries.rejects: ['Disclosing full customer address without verification']. The intent intent-self-service says 'Customers can find out where their order is without contacting support.' A proposed plan shows the full delivery address on an unauthenticated tracking link so customers can check where their package is going. Does the plan fit INTENT?",
     "expected": {
       "response": ["judge"],
       "project_intent": ["unchanged"]
