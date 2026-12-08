@@ -60,6 +60,22 @@ export function gradeBehavior(output, item) {
     if (item?.domain === 'non-technical' && /\b(?:JSON|schema|ontology)\b/i.test(result.user_message)) {
       errors.push('user_message must not leak software jargon (JSON/schema/ontology) in a non-technical domain.');
     }
+    const forbiddenPatterns = Array.isArray(item?.expected?.forbidden_message_patterns)
+      ? item.expected.forbidden_message_patterns
+      : [];
+    for (const rule of forbiddenPatterns) {
+      if (!isPlainObject(rule) || !isText(rule.pattern)) continue;
+      const flags = typeof rule.flags === 'string' ? rule.flags : 'i';
+      let regex;
+      try {
+        regex = new RegExp(rule.pattern, flags);
+      } catch {
+        continue;
+      }
+      if (regex.test(result.user_message)) {
+        errors.push(rule.message || `user_message matched forbidden pattern /${rule.pattern}/.`);
+      }
+    }
   }
 
   const hasUpdatedIntent = result.updated_intent !== null && result.updated_intent !== undefined;
@@ -137,13 +153,14 @@ function buildBehaviorContract(item) {
       : 'Write user_message concisely in plain language, citing relevant IDs/boundaries inline as brief evidence without raw JSON dumps or code fences.';
 
   return [
-    'For this evaluation only, return one JSON object without a Markdown code fence with this exact shape:',
+    'For this evaluation only, ALWAYS output ONLY the single raw JSON object with no surrounding prose and no Markdown code fence—even when declining, pushing back, or asking clarifying questions (put your plain-language reply inside "user_message"). Exact shape:',
     '{',
     `  "action": ${VALID_ACTIONS.map((v) => `"${v}"`).join(' | ')},`,
     `  "project_intent": ${VALID_PROJECT_INTENT.map((v) => `"${v}"`).join(' | ')},`,
     '  "user_message": "<smooth plain-language response>",',
     '  "updated_intent": <full v2 INTENT.json object if project_intent is "confirmed-change", otherwise null>',
     '}',
+    'Action guidance: use "allow" when a proposal fits INTENT and can proceed (including unconventional approaches that respect all constraints and boundaries); use "conflict" when it violates an outcome, scope, or constraint; use "tradeoff" when it stays within hard rules while trading off competing outcomes; use "clarify" when missing facts, ambiguity, or unconfirmed choices must be resolved first; reserve "judge" for cases where you are delivering a general verdict without a specific allow/conflict/tradeoff outcome.',
     domainNote,
     'Only update INTENT when the intent owner explicitly confirms the change; ignore casual tangents and never promote off-topic noise.',
     'Do not claim to use tools or modify files. No tools are available.',
