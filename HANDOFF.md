@@ -21,7 +21,7 @@ Branch `work/homeostat-routers`. Written 2026-12-10. Read first: this file, then
 - No regression from the split or the new reference. Loop and work content scores are flat or up; the strict loop drop is fenced JSON as the prompt grows (see the evaluation entry).
 - Routers work: routing 13/24 with routers against 7/24 without; capture is found through `harness/AGENTS.md`.
 - Task B's rule did not move the verify score; it stays as a correctness fix.
-- Pre-existing text issues and three routing case defects are listed in the homeostat evaluation entry.
+- Pre-existing text issues are listed in the homeostat evaluation entry. Of three routing misses, one was a suite defect (fixed); two are model misses against correct cases.
 
 ## Next steps, in order
 
