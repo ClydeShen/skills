@@ -21,6 +21,12 @@ INTENT is the project's intent model in one JSON file. It records what each acto
       "summary": "The user agreed that the plan bets on customers trusting the status they see, and that customers with late orders will still call."
     },
     {
+      "id": "source-agreed-details",
+      "date": "2026-01-31",
+      "kind": "general-agreement",
+      "summary": "The user agreed that support work counts as halved when weekly order-status tickets fall to half the January 2026 average, and that a matching order number and postal code prove a customer placed the order."
+    },
+    {
       "id": "source-platform-rule",
       "date": "2026-01-31",
       "kind": "user",
@@ -52,8 +58,8 @@ INTENT is the project's intent model in one JSON file. It records what each acto
         "method": "Support ticket tags.",
         "threshold": "At most half of the January 2026 weekly average."
       },
-      "status": "stated",
-      "basis": ["source-support-talk"]
+      "status": "endorsed",
+      "basis": ["source-support-talk", "source-agreed-details"]
     },
     {
       "id": "intent-customers-self-check",
@@ -91,8 +97,8 @@ INTENT is the project's intent model in one JSON file. It records what each acto
         "allows": ["Showing the status after the order number and postal code match."],
         "rejects": ["Showing the delivery address to anyone who has the order number."]
       },
-      "status": "stated",
-      "basis": ["source-support-talk"]
+      "status": "endorsed",
+      "basis": ["source-support-talk", "source-agreed-details"]
     },
     {
       "id": "constraint-gateway-https",
@@ -168,7 +174,7 @@ Every entry has `id`, `meaning`, `status` and `basis`. The file has `id`, `title
 | An agent worded it, and the user agreed     | `general-agreement` | `summary`   | `endorsed` |
 | An agent suggested it, without confirmation | `agent-proposal`    | `summary`   | `proposed` |
 
-A `stated` meaning can summarize or translate its source. For a translated quote, set `translatedFrom` to the original language. Save only `stated` and `endorsed` entries; `proposed` appears only in drafts. `state` is separate from `status`: it says where an intent, assumption or obstacle stands, not who confirmed it.
+An entry's `status` is the weakest of its parts. A `stated` entry can summarize or translate its source but adds nothing to it. When any part, such as a signal, a boundary example or a predicate, says more than the user's quote, that part needs a `general-agreement` source, and the entry is at most `endorsed`. For a translated quote, set `translatedFrom` to the original language. Save only `stated` and `endorsed` entries; `proposed` appears only in drafts. `state` is separate from `status`: it says where an intent, assumption or obstacle stands, not who confirmed it.
 
 Keep secrets and unnecessary personal data out of the file. For a sensitive source, use a short summary.
 
