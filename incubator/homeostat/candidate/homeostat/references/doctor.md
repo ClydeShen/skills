@@ -17,8 +17,8 @@ Answer two separate questions:
 
 ## 1. Find the parts in use
 
-1. Read **Parts in use** in `harness/README.md`. If it does not exist, use the project's instructions and current connections.
-2. Find other parts that the project uses, such as connected checks, rules, hooks and gates. If a part is in use but not listed, include it. If the README should list it, report this difference as a problem.
+1. Read `harness/parts.md`. If it does not exist, use the project's instructions and current connections.
+2. Find other parts that the project uses, such as connected checks, rules, hooks and gates. If a part is in use but not listed, include it. If `harness/parts.md` should list it, report this difference as a problem.
 3. If the user names a target, select only that part and the parts that it needs. If the target is not in use, say so. Go to item 4. Otherwise, select every part in use.
 4. Read the [checklist](checklist.md). Find the condition for each selected part. If it has no checklist item, use its stated purpose.
 5. Take a snapshot of the state outside the project: changed paths with hashes, the Git commit, branches, tags and the index hash. Omit the Git data if the project does not use Git.

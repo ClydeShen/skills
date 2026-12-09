@@ -8,7 +8,7 @@
 (*                                                                         *)
 (* Mapping to the skill (incubator/homeostat/candidate/homeostat):         *)
 (*   SKILL.md                  the action contract: which entry does what  *)
-(*   assets/harness-readme.md  section "Lesson loop": the transitions table*)
+(*   assets/lesson-loop.md     the transitions table                    *)
 (*   assets/capture.md         Capture, Notify (the two notices), recurrence*)
 (*   assets/registry.md        the tombstones under "## Removed"           *)
 (*   references/retro.md       Propose, Prove, RecurAfterPrevention,       *)
