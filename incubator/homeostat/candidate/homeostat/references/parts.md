@@ -2,6 +2,18 @@
 
 Read only the sections of the parts that the user chose. Use the lightest rules that fit the project. If a useful strict check fails on old code, add a baseline.
 
+## Routers
+
+An agent should know what to skip before it opens a file: from the path, the file name or a router, never by reading the file. A router is an `AGENTS.md` that only routes: `harness/AGENTS.md` and `artifacts/AGENTS.md`, reached from the one routing line in the root entry point.
+
+- Write it as a decision table with the columns **When**, **Read** (or **Do**) and **Enough when**. Each **When** is a situation the agent can observe. Every matching row applies. The last row is **None of the above**: read nothing here.
+- Write each path in **Read** as a link, so the link check covers it.
+- Keep content out: when a router grows, move the content to its own file and leave a row.
+
+## Link check
+
+Use `remark-validate-links` with `remark-cli` as a development dependency. It checks local links and heading anchors across files, offline. Run it in the check command over the files agents read, such as `AGENTS.md`, `harness/`, `artifacts/` and `docs/`. Check external URLs, if at all, in a separate run that does not block.
+
 ## Function evidence
 
 Prove function evidence with a run that shows the result a user or caller sees. A static check cannot replace it.

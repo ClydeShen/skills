@@ -19,11 +19,11 @@ Use this after the working tree holds the full set of changes that must take eff
 
 ## 2. Apply and confirm
 
-1. Undo each rejected change. If a rejected change proposed a lesson prevention, append the `rejected` item to `Tried` in `harness/lessons.md` per the [lesson loop](../assets/harness-readme.md#lesson-loop), discard the `Effective: pending` registry entry without a `## Removed` tombstone, and leave `State: recurring`. Undo each waiting change too, unless the user asks you to leave it in the working tree. Leave all other changes untouched.
+1. Undo each rejected change. If a rejected change proposed a lesson prevention, append the `rejected` item to `Tried` in `harness/lessons.md` per the [lesson loop](../assets/lesson-loop.md), discard the `Effective: pending` registry entry without a `## Removed` tombstone, and leave `State: recurring`. Undo each waiting change too, unless the user asks you to leave it in the working tree. Leave all other changes untouched.
 2. Perform each approved action outside the files, such as turning on a hook.
 3. Remove an old check, uncovered rule or `harness/registry.md` entry only after its replacement and connection are proved green and its removal is approved. Removing duplicate or covered rule prose alone is at level allow once the covering check is connected and proved; removing its registry entry is at level review, during maintenance. Some connections can be proved only after they take effect.
 4. Compare the result with what was approved.
-5. Replace `Effective: pending` with today's date in each new registry entry, and in each changed entry whose prevention behavior changed. Leave `Effective` alone for a wording edit. When a lesson prevention change is approved and `Effective` becomes today's date, also update `harness/lessons.md` per the [lesson loop](../assets/harness-readme.md#lesson-loop): set `State: strong` and name the `R-` ID in `Prevention`.
+5. Replace `Effective: pending` with today's date in each new registry entry, and in each changed entry whose prevention behavior changed. Leave `Effective` alone for a wording edit. When a lesson prevention change is approved and `Effective` becomes today's date, also update `harness/lessons.md` per the [lesson loop](../assets/lesson-loop.md): set `State: strong` and name the `R-` ID in `Prevention`.
 6. Run the check command, if there is one.
 7. Run each approved test that was possible only now.
 8. Complete each approved removal that was waiting for its result.
