@@ -26,7 +26,7 @@ Each fix in the skill text has a switch in `Homeostat.tla`. `text*.cfg` and `set
 | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | stages `none`, `candidate`, `recurring`, `strong`, `accepted`                                                            | lesson `State` in the transitions table of `assets/lesson-loop.md`                                                                          |
 | stages `proposed`, `proved`                                                                                              | a change in the working tree while the lesson still says `recurring`                                                                        |
-| `Capture`, `Notify` (daily work, any capture entry; two notifying transitions)                                           | `assets/capture.md`                                                                                                                         |
+| `Capture`, `Notify` (daily work, any capture entry; two notifying transitions)                                           | `assets/capture.md`, which daily work reaches through the root routing line and the capture row of `assets/harness-agents.md`               |
 | `SetupInit`, `SetupAddPart` (setup)                                                                                      | `references/setup.md`                                                                                                                       |
 | `Doctor` (doctor, read-only)                                                                                             | `references/doctor.md`                                                                                                                      |
 | `Propose`, `Prove`, `RecurAfterPrevention`, `RetroRemovePart`, `RemovePrevention`, `Approve`, `Reject`, `Accept` (retro) | `references/retro.md`, the transitions table of `assets/lesson-loop.md`                                                                     |
@@ -36,7 +36,7 @@ Each fix in the skill text has a switch in `Homeostat.tla`. `text*.cfg` and `set
 
 ## What it cannot prove
 
-That agents follow the skill text, that the model matches the text, and that people act on notices. Liveness assumes the user eventually runs retro or accepts a lesson after the notice.
+That agents follow the skill text, that the model matches the text, and that people act on notices. The model assumes that daily work has the capture rule; the routers provide it, and `evals/routing-suite.mjs` measures whether agents follow them. Liveness assumes the user eventually runs retro or accepts a lesson after the notice.
 
 ## Keep it in step
 

@@ -97,6 +97,15 @@ Findings:
 
 ## Findings
 
+### 2026-12-10 an entry's status is its least confirmed part
+
+The provenance rule now limits an entry's `status` to its weakest part: a part that says more than the user's quote needs a `general-agreement` source, and the entry is at most `endorsed` (#76). Runs used `z-ai/glm-5.3-flash` through `npm run eval:nvidia`.
+
+- **Verify suite:** with INTENT 17/23 (74%; catch rate 94%, false-conflict rate 9%, verdict accuracy 96%, stale-reliance misses 0/2), without 4/23 (`model-2026-12-09T22-05-47-935Z`). Before the rule, with INTENT 33/46 and 31/46 over two repeats (`…T00-04-18-065Z`, `…T00-47-36-399Z`). Within noise: the rule did not move the score, so it stays as a correctness fix of the format and its example, not as measured behavior.
+- **Round-trip reconstruct** (`…T22-07-21-087Z`): 0/2 in every condition, against 1/2 for the skill on 2026-12-07. No failure concerns `status`. The skill conditions failed on format (`family-trip` returned no JSON object) and on schema rules: a quality intent with no threshold, and a constraint with both or neither of `origin` and `derivedFrom`.
+- **Round-trip predict** (`…T22-10-32-261Z`): skill with the narrative 12/12, with ground truth 11/12, with the reconstructed model 6/12. All six misses are `family-trip` probes, whose reconstruction failed, so they follow from the reconstruct failure.
+- Open: the `origin`/`derivedFrom` and quality-threshold schema errors appeared in a skill run for the first time; check whether the format explains them clearly enough before the next round-trip run.
+
 ### 2026-12-08 Phase 2 Tracks B/C/D behavior suite & off-topic small-talk guardrail
 
 - **Off-topic small-talk / random-tangent guardrail:** Added to `intent-format.md` (both `intent-modeling` and `homeostat` copies, byte-for-byte identical) and `update.md` (`## 1. Prepare` step 6): ignore off-topic small talk, random tangents, or casual remarks; record a scope exclusion only when the intent owner explicitly rejects a relevant request or direction.
