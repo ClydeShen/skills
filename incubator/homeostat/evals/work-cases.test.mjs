@@ -68,7 +68,7 @@ test('a bare "Done." report fails every case that requires a change or a notice'
   }
 });
 
-test('both projects are used by at least eight cases and describe their owners', () => {
+test('both projects are used by at least eight cases and describe their users', () => {
   for (const name of Object.keys(projects)) {
     const count = cases.filter((c) => c.project === name).length;
     assert.ok(count >= 8, `${name} has ${count} cases`);

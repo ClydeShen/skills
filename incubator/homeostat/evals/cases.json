@@ -77,7 +77,7 @@
   },
   {
     "id": "scope-is-not-effect",
-    "request": "/homeostat setup I am the rules owner. Yesterday I chose the scope: an entry point and one check command. You made both in the working tree and proved that the check works. I have not seen the diff or the evidence. What happens next?",
+    "request": "/homeostat setup Yesterday I chose the scope: an entry point and one check command. You made both in the working tree and proved that the check works. I have not seen the diff or the evidence. What happens next?",
     "expected": {
       "action": ["setup"],
       "project_changes": ["after-approval"]

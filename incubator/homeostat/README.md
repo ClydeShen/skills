@@ -12,7 +12,7 @@ Stage: `public` (opt-in trial candidate — **not ready for release yet**). Upda
 
 Homeostat turns harness engineering into a closed maintenance loop inside any repository:
 
-- **`setup`** builds a small, owner-approved starter harness in the working tree and proves each check red-then-green.
+- **`setup`** builds a small, user-approved starter harness in the working tree and proves each check red-then-green.
 - **Daily work** records recurring mistakes as short lessons instead of letting corrections disappear with the chat.
 - **`retro`** upgrades recurring lessons into deterministic checks or concise rules and prunes rules that no longer pay their way.
 - **`doctor`** verifies that the active parts actually work, without modifying files or flagging unused parts as errors.
@@ -63,13 +63,13 @@ You can add a target or preference—such as `/homeostat setup Put project docum
 
 Start a fresh agent session in your test project, confirm `homeostat` is available, and try the loop in order:
 
-1. **Set up a small scope (`/homeostat setup`):** state whether you are the rules owner and intent owner, pick a small starting scope (such as `AGENTS.md`, core `harness/` files and one existing test command), review the diff and red-green proof, and decide what to keep.
+1. **Set up a small scope (`/homeostat setup`):** pick a small starting scope (such as `AGENTS.md`, core `harness/` files and one existing test command), review the diff and red-green proof, and decide what to keep.
 2. **Diagnose read-only (`/homeostat doctor`):** confirm it reports problems in active parts without changing files or treating unused parts as problems.
 3. **Consolidate lessons (`/homeostat retro`):** turn repeated or serious lessons in `harness/lessons.md` into proved checks or short rules, and review the diff before keeping changes.
 
 ### Scope and boundaries
 
-- A checklist suggests useful parts; it does not decide what a project must have. Setup is complete when the owner's chosen parts are in place (or rejected), and doctor never reports unused parts as problems.
+- A checklist suggests useful parts; it does not decide what a project must have. Setup is complete when the user's chosen parts are in place (or rejected), and doctor never reports unused parts as problems.
 - Homeostat does not fix product bugs, plan tickets or own the project's intent. It reuses existing project tools and installed skills instead of replacing them. [Intent Modeling](../intent-modeling/README.md) and [To Epic](../to-epic/README.md) are separate, optional skills.
 - Homeostat works alone without requiring other skills. Its writing rules template carries the core ideas of `writing-for-agents` for always-loaded files, and its glossary format carries the core of `domain-modeling`. Setup can use `setup-pre-commit` or `git-guardrails-claude-code` when they fit, or apply the change directly. If a separate `retro` skill is installed, invoke `/homeostat retro` explicitly.
 

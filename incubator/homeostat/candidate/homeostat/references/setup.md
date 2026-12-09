@@ -13,13 +13,12 @@ For a later setup, use the same steps for only the missing or changed parts.
 2. Find the local changes that you must preserve.
 3. Identify the project's purpose, type, languages, size and stage.
 4. Identify its people, agent tools and operating systems. They decide the hooks and checks.
-5. Find the rules owner and intent owner ([Terms](../SKILL.md#terms)).
-6. Follow the Start row of the action contract. Run each existing check before any change. Run a check that can change tracked files only if the user agrees. Note each result as the starting state.
-7. Write the **playback**: the user's goals and problem, in a few sentences of your own words, about the project's intent, type and scope.
+5. Follow the Start row of the action contract. Run each existing check before any change. Run a check that can change tracked files only if the user agrees. Note each result as the starting state.
+6. Write the **playback**: the user's goals and problem, in a few sentences of your own words, about the project's intent, type and scope.
 
 If an uncertainty could change the scope and the project cannot answer it, ask the user.
 
-**Done when** items 1-5 each cite a file or command, or say "unknown" after a search; each existing check has a starting result or a `not checked: <blocker>`; and the playback is written.
+**Done when** items 1-4 each cite a file or command, or say "unknown" after a search; each existing check has a starting result or a `not checked: <blocker>`; and the playback is written.
 
 ## 2. Agree on the scope
 
@@ -37,26 +36,26 @@ If an uncertainty could change the scope and the project cannot answer it, ask t
       | Part | Need now | Tool or skill | How to prove it | Upkeep |
       | ---- | -------- | ------------- | --------------- | ------ |
 
-   2. A tool table. Recommend a set. Install only the tools that the rules owner confirms by name.
+   2. A tool table. Recommend a set. Install only the tools that the user confirms by name.
 
       | Tool | What it does, in plain words | Say yes when | Install and network | Alternative |
       | ---- | ---------------------------- | ------------ | ------------------- | ----------- |
 
-   3. A strictness options table. Each option is off by default. The rules owner chooses it. A chosen option becomes a policy line and an entry with its check in `harness/registry.md`:
+   3. A strictness options table. Each option is off by default. The user chooses it. A chosen option becomes a policy line and an entry with its check in `harness/registry.md`:
 
       | Option                               | Benefit                                                                            | Cost                                                                                                                 | Enforce with                                                                                      |
       | ------------------------------------ | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
       | `Comment policy: none-in-code`       | Comments cannot drift from code. Code lessons go to tests, checks or the registry. | Tool directives such as suppression comments with a reason, and license headers, stay. Old comments need a baseline. | The linter's comment rules plus a baseline                                                        |
       | `Lint severity policy: off-or-error` | Every rule is off or error, so no warning goes unread.                             | Old violations need a baseline.                                                                                      | A config scan, or the tool's zero-warning flag such as ESLint `--max-warnings 0`, plus a baseline |
 
-   4. In an initial setup, each part of the usual starting set that you did not choose, with the reason; skip this list for a narrow targeted request, such as adding one hook or rule. For language checks, name each tool and what it finds, so that the owner can see what is missing. Name useful parts that can wait and what would make them useful.
+   4. In an initial setup, each part of the usual starting set that you did not choose, with the reason; skip this list for a narrow targeted request, such as adding one hook or rule. For language checks, name each tool and what it finds, so that the user can see what is missing. Name useful parts that can wait and what would make them useful.
    5. Each location that differs from the default, each dependency install, install script and network use, the exact content of each hook and permission change, and each install step that turns a hook on.
 
-6. Ask for one reply. The rules owner chooses the scope and confirms each tool by name. The intent owner corrects or confirms the playback. If the playback is not confirmed, leave INTENT out of the scope.
+6. Ask for one reply. The user chooses the scope, confirms each tool by name, and corrects or confirms the playback. If the playback is not confirmed, leave INTENT out of the scope.
 
-The reply authorizes the chosen parts, the listed installs, network use, hook changes and permission changes. For anything else, ask again. The rules owner decides what takes effect in the diff review.
+The reply authorizes the chosen parts, the listed installs, network use, hook changes and permission changes. For anything else, ask again. The user decides what takes effect in the diff review.
 
-**Done when** the rules owner chose each part, each tool and each strictness option, and the playback is confirmed or marked "unconfirmed".
+**Done when** the user chose each part, each tool and each strictness option, and the playback is confirmed or marked "unconfirmed".
 
 ## 3. Create the changes
 
@@ -70,7 +69,7 @@ Use this map. Create a location when it has its first content. Create a tool fol
 | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `AGENTS.md`                                  | Short agent entry point                                                                  |
 | `GLOSSARY.md`                                | Shared terms                                                                             |
-| `harness/README.md`                          | Parts in use, locations, owners, approvals and maintenance                               |
+| `harness/README.md`                          | Parts in use, locations, approvals and maintenance                                       |
 | `harness/rules/`                             | Full text of each rule, including writing rules                                          |
 | `harness/lessons.md`                         | Lessons and their results                                                                |
 | `harness/registry.md`                        | One entry per rule, check and policy, and the policy lines                               |
@@ -86,9 +85,9 @@ Use this map. Create a location when it has its first content. Create a tool fol
 1. Adapt the [README template](../assets/harness-readme.md) into `harness/README.md`. List each chosen part under **Parts in use**. This list tells doctor what the project relies on. If the README is not in scope, use the project's instructions for this list.
 2. If writing rules are in scope, adapt the [writing rules template](../assets/writing-rules.md).
 3. In each template, fill in every placeholder. Remove the template instruction comments (`<!-- Template: ... -->`).
-4. If a glossary is in scope, start with terms that the project already uses. Write each entry as **Glossary entry** in the writing rules template says. If a term has two meanings, or two terms share one meaning, ask the intent owner. Name the file `GLOSSARY.md`.
+4. If a glossary is in scope, start with terms that the project already uses. Write each entry as **Glossary entry** in the writing rules template says. If a term has two meanings, or two terms share one meaning, ask the user. Name the file `GLOSSARY.md`.
 5. If ADRs are in scope, write each important decision and its reasons as an ADR in `docs/adr/`.
-6. If INTENT is in scope, draft it from the confirmed playback with the [INTENT format](intent-format.md). The intent owner confirms the draft in the diff review.
+6. If INTENT is in scope, draft it from the confirmed playback with the [INTENT format](intent-format.md). The user confirms the draft in the diff review.
 7. If lessons or rules are in scope, copy [registry.md](../assets/registry.md) to `harness/registry.md` and [loop-check.mjs](../assets/loop-check.mjs) to `harness/scripts/loop-check.mjs`. Set each chosen policy line. Add one registry entry for each rule, check and policy that you create, in the [registry format](../assets/registry.md).
 8. If lessons are in scope, copy [capture.md](../assets/capture.md) to `harness/rules/capture.md`. Add one line to `AGENTS.md` that points to it.
 
@@ -125,10 +124,10 @@ To check that each file makes sense without this skill, search the changed proje
 
 ## 5. Take effect
 
-1. Follow [take effect](effect.md) for the set of changes. The diff must include each new or changed rule, check, entry instruction, permission, hook, glossary entry and INTENT entry. One person with both owner roles can approve everything in one reply.
+1. Follow [take effect](effect.md) for the set of changes. The diff must include each new or changed rule, check, entry instruction, permission, hook, glossary entry and INTENT entry. The user can approve everything in one reply.
 2. After the changes take effect, open a new agent session if possible. Ask it for the check command and the location of the rules. Otherwise, give this test the verdict `not checked: needs take effect`.
 3. If a part has a problem that needs a new change, return to step 3 for that part.
 
 Report parts outside the scope as possible additions.
 
-**Done when** the changes meet the **Done when** condition in [take effect](effect.md). Setup is **complete** when every chosen part took effect, or its owner rejected it. Otherwise, setup is **incomplete**. List each gap, each accepted gap and the next decision.
+**Done when** the changes meet the **Done when** condition in [take effect](effect.md). Setup is **complete** when every chosen part took effect, or the user rejected it. Otherwise, setup is **incomplete**. List each gap, each accepted gap and the next decision.

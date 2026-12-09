@@ -198,6 +198,22 @@ for (const line of removedLines(registryText)) {
 }
 for (const id of removed.keys()) if (registry.ids.has(id)) fail(id, `${id} is both live and removed`);
 
+// INTENT constraint and intent IDs, for Derived from links; null when the project has no readable INTENT.
+const intent = (() => {
+  const file = join(root, 'harness', 'INTENT.json');
+  if (!existsSync(file)) return null;
+  try {
+    const doc = JSON.parse(readFileSync(file, 'utf8'));
+    const ids = new Map();
+    for (const name of ['constraints', 'intents'])
+      for (const item of Array.isArray(doc[name]) ? doc[name] : []) if (item?.id) ids.set(item.id, 'active');
+    for (const item of Array.isArray(doc.retired) ? doc.retired : []) if (item?.id) ids.set(item.id, 'retired');
+    return ids;
+  } catch {
+    return null;
+  }
+})();
+
 let threshold = 2;
 let budget = null;
 const policy = (name) => registry.policies.get(name);
@@ -286,14 +302,34 @@ for (const entry of registry.list) {
     fail(entry.id, `Level ${get('Level')} needs Interim for`);
   const origin = get('Origin');
   if (origin) {
-    const ownerDecision = /^owner decision (\d{4}-\d{2}-\d{2})$/.exec(origin);
+    const decision = /^decision (\d{4}-\d{2}-\d{2})$/.exec(origin);
     if (/^L-\d{4}(?:,\s*L-\d{4})*$/.test(origin)) {
       for (const id of origin.match(/L-\d{4}/g) ?? [])
         if (!lessons.ids.has(id)) fail(entry.id, `Origin names missing lesson ${id}`);
-    } else if (ownerDecision) {
-      checkDate(entry, 'Origin', ownerDecision[1]);
-    } else {
+    } else if (decision) {
+      checkDate(entry, 'Origin', decision[1]);
+    } else if (!/^(?:component|external) \S/.test(origin)) {
       fail(entry.id, `invalid Origin: ${origin}`);
+    }
+  }
+  const derivedFrom = get('Derived from');
+  if (entry.fields.has('Derived from') && !derivedFrom) fail(entry.id, 'Derived from is empty; write none');
+  for (const ref of derivedFrom
+    .split(/[,;]/)
+    .map((part) => part.replaceAll('`', '').trim())
+    .filter((part) => part && part !== 'none')) {
+    if (ref === entry.id) fail(entry.id, 'Derived from names the entry itself');
+    else if (/^R-\d{4}$/.test(ref)) {
+      if (removed.has(ref)) signal('upstream-changed', entry.id, `derives from removed entry ${ref}; review it`);
+      else if (!registry.ids.has(ref)) fail(entry.id, `Derived from names missing entry ${ref}`);
+    } else if (/[/.#]/.test(ref)) {
+      if (!existsSync(join(root, ref.split('#')[0])))
+        signal('upstream-changed', entry.id, `derives from ${ref}, but the file does not exist`);
+    } else if (intent) {
+      const state = intent.get(ref);
+      if (state === 'retired')
+        signal('upstream-changed', entry.id, `derives from retired INTENT entry ${ref}; review it`);
+      else if (!state) fail(entry.id, `Derived from names ${ref}, which is not a constraint or intent in INTENT`);
     }
   }
   const proof = get('Proof');

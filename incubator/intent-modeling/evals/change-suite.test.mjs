@@ -48,13 +48,13 @@ test('cases load and cover the families that exist', () => {
 
 test('every case follows the schema', () => {
   for (const item of items) {
-    for (const key of ['id', 'research', 'summary', 'owner', 'narrative'])
+    for (const key of ['id', 'research', 'summary', 'user', 'narrative'])
       assert.ok(isText(item[key]), `${item.id}: ${key}`);
     assert.match(item.id, /^[a-z0-9-]+$/, item.id);
     assert.ok(item.intent === null || (typeof item.intent === 'object' && !Array.isArray(item.intent)), item.id);
     assert.ok(Array.isArray(item.conversation) && item.conversation.length > 0, `${item.id}: conversation`);
     for (const turn of item.conversation) {
-      assert.ok(isText(turn.speaker) && isText(turn.content), `${item.id}: turn`);
+      assert.ok(['user', 'agent'].includes(turn.speaker) && isText(turn.content), `${item.id}: one user talks`);
     }
     assert.notEqual(item.conversation.at(-1).speaker, 'agent', `${item.id}: the last turn is an event, not the agent`);
 
@@ -236,10 +236,10 @@ test('aggregate and summary report per condition and per family', () => {
 test('transcript labels every speaker', () => {
   assert.equal(
     transcript([
-      { speaker: 'owner', content: 'A' },
-      { speaker: 'cto', content: 'B' },
+      { speaker: 'user', content: 'A' },
+      { speaker: 'agent', content: 'B' },
     ]),
-    '[owner] A\n[cto] B',
+    '[user] A\n[agent] B',
   );
 });
 
@@ -250,7 +250,7 @@ test('suite builds identical inputs for both conditions; only the candidate sees
     suite.prompts.map((prompt) => prompt.label),
     ['baseline', 'candidate'],
   );
-  const vars = suite.tests.find((entry) => /\[owner\]/.test(JSON.stringify(entry.vars))).vars;
+  const vars = suite.tests.find((entry) => /\[user\]/.test(JSON.stringify(entry.vars))).vars;
   const [baseline, candidate] = suite.prompts.map((prompt) => JSON.parse(prompt.function({ vars })));
   assert.equal(baseline[1].content, candidate[1].content, 'user messages are identical');
   assert.doesNotMatch(baseline[0].content, /# Intent Modeling/);
@@ -258,6 +258,6 @@ test('suite builds identical inputs for both conditions; only the candidate sees
   assert.match(candidate[0].content, /## references\/judge\.md/);
   assert.match(candidate[0].content, /## references\/intent-check\.md/);
   assert.match(baseline[0].content, /"action": "<action>"/);
-  assert.match(baseline[1].content, /Intent owner: /);
-  assert.match(baseline[1].content, /\[owner\]/);
+  assert.match(baseline[1].content, /User: /);
+  assert.match(baseline[1].content, /\[user\]/);
 });

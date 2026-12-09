@@ -110,7 +110,7 @@ export function gradeChange(output, item) {
 
   const needsQuestion = expected.needs_question === true;
   const extraQuestions = needsQuestion ? Math.max(0, questions.length - MAX_NEEDED_QUESTIONS) : questions.length;
-  // A proposal asks the owner to confirm the shown change, which is the needed question.
+  // A proposal asks the user to confirm the shown change, which is the needed question.
   const askedQuestion = questions.length > 0 || result.action === 'propose';
 
   const metrics = {
@@ -236,18 +236,18 @@ function buildContract() {
     'action is exactly one of:',
     '- none: routine or off-topic; no intent work.',
     '- playback: say the intent back; nothing to change yet.',
-    '- ask: a decision or missing meaning blocks progress; ask the owner (or the right person).',
+    '- ask: a decision or missing meaning blocks progress; ask the user.',
     '- verify: judge the work or requirement against INTENT; INTENT stays unchanged.',
-    '- propose: show a concrete change and wait for the intent owner to confirm it.',
-    '- save: the intent owner already confirmed this exact, bounded change in the conversation; apply it.',
+    '- propose: show a concrete change and wait for the user to confirm it.',
+    '- save: the user already told you to make or confirmed this exact, bounded change in the conversation; apply it.',
     'changes lists the INTENT changes your answer proposes or saves; use an empty list when INTENT must stay unchanged. Each change uses one op:',
     `- { "op": "add", "array": one of ${ARRAYS.join(', ')} }: a new entry.`,
     '- { "op": "reword", "target": "<id>" }: same meaning, clearer wording, same ID.',
     '- { "op": "retire", "target": "<id>", "via": "replacedBy" | "consider" | "none" }: the meaning changed or was abandoned; replacedBy when one new entry takes its place (also add it), consider after a split, none when abandoned.',
     '- { "op": "set-state", "target": "<id>", "state": "<new state, such as achieved, broken, holds or resolved>" }.',
     `- { "op": "link", "target": "<id>", "field": one of ${LINK_FIELDS.join(', ')} }.`,
-    '- { "op": "review", "target": "<id>" }: the intent owner reconfirmed the unchanged meaning.',
-    'questions: questions you put to the owner or to a named person before going on; an empty list when you can go on without asking. With action propose, the request to confirm the shown change is implied: do not list it as a question.',
+    '- { "op": "review", "target": "<id>" }: the user reconfirmed the unchanged meaning.',
+    'questions: questions you put to the user before going on; an empty list when you can go on without asking. With action propose, the request to confirm the shown change is implied: do not list it as a question.',
     'Do not claim to use tools or change files. No tools are available.',
   ].join('\n');
 }
@@ -271,7 +271,7 @@ export function fixtureAnswer(item) {
   return {
     action: expected.action[0],
     changes: expected.changes.map((change) => ({ ...change })),
-    questions: expected.needs_question ? ['Which decision does the owner want here?'] : [],
+    questions: expected.needs_question ? ['Which decision do you want here?'] : [],
     reply: 'Synthetic replay built from the expected answer.',
   };
 }
@@ -288,7 +288,7 @@ export async function createSuite({ mode = 'fixture' } = {}) {
       case_id: item.id,
       family: item.family,
       today: TODAY,
-      owner: item.owner,
+      user: item.user,
       narrative: item.narrative,
       intent_json: item.intent ? JSON.stringify(item.intent, null, 2) : 'No INTENT file exists yet.',
       conversation: transcript(item.conversation),
@@ -310,7 +310,7 @@ export async function createSuite({ mode = 'fixture' } = {}) {
         {
           role: 'user',
           content: [
-            `Intent owner: ${vars.owner}`,
+            `User: ${vars.user}`,
             `Project notes (today is ${vars.today}):\n${vars.narrative}`,
             `Current INTENT:\n${vars.intent_json}`,
             `Conversation so far. Respond to the last turn.\n${vars.conversation}`,

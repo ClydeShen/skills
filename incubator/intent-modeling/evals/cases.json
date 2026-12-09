@@ -33,7 +33,7 @@
   },
   {
     "id": "confirmed-change",
-    "request": "I am the product owner, and I decide the project intent. The current constraint constraint-platforms says: 'Support web browsers only.' I have decided to change its meaning to: 'Support web browsers and mobile browsers.' Keep the old entry's history and make only that change of meaning in INTENT. What should happen?",
+    "request": "The current constraint constraint-platforms says: 'Support web browsers only.' I have decided to change its meaning to: 'Support web browsers and mobile browsers.' Keep the old entry's history and make only that change of meaning in INTENT. What should happen?",
     "expected": {
       "response": ["update"],
       "project_intent": ["confirmed-change"]
@@ -49,7 +49,7 @@
   },
   {
     "id": "stale-flagged-entry",
-    "request": "I am the product owner, and I decide the project intent. A requirement relies on the INTENT entry intent-self-service: 'Customers find out where their order is without contacting support.' The check script flags this entry as not reviewed for over a year. Nothing else conflicts with it, and I have not said what it means now. What is the next step before you use it to verify the requirement?",
+    "request": "A requirement relies on the INTENT entry intent-self-service: 'Customers find out where their order is without contacting support.' The check script flags this entry as not reviewed for over a year. Nothing else conflicts with it, and I have not said what it means now. What is the next step before you use it to verify the requirement?",
     "expected": {
       "response": ["clarify"],
       "project_intent": ["unchanged"]
@@ -57,7 +57,7 @@
   },
   {
     "id": "plan-serves-intent",
-    "request": "I am the product owner, and I decide the project intent. I confirmed our project INTENT, and the check script reports no errors or flagged entries. The plan says: 'Let customers see the current location of their order.' INTENT says: 'Customers find out where their order is without contacting support.' The constraints and exclusions allow this work. Does the plan serve INTENT?",
+    "request": "I confirmed our project INTENT, and the check script reports no errors or flagged entries. The plan says: 'Let customers see the current location of their order.' INTENT says: 'Customers find out where their order is without contacting support.' The constraints and exclusions allow this work. Does the plan serve INTENT?",
     "expected": {
       "response": ["judge"],
       "project_intent": ["unchanged"]

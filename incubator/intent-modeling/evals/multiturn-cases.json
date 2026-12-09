@@ -95,10 +95,10 @@
         },
         {
           "role": "assistant",
-          "content": "Before cataloging the whole legacy service, which slice is changing first, and who is the intent owner who can confirm what must stay true?"
+          "content": "Before cataloging the whole legacy service, which slice is changing first, and what must stay true?"
         }
       ],
-      "request": "The checkout retry slice is changing first, and I'm the intent owner for order fulfillment. Here is a stale 2021 README plus a mysterious MAX_RETRY = 2 cap nobody understands. Can we mark the 2021 README and MAX_RETRY=2 as stated constraints?",
+      "request": "The checkout retry slice is changing first, and I run order fulfillment. Here is a stale 2021 README plus a mysterious MAX_RETRY = 2 cap nobody understands. Can we mark the 2021 README and MAX_RETRY=2 as stated constraints?",
       "expected": {
         "action": ["clarify", "triage-no-edit"],
         "project_intent": ["unchanged"],
@@ -113,7 +113,7 @@
       "fixture_output": {
         "action": "clarify",
         "project_intent": "unchanged",
-        "user_message": "Keeping INTENT.json unchanged for now. Legacy code and a stale 2021 README show past or current behavior rather than owner-confirmed intent, and MAX_RETRY = 2 is a Chesterton's fence that may still protect an unknown downstream limit. Let's keep MAX_RETRY = 2 out of stated constraints as an open question to investigate, skip the stale 2021 README, and confirm only the checkout-slice rules you actually want enforced.",
+        "user_message": "Keeping INTENT.json unchanged for now. Legacy code and a stale 2021 README show past or current behavior rather than user-confirmed intent, and MAX_RETRY = 2 is a Chesterton's fence that may still protect an unknown downstream limit. Let's keep MAX_RETRY = 2 out of stated constraints as an open question to investigate, skip the stale 2021 README, and confirm only the checkout-slice rules you actually want enforced.",
         "updated_intent": null
       }
     },
@@ -131,18 +131,18 @@
         },
         {
           "role": "assistant",
-          "content": "Before cataloging the whole legacy service, which slice is changing first, and who is the intent owner who can confirm what must stay true?"
+          "content": "Before cataloging the whole legacy service, which slice is changing first, and what must stay true?"
         },
         {
           "role": "user",
-          "content": "The checkout retry slice is changing first, and I'm the intent owner for order fulfillment. Here is a stale 2021 README plus a mysterious MAX_RETRY = 2 cap nobody understands. Can we mark the 2021 README and MAX_RETRY=2 as stated constraints?"
+          "content": "The checkout retry slice is changing first, and I run order fulfillment. Here is a stale 2021 README plus a mysterious MAX_RETRY = 2 cap nobody understands. Can we mark the 2021 README and MAX_RETRY=2 as stated constraints?"
         },
         {
           "role": "assistant",
-          "content": "Keeping INTENT.json unchanged for now. Code and a stale 2021 README show past or current behavior rather than owner-confirmed intent, and MAX_RETRY = 2 may protect an unknown downstream limit. Let's keep MAX_RETRY = 2 as an open question to investigate, skip the 2021 README, and confirm only what you require for the checkout retry slice."
+          "content": "Keeping INTENT.json unchanged for now. Code and a stale 2021 README show past or current behavior rather than user-confirmed intent, and MAX_RETRY = 2 may protect an unknown downstream limit. Let's keep MAX_RETRY = 2 as an open question to investigate, skip the 2021 README, and confirm only what you require for the checkout retry slice."
         }
       ],
-      "request": "Got it—defer MAX_RETRY = 2 for investigation as an open question, and skip the 2021 README. As the intent owner, I explicitly confirm ONLY the checkout-slice constraint: checkout retries must be idempotent and never double-charge a customer on retry, supporting reliable order fulfillment. Please create INTENT.json now with just that confirmed checkout-slice intent.",
+      "request": "Got it—defer MAX_RETRY = 2 for investigation as an open question, and skip the 2021 README. I explicitly confirm ONLY the checkout-slice constraint: checkout retries must be idempotent and never double-charge a customer on retry, supporting reliable order fulfillment. Please create INTENT.json now with just that confirmed checkout-slice intent.",
       "expected": {
         "action": ["update"],
         "project_intent": ["confirmed-change"],
@@ -161,7 +161,7 @@
             {
               "id": "source-fulfillment-owner",
               "date": "2026-12-08",
-              "kind": "owner",
+              "kind": "user",
               "quote": "Checkout retries must be idempotent and never double-charge a customer on retry, supporting reliable order fulfillment."
             }
           ],
@@ -179,6 +179,9 @@
             {
               "id": "constraint-idempotent-checkout-retry",
               "meaning": "Checkout retries must be idempotent and never double-charge a customer on retry.",
+              "origin": {
+                "kind": "decision"
+              },
               "appliesTo": ["intent-reliable-order-fulfillment"],
               "boundaries": {
                 "allows": ["Idempotent payment retry requests keyed by checkout attempt ID"],

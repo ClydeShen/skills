@@ -82,7 +82,8 @@ Choose the action that owns the next item:
 | Useful addition, absent or disconnected part, or changed conditions | `setup`                                                      |
 | Ineffective check, repeated lesson, outdated rule or conflict       | `retro`                                                      |
 | Surplus or removal: covered text, overlap, `review-due` entry       | `retro`                                                      |
-| Unclear, outdated or unchecked intent                               | The intent owner                                             |
+| A rule whose upstream changed: `upstream-changed`                   | `retro`                                                      |
+| Unclear, outdated or unchecked intent                               | The user                                                     |
 | Wrong dependency or order in an epic                                | `to-epic` if available. Otherwise, a tracker task            |
 | Missing evidence                                                    | The missing check, with the access or approval that it needs |
 | Product failure                                                     | Normal product work                                          |
@@ -96,7 +97,7 @@ Choose the action that owns the next item:
 3. Report in this order:
    - one sentence with the result for the parts in use;
    - the next item, its reason, evidence, action and the person who can approve it; name retro for each `recurring` lesson or `recurred-after-prevention` signal. This is the report, not a notice;
-   - **Signals**: write in the report only: lesson signals (`threshold-reached`, `recurred-after-prevention` or newly noticed problems) in the lesson format of [capture](../assets/capture.md), and registry or policy signals (`review-due`, `over-budget`, `exception-expired`) as registry findings;
+   - **Signals**: write in the report only: lesson signals (`threshold-reached`, `recurred-after-prevention` or newly noticed problems) in the lesson format of [capture](../assets/capture.md), and registry or policy signals (`review-due`, `upstream-changed`, `over-budget`, `exception-expired`) as registry findings;
    - **Parts in use**, grouped by verdict. Put problems and parts that were not checked first;
    - **Coverage**, brief and separate from the verdicts;
    - reused evidence and other limits.

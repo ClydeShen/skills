@@ -113,7 +113,7 @@ test('verifyModelStructure delegates to the checker: contributesTo cycles, bad r
   proposed.constraints[0].status = 'proposed';
   failing(proposed, /proposed/i);
 
-  // Owner source missing quote
+  // User source missing quote
   const missingQuote = structuredClone(base);
   delete missingQuote.sources[0].quote;
   missingQuote.sources[0].summary = 'Summary instead of quote.';

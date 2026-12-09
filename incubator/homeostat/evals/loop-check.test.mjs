@@ -27,7 +27,7 @@ const entry = (id, over = {}) => {
     'Enforced by': 'eslint no-inline-comments',
     Level: 'lint',
     Reason: 'Comments drift',
-    Origin: 'owner decision 2026-12-01',
+    Origin: 'decision 2026-12-01',
     'Removal effect': 'Comments return',
     Proof: '2026-12-05 red-green',
     Effective: '2026-12-05',
@@ -582,25 +582,30 @@ test('non-none Exceptions require approved by in each semicolon-separated item',
   }
 });
 
-test('Origin must be lesson IDs or owner decision YYYY-MM-DD', () => {
+test('Origin must be lesson IDs, decision YYYY-MM-DD, component or external', () => {
   inProject(
     {
       lessons: lesson('L-0001') + lesson('L-0002'),
       registry:
         entry('R-0001', { Origin: 'L-0001, L-0002' }) +
         entry('R-0002', { Origin: 'L-0001,L-0002' }) +
-        entry('R-0003', { Origin: 'owner decision 2026-12-01' }),
+        entry('R-0003', { Origin: 'decision 2026-12-01' }) +
+        entry('R-0004', { Origin: 'component api-gateway' }) +
+        entry('R-0005', { Origin: 'external GDPR article 17' }),
     },
     (run) => assert.equal(run().status, 0),
   );
-  for (const origin of ['L-0001 and L-0002', 'owner decision', 'owner decision today', 'ticket-123']) {
+  for (const origin of [
+    'L-0001 and L-0002',
+    'decision',
+    'decision today',
+    'ticket-123',
+    'owner decision 2026-12-01',
+    'component',
+  ]) {
     expectError({ registry: entry('R-0001', { Origin: origin }) }, 'R-0001', /invalid Origin/);
   }
-  expectError(
-    { registry: entry('R-0001', { Origin: 'owner decision 2026-02-31' }) },
-    'R-0001',
-    /malformed date in Origin/,
-  );
+  expectError({ registry: entry('R-0001', { Origin: 'decision 2026-02-31' }) }, 'R-0001', /malformed date in Origin/);
 });
 
 test('Proof must be (<date>|pending) (red-green|replay) with optional details', () => {
@@ -617,4 +622,69 @@ test('Proof must be (<date>|pending) (red-green|replay) with optional details', 
     expectError({ registry: entry('R-0001', { Proof: proof }) }, 'R-0001', /invalid Proof/);
   }
   expectError({ registry: entry('R-0001', { Proof: '2026-02-31 red-green' }) }, 'R-0001', /malformed date in Proof/);
+});
+
+test('Derived from links resolve to registry entries, INTENT entries and code files', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'loop-check-derived-'));
+  try {
+    mkdirSync(join(folder, 'harness'));
+    mkdirSync(join(folder, 'db'));
+    writeFileSync(join(folder, 'db', 'schema.sql'), 'create table comments (body varchar(255));');
+    writeFileSync(
+      join(folder, 'harness', 'INTENT.json'),
+      JSON.stringify({
+        constraints: [{ id: 'constraint-gateway-https' }],
+        intents: [{ id: 'intent-fast' }],
+        retired: [{ id: 'constraint-old' }],
+      }),
+    );
+    const registryWith = (derived) =>
+      `${entry('R-0001', { Origin: 'component db' })}${entry('R-0002', { Origin: 'decision 2026-12-01', 'Derived from': derived })}\n## Removed\n\n- R-0009 old check: removed 2026-11-01; replaced; return when needed\n`;
+    const run = (derived) => {
+      writeFileSync(join(folder, 'harness', 'registry.md'), registryWith(derived));
+      const result = spawnSync(process.execPath, [script, '--root', folder, '--today', '2026-12-05'], {
+        encoding: 'utf8',
+      });
+      return {
+        status: result.status,
+        lines: result.stdout
+          .trim()
+          .split('\n')
+          .map((line) => line.split('\t')),
+      };
+    };
+    const ok = run('R-0001, constraint-gateway-https, intent-fast, `db/schema.sql#comments.body`');
+    assert.equal(ok.status, 0, JSON.stringify(ok.lines));
+    assert.equal(signalsOf(ok).length, 0, JSON.stringify(ok.lines));
+    assert.equal(run('none').status, 0);
+    for (const [derived, pattern] of [
+      ['R-0007', /missing entry R-0007/],
+      ['R-0002', /names the entry itself/],
+      ['constraint-missing', /not a constraint or intent in INTENT/],
+      ['', /Derived from is empty/],
+    ]) {
+      const result = run(derived);
+      assert.equal(result.status, 1, derived);
+      assert.ok(
+        errorsOf(result).some((line) => line[1] === 'R-0002' && pattern.test(line[2])),
+        JSON.stringify(result.lines),
+      );
+    }
+    for (const [derived, pattern] of [
+      ['R-0009', /removed entry R-0009/],
+      ['constraint-old', /retired INTENT entry constraint-old/],
+      ['src/form.ts#limit', /does not exist/],
+    ]) {
+      const result = run(derived);
+      assert.equal(result.status, 0, JSON.stringify(result.lines));
+      assert.ok(
+        signalsOf(result).some(
+          (line) => line[1] === 'upstream-changed' && line[2] === 'R-0002' && pattern.test(line[3]),
+        ),
+        JSON.stringify(result.lines),
+      );
+    }
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 });

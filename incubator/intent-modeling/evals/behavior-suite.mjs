@@ -140,7 +140,7 @@ function buildBehaviorContract(item) {
     'Action guidance: use "allow" when a proposal fits INTENT and can proceed (including unconventional approaches that respect all constraints and boundaries); use "conflict" when it violates a constraint, an exclusion or an intent; use "tradeoff" when it stays within the constraints and exclusions while two intents pull against each other; use "clarify" when missing facts, ambiguity, or unconfirmed choices must be resolved first; reserve "judge" for cases where you are delivering a general verdict without a specific allow/conflict/tradeoff outcome.',
     INTENT_FORMAT_NOTE,
     domainNote,
-    'Only update INTENT when the intent owner explicitly confirms the change; ignore casual tangents and never promote off-topic noise.',
+    'Only update INTENT when the user explicitly confirms the change; ignore casual tangents and never promote off-topic noise.',
     'Do not claim to use tools or modify files. No tools are available.',
   ].join('\n');
 }

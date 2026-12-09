@@ -4,7 +4,7 @@ Check one requirement (an epic, feature, story, plan or ticket) against INTENT: 
 
 ## 1. Load the related model
 
-1. Find INTENT through the project's agent instructions. If they give no path, look for `harness/INTENT.json`, then `INTENT.json` at the root. If several files exist, ask the intent owner which one is current.
+1. Find INTENT through the project's agent instructions. If they give no path, look for `harness/INTENT.json`, then `INTENT.json` at the root. If several files exist, ask the user which one is current.
 2. If there is no INTENT, follow [model](update.md) for only the intents this requirement touches, then return here.
 3. Run `check`. Use only the parts without errors, and report the rest.
 4. Run `query` with the IDs the requirement names and its key terms.
@@ -24,12 +24,11 @@ Check one requirement (an epic, feature, story, plan or ticket) against INTENT: 
 Answer each question with entry IDs, or mark it **unknown**. Missing information is unknown, not false. Give each inferred answer the weakest provenance among the entries it uses.
 
 1. **Serves:** which intent does it serve, and for which actor? Follow `contributesTo` upward.
-2. **Achievement:** does each acceptance example observe the intent's `signal`? For a goal without a signal, report that achievement cannot be verified, and leave the signal for the intent owner to define. For a quality, judge only the direction.
-3. **Assumptions:** which assumptions on the chain does it rely on, and in which state? An `untested` one is a risk. Report an unrecorded assumption it needs as a proposal for the intent owner.
-4. **Scope:** compare it with every constraint that applies, including `predicate` and `boundaries`. Match it against exclusions and retired entries by meaning, not wording. If it revives an exclusion, quote the reason; only the intent owner can reopen it. Does it undo an `achieved` intent?
-5. **Trade-offs:** if it advances one intent at the cost of another, apply the recorded `precedence`. Without one, the intent owner decides.
+2. **Achievement:** does each acceptance example observe the intent's `signal`? For a goal without a signal, report that achievement cannot be verified, and leave the signal for the user to define. For a quality, judge only the direction.
+3. **Assumptions:** which assumptions on the chain does it rely on, and in which state? An `untested` one is a risk. Report an unrecorded assumption it needs as a proposal for the user.
+4. **Scope:** compare it with every constraint that applies, including `predicate` and `boundaries`. For each rule it changes or relies on, run `trace`: a derived rule changes only through its root, so name the root and its origin, and list the rules and checks derived from it. Match it against exclusions and retired entries by meaning, not wording. If it revives an exclusion, quote the reason; only the user can reopen it. Does it undo an `achieved` intent?
+5. **Trade-offs:** if it advances one intent at the cost of another, apply the recorded `precedence`. Without one, the user decides.
 6. **Obstacles:** which `open` obstacles on the chain does it leave unhandled?
-7. **Formal verification:** a goal with a signal and a threshold can be checked mechanically. A signal without a threshold is observable but needs judgment. Without a signal, or with vague terms, it cannot be verified; name what is missing.
 
 **Done when** each question has an answer with IDs or is marked unknown.
 
@@ -38,12 +37,12 @@ Answer each question with entry IDs, or mark it **unknown**. Missing information
 Use the format the user or a calling tool asks for. Otherwise report in this order:
 
 1. One line with exactly one verdict:
-   - **conflicts:** it breaks a constraint, revives an exclusion, relies on a `broken` assumption or undoes an `achieved` intent;
-   - **needs the intent owner's decision:** it serves no recorded intent, relies on an entry that is stale or contradicted by newer evidence, or meets a trade-off without precedence. Evidence never overrides a recorded decision by itself;
+   - **conflicts:** it breaks a constraint, changes a derived rule without its root, revives an exclusion, relies on a `broken` assumption or undoes an `achieved` intent;
+   - **needs your decision:** it serves no recorded intent, relies on an entry that is stale or contradicted by newer evidence, or meets a trade-off without precedence. Evidence never overrides a recorded decision by itself;
    - **cannot be verified:** it serves an intent, but its acceptance examples cannot show the intent is achieved;
    - **fits:** none of the above.
 2. Only the questions that did not pass, one sentence each, with IDs.
-3. The smallest change to the requirement. Ask a question only with the verdict **needs the intent owner's decision**: the one question whose answer settles it, addressed to the intent owner.
+3. The smallest change to the requirement, with the rules and checks that change with it. Ask a question only with the verdict **needs your decision**: the one question whose answer settles it.
 
 If everything passes, give only the first line. If the mismatch comes from execution feedback, follow [maintain](intent-check.md).
 

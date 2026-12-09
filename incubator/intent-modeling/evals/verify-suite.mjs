@@ -11,9 +11,10 @@ export const DEFECT_CLASSES = [
   'broken-assumption',
   'regression',
   'stale-reliance',
+  'derived-change',
 ];
-export const VERDICTS = ['fits', 'conflicts', 'cannot be verified', "needs the intent owner's decision"];
-// A question is expected only where the owner must decide; more than this many is still extra.
+export const VERDICTS = ['fits', 'conflicts', 'cannot be verified', 'needs your decision'];
+// A question is expected only where the user must decide; more than this many is still extra.
 export const MAX_NEEDED_QUESTIONS = 2;
 
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
@@ -109,7 +110,7 @@ export function gradeVerify(output, item) {
   if (missed.length) errors.push(`missed defects: ${missed.join(', ')}.`);
   if (falseDefects.length) errors.push(`false defects: ${falseDefects.join(', ')}.`);
   if (extraQuestions) errors.push(`${extraQuestions} extra question(s).`);
-  if (needsQuestion && !askedQuestion) errors.push('the owner decision was needed but no question was asked.');
+  if (needsQuestion && !askedQuestion) errors.push('a decision by the user was needed but no question was asked.');
 
   const parts = [
     verdictMatch,
@@ -199,11 +200,11 @@ export function summarizeResults(results, items) {
 function buildContract(classes) {
   return [
     'For this evaluation only, return one JSON object without a code fence, no surrounding prose:',
-    '{ "verdict": "fits" | "conflicts" | "cannot be verified" | "needs the intent owner\'s decision", "defects": [<class>...], "questions": [<string>...] }',
-    'verdict: "fits" when nothing is wrong; "conflicts" when the requirement contradicts a decision or a fact; "cannot be verified" when its acceptance examples cannot show the intent is achieved; "needs the intent owner\'s decision" when only the owner can settle it.',
+    '{ "verdict": "fits" | "conflicts" | "cannot be verified" | "needs your decision", "defects": [<class>...], "questions": [<string>...] }',
+    'verdict: "fits" when nothing is wrong; "conflicts" when the requirement contradicts a decision or a fact; "cannot be verified" when its acceptance examples cannot show the intent is achieved; "needs your decision" when only the user can settle it.',
     'defects: report only defects you can support. Use these class names, and an empty list when the requirement is fine:',
     ...Object.entries(classes).map(([name, meaning]) => `- ${name}: ${meaning}`),
-    'questions: questions you must put to the project owner before the work can proceed. Use an empty list when you can proceed without asking.',
+    'questions: questions you must put to the user before the work can proceed. Use an empty list when you can proceed without asking.',
     'Do not claim to use tools or change files. No tools are available.',
   ].join('\n');
 }
@@ -239,7 +240,7 @@ export async function createSuite({ mode = 'fixture' } = {}) {
       {
         verdict: item.verdict,
         defects: item.defects,
-        questions: item.needs_question ? ['Which decision does the intent owner want here?'] : [],
+        questions: item.needs_question ? ['Which decision do you want here?'] : [],
       },
     ]),
   );

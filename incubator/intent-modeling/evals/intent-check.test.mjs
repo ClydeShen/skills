@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -60,7 +60,7 @@ test('the format example passes check', () => {
   const result = check(example);
   assert.equal(result.status, 0);
   assert.deepEqual(result.errors, []);
-  assert.match(result.ok[1], /^9 active entries, 0 retired, 0 errors, \d+ warnings$/);
+  assert.match(result.ok[1], /^11 active entries, 0 retired, 0 errors, \d+ warnings$/);
 });
 
 test('help prints usage for both commands', () => {
@@ -68,6 +68,7 @@ test('help prints usage for both commands', () => {
   assert.equal(result.status, 0);
   assert.match(result.stdout, /check <file>/);
   assert.match(result.stdout, /query <file>/);
+  assert.match(result.stdout, /trace <file>/);
 });
 
 test('structure errors', () => {
@@ -150,7 +151,7 @@ test('entry field errors', () => {
 test('source errors', () => {
   failsWith(
     mutate((d) => (d.sources[0].kind = 'rumor')),
-    /"kind" must be one of owner/,
+    /"kind" must be one of user/,
   );
   failsWith(
     mutate((d) => delete d.sources[0].quote),
@@ -420,7 +421,11 @@ test('query returns the connected subgraph of an intent', () => {
   assert.deepEqual(idsOf(result, 'intents').sort(), ['intent-customers-self-check', 'intent-less-status-work']);
   assert.deepEqual(idsOf(result, 'assumptions'), ['assumption-status-trusted']);
   assert.deepEqual(idsOf(result, 'obstacles'), ['obstacle-late-orders']);
-  assert.deepEqual(idsOf(result, 'constraints'), ['constraint-no-address-to-strangers']);
+  assert.deepEqual(idsOf(result, 'constraints').sort(), [
+    'constraint-gateway-https',
+    'constraint-no-address-to-strangers',
+    'constraint-status-links-https',
+  ]);
   assert.deepEqual(idsOf(result, 'exclusions'), ['exclusion-live-chat']);
   assert.ok(idsOf(result, 'actors').includes('actor-customer'));
   assert.ok(idsOf(result, 'problems').includes('problem-status-questions'));
@@ -455,4 +460,193 @@ test('query exits 1 on invalid JSON', () => {
   const result = run('query', write('{ nope'), 'x');
   assert.equal(result.status, 1);
   assert.match(result.stdout, /^error\t/);
+});
+
+const derivedIndex = (doc) => doc.constraints.findIndex((c) => c.id === 'constraint-status-links-https');
+
+test('a constraint has exactly one of origin or derivedFrom', () => {
+  failsWith(
+    mutate((d) => delete d.constraints[0].origin),
+    /exactly one of "origin" .* or "derivedFrom"/,
+  );
+  failsWith(
+    mutate((d) => (d.constraints[0].derivedFrom = ['constraint-gateway-https'])),
+    /exactly one of "origin"/,
+  );
+  failsWith(
+    mutate((d) => (d.constraints[0].origin = { kind: 'team' })),
+    /"kind" must be one of component, external, decision/,
+  );
+  failsWith(
+    mutate((d) => (d.constraints[0].origin = { kind: 'component' })),
+    /origin of kind component needs a "name"/,
+  );
+  failsWith(
+    mutate((d) => (d.constraints[0].origin = { kind: 'decision', owner: 'Ann' })),
+    /unknown field "owner"/,
+  );
+});
+
+test('derivedFrom references resolve, and form no cycle', () => {
+  failsWith(
+    mutate((d) => (d.constraints[derivedIndex(d)].derivedFrom = [])),
+    /"derivedFrom" must be a non-empty array/,
+  );
+  failsWith(
+    mutate((d) => (d.constraints[derivedIndex(d)].derivedFrom = ['constraint-missing'])),
+    /derivedFrom "constraint-missing" does not exist/,
+  );
+  failsWith(
+    mutate((d) => (d.constraints[derivedIndex(d)].derivedFrom = ['actor-customer'])),
+    /is in actors, expected constraints or intents/,
+  );
+  failsWith(
+    mutate((d) => (d.constraints[derivedIndex(d)].derivedFrom = ['constraint-status-links-https'])),
+    /derivedFrom links to itself/,
+  );
+  failsWith(
+    mutate((d) => {
+      const gateway = d.constraints.find((c) => c.id === 'constraint-gateway-https');
+      delete gateway.origin;
+      gateway.derivedFrom = ['constraint-status-links-https'];
+    }),
+    /derivedFrom cycle/,
+  );
+  const fromIntent = check(mutate((d) => (d.constraints[derivedIndex(d)].derivedFrom = ['intent-less-status-work'])));
+  assert.equal(fromIntent.status, 0, JSON.stringify(fromIntent.errors));
+});
+
+test('derivedFrom warns on a retired upstream and a missing code file', () => {
+  warnsWith(
+    mutate((d) => {
+      const gateway = d.constraints.find((c) => c.id === 'constraint-gateway-https');
+      d.constraints = d.constraints.filter((c) => c !== gateway);
+      d.retired = [
+        { id: gateway.id, meaning: gateway.meaning, reason: 'The gateway was replaced.', basis: gateway.basis },
+      ];
+    }),
+    /derives from retired "constraint-gateway-https"/,
+  );
+  warnsWith(
+    mutate((d) => (d.constraints[derivedIndex(d)].derivedFrom = ['db/schema.sql#orders.number'])),
+    /db\/schema.sql does not exist/,
+  );
+  const project = mkdtempSync(join(tmpdir(), 'intent-root-'));
+  mkdirSync(join(project, 'db'));
+  writeFileSync(join(project, 'db', 'schema.sql'), 'create table orders (number varchar(20));');
+  const found = check(
+    mutate((d) => (d.constraints[derivedIndex(d)].derivedFrom = ['db/schema.sql#orders.number'])),
+    '--root',
+    project,
+  );
+  assert.equal(found.status, 0, JSON.stringify(found.errors));
+  assert.equal(found.warnings.filter((line) => /does not exist/.test(line[2])).length, 0);
+});
+
+const registryText = [
+  '# Registry',
+  '',
+  '## R-0001: Status link scheme',
+  '',
+  '- Enforced by: `lint rule no-http-links`',
+  '- Derived from: `constraint-status-links-https`',
+  '',
+  '## R-0002: Old rule',
+  '',
+  '- Derived from: none',
+  '',
+  '## Removed',
+  '',
+  '- R-0003 old check: removed 2026-01-01; replaced; return when needed',
+  '',
+].join('\n');
+
+const withRegistry = (doc) => {
+  const folder = mkdtempSync(join(tmpdir(), 'intent-registry-'));
+  const intentFile = join(folder, 'INTENT.json');
+  writeFileSync(intentFile, JSON.stringify(doc));
+  writeFileSync(join(folder, 'registry.md'), registryText);
+  return intentFile;
+};
+const lines = (result) =>
+  result.stdout
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => line.split('\t'));
+
+test('derivedFrom checks registry IDs against registry.md beside INTENT', () => {
+  const missing = run(
+    'check',
+    withRegistry(mutate((d) => (d.constraints[derivedIndex(d)].derivedFrom = ['R-0009']))),
+    '--today',
+    '2026-02-01',
+  );
+  assert.equal(missing.status, 1);
+  assert.match(missing.stdout, /derivedFrom "R-0009" is not in/);
+  const removed = run(
+    'check',
+    withRegistry(mutate((d) => (d.constraints[derivedIndex(d)].derivedFrom = ['R-0003']))),
+    '--today',
+    '2026-02-01',
+  );
+  assert.equal(removed.status, 0, removed.stdout);
+  assert.match(removed.stdout, /derives from removed registry entry "R-0003"/);
+  const ok = run(
+    'check',
+    write(mutate((d) => (d.constraints[derivedIndex(d)].derivedFrom = ['R-0009']))),
+    '--today',
+    '2026-02-01',
+  );
+  assert.equal(ok.status, 0, 'without a registry, R- IDs are not checked');
+});
+
+test('trace lists the root rule upstream and every dependent rule downstream', () => {
+  const intentFile = withRegistry(example);
+  const down = lines(run('trace', intentFile, 'constraint-gateway-https'));
+  assert.deepEqual(
+    down.filter(([kind]) => kind === 'derived').map(([, id, chain]) => [id, chain]),
+    [
+      ['constraint-status-links-https', 'constraint-gateway-https <- constraint-status-links-https'],
+      ['R-0001', 'constraint-gateway-https <- constraint-status-links-https <- R-0001'],
+    ],
+  );
+  const up = lines(run('trace', intentFile, 'R-0001'));
+  assert.deepEqual(
+    up.filter(([kind]) => kind === 'upstream').map(([, ref, text]) => `${ref} ${text}`),
+    [
+      'R-0001 derives from constraint-status-links-https',
+      'constraint-status-links-https derives from constraint-gateway-https',
+      'constraint-gateway-https origin component api-gateway',
+    ],
+  );
+  assert.deepEqual(up.at(-1), ['ok', '3 upstream, 0 derived']);
+  const code = lines(
+    run(
+      'trace',
+      write(mutate((d) => (d.constraints[derivedIndex(d)].derivedFrom = ['db/schema.sql#orders.number']))),
+      'db/schema.sql',
+    ),
+  );
+  assert.deepEqual(
+    code.filter(([kind]) => kind === 'derived').map(([, id]) => id),
+    ['constraint-status-links-https'],
+  );
+});
+
+test('query adds the derivation neighbours of a matched constraint', () => {
+  const doc = mutate((d) => {
+    d.intents.push({
+      id: 'intent-links-open',
+      kind: 'quality',
+      meaning: 'Customers open status links without warnings.',
+      state: 'active',
+      status: 'stated',
+      basis: ['source-platform-rule'],
+    });
+    for (const c of d.constraints) c.appliesTo = ['intent-less-status-work'];
+    d.constraints.find((c) => c.id === 'constraint-status-links-https').appliesTo = ['intent-links-open'];
+  });
+  // Only the derived rule applies to the queried intent; its root comes along through derivedFrom.
+  const result = JSON.parse(run('query', write(doc), 'intent-links-open').stdout);
+  assert.deepEqual(idsOf(result, 'constraints').sort(), ['constraint-gateway-https', 'constraint-status-links-https']);
 });
