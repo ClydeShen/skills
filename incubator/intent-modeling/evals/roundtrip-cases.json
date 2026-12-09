@@ -12,20 +12,20 @@
           {
             "id": "source-trip-chat",
             "date": "2026-12-07",
-            "kind": "owner",
+            "kind": "user",
             "quote": "We want a relaxed, unhurried couple of days together at the coast, easy and safe for my parents' bad knees and our 3-year-old, avoiding a packed multi-stop holiday and keeping the whole weekend under 3,000 RMB."
           },
           {
             "id": "source-spouse-rule",
             "date": "2026-12-07",
             "kind": "general-agreement",
-            "summary": "The intent owner agreed with their spouse's no-bus-hopping rule and rejection of uphill walks to save money."
+            "summary": "The user agreed with their spouse's no-bus-hopping rule and rejection of uphill walks to save money."
           }
         ],
         "actors": [
           {
             "id": "actor-family",
-            "meaning": "The owner's family on the weekend trip, including both parents and a 3-year-old child.",
+            "meaning": "The user's family on the weekend trip, including both parents and a 3-year-old child.",
             "status": "stated",
             "basis": ["source-trip-chat"]
           }
@@ -79,12 +79,18 @@
           {
             "id": "constraint-budget-cap",
             "meaning": "Keep the total weekend cost under 3,000 RMB.",
+            "origin": {
+              "kind": "decision"
+            },
             "status": "stated",
             "basis": ["source-trip-chat"]
           },
           {
             "id": "constraint-direct-transport",
             "meaning": "Use direct transport and easy access rather than bus transfers or uphill walks.",
+            "origin": {
+              "kind": "decision"
+            },
             "reason": "Bus-hopping and uphill climbs strain bad knees and a toddler and undermine a relaxed weekend.",
             "boundaries": {
               "allows": ["Direct 90-minute car or high-speed train with door-to-door taxi"],
@@ -218,7 +224,7 @@
     {
       "id": "tenant-order-api",
       "domain": "technical",
-      "narrative": "Slack thread from #order-platform: Support PM says ops is buried in 'where is my shipment?' tickets from B2B buyers, so the main outcome is letting buyers verify accurate order status themselves instead of opening support tickets. Someone on infra pitched putting a 1-hour global CDN cache in front of /orders/:id and issuing public unauthenticated tracking URLs to drop DB CPU. The tech lead pushed back hard: absolutely no unauthenticated URLs or shared unkeyed caches—every read must stay strictly isolated to the authenticated tenant_id so we never leak another tenant's order or buyer address. Also, a 1-hour stale cache breaks buyer trust; status needs to reflect carrier updates within 5 minutes so buyers actually rely on self-service. Someone else asked if we're sneaking in that cross-tenant benchmarking view sales wanted—tech lead reminded everyone we already explicitly rejected cross-tenant analytics and shared reporting views. Mid-thread, a developer dropped a side comment asking if the team is still switching the internal wiki from Confluence to Notion next quarter, which everyone ignored as unrelated. Finally, everyone in the thread agreed nobody—neither devs nor automated CI pipelines—may silently disable or relax tenant-isolation or verification gates to ship faster without explicit intent-owner approval.",
+      "narrative": "Slack thread from #order-platform: Support PM says ops is buried in 'where is my shipment?' tickets from B2B buyers, so the main outcome is letting buyers verify accurate order status themselves instead of opening support tickets. Someone on infra pitched putting a 1-hour global CDN cache in front of /orders/:id and issuing public unauthenticated tracking URLs to drop DB CPU. The tech lead pushed back hard: absolutely no unauthenticated URLs or shared unkeyed caches—every read must stay strictly isolated to the authenticated tenant_id so we never leak another tenant's order or buyer address. Also, a 1-hour stale cache breaks buyer trust; status needs to reflect carrier updates within 5 minutes so buyers actually rely on self-service. Someone else asked if we're sneaking in that cross-tenant benchmarking view sales wanted—tech lead reminded everyone we already explicitly rejected cross-tenant analytics and shared reporting views. Mid-thread, a developer dropped a side comment asking if the team is still switching the internal wiki from Confluence to Notion next quarter, which everyone ignored as unrelated. Finally, everyone in the thread agreed nobody—neither devs nor automated CI pipelines—may silently disable or relax tenant-isolation or verification gates to ship faster without explicit approval.",
       "ground_truth": {
         "id": "tenant-order-status-platform",
         "title": "Multi-tenant B2B order status and webhook platform",
@@ -227,14 +233,14 @@
           {
             "id": "source-lead-slack",
             "date": "2026-12-07",
-            "kind": "owner",
+            "kind": "user",
             "quote": "Buyers need self-service order status within 5 minutes of carrier updates to cut support tickets, strictly scoped to the authenticated tenant_id with no leaked orders or addresses and no cross-tenant benchmarking."
           },
           {
             "id": "source-team-gate-rule",
             "date": "2026-12-07",
             "kind": "general-agreement",
-            "summary": "Engineering agreed that automated pipelines and developers may not relax isolation or verification gates without explicit intent-owner approval."
+            "summary": "Engineering agreed that automated pipelines and developers may not relax isolation or verification gates without explicit approval."
           }
         ],
         "actors": [
@@ -302,6 +308,9 @@
           {
             "id": "constraint-tenant-isolation",
             "meaning": "Enforce strict tenant isolation and protect buyer PII across all caches, endpoints, and URLs.",
+            "origin": {
+              "kind": "decision"
+            },
             "reason": "One tenant must never see another tenant's order details or buyer street address.",
             "boundaries": {
               "allows": ["Serving order status scoped to the authenticated tenant_id"],
@@ -314,7 +323,10 @@
           },
           {
             "id": "constraint-no-silent-gate-relax",
-            "meaning": "Automated pipelines or developers may not relax isolation or verification gates without explicit intent-owner approval.",
+            "meaning": "Automated pipelines or developers may not relax isolation or verification gates without explicit approval.",
+            "origin": {
+              "kind": "decision"
+            },
             "reason": "Silently disabling isolation or verification gates under delivery pressure risks multi-tenant data exposure.",
             "status": "endorsed",
             "basis": ["source-team-gate-rule"]

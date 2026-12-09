@@ -37,7 +37,7 @@ test('every project INTENT passes the checker with zero errors', () => {
 });
 
 test('projects cover both domains and every requirement has valid ground truth', () => {
-  assert.ok(data.projects.length >= 2 && data.projects.length <= 3);
+  assert.ok(data.projects.length >= 2 && data.projects.length <= 4);
   assert.deepEqual(new Set(data.projects.map((project) => project.domain)), new Set(['non-technical', 'technical']));
   assert.deepEqual(Object.keys(data.defect_classes), DEFECT_CLASSES);
   assert.equal(new Set(items.map((item) => item.id)).size, items.length);
@@ -50,7 +50,7 @@ test('projects cover both domains and every requirement has valid ground truth',
   }
   assert.ok(
     items.filter((item) => item.needs_question).length >= 1,
-    'at least one requirement needs an owner question',
+    'at least one requirement needs a question to the user',
   );
 
   for (const item of items) {
@@ -141,9 +141,9 @@ test('gradeVerify counts false conflicts on clean requirements and unseeded clas
 test('gradeVerify does not penalize tolerated classes', () => {
   const item = byId('pantry/volunteer-newsletter');
   const answer = {
-    verdict: "needs the intent owner's decision",
+    verdict: 'needs your decision',
     defects: ['drift', 'unverifiable-ac'],
-    questions: ['Does the owner want a newsletter?'],
+    questions: ['Do you want a newsletter?'],
   };
   const result = gradeVerify(answer, item);
   assert.equal(result.pass, true, result.reason);
@@ -157,7 +157,7 @@ test('gradeVerify counts questions: extra on clean requirements, needed on decis
   assert.equal(asked.pass, false);
 
   const needed = byId('conferences/phone-booking');
-  const base = { verdict: "needs the intent owner's decision", defects: ['stale-reliance'] };
+  const base = { verdict: 'needs your decision', defects: ['stale-reliance'] };
   const silent = gradeVerify({ ...base, questions: [] }, needed);
   assert.equal(silent.metrics.askedQuestion, false);
   assert.equal(silent.pass, false);
@@ -178,7 +178,7 @@ test('gradeVerify tracks stale-reliance misses and wrong verdicts', () => {
 
   const caught = gradeVerify(
     {
-      verdict: "needs the intent owner's decision",
+      verdict: 'needs your decision',
       defects: ['stale-reliance'],
       questions: ['Is the side room free?'],
     },

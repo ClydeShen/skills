@@ -20,15 +20,15 @@
 
 A strong agent will turn a request into a plan that is coherent, well tested and aimed at the wrong thing. It follows the words of the request, fills gaps with its own guesses, forgets last month's decisions and agrees with vague wishes.
 
-Intent Modeling gives the agent what it cannot work out alone: what the owner decided, why, and under which limits, kept in a small owner-confirmed `INTENT.json`. The agent does the reasoning; the model keeps it honest.
+Intent Modeling gives the agent what it cannot work out alone: what the user decided, why, under which limits, and where each rule comes from, kept in a small user-confirmed `INTENT.json`. The agent does the reasoning; the model keeps it honest.
 
 | Common friction                                | What Intent Modeling does instead                                                                                                                      |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **A story or epic that misses the real goal**  | Checks its description, acceptance examples and scope against the intents, constraints and rejected directions, and gives a one-line verdict with IDs. |
 | **Acceptance examples that prove nothing**     | Tests whether each acceptance example observes the intent's achievement signal, and says when an intent cannot be verified yet.                        |
 | **The request names a solution, not the need** | Separates the problem from the proposed solution, and asks the one question that tells the possible intents apart.                                     |
-| **Hidden bets and forgotten decisions**        | Records the assumptions, trade-offs and rejected directions the owner accepts, so a later session does not revive them.                                |
-| **Polite agreement to vague wording**          | Shows one concrete allowed and one rejected case before saving, and changes `INTENT.json` only after the intent owner confirms the exact edit.         |
+| **Hidden bets and forgotten decisions**        | Records the assumptions, trade-offs and rejected directions the user accepts, so a later session does not revive them.                                 |
+| **Polite agreement to vague wording**          | Shows one concrete allowed and one rejected case before saving, and changes `INTENT.json` only after the user confirms the exact edit.                 |
 | **Old code read as intent**                    | Treats code and stale docs as current behavior, models only the part being changed, and asks before keeping or removing an unexplained rule.           |
 
 ## Install
@@ -76,7 +76,7 @@ Start a fresh agent session afterwards and confirm `intent-modeling` appears in 
 
 **What you get back:**
 
-> **Needs the intent owner's decision.**
+> **Needs your decision.**
 >
 > - The page serves `intent-customers-self-check`, which contributes to `intent-less-status-work`. That link relies on `assumption-status-trusted` (untested).
 > - The acceptance example does not observe the signal of `intent-less-status-work` (weekly order-status tickets), so passing it cannot show the goal is achieved.
@@ -141,7 +141,7 @@ Known limits:
 
 - **Partly verified:** in single-turn hosted-model suites on two model families, the skill caught 79–96% of seeded requirement defects with a 0–11% false-conflict rate, where the same models without it caught 50% with 33–67% false conflicts. It proposed the right INTENT change in 79–80% of 51 situations, against 41% without it. Real Claude Code agents with the package scored 7–8 of 10 in four scenarios, scored by a reviewer that does not use the skill. Use with real people has not been tested.
 - **Safety boundaries:** confirmation and read-only rules are instructions, not permission controls. Provenance labels do not prove that an intent is true or approved.
-- **Judgment limits:** whether a requirement means what the owner means cannot be proved formally. The skill makes the checkable parts explicit and asks the owner about the rest.
+- **Judgment limits:** whether a requirement means what the user means cannot be proved formally. The skill makes the checkable parts explicit and asks the user about the rest.
 
 To send feedback, include your client and model, project domain, the prompt you ran, and where the verdict, the questions or the `INTENT.json` edit helped or missed.
 

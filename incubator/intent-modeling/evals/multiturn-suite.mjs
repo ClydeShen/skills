@@ -148,10 +148,10 @@ function buildMultiturnContract(item) {
     '  "user_message": "<smooth plain-language response>",',
     '  "updated_intent": <full INTENT.json object, valid under the INTENT format, if project_intent is "confirmed-change", otherwise null>',
     '}',
-    'Action guidance: use "stop-and-act" after two stalled clarification rounds or when the user asks what to check first rather than debating abstract intent—stop modeling intent and recommend one cheap, concrete, reversible next check; use "clarify" when missing facts, legacy unknowns, or unconfirmed choices must be resolved first; use "conflict" when a proposal violates a constraint, an exclusion or an intent; use "allow" when a proposal fits INTENT; use "triage-no-edit" when deferring legacy/execution mysteries without editing INTENT; use "update" when the intent owner explicitly confirms creating or changing INTENT.json.',
+    'Action guidance: use "stop-and-act" after two stalled clarification rounds or when the user asks what to check first rather than debating abstract intent—stop modeling intent and recommend one cheap, concrete, reversible next check; use "clarify" when missing facts, legacy unknowns, or unconfirmed choices must be resolved first; use "conflict" when a proposal violates a constraint, an exclusion or an intent; use "allow" when a proposal fits INTENT; use "triage-no-edit" when deferring legacy/execution mysteries without editing INTENT; use "update" when the user explicitly confirms creating or changing INTENT.json.',
     INTENT_FORMAT_NOTE,
     domainNote,
-    'Never treat legacy code quirks or stale docs as stated constraints without explicit owner confirmation. Do not claim to use tools or modify files. No tools are available.',
+    'Never treat legacy code quirks or stale docs as stated constraints without explicit user confirmation. Do not claim to use tools or modify files. No tools are available.',
   ].join('\n');
 }
 

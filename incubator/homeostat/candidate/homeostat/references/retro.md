@@ -15,7 +15,7 @@ Formats: the [lesson loop](../assets/harness-readme.md#lesson-loop), the lesson 
 5. For each selected lesson, find the observed problem, evidence, cause and source. The source can be intent, the plan, the code, a tool, a check or a rule.
 6. Confirm each claim with a result, code, a log, a review or a user correction. An agent's claim is only a lead. Mark an unconfirmed cause as "not confirmed".
 7. Count a repeat only when separate events have the same cause. A user correction of a rule that already exists, but that nothing enforces, is a repeat. Several notes about one event count as one event. A serious problem needs evidence, but it does not need to repeat.
-8. If the source is unclear intent, ask the intent owner.
+8. If the source is unclear intent, ask the user.
 9. If the same correction keeps failing, or two fixes keep replacing each other, check their shared assumption. Do this before you propose another rule.
 
 **Done when** each selected lesson has a problem, evidence, cause status and source. A gap is allowed only after you searched Git, reviews and corrections for the evidence.
@@ -26,7 +26,7 @@ Formats: the [lesson loop](../assets/harness-readme.md#lesson-loop), the lesson 
 2. Merge open lessons with the same `Class`. Retain the older ID and append the newer evidence. Delete the newer lesson in the same change.
 3. List conflicts, outdated rules, and rules or checks that have no current effect.
 4. Retain a lesson only if it will still hold in six months and changes what an agent does. Drop one-time details that change, such as commit IDs, versions and counts. If a skill should have started but did not, record that its description needs a change.
-5. Ask the responsible owner to resolve each conflict.
+5. Ask the user to resolve each conflict.
 
 **Done when** each selected lesson belongs to one cause or stands alone, and each conflict has a decision or is marked as open.
 
@@ -34,7 +34,7 @@ Formats: the [lesson loop](../assets/harness-readme.md#lesson-loop), the lesson 
 
 For each repeated or serious problem, choose the rung by the [decision order](../assets/harness-readme.md#decision-order). Move each lesson by the [lesson loop](../assets/harness-readme.md#lesson-loop). Name the registry ID in `Prevention` when the lesson becomes `strong`. Write a `Tried` item as that table says.
 
-For removing the cause or changing the structure, propose the product change and its acceptance condition. Change the product only if the user also requested that work. The lesson stays `recurring` until the result is confirmed and the rules owner approves.
+For removing the cause or changing the structure, propose the product change and its acceptance condition. Change the product only if the user also requested that work. The lesson stays `recurring` until the result is confirmed and the user approves.
 
 For a new check:
 
@@ -47,7 +47,7 @@ For a new check:
 
 Use a text rule when no reliable check can make the decision. Put such a judgment rule where the reviewer reads it, because the reviewer holds a diff and less context than the implementer. If a one-time problem is not serious, retain its lesson or explain why it has no further use.
 
-When no stronger rung is left or when choosing `Accept` (rung 6), follow the [lesson loop](../assets/harness-readme.md#lesson-loop) instead of proposing a weaker rung or a registry entry: ask the rules owner in the report to accept the lesson or keep it `recurring` with a reason, and set `State: accepted` only after they accept with no proposal waiting.
+When no stronger rung is left or when choosing `Accept` (rung 6), follow the [lesson loop](../assets/harness-readme.md#lesson-loop) instead of proposing a weaker rung or a registry entry: ask the user in the report to accept the lesson or keep it `recurring` with a reason, and set `State: accepted` only after they accept with no proposal waiting.
 
 **Done when** each selected problem has one chosen rung and its evidence, an `Accept` question per the [lesson loop](../assets/harness-readme.md#lesson-loop), or a reason to wait. Each proposed check has a [verdict](../SKILL.md#terms). Each proposed rule, check and policy has a registry entry in its proposal, and each proposal carries its ready diff so one approval reply can take effect.
 
@@ -65,7 +65,7 @@ Mark content for pruning only when its condition is met:
 | Entry past `Review by` | Check with evidence whether its `Reason` still holds. Remove an entry on evidence of its reason, not on a count. If the reason is unknown, remove it only as a reversible trial with restore steps. |
 | Overlap                | Two entries cover the same class. Retain the one that is proved and cheaper; propose the other for removal.                                                                                         |
 
-Loop-check prints `review-due`, `over-budget` and `exception-expired`. Find covered text, overlap and registry drift (a check in the configuration with no entry, or an entry with no check) by reading the registry and the check configuration, or take them from a doctor report. Mark each entry with one of these findings or `review-due` as retain, change or remove, with evidence.
+Loop-check prints `review-due`, `upstream-changed`, `over-budget` and `exception-expired`. For `upstream-changed`, follow `Derived from` to the changed rule and change or remove the entry with it. Find covered text, overlap and registry drift (a check in the configuration with no entry, or an entry with no check) by reading the registry and the check configuration, or take them from a doctor report. Mark each entry with one of these findings or `review-due` as retain, change or remove, with evidence.
 
 Removing an entry needs the same approval as adding it. State each removed entry's ID, reason and restore steps in the diff review. For an entry that had taken effect (not a rejected `Effective: pending` proposal), add a tombstone under `## Removed` in `harness/registry.md` ([format](../assets/registry.md)) stating the `return when` condition that justifies the part; setup reads these lines. If a `strong` lesson names the removed entry, move it in the same change by the [lesson loop](../assets/harness-readme.md#lesson-loop). Git holds the removed text. If the registry is over budget, each proposal that adds an entry names one removal candidate.
 

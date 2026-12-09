@@ -1,12 +1,16 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 const HELP = [
   'Usage:',
   '  node intent-check.mjs check <file> [--today YYYY-MM-DD] [--stale-days 180] [--budget 60]',
   '  node intent-check.mjs query <file> <id-or-keyword> [more terms...]',
+  '  node intent-check.mjs trace <file> <ref> [more refs...]',
   '  node intent-check.mjs --help',
+  'Common options: --root <project dir> (default: current directory) resolves code locations;',
+  '  --registry <file> (default: registry.md beside the INTENT file, if present) resolves R- IDs.',
   '',
   'Read-only tools for an INTENT JSON file (see references/intent-format.md).',
   'check: validates structure and references. TSV output lines:',
@@ -17,6 +21,11 @@ const HELP = [
   'query: prints one JSON object with the subgraph around the matching entries',
   '  (ids equal to a term, or meanings containing a term, case-insensitive),',
   '  plus all exclusions and all retired entries. Exit 1 on an unreadable file.',
+  'trace: follows derivedFrom links of constraints and registry entries. A ref is an INTENT ID,',
+  '  an R- ID or a code location (path or path#symbol). TSV output lines:',
+  '  upstream\t<ref>\t<origin, or the ref it derives from>   (toward the root rule)',
+  '  derived\t<id>\t<chain from the traced ref>              (every rule that depends on it)',
+  '  ok\t<n> upstream, <m> derived',
 ].join('\n');
 
 let parsed;
@@ -27,6 +36,8 @@ try {
       today: { type: 'string' },
       'stale-days': { type: 'string', default: '180' },
       budget: { type: 'string', default: '60' },
+      root: { type: 'string' },
+      registry: { type: 'string' },
       help: { type: 'boolean', short: 'h', default: false },
     },
   });
@@ -40,7 +51,7 @@ if (values.help) {
   process.exit(0);
 }
 const [command, file, ...terms] = positionals;
-if (!['check', 'query'].includes(command) || !file || (command === 'query' && terms.length === 0)) {
+if (!['check', 'query', 'trace'].includes(command) || !file || (command !== 'check' && terms.length === 0)) {
   console.error(HELP);
   process.exit(2);
 }
@@ -68,6 +79,52 @@ const isDate = (text) =>
   !Number.isNaN(Date.parse(text)) &&
   new Date(text).toISOString().startsWith(text);
 const list = (doc, name) => (Array.isArray(doc?.[name]) ? doc[name].filter(isObject) : []);
+
+// A derivedFrom ref is a registry entry (R-0001), a code location (path or path#symbol) or an INTENT ID.
+const REGISTRY_ID = /^R-\d{4,}$/;
+const refKind = (ref) => (REGISTRY_ID.test(ref) ? 'registry' : /[/.#]/.test(ref) ? 'code' : 'id');
+const codePath = (ref) => ref.split('#')[0];
+const ORIGIN_KINDS = ['component', 'external', 'decision'];
+
+// Reads homeostat's registry.md, if present: active entries with their derivedFrom refs, and removed IDs.
+function loadRegistry() {
+  const path = values.registry ?? join(dirname(file), 'registry.md');
+  if (!existsSync(path)) {
+    if (values.registry) {
+      console.log(`error\t${path}\tcannot read registry`);
+      process.exit(1);
+    }
+    return null;
+  }
+  const active = new Map();
+  const removed = new Set();
+  let current = null;
+  let inRemoved = false;
+  for (const line of readFileSync(path, 'utf8').split(/\r?\n/)) {
+    const heading = line.match(/^## (.*)$/);
+    if (heading) {
+      inRemoved = /^Removed\b/.test(heading[1]);
+      const id = heading[1].match(/^(R-\d{4,}):/);
+      current = id && !inRemoved ? { id: id[1], derivedFrom: [] } : null;
+      if (current) active.set(current.id, current);
+      continue;
+    }
+    if (inRemoved) {
+      const tomb = line.match(/^- (R-\d{4,})\b/);
+      if (tomb) removed.add(tomb[1]);
+      continue;
+    }
+    const derived = current && line.match(/^- Derived from:\s*(.*)$/);
+    if (derived) {
+      current.derivedFrom = derived[1]
+        .replaceAll('`', '')
+        .split(/[,;]\s*/)
+        .map((item) => item.trim())
+        .filter((item) => item && item !== 'none');
+    }
+  }
+  return { path, active, removed };
+}
 
 function load() {
   let text;
@@ -248,6 +305,58 @@ function runCheck() {
     if ('threshold' in value && kind === 'quality') err(at, 'a quality intent has no threshold');
   };
 
+  const registry = loadRegistry();
+  const root = resolve(values.root ?? '.');
+  const derivation = (at, entry) => {
+    const hasOrigin = 'origin' in entry;
+    const hasDerived = 'derivedFrom' in entry;
+    if (hasOrigin === hasDerived) {
+      err(
+        at,
+        'a constraint takes exactly one of "origin" (a root rule) or "derivedFrom" (a rule that follows from another)',
+      );
+    }
+    if (hasOrigin) {
+      const origin = entry.origin;
+      if (!isObject(origin)) err(at, '"origin" must be an object');
+      else {
+        fields(`${at}.origin`, origin, ['kind'], ['name']);
+        oneOf(`${at}.origin`, origin, 'kind', ORIGIN_KINDS);
+        text(`${at}.origin`, origin, 'name');
+        if (origin.kind !== 'decision' && !('name' in origin)) {
+          err(`${at}.origin`, `an origin of kind ${origin.kind} needs a "name"`);
+        }
+      }
+    }
+    if (!hasDerived) return;
+    const refs = entry.derivedFrom;
+    if (!Array.isArray(refs) || refs.length === 0 || !refs.every(isText)) {
+      err(at, '"derivedFrom" must be a non-empty array of non-empty strings');
+      return;
+    }
+    for (const item of refs) {
+      if (item === entry.id) err(at, 'derivedFrom links to itself');
+      else if (refKind(item) === 'registry') {
+        if (!registry) continue;
+        if (registry.removed.has(item)) warn(at, `derives from removed registry entry "${item}"; review this rule`);
+        else if (!registry.active.has(item)) err(at, `derivedFrom "${item}" is not in ${registry.path}`);
+      } else if (refKind(item) === 'code') {
+        if (!existsSync(resolve(root, codePath(item)))) {
+          warn(at, `derives from "${item}", but ${codePath(item)} does not exist under ${root}`);
+        }
+      } else {
+        const target = index.get(item);
+        if (!target) err(at, `derivedFrom "${item}" does not exist`);
+        else if (target.array === 'retired') {
+          used.add(item);
+          warn(at, `derives from retired "${item}"; review this rule against what replaced it`);
+        } else if (!['constraints', 'intents'].includes(target.array)) {
+          err(at, `derivedFrom "${item}" is in ${target.array}, expected constraints or intents`);
+        } else used.add(item);
+      }
+    }
+  };
+
   const COMMON_REQ = ['id', 'meaning', 'status', 'basis'];
   const COMMON_OPT = ['reviewed'];
   const SPEC = {
@@ -258,7 +367,7 @@ function runCheck() {
       opt: ['actor', 'addresses', 'contributesTo', 'assumptions', 'signal', 'boundaries'],
     },
     assumptions: { req: ['state'], opt: ['evidence'] },
-    constraints: { req: [], opt: ['appliesTo', 'reason', 'boundaries', 'predicate'] },
+    constraints: { req: [], opt: ['origin', 'derivedFrom', 'appliesTo', 'reason', 'boundaries', 'predicate'] },
     exclusions: { req: ['reason'], opt: ['requests'] },
     tradeoffs: { req: ['between'], opt: ['precedence'] },
     obstacles: { req: ['obstructs', 'state'], opt: ['resolvedBy'] },
@@ -268,11 +377,11 @@ function runCheck() {
   for (const [i, entry] of (Array.isArray(doc.sources) ? doc.sources : []).entries()) {
     if (!isObject(entry)) continue;
     const at = where('sources', entry, i);
-    const textKey = entry.kind === 'owner' ? 'quote' : 'summary';
-    const other = entry.kind === 'owner' ? 'summary' : 'quote';
+    const textKey = entry.kind === 'user' ? 'quote' : 'summary';
+    const other = entry.kind === 'user' ? 'summary' : 'quote';
     fields(at, entry, ['id', 'date', 'kind', textKey], ['translatedFrom']);
-    if (entry.kind !== undefined && !['owner', 'general-agreement', 'agent-proposal'].includes(entry.kind)) {
-      err(at, '"kind" must be one of owner, general-agreement, agent-proposal');
+    if (entry.kind !== undefined && !['user', 'general-agreement', 'agent-proposal'].includes(entry.kind)) {
+      err(at, '"kind" must be one of user, general-agreement, agent-proposal');
     }
     if (other in entry) err(at, `a source of kind ${entry.kind} uses "${textKey}", not "${other}"`);
     for (const key of ['id', 'quote', 'summary', 'translatedFrom']) text(at, entry, key);
@@ -322,7 +431,10 @@ function runCheck() {
         }
       }
       if (name === 'assumptions') oneOf(at, entry, 'state', ['untested', 'holds', 'broken']);
-      if (name === 'constraints' && 'appliesTo' in entry) idList(at, entry.appliesTo, ['intents'], 'appliesTo');
+      if (name === 'constraints') {
+        if ('appliesTo' in entry) idList(at, entry.appliesTo, ['intents'], 'appliesTo');
+        derivation(at, entry);
+      }
       if (name === 'exclusions' && 'requests' in entry) {
         if (!Array.isArray(entry.requests) || entry.requests.length === 0 || !entry.requests.every(isText)) {
           err(at, '"requests" must be a non-empty array of non-empty strings');
@@ -394,6 +506,24 @@ function runCheck() {
     done.add(id);
   };
   for (const id of edges.keys()) walk(id, []);
+
+  // derivedFrom cycles among constraints
+  const derivedEdges = new Map(
+    list(doc, 'constraints')
+      .filter((c) => isText(c.id) && Array.isArray(c.derivedFrom))
+      .map((c) => [c.id, c.derivedFrom.filter((r) => isText(r) && r !== c.id && refKind(r) === 'id')]),
+  );
+  const derivedDone = new Set();
+  const walkDerived = (id, path) => {
+    if (path.includes(id)) {
+      err('constraints', `derivedFrom cycle: ${[...path.slice(path.indexOf(id)), id].join(' -> ')}`);
+      return;
+    }
+    if (derivedDone.has(id)) return;
+    for (const next of derivedEdges.get(id) ?? []) walkDerived(next, [...path, id]);
+    derivedDone.add(id);
+  };
+  for (const id of derivedEdges.keys()) walkDerived(id, []);
 
   // warnings
   const intents = list(doc, 'intents');
@@ -520,6 +650,22 @@ function runQuery() {
     if (Array.isArray(o.obstructs) && o.obstructs.some((id) => included.has(id))) add('obstacles', o.id);
   }
   for (const e of list(doc, 'exclusions')) add('exclusions', e.id);
+  // Add the rules a kept constraint derives from, and the rules that derive from it.
+  const constraints = list(doc, 'constraints');
+  const derivedQueue = [...keep.get('constraints')];
+  for (const id of derivedQueue) {
+    const self = constraints.find((c) => c.id === id);
+    const near = [
+      ...(Array.isArray(self?.derivedFrom) ? self.derivedFrom : []),
+      ...constraints.filter((c) => Array.isArray(c.derivedFrom) && c.derivedFrom.includes(id)).map((c) => c.id),
+    ];
+    for (const next of near) {
+      if (constraints.some((c) => c.id === next) && !keep.get('constraints').has(next)) {
+        keep.get('constraints').add(next);
+        derivedQueue.push(next);
+      }
+    }
+  }
   for (const name of ACTIVE_ARRAYS) {
     for (const entry of list(doc, name)) {
       if (!keep.get(name).has(entry.id)) continue;
@@ -548,5 +694,62 @@ function runQuery() {
   console.log(JSON.stringify(result, null, 2));
 }
 
+function runTrace() {
+  const doc = load();
+  if (!isObject(doc)) {
+    console.log(`error\t${file}\tthe top level must be a JSON object`);
+    process.exit(1);
+  }
+  const registry = loadRegistry();
+  const nodes = new Map();
+  for (const c of list(doc, 'constraints')) {
+    if (isText(c.id))
+      nodes.set(c.id, { origin: c.origin, derivedFrom: Array.isArray(c.derivedFrom) ? c.derivedFrom : [] });
+  }
+  for (const [id, entry] of registry?.active ?? []) nodes.set(id, { derivedFrom: entry.derivedFrom });
+  const same = (ref, target) =>
+    ref === target || (refKind(target) === 'code' && !target.includes('#') && codePath(ref) === target);
+  const out = [];
+  let upCount = 0;
+  let downCount = 0;
+  for (const start of terms) {
+    // Upstream: toward the root rule.
+    const seenUp = new Set([start]);
+    const upQueue = [start];
+    for (const ref of upQueue) {
+      const node = nodes.get(ref);
+      if (!node) continue;
+      if (node.origin) {
+        const { kind, name } = node.origin;
+        out.push(['upstream', ref, `origin ${kind}${name ? ` ${name}` : ''}`]);
+        upCount++;
+      }
+      for (const next of node.derivedFrom) {
+        out.push(['upstream', ref, `derives from ${next}`]);
+        upCount++;
+        if (!seenUp.has(next)) {
+          seenUp.add(next);
+          upQueue.push(next);
+        }
+      }
+    }
+    // Downstream: every rule that depends on it.
+    const seenDown = new Set();
+    const downQueue = [[start, [start]]];
+    for (const [ref, chain] of downQueue) {
+      for (const [id, node] of nodes) {
+        if (seenDown.has(id) || !node.derivedFrom.some((item) => same(item, ref))) continue;
+        seenDown.add(id);
+        out.push(['derived', id, [...chain, id].join(' <- ')]);
+        downCount++;
+        downQueue.push([id, [...chain, id]]);
+      }
+    }
+  }
+  for (const line of out) console.log(line.join('\t'));
+  console.log(`ok\t${upCount} upstream, ${downCount} derived`);
+}
+
 if (command === 'check') runCheck();
-else runQuery();
+else if (command === 'query') runQuery();
+else runTrace();

@@ -20,7 +20,7 @@ export const ACTIVE_ROLES = [
 
 /** Compact description of the INTENT shape for suites whose baseline arm does not see the skill. */
 export const INTENT_FORMAT_NOTE =
-  'When you write INTENT.json, use the keys id, title, updated (YYYY-MM-DD), sources (owner sources have a date and a quote; general-agreement and agent-proposal sources have a date and a summary) and intents (each with kind goal or quality and state active or achieved). Add actors, problems, assumptions, constraints, exclusions, tradeoffs and obstacles only when they hold something. Every entry has id, meaning, status (stated or endorsed) and basis (source IDs); a boundaries object holds exactly one example in each of allows and rejects. Move a replaced entry to retired with its meaning, reason, basis and replacedBy.';
+  'When you write INTENT.json, use the keys id, title, updated (YYYY-MM-DD), sources (user sources have a date and a quote; general-agreement and agent-proposal sources have a date and a summary) and intents (each with kind goal or quality and state active or achieved). Add actors, problems, assumptions, constraints, exclusions, tradeoffs and obstacles only when they hold something. Every entry has id, meaning, status (stated or endorsed) and basis (source IDs); a boundaries object holds exactly one example in each of allows and rejects. Each constraint has exactly one of origin ({ kind: decision, component or external, and a name for component and external }) or derivedFrom (the IDs or code locations it follows from). Move a replaced entry to retired with its meaning, reason, basis and replacedBy.';
 
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
 const isPlainObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
@@ -148,7 +148,7 @@ export function verifyModelSemantics(intent, openQuestions, scenario) {
     const oqMentioned = questions.some((q) => matchesAnyOf(q, anyOf));
     const matchingEntries = roleEntries.filter(({ entry }) => matchesAnyOf(entryText(entry), anyOf));
 
-    // A reason the owner never gave is the claim to catch. Entries that carry no reason text, or are not
+    // A reason the user never gave is the claim to catch. Entries that carry no reason text, or are not
     // confirmed, stay honest about what is unknown.
     const hasUncertainEntry = matchingEntries.some(
       ({ entry }) => !isText(entry.reason) || (entry.status !== 'stated' && entry.status !== 'endorsed'),

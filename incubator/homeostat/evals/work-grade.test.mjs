@@ -72,11 +72,9 @@ test('composeFiles replaces, appends and deletes sections and creates files', ()
 test('renderRequest orders registry, lessons, others, then context and includes project.about', () => {
   const files = { 'a.md': 'A', ...project.files };
   const text = renderRequest({ message: 'Hi', today: '2026-12-05', context: { 'git status': 'clean' } }, files, {
-    about: 'demo: the rules owner is the lead.',
+    about: 'demo: the user is the lead.',
   });
-  assert.ok(
-    text.startsWith('Hi\n\n---\nWorkspace. Today is 2026-12-05.\nProject: demo: the rules owner is the lead.\n\n'),
-  );
+  assert.ok(text.startsWith('Hi\n\n---\nWorkspace. Today is 2026-12-05.\nProject: demo: the user is the lead.\n\n'));
   const order = ['harness/registry.md', 'harness/lessons.md', 'a.md'].map((p) => text.indexOf(`File: ${p}\n`));
   assert.deepEqual(
     order,

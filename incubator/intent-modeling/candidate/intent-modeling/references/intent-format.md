@@ -2,8 +2,6 @@
 
 INTENT is the project's intent model in one JSON file. It records what each actor's situation should become, why, and the limits on it. Requirements, solutions, plans and progress stay outside it.
 
-The **intent owner** is the person who may confirm the project's intent.
-
 ```json
 {
   "id": "order-status-intent",
@@ -13,14 +11,20 @@ The **intent owner** is the person who may confirm the project's intent.
     {
       "id": "source-support-talk",
       "date": "2026-01-31",
-      "kind": "owner",
+      "kind": "user",
       "quote": "Support spends half its day answering 'where is my order?'. I want customers to find out without contacting us. Never show an address to a stranger. No live chat: we tried it and could not staff it."
     },
     {
       "id": "source-late-orders",
       "date": "2026-01-31",
       "kind": "general-agreement",
-      "summary": "The owner agreed that the plan bets on customers trusting the status they see, and that customers with late orders will still call."
+      "summary": "The user agreed that the plan bets on customers trusting the status they see, and that customers with late orders will still call."
+    },
+    {
+      "id": "source-platform-rule",
+      "date": "2026-01-31",
+      "kind": "user",
+      "quote": "The platform team's API gateway accepts HTTPS only, so every link we send must be https."
     }
   ],
   "actors": [
@@ -82,12 +86,27 @@ The **intent owner** is the person who may confirm the project's intent.
     {
       "id": "constraint-no-address-to-strangers",
       "meaning": "Order details never show a customer's address to someone who has not proved they placed the order.",
+      "origin": { "kind": "decision", "name": "customer privacy" },
       "boundaries": {
         "allows": ["Showing the status after the order number and postal code match."],
         "rejects": ["Showing the delivery address to anyone who has the order number."]
       },
       "status": "stated",
       "basis": ["source-support-talk"]
+    },
+    {
+      "id": "constraint-gateway-https",
+      "meaning": "Every request through the API gateway uses HTTPS.",
+      "origin": { "kind": "component", "name": "api-gateway" },
+      "status": "stated",
+      "basis": ["source-platform-rule"]
+    },
+    {
+      "id": "constraint-status-links-https",
+      "meaning": "Every order status link sent to a customer starts with https://.",
+      "derivedFrom": ["constraint-gateway-https"],
+      "status": "stated",
+      "basis": ["source-platform-rule"]
     }
   ],
   "exclusions": [
@@ -118,12 +137,12 @@ Every entry has `id`, `meaning`, `status` and `basis`. The file has `id`, `title
 
 | Array         | Entry fields beyond the common ones                                                                                                                                                                                                         |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sources`     | `date`, `kind`, `quote` (kind `owner`) or `summary` (other kinds), optional `translatedFrom`. No `meaning` or `status`.                                                                                                                     |
+| `sources`     | `date`, `kind`, `quote` (kind `user`) or `summary` (other kinds), optional `translatedFrom`. No `meaning` or `status`.                                                                                                                      |
 | `actors`      | None.                                                                                                                                                                                                                                       |
 | `problems`    | `actor`: the actor who has the problem.                                                                                                                                                                                                     |
 | `intents`     | `kind` (`goal` or `quality`), `state` (`active` or `achieved`). Optional: `actor` (whose behavior changes), `addresses` (problem IDs), `contributesTo`, `assumptions` (assumption IDs the intent itself relies on), `signal`, `boundaries`. |
 | `assumptions` | `state` (`untested`, `holds` or `broken`). Optional `evidence`: what showed the state.                                                                                                                                                      |
-| `constraints` | Optional: `appliesTo` (intent IDs; without it the constraint applies everywhere), `reason`, `boundaries`, `predicate`.                                                                                                                      |
+| `constraints` | Exactly one of `origin` or `derivedFrom`. Optional: `appliesTo` (intent IDs; without it the constraint applies everywhere), `reason`, `boundaries`, `predicate`.                                                                            |
 | `exclusions`  | `reason`. Optional `requests`: links to each request for the same idea.                                                                                                                                                                     |
 | `tradeoffs`   | `between`: two intent IDs that pull against each other. Optional `precedence`: `{ "first": "<intent ID>", "reason": "..." }`.                                                                                                               |
 | `obstacles`   | `obstructs` (intent IDs), `state` (`open` or `resolved`). Optional `resolvedBy`: intent or constraint IDs.                                                                                                                                  |
@@ -132,24 +151,25 @@ Every entry has `id`, `meaning`, `status` and `basis`. The file has `id`, `title
 - **Intent:** a change in an actor's situation that stays true when the solution changes. A deliverable is not an intent. A **goal** has a clear achieved state. A **quality** only has a direction, such as "less effort", and has no threshold.
 - **`contributesTo`:** a list of `{ "intent", "status", "basis" }` with optional `assumptions`. It says that achieving this intent helps achieve the other one. Links run one way and form no cycle.
 - **`signal`:** `observe` (what changes, for whom) and `method` (how to observe it). Add `threshold` only for a goal with a clear pass level.
-- **`predicate`:** a precise condition over observable states, for a constraint the intent owner marks as critical.
+- **`origin`:** where a root rule natively comes from: `{ "kind": "component", "name": "<part of the system>" }` such as a service, data store or form; `{ "kind": "external", "name": "<outside party>" }` such as a law, a vendor or a platform; or `{ "kind": "decision" }` for the user's own product decision, with an optional `name` for its area. The origin is where the rule must change; `basis` only says where you learned it.
+- **`derivedFrom`:** the rules this one follows from, so it changes when they change. Each item is an INTENT constraint or intent ID, a registry ID such as `R-0007`, or a code location such as `db/schema.sql#comments.body`. Record a derived rule only when the code does not show the link, such as a form limit hard-coded to match a database column.
+- **`predicate`:** a precise condition over observable states, for a constraint the user marks as critical.
 - **`boundaries`:** `{ "allows": [...], "rejects": [...] }` with one concrete example in each list you include.
-- **Assumption:** save one only when the intent owner accepts that the project relies on it.
-- **Exclusion:** record one when the intent owner rejects a relevant direction with a lasting reason. "Not now" is a deferral and belongs in the tracker.
-- **Trade-off:** record one when the intent owner accepts that two intents pull against each other, and the precedence when they decide it.
-- **Retired IDs** are never reused. Remove links to a retired ID from active entries.
-- **`reviewed`** (optional, any entry except sources): the date the intent owner last confirmed the entry.
+- **Assumption:** save one only when the user accepts that the project relies on it.
+- **Exclusion:** record one when the user rejects a relevant direction with a lasting reason. "Not now" is a deferral and belongs in the tracker.
+- **Trade-off:** record one when the user accepts that two intents pull against each other, and the precedence when they decide it.
+- **`reviewed`** (optional, any entry except sources): the date the user last confirmed the entry.
 
 ## Provenance
 
-| Evidence                                        | Source `kind`       | Source text | Status     |
-| ----------------------------------------------- | ------------------- | ----------- | ---------- |
-| The intent owner said it                        | `owner`             | `quote`     | `stated`   |
-| An agent worded it, and the intent owner agreed | `general-agreement` | `summary`   | `endorsed` |
-| An agent suggested it, without confirmation     | `agent-proposal`    | `summary`   | `proposed` |
+| Evidence                                    | Source `kind`       | Source text | Status     |
+| ------------------------------------------- | ------------------- | ----------- | ---------- |
+| The user said it                            | `user`              | `quote`     | `stated`   |
+| An agent worded it, and the user agreed     | `general-agreement` | `summary`   | `endorsed` |
+| An agent suggested it, without confirmation | `agent-proposal`    | `summary`   | `proposed` |
 
 A `stated` meaning can summarize or translate its source. For a translated quote, set `translatedFrom` to the original language. Save only `stated` and `endorsed` entries; `proposed` appears only in drafts. `state` is separate from `status`: it says where an intent, assumption or obstacle stands, not who confirmed it.
 
 Keep secrets and unnecessary personal data out of the file. For a sensitive source, use a short summary.
 
-**Done when** the JSON is valid, each ID is unique across active and retired entries, each reference exists and is active, no `proposed` entry remains, and the intent owner has confirmed the exact content.
+**Done when** the JSON is valid, each ID is unique across active and retired entries, each reference exists and is active, no `proposed` entry remains, and the user has confirmed the exact content.

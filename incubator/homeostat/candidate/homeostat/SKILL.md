@@ -20,7 +20,7 @@ Homeostat builds the project's own instructions, rules, checks, hooks and lesson
 
 | Action     | Use it to                                                   | Read                           | Effect on the project                                                                                                                         |
 | ---------- | ----------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| **setup**  | Build a missing part, or adapt the parts to new conditions  | [setup](references/setup.md)   | Working tree, then diff review. The rules owner chooses scope.                                                                                |
+| **setup**  | Build a missing part, or adapt the parts to new conditions  | [setup](references/setup.md)   | Working tree, then diff review. The user chooses scope.                                                                                       |
 | **doctor** | Check the parts in use, and suggest one useful next item    | [doctor](references/doctor.md) | Read-only by default; asks before temporary proof edits. Name a target for a smaller check.                                                   |
 | **retro**  | Turn lessons into prevention and prune what no longer helps | [retro](references/retro.md)   | Working tree, then diff review. Capture, evidence, `Tried` and `recurring` updates are direct; merging or removing lessons needs diff review. |
 
@@ -36,12 +36,9 @@ Use each term with this meaning only.
 - **Baseline:** a file that lists existing violations of a check. The check fails on any violation that is not in the file. Entries may only be removed. Use the tool's own mechanism when it has one.
 - **INTENT:** an optional project file that holds the project's intent model.
 - **Take effect:** the named authority keeps a change after reviewing its diff (the **diff review**), or accepts a lesson in a reply (`accepted`). Until then, a change in the working tree is a proposal that Git can undo. A change whose authority is Agent takes effect when the agent makes it. A change to agent permissions or hooks, or an action outside the files such as an install or a Git setting, acts at once. Make it only after its authority has seen the exact change.
-- **Rules owner:** the person who may approve changes to rules, checks, hooks and permissions.
-- **Intent owner:** the person who may confirm the project's intent and the meaning of its terms.
+- **Origin, Derived from:** where a rule natively comes from (a lesson, a decision, a component or an outside party), and the rules it follows from. Follow `Derived from` to find a rule's root and what changes with it. Defined in the [registry format](assets/registry.md) and the [INTENT format](references/intent-format.md).
 - **Signal, lesson, state, rung:** defined in [capture](assets/capture.md) and the [README template](assets/harness-readme.md#lesson-loop).
 - **Registry:** `harness/registry.md`. It has one entry per rule, check and policy, for people who later change or remove it. It records; it does not state rule text.
-
-Find the owners in the project's instructions or `harness/README.md`. If the project names no one for a role, ask the user once whether they have that role. Use the answer for the current task.
 
 ## Rules for every action
 
@@ -58,9 +55,9 @@ Find the owners in the project's instructions or `harness/README.md`. If the pro
 
 ## Approval
 
-Apply the approval table in [the README template](assets/harness-readme.md#approval). If the project has a stricter rule, apply that rule. Only the rules owner may relax a project rule.
+Apply the approval table in [the README template](assets/harness-readme.md#approval). If the project has a stricter rule, apply that rule. Only the user may relax a project rule.
 
-When the rules owner has chosen the scope, create and prove the chosen changes in the working tree. Then follow [take effect](references/effect.md). Group related changes into one decision. Approval is an explicit reply that names the change. If owners or instructions conflict, show the conflict and ask the responsible owner.
+When the user has chosen the scope, create and prove the chosen changes in the working tree. Then follow [take effect](references/effect.md). Group related changes into one decision. Approval is an explicit reply that names the change. If instructions conflict, show the conflict and ask the user.
 
 ## Action contract
 

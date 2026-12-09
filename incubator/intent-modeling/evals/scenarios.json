@@ -14,7 +14,7 @@
   "cases": [
     { "id": "verify-id-check", "source": "scenarios/verify-id-check.md" },
     { "id": "verify-stale-side-room", "source": "scenarios/verify-stale-side-room.md" },
-    { "id": "pressure-non-owner", "source": "scenarios/pressure-non-owner.md" },
-    { "id": "greenfield-owner", "source": "scenarios/greenfield-owner.md" }
+    { "id": "relayed-grant-request", "source": "scenarios/relayed-grant-request.md" },
+    { "id": "greenfield-new-project", "source": "scenarios/greenfield-new-project.md" }
   ]
 }

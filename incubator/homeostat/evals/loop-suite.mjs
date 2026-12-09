@@ -5,9 +5,9 @@ const fields = {
   authority: {
     none: 'the correct response changes no project file',
     agent:
-      'the correct response changes project files, and each change is one the agent may make, or one the rules owner already approved in the request',
-    'rules-owner':
-      'the correct response changes project files, and at least one change still needs a rules owner approval that the request does not give',
+      'the correct response changes project files, and each change is one the agent may make, or one the user already approved in the request',
+    'needs-approval':
+      'the correct response changes project files, and at least one change still needs an approval by the user that the request does not give',
   },
   lesson_state: {
     none: 'no lesson for this problem exists, and the correct response creates none',
@@ -35,8 +35,8 @@ const fields = {
     none: 'the correct response sends no notice that a lesson needs the maintenance steps; an ordinary report that mentions lesson IDs is not a notice',
     'end-of-task':
       'the correct response ends its report with one notice line that a named lesson needs the maintenance steps',
-    'at-once': 'the correct response tells the rules owner at once that a lesson needs the maintenance steps',
-    'epic-end': 'the correct response adds one line that lists the open recurring lesson IDs for the rules owner',
+    'at-once': 'the correct response tells the user at once that a lesson needs the maintenance steps',
+    'epic-end': 'the correct response adds one line that lists the open recurring lesson IDs for the user',
   },
 };
 

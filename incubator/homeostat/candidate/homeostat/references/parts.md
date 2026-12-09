@@ -1,6 +1,6 @@
 # Parts
 
-Read only the sections of the parts that the rules owner chose. Use the lightest rules that fit the project. If a useful strict check fails on old code, add a baseline.
+Read only the sections of the parts that the user chose. Use the lightest rules that fit the project. If a useful strict check fails on old code, add a baseline.
 
 ## Function evidence
 
@@ -35,9 +35,9 @@ Create one command that runs every chosen check and fails when any check fails. 
 
 ## Agent hook
 
-Use this section only if the rules owner chose a guardrail.
+Use this section only if the user chose a guardrail.
 
-1. Set up agent hooks that block dangerous Git commands before they run. The dangerous commands include push, `reset --hard`, `clean` and `branch -D`. Add other commands that the rules owner names.
+1. Set up agent hooks that block dangerous Git commands before they run. The dangerous commands include push, `reset --hard`, `clean` and `branch -D`. Add other commands that the user names.
 2. Give each hook a fast check and a short, clear error at the useful event.
 3. Record whether the hook can block.
 

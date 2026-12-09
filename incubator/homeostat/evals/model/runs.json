@@ -7,7 +7,7 @@
   {
     "config": "text-two-classes.cfg",
     "expect": "pass",
-    "why": "The same properties hold when two classes share the harness and compete for the owner."
+    "why": "The same properties hold when two classes share the harness and compete for the user."
   },
   {
     "config": "without-record.cfg",
@@ -27,7 +27,7 @@
   {
     "config": "without-notify-once.cfg",
     "expect": "fail",
-    "why": "Without one notice per entry, the owner is told more than once for the same entry into recurring."
+    "why": "Without one notice per entry, the user is told more than once for the same entry into recurring."
   },
   {
     "config": "without-reject-raises-rung.cfg",

@@ -6,63 +6,63 @@
     {
       "id": "source-purpose",
       "date": "2026-12-01",
-      "kind": "owner",
+      "kind": "user",
       "translatedFrom": "zh",
       "quote": "I need to build harness skills that use this experience to set up any new project, keep improving verification and self-learning during execution, and extend the whole concept to a multi-person team."
     },
     {
       "id": "source-stability",
       "date": "2026-12-01",
-      "kind": "owner",
+      "kind": "user",
       "translatedFrom": "zh",
       "quote": "Once the skills help set up a project, it can form a positive loop that strengthens the harness verification system. Across sessions, the system still reliably reduces the user's mental load. With many people and devices, the goal is for code review to need less and less attention."
     },
     {
       "id": "source-language",
       "date": "2026-12-01",
-      "kind": "owner",
+      "kind": "user",
       "translatedFrom": "zh",
       "quote": "The skill's approach is to build a methodology. It is not for a specific programming language."
     },
     {
       "id": "source-verify",
       "date": "2026-12-01",
-      "kind": "owner",
+      "kind": "user",
       "translatedFrom": "zh",
       "quote": "Planning and implementation must make the function correct. When the function is correct, the verifier makes sure that code structure, meaning and the other requirements from knowledge are still correctly distributed."
     },
     {
       "id": "source-intent",
       "date": "2026-12-01",
-      "kind": "owner",
+      "kind": "user",
       "translatedFrom": "zh",
       "quote": "Use a system of meaning to cross-check the intent and concepts behind the user's request. If it is a pseudo-requirement, find what the user really wants. After the intent is clear, check whether the resulting plan is correct and executable."
     },
     {
       "id": "source-elicitation",
       "date": "2026-12-01",
-      "kind": "owner",
+      "kind": "user",
       "translatedFrom": "zh",
       "quote": "In most cases, human users probably cannot say clearly what they want."
     },
     {
       "id": "source-skill-set",
       "date": "2026-12-01",
-      "kind": "owner",
+      "kind": "user",
       "translatedFrom": "zh",
       "quote": "I am not building a mechanized system. The whole harness verification system is still made up of a series of skills. This skill set builds the harness system."
     },
     {
       "id": "source-gap-fill",
       "date": "2026-12-01",
-      "kind": "owner",
+      "kind": "user",
       "translatedFrom": "zh",
       "quote": "This skill set only fills the needs of harness setup and team expansion on different projects. Not assigning an implement skill is correct, because real projects have many methods and tools for implementation. Building a glossary is similar: people can use pstack or Matt's skills, and since it only records information and is not hard, it is not glue. But setup should preferably create that file, because it is needed in essence. Later maintenance can be left to other skill contributors."
     },
     {
       "id": "source-existing-skills",
       "date": "2026-12-01",
-      "kind": "owner",
+      "kind": "user",
       "translatedFrom": "zh",
       "quote": "Skills by well-known people online are already widely accepted. I want to inherit, extend or complement them, not reinvent the wheel."
     },
@@ -168,36 +168,54 @@
     {
       "id": "constraint-fill-gaps-only",
       "meaning": "The skill set fills only gaps in harness setup and team expansion on different projects.",
+      "origin": {
+        "kind": "decision"
+      },
       "status": "stated",
       "basis": ["source-gap-fill"]
     },
     {
       "id": "constraint-skill-led",
       "meaning": "Skills make up and build the harness verification system. It is not a mechanized system.",
+      "origin": {
+        "kind": "decision"
+      },
       "status": "stated",
       "basis": ["source-skill-set"]
     },
     {
       "id": "constraint-language-neutral",
       "meaning": "The method is not for one programming language.",
+      "origin": {
+        "kind": "decision"
+      },
       "status": "stated",
       "basis": ["source-language"]
     },
     {
       "id": "constraint-lasting-parts",
       "meaning": "Project checks, instructions and records work when no skill is triggered.",
+      "origin": {
+        "kind": "decision"
+      },
       "status": "endorsed",
       "basis": ["source-endorsed"]
     },
     {
       "id": "constraint-human-gates",
       "meaning": "Only a person may approve a relaxed gate.",
+      "origin": {
+        "kind": "decision"
+      },
       "status": "endorsed",
       "basis": ["source-endorsed"]
     },
     {
       "id": "constraint-independent-verify",
       "meaning": "A verifier does not review its own implementation.",
+      "origin": {
+        "kind": "decision"
+      },
       "status": "endorsed",
       "basis": ["source-endorsed"]
     }

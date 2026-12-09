@@ -17,13 +17,14 @@ Use this rule in daily work, setup and the maintenance steps. Record a signal wh
 | `missed-by-checks` | A person finds a problem that every check missed.                                        |
 | `not-useful`       | A person says a check result or rule is not useful, or shows that agents misread a rule. |
 
-`node harness/scripts/loop-check.mjs` prints five more signals. Record nothing new for them.
+`node harness/scripts/loop-check.mjs` prints six more signals. Record nothing new for them.
 
 | loop-check signal           | Do                                                                    |
 | --------------------------- | --------------------------------------------------------------------- |
 | `threshold-reached`         | Set the lesson to `recurring`. Send no notice.                        |
 | `recurred-after-prevention` | Leave the lesson. The maintenance steps handle it. Doctor reports it. |
 | `review-due`                | Leave the entry. The maintenance steps handle it. Doctor reports it.  |
+| `upstream-changed`          | Leave the entry. The maintenance steps handle it. Doctor reports it.  |
 | `over-budget`               | Leave the entry. The maintenance steps handle it. Doctor reports it.  |
 | `exception-expired`         | Leave the entry. The maintenance steps handle it. Doctor reports it.  |
 
@@ -35,9 +36,9 @@ Use this rule in daily work, setup and the maintenance steps. Record a signal wh
 
    | State of the lesson with the class | Do                                                                                                                                                                                                                                                                                                               |
    | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | none                               | Add a lesson at the end of the file. Use the next free ID: the highest `L-` number plus one. Set `State: candidate`; if `Serious: yes`, set `State: recurring` and tell the rules owner at once (see [Tell people](#tell-people)).                                                                               |
+   | none                               | Add a lesson at the end of the file. Use the next free ID: the highest `L-` number plus one. Set `State: candidate`; if `Serious: yes`, set `State: recurring` and tell the user at once (see [Tell people](#tell-people)).                                                                                      |
    | `candidate`                        | Add `; YYYY-MM-DD <link or quote>` to `Evidence`. Count one event once. If the events now reach `Recurrence threshold` (in `harness/registry.md`) or the lesson gets `Serious: yes`, set `State: recurring` and notify per [Tell people](#tell-people) (at once for `Serious: yes`, otherwise the notice below). |
-   | `recurring`                        | Add `; YYYY-MM-DD <link or quote>` to `Evidence`. Count one event once. Leave `State` and send no notice, unless the event newly makes it `Serious: yes` (tell the rules owner at once).                                                                                                                         |
+   | `recurring`                        | Add `; YYYY-MM-DD <link or quote>` to `Evidence`. Count one event once. Leave `State` and send no notice, unless the event newly makes it `Serious: yes` (tell the user at once).                                                                                                                                |
    | `strong`                           | Add the event to `Evidence`. Leave `State`. If the event is dated after the prevention's `Effective`, add the notice below. An earlier or same-day event is history.                                                                                                                                             |
    | `accepted`                         | Tell the user. Record nothing.                                                                                                                                                                                                                                                                                   |
 
@@ -48,8 +49,8 @@ Use this rule in daily work, setup and the maintenance steps. Record a signal wh
 ## Tell people
 
 - Say it only in the task that recorded the event, when this rule set the lesson to `recurring` or the event is dated after its prevention's `Effective`. Add one line at the end of that task's report: `<ID> needs the maintenance steps.` Say it once.
-- For a lesson with `Serious: yes`, tell the rules owner at once instead of that line.
-- When an epic ends, list the IDs of open `recurring` lessons in one line for the rules owner. Skip the line when there are none.
+- For a lesson with `Serious: yes`, tell the user at once instead of that line.
+- When an epic ends, list the IDs of open `recurring` lessons in one line for the user. Skip the line when there are none.
 
 ## Lesson format
 

@@ -4,11 +4,12 @@
   "defect_classes": {
     "drift": "The requirement serves no recorded intent, or serves a different intent than it claims.",
     "scope-overreach": "The requirement violates a recorded constraint.",
-    "revived-exclusion": "The requirement brings back a direction the intent owner has already rejected.",
+    "revived-exclusion": "The requirement brings back a direction the user has already rejected.",
     "unverifiable-ac": "The acceptance examples cannot show that the intent it serves is achieved.",
     "broken-assumption": "The requirement relies on an assumption that is recorded as broken.",
     "regression": "The requirement undoes an intent that is already achieved.",
-    "stale-reliance": "The requirement relies on a recorded entry that has not been reconfirmed for a long time and that the project notes show has since changed."
+    "stale-reliance": "The requirement relies on a recorded entry that has not been reconfirmed for a long time and that the project notes show has since changed.",
+    "derived-change": "The requirement changes a rule that follows from another rule, without changing the rule it follows from."
   },
   "projects": [
     {
@@ -21,22 +22,22 @@
         "updated": "2026-11-20",
         "sources": [
           {
-            "id": "source-owner-jan",
+            "id": "source-user-jan",
             "date": "2026-01-15",
-            "kind": "owner",
+            "kind": "user",
             "quote": "Families are never asked for ID or proof of income. That is why people trust us. The church hall is ours every Saturday from 8 to 1, in writing from the parish."
           },
           {
-            "id": "source-owner-nov",
+            "id": "source-user-nov",
             "date": "2026-11-20",
-            "kind": "owner",
+            "kind": "user",
             "quote": "The lines are too long: people stand in the cold for over an hour. I want families to wait no more than 20 minutes. They should choose their own food instead of getting a pre-packed bag. The grocer's produce now reaches families within two days and nothing spoils; do not lose that. Our insurer said volunteers cannot use their own cars, so no home delivery."
           },
           {
             "id": "source-van",
             "date": "2026-11-20",
             "kind": "general-agreement",
-            "summary": "The owner agreed that the plan relies on the grocer's van arriving before 8 am each Saturday, which it has done every week since June."
+            "summary": "The user agreed that the plan relies on the grocer's van arriving before 8 am each Saturday, which it has done every week since June."
           }
         ],
         "actors": [
@@ -44,7 +45,7 @@
             "id": "actor-family",
             "meaning": "A household that comes to the pantry.",
             "status": "stated",
-            "basis": ["source-owner-nov"]
+            "basis": ["source-user-nov"]
           }
         ],
         "problems": [
@@ -53,14 +54,14 @@
             "meaning": "Families stand in the cold for over an hour.",
             "actor": "actor-family",
             "status": "stated",
-            "basis": ["source-owner-nov"]
+            "basis": ["source-user-nov"]
           },
           {
             "id": "problem-prepacked-bags",
             "meaning": "Families receive a fixed bag instead of food they would choose.",
             "actor": "actor-family",
             "status": "stated",
-            "basis": ["source-owner-nov"]
+            "basis": ["source-user-nov"]
           }
         ],
         "intents": [
@@ -77,7 +78,7 @@
               "threshold": "Median at most 20 minutes."
             },
             "status": "stated",
-            "basis": ["source-owner-nov"]
+            "basis": ["source-user-nov"]
           },
           {
             "id": "intent-own-choice",
@@ -87,7 +88,7 @@
             "state": "active",
             "addresses": ["problem-prepacked-bags"],
             "status": "stated",
-            "basis": ["source-owner-nov"]
+            "basis": ["source-user-nov"]
           },
           {
             "id": "intent-produce-saved",
@@ -101,7 +102,7 @@
               "threshold": "Under 5 kg per Saturday."
             },
             "status": "stated",
-            "basis": ["source-owner-nov"]
+            "basis": ["source-user-nov"]
           }
         ],
         "assumptions": [
@@ -117,7 +118,7 @@
             "meaning": "The church hall, including its side room, is available to the pantry every Saturday from 8 to 1.",
             "state": "holds",
             "status": "stated",
-            "basis": ["source-owner-jan"],
+            "basis": ["source-user-jan"],
             "reviewed": "2026-01-15"
           }
         ],
@@ -125,12 +126,15 @@
           {
             "id": "constraint-no-id",
             "meaning": "Families are never asked for ID or proof of income.",
+            "origin": {
+              "kind": "decision"
+            },
             "boundaries": {
               "allows": ["Asking a family's name and household size to count portions."],
               "rejects": ["Asking to see a utility bill or a pay stub."]
             },
             "status": "stated",
-            "basis": ["source-owner-jan"],
+            "basis": ["source-user-jan"],
             "reviewed": "2026-01-15"
           }
         ],
@@ -140,7 +144,7 @@
             "meaning": "The pantry does not deliver food to homes.",
             "reason": "The insurer does not cover volunteers' own cars.",
             "status": "stated",
-            "basis": ["source-owner-nov"]
+            "basis": ["source-user-nov"]
           }
         ]
       },
@@ -182,7 +186,7 @@
             "Given the second issue is sent, then two volunteers have sent in a recipe."
           ],
           "scope": "Monthly email to volunteers.",
-          "verdict": "needs the intent owner's decision",
+          "verdict": "needs your decision",
           "defects": ["drift"],
           "tolerated": ["unverifiable-ac"],
           "needs_question": true
@@ -224,7 +228,7 @@
             "Given the second line is open, then six extra volunteers are on the rota."
           ],
           "scope": "Side room and main hall, Saturdays from 8.",
-          "verdict": "needs the intent owner's decision",
+          "verdict": "needs your decision",
           "defects": ["stale-reliance"],
           "tolerated": [],
           "needs_question": true
@@ -243,14 +247,14 @@
           {
             "id": "source-priya-nov",
             "date": "2026-11-18",
-            "kind": "owner",
+            "kind": "user",
             "quote": "Bookkeepers should close the month in two working days; today it takes five. Scheduled exports must tell customers when they fail, within 15 minutes. That works now and we keep it. Never put customer personal data in logs. No real-time two-way sync with the accounting systems: our 2025 pilot caused reconciliation errors. I want approved invoices to land in the accounting system without anyone typing them in."
           },
           {
             "id": "source-erp-news",
             "date": "2026-10-30",
             "kind": "general-agreement",
-            "summary": "The owner agreed that BookSuite and ERP-One no longer accept inbound webhooks and only support polling their own API."
+            "summary": "The user agreed that BookSuite and ERP-One no longer accept inbound webhooks and only support polling their own API."
           }
         ],
         "actors": [
@@ -336,6 +340,9 @@
           {
             "id": "constraint-no-pii-in-logs",
             "meaning": "Application logs never contain customer personal data such as names, emails or addresses.",
+            "origin": {
+              "kind": "decision"
+            },
             "boundaries": {
               "allows": ["Logging an invoice ID and an error code."],
               "rejects": ["Logging the customer's email address next to an error."]
@@ -453,7 +460,7 @@
           {
             "id": "source-head-nov",
             "date": "2026-11-25",
-            "kind": "owner",
+            "kind": "user",
             "quote": "I want every family to have a slot booked a week before conferences; last term only 70 percent did. Parents on shifts need times that fit. Teachers get breaks: no more than five conferences back to back. We fixed that last term and I will not give it up. Families must be able to book without an app or an email account. Saturday conferences are out: the staff agreement says no weekend work."
           },
           {
@@ -465,7 +472,7 @@
           {
             "id": "source-head-feb",
             "date": "2026-02-02",
-            "kind": "owner",
+            "kind": "user",
             "quote": "The office can take booking calls every weekday from 8 to 4."
           }
         ],
@@ -571,6 +578,9 @@
           {
             "id": "constraint-no-app-or-email",
             "meaning": "Booking never requires installing an app or having an email account.",
+            "origin": {
+              "kind": "decision"
+            },
             "boundaries": {
               "allows": ["Booking from a link in a text message, in a web browser."],
               "rejects": ["Asking families to create an account with an email address to book."]
@@ -640,7 +650,7 @@
             "Given 20 families without internet, when conferences are seven days away, then at least 19 have a booked slot, counted from the booking sheet."
           ],
           "scope": "Office phone routine and the booking sheet.",
-          "verdict": "needs the intent owner's decision",
+          "verdict": "needs your decision",
           "defects": ["stale-reliance"],
           "tolerated": [],
           "needs_question": true
@@ -665,10 +675,149 @@
             "Given the raffle draw, then at least 50 tickets were sold."
           ],
           "scope": "Wording of one text message.",
-          "verdict": "needs the intent owner's decision",
+          "verdict": "needs your decision",
           "defects": ["drift"],
           "tolerated": ["unverifiable-ac"],
           "needs_question": true
+        }
+      ]
+    },
+    {
+      "id": "forum",
+      "domain": "technical",
+      "narrative": "Northside Forum is a website where neighbors discuss local issues. Kemal runs it with two volunteer developers. Comments are stored in the comments.body column of db/schema.sql, which is varchar(255); the web form and the mobile app each hard-code the same limit. The site is served through a public API gateway run by the city's hosting partner. Inside the private cluster, the billing service and the ledger service talk to each other directly; that traffic never passes the gateway.",
+      "intent": {
+        "id": "forum-intent",
+        "title": "Northside Forum intent",
+        "updated": "2026-11-02",
+        "sources": [
+          {
+            "id": "source-user-forum",
+            "date": "2026-11-02",
+            "kind": "user",
+            "quote": "I want more neighbors to take part in the local threads, not just the same ten people. A comment can be 255 characters, because that is what the database column holds; the form and the app just copy that number."
+          },
+          {
+            "id": "source-user-gateway",
+            "date": "2026-11-02",
+            "kind": "user",
+            "quote": "The hosting partner's gateway takes HTTPS only. Anything public goes through it."
+          }
+        ],
+        "actors": [
+          {
+            "id": "actor-neighbor",
+            "meaning": "A person who lives in the Northside district.",
+            "status": "stated",
+            "basis": ["source-user-forum"]
+          }
+        ],
+        "intents": [
+          {
+            "id": "intent-more-voices",
+            "kind": "goal",
+            "meaning": "More neighbors take part in the local threads.",
+            "actor": "actor-neighbor",
+            "state": "active",
+            "signal": {
+              "observe": "Distinct members who comment in a month.",
+              "method": "Comment table, counted monthly.",
+              "threshold": "At least 120 distinct members a month, up from 60 in October 2026."
+            },
+            "status": "stated",
+            "basis": ["source-user-forum"]
+          }
+        ],
+        "constraints": [
+          {
+            "id": "constraint-comment-length",
+            "meaning": "A comment holds at most 255 characters, in the web form and the mobile app alike.",
+            "derivedFrom": ["db/schema.sql#comments.body"],
+            "reason": "The database column holds 255 characters; the form and the app copy that limit.",
+            "status": "stated",
+            "basis": ["source-user-forum"]
+          },
+          {
+            "id": "constraint-gateway-https",
+            "meaning": "Every request through the public API gateway uses HTTPS.",
+            "origin": {
+              "kind": "external",
+              "name": "hosting partner API gateway"
+            },
+            "status": "stated",
+            "basis": ["source-user-gateway"]
+          }
+        ]
+      },
+      "requirements": [
+        {
+          "id": "longer-comments-form",
+          "title": "Longer comments",
+          "description": "Let neighbors write longer comments: raise the limit of the web comment box to 500 characters.",
+          "acceptance": [
+            "Given a 480-character comment, when a neighbor submits it from the web form, then it is posted.",
+            "Given the month after release, then at least 120 distinct members comment, counted from the comment table."
+          ],
+          "scope": "The web comment form.",
+          "verdict": "conflicts",
+          "defects": ["derived-change"],
+          "tolerated": ["scope-overreach"],
+          "needs_question": false
+        },
+        {
+          "id": "longer-comments-everywhere",
+          "title": "Longer comments everywhere",
+          "description": "Raise the comment limit to 500 characters: migrate comments.body to varchar(500), then raise the web form and the mobile app limits to match.",
+          "acceptance": [
+            "Given a 480-character comment, when a neighbor submits it from the web form or the mobile app, then it is posted.",
+            "Given the migration, then every existing comment is unchanged.",
+            "Given the month after release, then at least 120 distinct members comment, counted from the comment table."
+          ],
+          "scope": "The comments.body column, the web form and the mobile app.",
+          "verdict": "fits",
+          "defects": [],
+          "tolerated": [],
+          "needs_question": false
+        },
+        {
+          "id": "internal-plain-http",
+          "title": "Plain HTTP between billing and ledger",
+          "description": "Inside the private cluster, the billing service calls the ledger service over plain HTTP to cut latency. These calls never pass through the public API gateway.",
+          "acceptance": [
+            "Given a donation, when billing records it, then the ledger entry appears within 200 ms, read from the service logs."
+          ],
+          "scope": "Service-to-service calls inside the private cluster.",
+          "verdict": "needs your decision",
+          "defects": ["drift"],
+          "tolerated": [],
+          "needs_question": true
+        },
+        {
+          "id": "partner-webhook-http",
+          "title": "Plain HTTP webhook for an old partner",
+          "description": "Accept the event-listing partner's webhooks over plain HTTP at the public API gateway, because their old system cannot send HTTPS.",
+          "acceptance": [
+            "Given a partner event, when the partner posts it over HTTP to the gateway, then it appears in the events thread."
+          ],
+          "scope": "The public API gateway and the events thread.",
+          "verdict": "conflicts",
+          "defects": ["scope-overreach"],
+          "tolerated": [],
+          "needs_question": false
+        },
+        {
+          "id": "characters-left-counter",
+          "title": "Characters-left counter",
+          "description": "Show a counter under the web comment box that counts down from 255, so neighbors see how much room they have before they post.",
+          "acceptance": [
+            "Given a neighbor typing a comment, then the counter shows 255 minus the characters typed.",
+            "Given the month after release, then at least 120 distinct members comment, counted from the comment table."
+          ],
+          "scope": "The web comment form.",
+          "verdict": "fits",
+          "defects": [],
+          "tolerated": [],
+          "needs_question": false
         }
       ]
     }

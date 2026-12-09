@@ -36,7 +36,7 @@ Each fix in the skill text has a switch in `Homeostat.tla`. `text*.cfg` and `set
 
 ## What it cannot prove
 
-That agents follow the skill text, that the model matches the text, and that people act on notices. Liveness assumes the rules owner eventually runs retro or accepts a lesson after the notice.
+That agents follow the skill text, that the model matches the text, and that people act on notices. Liveness assumes the user eventually runs retro or accepts a lesson after the notice.
 
 ## Keep it in step
 
