@@ -17,6 +17,11 @@
       "source": "local",
       "sourceType": "local",
       "skillPath": ".agents/skills/carryon/SKILL.md"
+    },
+    "slim-context": {
+      "source": "local",
+      "sourceType": "local",
+      "skillPath": ".agents/skills/slim-context/SKILL.md"
     }
   }
 }
