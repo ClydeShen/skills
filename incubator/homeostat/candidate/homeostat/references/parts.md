@@ -4,11 +4,7 @@ Read only the sections of the parts that the user chose. Use the lightest rules 
 
 ## Routers
 
-An agent should know what to skip before it opens a file: from the path, the file name or a router, never by reading the file. A router is an `AGENTS.md` that only routes: `harness/AGENTS.md` and `artifacts/AGENTS.md`, reached from the one routing line in the root entry point.
-
-- Write it as a decision table with the columns **When**, **Read** (or **Do**) and **Enough when**. Each **When** is a situation the agent can observe. Every matching row applies. The last row is **None of the above**: read nothing here.
-- Write each path in **Read** as a link, so the link check covers it.
-- Keep content out: when a router grows, move the content to its own file and leave a row.
+`harness/AGENTS.md` and `artifacts/AGENTS.md` are routers, reached from the one routing line in the root entry point. Write them as [interpretable context](interpretable-context.md#routers) says.
 
 ## Link check
 

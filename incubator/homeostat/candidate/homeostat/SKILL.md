@@ -15,7 +15,7 @@ Homeostat builds the project's own instructions, rules, checks, hooks and lesson
 1. Read the action from the first word of the command text. If there is no command text, infer the action from the request.
 2. Treat the remaining text as the target or preferences.
 3. If the action is unclear, list the three actions and wait for the user.
-4. Read the selected file in full. Then begin the action.
+4. Read the selected file in full. Then begin the action. Open another file only when the text you follow links it.
 5. Stay inside the selected action. Recommend any other action in the report.
 
 | Action     | Use it to                                                   | Read                           | Effect on the project                                                                                                                         |
@@ -37,7 +37,8 @@ Use each term with this meaning only.
 - **INTENT:** an optional project file that holds the project's intent model.
 - **Approval level, take effect:** each change is **allow**, **review** or **ask**, as the [approval table](assets/approval.md) defines. A review change takes effect when the user keeps it in the **diff review**; until then it is a proposal that Git can undo.
 - **Origin, Derived from:** where a rule natively comes from (a lesson, a decision, a component or an outside party), and the rules it follows from. Follow `Derived from` to find a rule's root and what changes with it. Defined in the [registry format](assets/registry.md) and the [INTENT format](references/intent-format.md).
-- **Signal, lesson, state, rung:** defined in [capture](assets/capture.md) and the [lesson loop](assets/lesson-loop.md).
+- **Signal, lesson, state, rung:** defined in [capture](assets/capture.md), the [lesson loop](assets/lesson-loop.md) and the [decision order](assets/maintain.md#decision-order).
+- **Interpretable context:** an agent tells what to skip from the path, the file name or a router, before it opens a file. Read [interpretable context](references/interpretable-context.md) when you write or check a router.
 - **Registry:** `harness/registry.md`. It has one entry per rule, check and policy, for people who later change or remove it. It records; it does not state rule text.
 
 ## Rules for every action

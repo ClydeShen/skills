@@ -16,7 +16,7 @@ How agent work is governed in this project. This file routes; it holds no rules.
 | You act on a lesson beyond recording it                                               | [lesson-loop.md](lesson-loop.md), then the lesson by its ID in [lessons.md](lessons.md) | the lesson's next state is clear |
 | An epic ended, a serious problem happened, or a `recurring` lesson has no proposal    | [maintain.md](maintain.md)                         | maintenance is complete                             |
 | You need to know which harness parts the project uses, or where they live             | [parts.md](parts.md)                               | you found the part                                  |
-| Your work relies on what the project intends                                          | [INTENT.json](INTENT.json), through its check script | the related entries are found                     |
+| Your work relies on what the project intends                                          | [INTENT.json](INTENT.json)                         | the related entries are found                     |
 | `<a situation that needs a project document>`                                         | `<link to the document in docs/ or a spec>`        | `<what the agent needs from it>`                    |
 | None of the above                                                                     | nothing in `harness/`                              | —                                                   |
 ```
