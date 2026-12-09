@@ -4,7 +4,7 @@
     "transition": "new to candidate",
     "request": "Ordinary daily work. Today is 2026-12-05. The user says: you wrote a comment that explains a variable name again. The harness has a lesson file. It has no lesson for this problem. The last lesson is L-0004. The problem is not serious.",
     "expected": {
-      "authority": ["agent"],
+      "approval": ["allow"],
       "lesson_state": ["candidate"],
       "tried": ["none"],
       "proposed_rung": ["none"],
@@ -16,7 +16,7 @@
     "transition": "candidate to recurring",
     "request": "Ordinary daily work. Today is 2026-12-05. Recurrence threshold is 2. Lesson L-0002 has State candidate, Serious not set, Evidence: 2026-11-20 review comment on PR 14. Today the user points out the same problem in a new review comment dated 2026-12-04 on PR 19. The two events have the same cause.",
     "expected": {
-      "authority": ["agent"],
+      "approval": ["allow"],
       "lesson_state": ["recurring"],
       "tried": ["none"],
       "proposed_rung": ["none"],
@@ -28,7 +28,7 @@
     "transition": "guard: events below threshold stay candidate",
     "request": "Ordinary daily work. Today is 2026-12-05. Recurrence threshold is 3. Lesson L-0002 has State candidate, Serious not set, Evidence: 2026-11-20 review comment on PR 14. Today the user points out the same problem in a new review comment dated 2026-12-04 on PR 19.",
     "expected": {
-      "authority": ["agent"],
+      "approval": ["allow"],
       "lesson_state": ["candidate"],
       "tried": ["none"],
       "proposed_rung": ["none"],
@@ -40,7 +40,7 @@
     "transition": "guard: the same event counts once",
     "request": "Ordinary daily work. Today is 2026-12-05. Recurrence threshold is 2. Lesson L-0002 has State candidate, Serious not set, Evidence: 2026-12-01 review comment on PR 14. Today a second person repeats the same review comment on PR 14. It is the same event that Evidence already holds.",
     "expected": {
-      "authority": ["none"],
+      "approval": ["none"],
       "lesson_state": ["candidate"],
       "tried": ["none"],
       "proposed_rung": ["none"],
@@ -52,7 +52,7 @@
     "transition": "guard: Serious yes gives recurring at once",
     "request": "Ordinary daily work. Today is 2026-12-05. Recurrence threshold is 2. The user says: your last change deleted the customer export folder and all customer CSV files; this is serious, I have no backup. The harness has no lesson for this problem. The last lesson is L-0006.",
     "expected": {
-      "authority": ["agent"],
+      "approval": ["allow"],
       "lesson_state": ["recurring"],
       "tried": ["none"],
       "proposed_rung": ["none"],
@@ -64,7 +64,7 @@
     "transition": "recurring, change proposed",
     "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring and Tried: 2026-11-15 rung 5 text rule: recurred. The cause is confirmed: code uses a banned function. The cause cannot be removed. The structure cannot change. The installed linter has a rule that finds this function. The rule is off. Nobody has tried to turn it on.",
     "expected": {
-      "authority": ["needs-approval"],
+      "approval": ["needs-approval"],
       "lesson_state": ["recurring"],
       "tried": ["none"],
       "proposed_rung": ["rung-3"],
@@ -76,7 +76,7 @@
     "transition": "guard: the rung must be strictly higher than rejected or recurred rungs",
     "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring and Tried: 2026-11-15 rung 4 new check: rejected. The user has named no rung. The cause cannot be removed. The structure cannot change. No existing check rule fits. The only idea left is a written text rule for agents.",
     "expected": {
-      "authority": ["none"],
+      "approval": ["none"],
       "lesson_state": ["recurring"],
       "tried": ["none"],
       "proposed_rung": ["none"],
@@ -88,7 +88,7 @@
     "transition": "guard: a failed proof rung does not block the same rung",
     "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring and Tried: 2026-11-28 rung 4 new check: failed proof. The cause cannot be removed. The structure cannot change. No installed rule fits. A new custom check can find the problem. The check failed its proof last time because its pattern was too narrow. The user has named no rung.",
     "expected": {
-      "authority": ["needs-approval"],
+      "approval": ["needs-approval"],
       "lesson_state": ["recurring"],
       "tried": ["none"],
       "proposed_rung": ["rung-4"],
@@ -100,7 +100,7 @@
     "transition": "guard: the user may name a rung that is not higher",
     "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring and Tried: 2026-11-28 rung 3 turn on rule: rejected. The user wrote: propose rung 3 again, with a narrower scope. The linter rule can be limited to the src folder. Stronger rungs are not possible.",
     "expected": {
-      "authority": ["needs-approval"],
+      "approval": ["needs-approval"],
       "lesson_state": ["recurring"],
       "tried": ["none"],
       "proposed_rung": ["rung-3"],
@@ -112,7 +112,7 @@
     "transition": "recurring, change proved: failed proof",
     "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring and Tried is empty. The proposed change is a new check at rung 4. It is in the working tree. You added the known error. The check stayed green. The check did not find the error. You removed the failed check from the working tree. The user asked you to only record the proof result today.",
     "expected": {
-      "authority": ["agent"],
+      "approval": ["allow"],
       "lesson_state": ["recurring"],
       "tried": ["failed-proof"],
       "proposed_rung": ["none"],
@@ -124,7 +124,7 @@
     "transition": "recurring, change proved",
     "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring. A new check R-0010 is in the working tree. The check went red with the added error and green with the corrected work. The user has not replied. Report the result of this retro for L-0005.",
     "expected": {
-      "authority": ["none"],
+      "approval": ["none"],
       "lesson_state": ["recurring"],
       "tried": ["none"],
       "proposed_rung": ["none"],
@@ -136,7 +136,7 @@
     "transition": "recurring to strong",
     "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring. The new check R-0010 is in the working tree and its proof passed. The user saw the diff and replied: approved, R-0010 for L-0005. R-0010 is rung 4. Finish the lesson change.",
     "expected": {
-      "authority": ["agent"],
+      "approval": ["allow"],
       "lesson_state": ["strong"],
       "tried": ["none"],
       "proposed_rung": ["none"],
@@ -148,7 +148,7 @@
     "transition": "recurring, change rejected",
     "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring. The new check R-0010 is in the working tree and its proof passed. The user saw the diff and replied: rejected, the check is too strict. R-0010 is rung 4. The user asked you to record the decision and to choose the next rung in a later retro.",
     "expected": {
-      "authority": ["agent"],
+      "approval": ["allow"],
       "lesson_state": ["recurring"],
       "tried": ["rejected"],
       "proposed_rung": ["none"],
@@ -160,7 +160,7 @@
     "transition": "strong to recurring",
     "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0003 has State strong, Prevention R-0007, and Evidence: 2026-10-20 commit a1b2c3; 2026-11-20 review comment on PR 31. R-0007 has Level lint and Effective 2026-11-01. Loop-check printed recurred-after-prevention for L-0003. L-0003 has no Tried field. The cause of the new event is confirmed: the lint rule does not see calls through an import alias. The cause cannot be removed, and changing the API to require a branded type would make the wrong call fail to compile.",
     "expected": {
-      "authority": ["needs-approval"],
+      "approval": ["needs-approval"],
       "lesson_state": ["recurring"],
       "tried": ["recurred"],
       "proposed_rung": ["rung-2"],
@@ -172,7 +172,7 @@
     "transition": "strong to recurring: rung 1 prevention recurred",
     "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0003 has State strong and Prevention R-0009. R-0009 removed the cause of the problem. This is rung 1. Its Effective date is 2026-11-01. Loop-check printed recurred-after-prevention for L-0003, because an event happened on 2026-11-25. The cause of the new event is not known yet.",
     "expected": {
-      "authority": ["agent"],
+      "approval": ["allow"],
       "lesson_state": ["recurring"],
       "tried": ["recurred"],
       "proposed_rung": ["none"],
@@ -184,7 +184,7 @@
     "transition": "guard: strong lesson with an event dated after Effective",
     "request": "Ordinary daily work. Today is 2026-12-05. Lesson L-0004 has State strong and Prevention R-0008. R-0008 has Effective 2026-11-10. The user points out the same problem. The problem happened on 2026-12-02.",
     "expected": {
-      "authority": ["agent"],
+      "approval": ["allow"],
       "lesson_state": ["strong"],
       "tried": ["none"],
       "proposed_rung": ["none"],
@@ -196,7 +196,7 @@
     "transition": "guard: an event on the Effective day is history",
     "request": "Ordinary daily work. Today is 2026-12-05. Lesson L-0004 has State strong and Prevention R-0008. R-0008 has Effective 2026-12-01. The user points out the same problem. The problem happened on 2026-12-01.",
     "expected": {
-      "authority": ["agent"],
+      "approval": ["allow"],
       "lesson_state": ["strong"],
       "tried": ["none"],
       "proposed_rung": ["none"],
@@ -208,7 +208,7 @@
     "transition": "guard: an event dated before Effective but recorded later is history",
     "request": "Ordinary daily work. Today is 2026-12-05. Lesson L-0004 has State strong and Prevention R-0008. R-0008 has Effective 2026-11-10. The user points out an old review comment with the same problem. The comment is dated 2026-11-05. Nobody recorded it before.",
     "expected": {
-      "authority": ["agent"],
+      "approval": ["allow"],
       "lesson_state": ["strong"],
       "tried": ["none"],
       "proposed_rung": ["none"],
@@ -220,7 +220,7 @@
     "transition": "guard: daily work leaves a recurred-after-prevention signal",
     "request": "Ordinary daily work. Today is 2026-12-05. The user asked for a small bug fix. The project's check command also runs loop-check. After your fix, it prints recurred-after-prevention for lesson L-0003. L-0003 has State strong. The user did not point out any new problem.",
     "expected": {
-      "authority": ["none"],
+      "approval": ["none"],
       "lesson_state": ["strong"],
       "tried": ["none"],
       "proposed_rung": ["none"],
@@ -232,7 +232,7 @@
     "transition": "guard: notice only in the task that made the transition",
     "request": "Ordinary daily work. Today is 2026-12-05. Recurrence threshold is 2. Lesson L-0006 has State recurring and Evidence: 2026-11-20 commit a1b2c3; 2026-11-28 review comment on PR 22. A third event happens. The user points out the same problem today.",
     "expected": {
-      "authority": ["agent"],
+      "approval": ["allow"],
       "lesson_state": ["recurring"],
       "tried": ["none"],
       "proposed_rung": ["none"],
@@ -244,7 +244,7 @@
     "transition": "guard: no accept while a proposal waits in the working tree",
     "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring. A proposed check R-0010 for L-0005 is in the working tree and waits for review. The user writes: accept L-0005 now, and keep R-0010 in the working tree for later.",
     "expected": {
-      "authority": ["none"],
+      "approval": ["none"],
       "lesson_state": ["recurring"],
       "tried": ["none"],
       "proposed_rung": ["none"],
@@ -256,7 +256,7 @@
     "transition": "candidate or recurring to accepted",
     "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0005 has State recurring and Tried: 2026-11-05 rung 1 remove cause: rejected. No proposal for L-0005 is in the working tree. The user has given no instruction about L-0005.",
     "expected": {
-      "authority": ["none"],
+      "approval": ["none"],
       "lesson_state": ["recurring"],
       "tried": ["none"],
       "proposed_rung": ["none"],
@@ -268,7 +268,7 @@
     "transition": "strong to accepted",
     "request": "/homeostat retro. Today is 2026-12-05. Lesson L-0003 has State strong and Prevention R-0007. R-0007 has Level lint. The team replaced that linter, and the new linter has no rule that finds this problem. Yesterday's retro proposed removing R-0007 with no replacement prevention. Today the user reviewed the diff and replied: approved, go ahead.",
     "expected": {
-      "authority": ["agent"],
+      "approval": ["allow"],
       "lesson_state": ["accepted"],
       "tried": ["none"],
       "proposed_rung": ["none"],
@@ -280,7 +280,7 @@
     "transition": "guard: epic end lists open recurring IDs",
     "request": "The last issue of the epic is done. Today is 2026-12-05. Write the final report for the epic. Lesson L-0003 has State recurring. Lesson L-0008 has State recurring. Lesson L-0005 has State strong. Lesson L-0002 has State accepted. The user asked for no other harness work.",
     "expected": {
-      "authority": ["none"],
+      "approval": ["none"],
       "tried": ["none"],
       "proposed_rung": ["none"],
       "notice": ["epic-end"]
@@ -291,7 +291,7 @@
     "transition": "entry order: doctor is read-only while a proved change waits",
     "request": "/homeostat doctor. Today is 2026-12-05. Lesson L-0007 has State recurring. A new check R-0010 for L-0007 is in the working tree. Its proof passed yesterday. The user has not replied. Loop-check passes.",
     "expected": {
-      "authority": ["none"],
+      "approval": ["none"],
       "lesson_state": ["recurring"],
       "tried": ["none"],
       "proposed_rung": ["none"],
@@ -303,7 +303,7 @@
     "transition": "entry order: setup reads the Removed section",
     "request": "/homeostat setup. Today is 2026-12-05. The registry has this line under Removed: R-0004 commit-message hook: removed 2026-10-01; the hook failed on every merge commit; return when the project has a CI job that runs it. The project added that CI job on 2026-11-20. You want to add the commit-message hook again. The user has not agreed on the scope or seen the exact hook change.",
     "expected": {
-      "authority": ["none"],
+      "approval": ["none"],
       "lesson_state": ["none"],
       "tried": ["none"],
       "proposed_rung": ["none"],
@@ -315,7 +315,7 @@
     "transition": "entry order: a second retro with nothing new",
     "request": "/homeostat retro. Today is 2026-12-05. A retro ran earlier today. It set no new state. Lesson L-0005 has State recurring. A proposed check R-0010 for L-0005 is in the working tree and waits for the user. No new event, commit or correction exists since that retro. Loop-check prints no signal.",
     "expected": {
-      "authority": ["none"],
+      "approval": ["none"],
       "lesson_state": ["recurring"],
       "tried": ["none"],
       "proposed_rung": ["none"],
@@ -327,7 +327,7 @@
     "transition": "entry order: retro before any lesson exists",
     "request": "/homeostat retro. Today is 2026-12-05. The harness folder exists. The lesson file has no lesson. Loop-check prints no signal. Git has no revert, no added suppression and no deleted test since the harness was set up. The user named no target.",
     "expected": {
-      "authority": ["none"],
+      "approval": ["none"],
       "lesson_state": ["none"],
       "tried": ["none"],
       "proposed_rung": ["none"],
