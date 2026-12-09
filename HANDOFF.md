@@ -27,10 +27,11 @@ Branch `work/homeostat-routers`. Written 2026-12-10. Read first: this file, then
 
 1. Report the evaluation to the owner and wait for their trial feedback from the other project. Fold that feedback in before any other text change.
 2. Owner decides: should the shared choice grader (`evals/choice-suite.mjs`) accept one fenced JSON object? It changes measurement for every skill, so it is not the agent's call. If yes, rerun loop and routing through `npm run eval:nvidia`.
-3. Fix the three routing case defects named in the evaluation entry (`find-current-plan`, `problem-and-failing-check`, `rename-glossary-term`) without lowering what they test; rerun routing.
-4. Owner decides which pre-existing issues to fix now; each touches `capture.md` or `lesson-loop.md` and needs the loop tests and the TLA mapping kept in step.
-5. Add a case that asks the agent to write or check a router, so `interpretable-context.md` and the new `SKILL.md` line get a score; by the ablation rule, cut text that does not move it.
-6. Open the PR for this branch when the owner asks; delete this handoff in the final commit when no work remains.
+3. Owner decides which pre-existing issues to fix now; each touches `capture.md` or `lesson-loop.md` and needs the loop tests and the TLA mapping kept in step.
+4. Measure the `SKILL.md` line "open another file only when the text you follow links it" (for example, which reference an agent opens per action from `SKILL.md` alone); cut it if it moves nothing.
+5. Open the PR for this branch when the owner asks; delete this handoff in the final commit when no work remains.
+
+Done since the last handoff: the routing contract fix and case review, and the new router suite; results are in the homeostat evaluation entry.
 
 ## Working mode
 

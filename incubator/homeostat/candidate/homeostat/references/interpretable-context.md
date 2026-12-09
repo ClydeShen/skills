@@ -26,6 +26,7 @@ A router is an `AGENTS.md` that only routes. Write it as a decision table with t
 - Every matching row applies.
 - The last row is **None of the above**: read nothing here.
 - Write each path in **Read** as a link, so the [link check](parts.md#link-check) covers it.
+- A **Do** cell states a short action, such as where to put a file and how to name it. It still routes; it states no rule that needs a reason.
 
 The templates are the [harness router](../assets/harness-agents.md) and the [artifacts router](../assets/artifacts-agents.md).
 
