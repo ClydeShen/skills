@@ -84,6 +84,16 @@ Method note: web pages were read through a fetch tool that summarizes with a sma
 - [inference] ACE concerns a self-updating agent playbook on AppWorld and finance tasks, one benchmark family. It does not show that trimming a human-maintained AGENTS.md causes regressions. It does show that an automatic whole-file rewrite toward brevity can destroy useful content, which supports human approval and delta-only edits for retro.
 - [official] No study read measured regressions from deleting individual guard lines in an AGENTS.md. [S1] points the other way for non-inferable content: it recommends keeping only instructions that are not in other documents. Anthropic's skill guidance asks for an evaluation before and after a change rather than a size rule [S10].
 
+## 5. Platform on-demand loading (added 2026-12-10)
+
+The owner proposed managing weight through ICM routers plus each platform's own progressive disclosure. Checked on 2026-12-10:
+
+- [official] Claude Code loads CLAUDE.md files from the working directory and its ancestors, and unscoped `.claude/rules/` files, at launch. A subdirectory CLAUDE.md: "Claude Code loads each one once Claude reads, writes, or edits another file in that subdirectory." A rule with `paths` globs: "A path-scoped rule loads when Claude uses the Read, Write, or Edit tool on a matching file." Imports "don't reduce its context cost, because imported files load together with the CLAUDE.md that imports them." [S6]
+- [official] Claude Code skills: the body loads when the skill is invoked or used; a skills folder in a subdirectory loads "the first time Claude reads or edits a file in that subdirectory". That only the description stays in context comes from a fetch summary, not a quote. [S8]
+- [official] Codex concatenates `AGENTS.md` files "from the root down" to the working directory, at most one per directory, with `AGENTS.override.md` first. The docs describe no on-demand loading. [S11]
+- Not verified: Cursor rule types; the docs URL redirected to another host and was not followed.
+- [inference] Platform loading is triggered by file paths; ICM routers are triggered by situations. They complement each other: scope area knowledge by path, situational knowledge by router row, long on-request procedures as skills. An import moves text without lightening the path.
+
 ## Project implications
 
 All items are proposals.

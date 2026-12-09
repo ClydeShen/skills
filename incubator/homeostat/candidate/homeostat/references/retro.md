@@ -58,6 +58,9 @@ Mark content for pruning only when its condition is met:
 | Content                | Condition                                                                                                                                                                                           |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Exact repeat           | Another file has the full text. Replace the repeat with a link where readers need it.                                                                                                               |
+| Cached text            | It restates code, configuration or `--help` output that the agent can read. Remove it; keep a link only when the lookup is costly.                                                                  |
+| Heavy file             | It passes its [weight](interpretable-context.md#weight) limit. Move text out as [lose weight](interpretable-context.md#lose-weight) says; split a router by area into sub-routers.                  |
+| Dead router row        | Its **When** never occurs in this project. Remove the row; **None of the above** covers it.                                                                                                         |
 | Text of a rule         | A connected and proved check fully covers it. Keep any part that needs judgment.                                                                                                                    |
 | Detail in a lesson     | Its prevention is proved. Keep the problem, cause, prevention and evidence link while they can help to find a repeat.                                                                               |
 | Whole lesson           | Another record keeps all its useful information.                                                                                                                                                    |
@@ -69,7 +72,7 @@ Loop-check prints `review-due`, `upstream-changed`, `over-budget` and `exception
 
 Removing an entry needs the same approval as adding it. State each removed entry's ID, reason and restore steps in the diff review. For an entry that had taken effect (not a rejected `Effective: pending` proposal), add a tombstone under `## Removed` in `harness/registry.md` ([format](../assets/registry.md)) stating the `return when` condition that justifies the part; setup reads these lines. If a `strong` lesson names the removed entry, move it in the same change by the [lesson loop](../assets/lesson-loop.md). Git holds the removed text. If the registry is over budget, each proposal that adds an entry names one removal candidate.
 
-Retain a record when evidence, an approved decision, the law or another requirement still needs it. If version history does not keep the old content, get approval before any useful information is removed.
+Edit pruned text line by line in the diff, never by rewriting a whole file. Retain a record when evidence, an approved decision, the law or another requirement still needs it. If version history does not keep the old content, get approval before any useful information is removed.
 
 **Done when** each selected rule, check and lesson is marked retain, change or prune, with evidence.
 

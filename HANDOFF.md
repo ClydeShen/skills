@@ -31,6 +31,8 @@ Branch `work/homeostat-routers`. Written 2026-12-10. Read first: this file, then
 4. Measure the `SKILL.md` line "open another file only when the text you follow links it" (for example, which reference an agent opens per action from `SKILL.md` alone); cut it if it moves nothing.
 5. Open the PR for this branch when the owner asks; delete this handoff in the final commit when no work remains.
 
+Also done: the weight check in doctor and retro (research 0014, weight suite 24/24 with the references). Its open items: no loop-check signal computes weight yet; Cursor rule loading is unverified.
+
 Done since the last handoff: the routing contract fix and case review, and the new router suite; results are in the homeostat evaluation entry.
 
 ## Working mode
