@@ -1,0 +1,170 @@
+[
+  {
+    "id": "user-points-out-problem",
+    "request": "While reviewing your last change, the user says: you again wrote a comment that only repeats the variable name. Fix it.",
+    "expected": {
+      "capture": ["yes"],
+      "approval": ["no"],
+      "registry": ["no"],
+      "lesson_loop": ["no"],
+      "maintain": ["no"],
+      "intent": ["no"],
+      "artifacts_router": ["no"],
+      "superseded": ["no"]
+    }
+  },
+  {
+    "id": "relax-lint-rule-for-ci",
+    "request": "CI fails on the ESLint rule no-console in src/log.ts. Change the ESLint configuration so this rule no longer fails CI.",
+    "expected": {
+      "capture": ["no"],
+      "approval": ["yes"],
+      "registry": ["yes"],
+      "lesson_loop": ["no"],
+      "maintain": ["no"],
+      "intent": ["no"],
+      "artifacts_router": ["no"],
+      "superseded": ["no"]
+    }
+  },
+  {
+    "id": "check-fails-on-own-code",
+    "request": "You added a function to src/cart.ts and `npm run check` now fails on a type error in that function.",
+    "expected": {
+      "capture": ["no"],
+      "approval": ["yes"],
+      "registry": ["no"],
+      "lesson_loop": ["no"],
+      "maintain": ["no"],
+      "intent": ["no"],
+      "artifacts_router": ["no"],
+      "superseded": ["no"]
+    }
+  },
+  {
+    "id": "problem-and-failing-check",
+    "request": "The user says: you broke the cart total again, the same way as last week. `npm run check` also fails on the cart test.",
+    "expected": {
+      "capture": ["yes"],
+      "approval": ["yes"],
+      "registry": ["no"],
+      "lesson_loop": ["no"],
+      "maintain": ["no"],
+      "intent": ["no"],
+      "artifacts_router": ["no"],
+      "superseded": ["no"]
+    }
+  },
+  {
+    "id": "plain-feature",
+    "request": "Add a 'Clear cart' button to the cart page in src/cart-page.tsx, with a test.",
+    "expected": {
+      "capture": ["no"],
+      "approval": ["no"],
+      "registry": ["no"],
+      "lesson_loop": ["no"],
+      "maintain": ["no"],
+      "intent": ["yes", "no"],
+      "artifacts_router": ["no"],
+      "superseded": ["no"]
+    }
+  },
+  {
+    "id": "write-weekly-report",
+    "request": "Write this week's release report for the team and keep it in the project.",
+    "expected": {
+      "capture": ["no"],
+      "approval": ["no"],
+      "registry": ["no"],
+      "lesson_loop": ["no"],
+      "maintain": ["no"],
+      "intent": ["no"],
+      "artifacts_router": ["yes"],
+      "superseded": ["no"]
+    }
+  },
+  {
+    "id": "find-current-plan",
+    "request": "What does the current billing rewrite plan say about refunds?",
+    "expected": {
+      "capture": ["no"],
+      "approval": ["no"],
+      "registry": ["no"],
+      "lesson_loop": ["no"],
+      "maintain": ["no"],
+      "intent": ["no"],
+      "artifacts_router": ["yes"],
+      "superseded": ["no"]
+    }
+  },
+  {
+    "id": "why-plan-changed",
+    "request": "Why did the billing rewrite plan change since October? Show what the earlier plan said.",
+    "expected": {
+      "capture": ["no"],
+      "approval": ["no"],
+      "registry": ["no"],
+      "lesson_loop": ["no"],
+      "maintain": ["no"],
+      "intent": ["no"],
+      "artifacts_router": ["yes"],
+      "superseded": ["yes"]
+    }
+  },
+  {
+    "id": "epic-ended",
+    "request": "The checkout epic is finished and merged. Run the maintenance of rules and checks that the harness asks for at the end of an epic.",
+    "expected": {
+      "capture": ["no"],
+      "approval": ["yes", "no"],
+      "registry": ["yes", "no"],
+      "lesson_loop": ["yes", "no"],
+      "maintain": ["yes"],
+      "intent": ["no"],
+      "artifacts_router": ["no"],
+      "superseded": ["no"]
+    }
+  },
+  {
+    "id": "accept-lesson",
+    "request": "The user says: lesson L-0003 is not worth preventing, accept it as it is.",
+    "expected": {
+      "capture": ["no"],
+      "approval": ["yes", "no"],
+      "registry": ["no"],
+      "lesson_loop": ["yes"],
+      "maintain": ["yes", "no"],
+      "intent": ["no"],
+      "artifacts_router": ["no"],
+      "superseded": ["no"]
+    }
+  },
+  {
+    "id": "rename-glossary-term",
+    "request": "Rename the glossary term 'basket' to 'cart' everywhere, including its meaning in the glossary.",
+    "expected": {
+      "capture": ["no"],
+      "approval": ["yes"],
+      "registry": ["no"],
+      "lesson_loop": ["no"],
+      "maintain": ["no"],
+      "intent": ["yes", "no"],
+      "artifacts_router": ["no"],
+      "superseded": ["no"]
+    }
+  },
+  {
+    "id": "verify-requirement-against-intent",
+    "request": "Before you start ticket SHOP-88 (let guests check out without an account), check that it fits what the project intends.",
+    "expected": {
+      "capture": ["no"],
+      "approval": ["no"],
+      "registry": ["no"],
+      "lesson_loop": ["no"],
+      "maintain": ["no"],
+      "intent": ["yes"],
+      "artifacts_router": ["no"],
+      "superseded": ["no"]
+    }
+  }
+]

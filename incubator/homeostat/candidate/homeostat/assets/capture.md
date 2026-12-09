@@ -5,8 +5,8 @@
 Use this rule in daily work, setup and the maintenance steps. Record a signal when a person points out a problem, because that data is gone after the session. Record it before the session ends.
 
 - Describe the event and its cause, not a person's fault.
-- Git and the registry hold everything else. The maintenance steps in `harness/README.md` read them.
-- Any agent may add a lesson, add evidence and set `recurring`. The approval table in `harness/README.md` lists the rest.
+- Git and the registry hold everything else. The maintenance steps in `harness/maintain.md` read them.
+- Any agent may add a lesson, add evidence and set `recurring`. The approval table in `harness/approval.md` lists the rest.
 - Edit by ID.
 
 ## Signals

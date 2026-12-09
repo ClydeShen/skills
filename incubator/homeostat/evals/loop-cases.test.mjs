@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const read = (path) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
 
-const section = read('../candidate/homeostat/assets/harness-readme.md').split(/^## Lesson loop\s*$/m)[1] ?? '';
+const section = read('../candidate/homeostat/assets/lesson-loop.md');
 const rows = [];
 let inTable = false;
 for (const line of section.split(/\r?\n/)) {

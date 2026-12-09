@@ -4,7 +4,7 @@ Conduct a retrospective on the coding sessions since the last retro, or on the r
 
 If the project has no `harness/` folder, recommend `setup` and stop.
 
-Formats: the [lesson loop](../assets/harness-readme.md#lesson-loop), the lesson format and signals in [capture](../assets/capture.md), the registry in [registry](../assets/registry.md).
+Formats: the [lesson loop](../assets/lesson-loop.md), the lesson format and signals in [capture](../assets/capture.md), the registry in [registry](../assets/registry.md).
 
 ## 1. Select and trace the lessons
 
@@ -32,7 +32,7 @@ Formats: the [lesson loop](../assets/harness-readme.md#lesson-loop), the lesson 
 
 ## 3. Choose prevention
 
-For each repeated or serious problem, choose the rung by the [decision order](../assets/harness-readme.md#decision-order). Move each lesson by the [lesson loop](../assets/harness-readme.md#lesson-loop). Name the registry ID in `Prevention` when the lesson becomes `strong`. Write a `Tried` item as that table says.
+For each repeated or serious problem, choose the rung by the [decision order](../assets/maintain.md#decision-order). Move each lesson by the [lesson loop](../assets/lesson-loop.md). Name the registry ID in `Prevention` when the lesson becomes `strong`. Write a `Tried` item as that table says.
 
 For removing the cause or changing the structure, propose the product change and its acceptance condition. Change the product only if the user also requested that work. The lesson stays `recurring` until the result is confirmed and the user approves.
 
@@ -47,9 +47,9 @@ For a new check:
 
 Use a text rule when no reliable check can make the decision. Put such a judgment rule where the reviewer reads it, because the reviewer holds a diff and less context than the implementer. If a one-time problem is not serious, retain its lesson or explain why it has no further use.
 
-When no stronger rung is left or when choosing `Accept` (rung 6), follow the [lesson loop](../assets/harness-readme.md#lesson-loop) instead of proposing a weaker rung or a registry entry: ask the user in the report to accept the lesson or keep it `recurring` with a reason, and set `State: accepted` only after they accept with no proposal waiting.
+When no stronger rung is left or when choosing `Accept` (rung 6), follow the [lesson loop](../assets/lesson-loop.md) instead of proposing a weaker rung or a registry entry: ask the user in the report to accept the lesson or keep it `recurring` with a reason, and set `State: accepted` only after they accept with no proposal waiting.
 
-**Done when** each selected problem has one chosen rung and its evidence, an `Accept` question per the [lesson loop](../assets/harness-readme.md#lesson-loop), or a reason to wait. Each proposed check has a [verdict](../SKILL.md#terms). Each proposed rule, check and policy has a registry entry in its proposal, and each proposal carries its ready diff so one approval reply can take effect.
+**Done when** each selected problem has one chosen rung and its evidence, an `Accept` question per the [lesson loop](../assets/lesson-loop.md), or a reason to wait. Each proposed check has a [verdict](../SKILL.md#terms). Each proposed rule, check and policy has a registry entry in its proposal, and each proposal carries its ready diff so one approval reply can take effect.
 
 ## 4. Find what to prune
 
@@ -67,7 +67,7 @@ Mark content for pruning only when its condition is met:
 
 Loop-check prints `review-due`, `upstream-changed`, `over-budget` and `exception-expired`. For `upstream-changed`, follow `Derived from` to the changed rule and change or remove the entry with it. Find covered text, overlap and registry drift (a check in the configuration with no entry, or an entry with no check) by reading the registry and the check configuration, or take them from a doctor report. Mark each entry with one of these findings or `review-due` as retain, change or remove, with evidence.
 
-Removing an entry needs the same approval as adding it. State each removed entry's ID, reason and restore steps in the diff review. For an entry that had taken effect (not a rejected `Effective: pending` proposal), add a tombstone under `## Removed` in `harness/registry.md` ([format](../assets/registry.md)) stating the `return when` condition that justifies the part; setup reads these lines. If a `strong` lesson names the removed entry, move it in the same change by the [lesson loop](../assets/harness-readme.md#lesson-loop). Git holds the removed text. If the registry is over budget, each proposal that adds an entry names one removal candidate.
+Removing an entry needs the same approval as adding it. State each removed entry's ID, reason and restore steps in the diff review. For an entry that had taken effect (not a rejected `Effective: pending` proposal), add a tombstone under `## Removed` in `harness/registry.md` ([format](../assets/registry.md)) stating the `return when` condition that justifies the part; setup reads these lines. If a `strong` lesson names the removed entry, move it in the same change by the [lesson loop](../assets/lesson-loop.md). Git holds the removed text. If the registry is over budget, each proposal that adds an entry names one removal candidate.
 
 Retain a record when evidence, an approved decision, the law or another requirement still needs it. If version history does not keep the old content, get approval before any useful information is removed.
 

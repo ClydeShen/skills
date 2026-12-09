@@ -4,7 +4,9 @@ import { CONTRACT, composeFiles, gradeWork, renderRequest } from './work-grade.m
 // Load only the files a task in the lesson loop, retro, or read-only doctor path reads.
 const WORK_FILES = [
   'assets/capture.md',
-  'assets/harness-readme.md',
+  'assets/approval.md',
+  'assets/lesson-loop.md',
+  'assets/maintain.md',
   'assets/registry.md',
   'references/doctor.md',
   'references/effect.md',

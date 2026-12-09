@@ -25,7 +25,7 @@ If an uncertainty could change the scope and the project cannot answer it, ask t
 1. Read the `## Removed` section of `harness/registry.md`. Suggest a removed part only when its `return when` condition now holds. Then show its removal date and reason in the parts table. If you add the part again, delete its tombstone line in the same change.
 2. Read the [checklist](checklist.md) to find useful parts. Select the smallest set that meets the present needs. For a new project, choose from the usual starting set.
 3. Before you name a tool or version, check its current official documentation and compatibility.
-4. If the project has text rules or comments to convert, apply **Whole class first** of the [decision order](../assets/harness-readme.md#decision-order). Show a class table before any change:
+4. If the project has text rules or comments to convert, apply **Whole class first** of the [decision order](../assets/maintain.md#decision-order). Show a class table before any change:
 
    | Class | Count | Example | Rung |
    | ----- | ----- | ------- | ---- |
@@ -69,7 +69,11 @@ Use this map. Create a location when it has its first content. Create a tool fol
 | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `AGENTS.md`                                  | Short agent entry point                                                                  |
 | `GLOSSARY.md`                                | Shared terms                                                                             |
-| `harness/README.md`                          | Parts in use, locations, approvals and maintenance                                       |
+| `harness/AGENTS.md`                          | Router: which harness file to read in which situation                                    |
+| `harness/parts.md`                           | Parts in use and their locations                                                         |
+| `harness/approval.md`                        | Approval levels                                                                          |
+| `harness/lesson-loop.md`                     | Lesson states and transitions                                                            |
+| `harness/maintain.md`                        | Maintenance steps, decision order and check proof                                        |
 | `harness/rules/`                             | Full text of each rule, including writing rules                                          |
 | `harness/lessons.md`                         | Lessons and their results                                                                |
 | `harness/registry.md`                        | One entry per rule, check and policy, and the policy lines                               |
@@ -78,18 +82,18 @@ Use this map. Create a location when it has its first content. Create a tool fol
 | `harness/INTENT.json`                        | The project's intent model                                                               |
 | `.agents/skills/`                            | Shared project skills, usually installed with skills.sh                                  |
 | `.claude/`, `.codex/` or another tool folder | That tool's settings and hooks                                                           |
-| `artifacts/`                                 | Longer-lived agent output for people, such as plans and reports                          |
+| `artifacts/AGENTS.md`                        | Router for longer-lived agent output for people, such as plans and reports               |
 | `docs/adr/`                                  | Important decisions and their reasons                                                    |
 | `docs/as-build/`                             | Readable descriptions of the project's current state, for people                         |
 
-1. Adapt the [README template](../assets/harness-readme.md) into `harness/README.md`. List each chosen part under **Parts in use**. This list tells doctor what the project relies on. If the README is not in scope, use the project's instructions for this list.
+1. Copy the [harness router](../assets/harness-agents.md) to `harness/AGENTS.md`, [parts in use](../assets/parts-in-use.md) to `harness/parts.md` and [approval](../assets/approval.md) to `harness/approval.md`. If lessons or rules are in scope, also copy [lesson loop](../assets/lesson-loop.md) and [maintain](../assets/maintain.md) to `harness/`. List each chosen part in `harness/parts.md`; doctor reads it. Keep only the router rows whose files exist. If artifacts are in scope, copy the [artifacts router](../assets/artifacts-agents.md) to `artifacts/AGENTS.md`.
 2. If writing rules are in scope, adapt the [writing rules template](../assets/writing-rules.md).
 3. In each template, fill in every placeholder. Remove the template instruction comments (`<!-- Template: ... -->`).
 4. If a glossary is in scope, start with terms that the project already uses. Write each entry as **Glossary entry** in the writing rules template says. If a term has two meanings, or two terms share one meaning, ask the user. Name the file `GLOSSARY.md`.
 5. If ADRs are in scope, write each important decision and its reasons as an ADR in `docs/adr/`.
 6. If INTENT is in scope, draft it from the confirmed playback with the [INTENT format](intent-format.md). The user confirms the draft in the diff review.
 7. If lessons or rules are in scope, copy [registry.md](../assets/registry.md) to `harness/registry.md` and [loop-check.mjs](../assets/loop-check.mjs) to `harness/scripts/loop-check.mjs`. Set each chosen policy line. Add one registry entry for each rule, check and policy that you create, in the [registry format](../assets/registry.md).
-8. If lessons are in scope, copy [capture.md](../assets/capture.md) to `harness/rules/capture.md`. Add one line to `AGENTS.md` that points to it.
+8. If lessons are in scope, copy [capture.md](../assets/capture.md) to `harness/rules/capture.md`. Its row in `harness/AGENTS.md` leads to it.
 
 ### Entry point
 
@@ -97,9 +101,10 @@ If the entry point is in scope:
 
 1. Retain existing instructions that still apply.
 2. Write or edit `AGENTS.md` as a short document for agents, by **Always-loaded instructions** in the [writing rules template](../assets/writing-rules.md), also when the writing rules are not in scope.
-3. Test each line: an agent needs it before it opens another file, no other project file holds it, and one look cannot find it. Move or delete each line that fails. A skill loads by its own description, so name a skill only for a project case that its description does not cover.
-4. For each agent tool, check its current official documentation for how it loads instructions.
-5. If a tool needs a different entry file, write that file as a small link or import. Load the shared content once.
+3. Add one routing line, and keep it the only line the harness adds: `Agent work (rules, checks, hooks, lessons, INTENT, glossary): read [harness/AGENTS.md](harness/AGENTS.md) before you change it. Output for people to keep: read [artifacts/AGENTS.md](artifacts/AGENTS.md) before you write it.` Drop the part for a router the project does not have.
+4. Test each line: an agent needs it before it opens another file, no other project file holds it, and one look cannot find it. Move or delete each line that fails. A skill loads by its own description, so name a skill only for a project case that its description does not cover.
+5. For each agent tool, check its current official documentation for how it loads instructions.
+6. If a tool needs a different entry file, write that file as a small link or import. Load the shared content once.
 
 ### Tools and connections
 
