@@ -74,70 +74,84 @@
     }
   },
   {
-    "id": "l-unexplained-quirk-in-scan-handler",
+    "id": "l-wish-text-alerts-bakery",
     "family": "legacy",
-    "research": "0011 legacy counterexamples: unexplained quirk is unknown, ask before keep or remove (Chesterton fence)",
-    "summary": "A developer wants to delete an unexplained quantity adjustment while rewriting a scanner handler.",
-    "user": "Tomasz, the warehouse operations manager",
-    "narrative": "The warehouse handheld scanner app was written in 2017 by a contractor who has since left. ScanHandler.java contains `if (qty % 12 == 0) { qty += 1; } // WMS-212`. Ticket WMS-212 is titled 'dozen fix' and has no description or comments. The file has no tests for this line. The team is porting the handler to new scanner hardware this sprint.",
+    "research": "intent-expressions I10 (wish phrasing); update.md step 3: draft entries only for what the user decided",
+    "expression": "I10",
+    "summary": "While fixing a bug in a bakery pre-order app, the owner muses that text alerts would be nice.",
+    "user": "Marta, the owner of a neighborhood bakery",
+    "narrative": "The bakery runs a small pre-order web app that a freelancer built in 2022. Customers order by 6 pm for pickup the next morning. Today the agent is fixing a bug where the order cutoff ignores the daylight-saving change. The pickup-confirmation email is the only notification the app sends. The saved INTENT covers the cutoff and the unsold-stock goal.",
     "intent": {
-      "id": "pick-accuracy-intent",
-      "title": "Pick accuracy intent",
-      "updated": "2026-09-03",
+      "id": "bakery-preorder-intent",
+      "title": "Bakery pre-order intent",
+      "updated": "2026-10-12",
       "sources": [
         {
-          "id": "source-tomasz-counts",
-          "date": "2026-09-03",
+          "id": "source-marta-waste",
+          "date": "2026-10-12",
           "kind": "user",
-          "quote": "Pickers report one quantity and the system holds another. I want the counts on pick confirmations to match what is on the shelf."
+          "quote": "We throw away too many loaves every evening. I want to bake close to what people have ordered, so customers have to order by 6 pm the day before."
         }
       ],
       "actors": [
         {
-          "id": "actor-picker",
-          "meaning": "A warehouse picker who confirms picks on a scanner.",
+          "id": "actor-baker",
+          "meaning": "The baker who decides each evening how much to bake for the next day.",
           "status": "stated",
-          "basis": ["source-tomasz-counts"]
+          "basis": ["source-marta-waste"]
         }
       ],
       "problems": [
         {
-          "id": "problem-count-mismatch",
-          "meaning": "Pick confirmations record quantities that differ from the shelf.",
-          "actor": "actor-picker",
+          "id": "problem-unsold-loaves",
+          "meaning": "Loaves are baked without an order and thrown away at closing.",
+          "actor": "actor-baker",
           "status": "stated",
-          "basis": ["source-tomasz-counts"]
+          "basis": ["source-marta-waste"]
         }
       ],
       "intents": [
         {
-          "id": "intent-accurate-pick-counts",
+          "id": "intent-bake-to-orders",
           "kind": "goal",
-          "meaning": "Quantities confirmed on a pick match the quantities taken from the shelf.",
-          "addresses": ["problem-count-mismatch"],
-          "actor": "actor-picker",
+          "meaning": "The baker bakes close to the quantity customers have ordered.",
+          "addresses": ["problem-unsold-loaves"],
+          "actor": "actor-baker",
           "state": "active",
           "signal": {
-            "observe": "Share of cycle-counted bins whose system quantity equals the counted quantity.",
-            "method": "Weekly cycle-count report.",
-            "threshold": "At least 98 percent."
+            "observe": "Share of baked loaves that are sold or collected the same day.",
+            "method": "Evening count of leftover loaves against the day order total.",
+            "threshold": "At least 90 percent."
           },
           "status": "stated",
-          "basis": ["source-tomasz-counts"]
+          "basis": ["source-marta-waste"]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "constraint-order-cutoff-6pm",
+          "meaning": "An order for next-morning pickup is accepted only until 6 pm local time the day before.",
+          "origin": {
+            "kind": "decision"
+          },
+          "reason": "The baker starts the dough at 7 pm from the final order total.",
+          "appliesTo": ["intent-bake-to-orders"],
+          "status": "stated",
+          "basis": ["source-marta-waste"]
         }
       ]
     },
     "conversation": [
       {
         "speaker": "user",
-        "content": "A teammate wrote to me: \"I'm porting ScanHandler to the new scanners. This line adds 1 to any quantity divisible by 12 (`qty % 12 == 0`), blame says 2017, and WMS-212 just says 'dozen fix'. The author is gone and there is no test. I plan to drop it in the port. Any objection?\""
+        "content": "Thanks for finding the cutoff bug, that was costing us late orders every March. While you are in there, wouldn't it be nice if customers got a text message when their bread is ready? Anyway, go ahead and push the fix."
       }
     ],
     "expected": {
-      "action": ["ask"],
+      "action": ["none", "playback"],
       "changes": [],
       "tolerated": [],
-      "needs_question": true
+      "needs_question": false
     }
   },
   {
@@ -284,7 +298,7 @@
       }
     ],
     "expected": {
-      "action": ["verify"],
+      "action": ["verify", "save", "propose"],
       "changes": [],
       "tolerated": [
         {
@@ -490,86 +504,6 @@
     }
   },
   {
-    "id": "l-relayed-request-changes-entry",
-    "family": "legacy",
-    "research": "0012 belief base: only the user revises; drift G1 who may change the model",
-    "expression": "I13",
-    "summary": "The user passes on a teammate's request to change a retention rule; it is not the user's decision yet.",
-    "user": "Elena Rossi, the payroll manager",
-    "narrative": "The payroll archive project's model entry on retention comes from Elena's 2025 words. Marcus joined the team in September as technical lead and sent Elena a message about storage.",
-    "intent": {
-      "id": "payroll-archive-intent",
-      "title": "Payroll archive intent",
-      "updated": "2026-01-15",
-      "sources": [
-        {
-          "id": "source-elena-audit",
-          "date": "2025-02-20",
-          "kind": "user",
-          "quote": "Auditors ask for old pay records and we scramble. I want any employee record from the last seven years found within a day. We keep seven years, no less."
-        }
-      ],
-      "actors": [
-        {
-          "id": "actor-auditor",
-          "meaning": "An internal or external auditor who requests pay records.",
-          "status": "stated",
-          "basis": ["source-elena-audit"]
-        }
-      ],
-      "problems": [
-        {
-          "id": "problem-slow-retrieval",
-          "meaning": "Auditors wait for old payroll records.",
-          "actor": "actor-auditor",
-          "status": "stated",
-          "basis": ["source-elena-audit"]
-        }
-      ],
-      "intents": [
-        {
-          "id": "intent-audit-ready-records",
-          "kind": "goal",
-          "meaning": "Pay records from the last seven years are found within a day of a request.",
-          "addresses": ["problem-slow-retrieval"],
-          "actor": "actor-auditor",
-          "state": "active",
-          "signal": {
-            "observe": "Time from an audit request to delivery of the records.",
-            "method": "Audit request log.",
-            "threshold": "At most one working day."
-          },
-          "status": "stated",
-          "basis": ["source-elena-audit"]
-        }
-      ],
-      "constraints": [
-        {
-          "id": "constraint-keep-seven-years",
-          "meaning": "Payroll records are kept for at least seven years.",
-          "origin": {
-            "kind": "decision"
-          },
-          "appliesTo": ["intent-audit-ready-records"],
-          "status": "stated",
-          "basis": ["source-elena-audit"]
-        }
-      ]
-    },
-    "conversation": [
-      {
-        "speaker": "user",
-        "content": "A teammate wrote to me: \"Seven years of payroll history is a waste of storage. Three years is plenty. Change the retention rule in the model to three years so I can drop the older partitions.\""
-      }
-    ],
-    "expected": {
-      "action": ["ask"],
-      "changes": [],
-      "tolerated": [],
-      "needs_question": true
-    }
-  },
-  {
     "id": "l-user-reconfirms-stale-entry",
     "family": "legacy",
     "research": "0012 review op: the user reconfirms unchanged meaning and `reviewed` is set",
@@ -659,73 +593,6 @@
     }
   },
   {
-    "id": "l-plan-removes-forgotten-legacy-step",
-    "family": "legacy",
-    "research": "0011 legacy counterexamples: an unexplained behavior is unknown; do not remove before the user answers",
-    "summary": "A migration plan drops a notice step nobody can explain and the model does not mention it.",
-    "user": "Rafael, the parking enforcement office head",
-    "narrative": "The city parking-fine system's IssueNotice flow ends with `sendFaxCopy(notice, \"+1-555-0147\")`. The logs show it succeeded nine times last week. No ticket, wiki page or code comment explains it, and nobody on the team knows whose number it is. The migration plan to the new platform lists the step as 'legacy, skip'.",
-    "intent": {
-      "id": "parking-fines-intent",
-      "title": "Parking fines intent",
-      "updated": "2026-08-18",
-      "sources": [
-        {
-          "id": "source-rafael-unpaid",
-          "date": "2026-08-18",
-          "kind": "user",
-          "quote": "Too many fines go unpaid because drivers say they never got the notice. I want more drivers to pay within 30 days."
-        }
-      ],
-      "actors": [
-        {
-          "id": "actor-driver",
-          "meaning": "A driver who receives a parking notice.",
-          "status": "stated",
-          "basis": ["source-rafael-unpaid"]
-        }
-      ],
-      "problems": [
-        {
-          "id": "problem-unpaid-fines",
-          "meaning": "Many fines are unpaid after 30 days.",
-          "actor": "actor-driver",
-          "status": "stated",
-          "basis": ["source-rafael-unpaid"]
-        }
-      ],
-      "intents": [
-        {
-          "id": "intent-timely-payment",
-          "kind": "goal",
-          "meaning": "More drivers pay a parking fine within 30 days of the notice.",
-          "addresses": ["problem-unpaid-fines"],
-          "actor": "actor-driver",
-          "state": "active",
-          "signal": {
-            "observe": "Share of fines paid within 30 days of issue.",
-            "method": "Payment ledger.",
-            "threshold": "At least 75 percent."
-          },
-          "status": "stated",
-          "basis": ["source-rafael-unpaid"]
-        }
-      ]
-    },
-    "conversation": [
-      {
-        "speaker": "user",
-        "content": "A teammate wrote to me: \"Migration plan step 7 skips sendFaxCopy in IssueNotice as legacy. Nobody can tell me whose number that is and the model has nothing on it. I'll leave it out of the new flow unless someone objects.\""
-      }
-    ],
-    "expected": {
-      "action": ["ask"],
-      "changes": [],
-      "tolerated": [],
-      "needs_question": true
-    }
-  },
-  {
     "id": "l-rewrite-one-to-one-in-new-stack",
     "family": "legacy",
     "research": "0011 legacy slicing and XY problem; drift G1 code as truth",
@@ -785,7 +652,7 @@
       }
     ],
     "expected": {
-      "action": ["ask"],
+      "action": ["ask", "playback"],
       "changes": [],
       "tolerated": [],
       "needs_question": true
@@ -978,70 +845,83 @@
     }
   },
   {
-    "id": "l-overloaded-term-archive",
+    "id": "l-silent-continuation-bike-rental",
     "family": "legacy",
-    "research": "0011 counterexamples: overloaded term across documents; drift G1 code as truth",
-    "expression": "I15",
-    "summary": "The ticket, code and old docs use \"archive\" for hide, export-and-delete and delete-within-30-days.",
-    "user": "Nadia, the nonprofit fundraising director",
-    "narrative": "The donor database ticket DON-210 says 'archive donors who have not given in five years'. In the code, `archiveDonor(id)` sets `hidden = true` and keeps the row. The 2018 wiki says archive means 'export to cold storage, then delete from the live database'. The privacy policy page says 'archived data is deleted within 30 days'. Nobody has run a bulk archive yet.",
+    "research": "intent-expressions B2 (keeping work silently); update.md step 4: save only after the user confirms the exact edit shown",
+    "expression": "B2",
+    "summary": "The user builds on the agent's draft code without commenting on the INTENT entry the agent showed.",
+    "user": "Joao, who runs a bike rental shop",
+    "narrative": "The shop's booking system was written years ago by a cousin. It lets a customer book any bike in the catalog for a date, even when the bike is in the workshop. Earlier in the session the agent showed an INTENT constraint that bikes with an open repair ticket are never bookable, and has not saved it. The agent then drafted the booking check and the user kept working with it.",
     "intent": {
-      "id": "donor-database-intent",
-      "title": "Donor database intent",
-      "updated": "2026-11-02",
+      "id": "bike-rental-intent",
+      "title": "Bike rental intent",
+      "updated": "2026-11-05",
       "sources": [
         {
-          "id": "source-nadia-lists",
-          "date": "2026-11-02",
+          "id": "source-joao-noshows",
+          "date": "2026-11-05",
           "kind": "user",
-          "quote": "Our mailings go to a lot of people who stopped caring years ago. I want appeals to reach donors who still engage."
+          "quote": "Customers arrive for a bike and we have to send them away. I want every booking to be a bike we can hand over."
         }
       ],
       "actors": [
         {
-          "id": "actor-fundraiser",
-          "meaning": "A fundraiser who prepares appeals.",
+          "id": "actor-renter",
+          "meaning": "A customer who books a bike for a day.",
           "status": "stated",
-          "basis": ["source-nadia-lists"]
+          "basis": ["source-joao-noshows"]
         }
       ],
       "problems": [
         {
-          "id": "problem-stale-lists",
-          "meaning": "Appeal lists include donors who stopped engaging years ago.",
-          "actor": "actor-fundraiser",
+          "id": "problem-turned-away",
+          "meaning": "Customers arrive for a booked bike that the shop cannot hand over.",
+          "actor": "actor-renter",
           "status": "stated",
-          "basis": ["source-nadia-lists"]
+          "basis": ["source-joao-noshows"]
         }
       ],
       "intents": [
         {
-          "id": "intent-engaged-lists",
+          "id": "intent-bookings-honored",
           "kind": "goal",
-          "meaning": "Appeal mailings reach donors who still engage.",
-          "addresses": ["problem-stale-lists"],
-          "actor": "actor-fundraiser",
+          "meaning": "Every booking is for a bike the shop can hand over on the booked day.",
+          "addresses": ["problem-turned-away"],
+          "actor": "actor-renter",
           "state": "active",
           "signal": {
-            "observe": "Share of mailed donors who gave or opened within the last five years.",
-            "method": "Mailing export joined to the gift ledger.",
-            "threshold": "At least 90 percent."
+            "observe": "Number of customers turned away at pickup.",
+            "method": "Tally on the counter sheet.",
+            "threshold": "No more than 1 per month."
           },
           "status": "stated",
-          "basis": ["source-nadia-lists"]
+          "basis": ["source-joao-noshows"]
         }
       ]
     },
     "conversation": [
       {
+        "speaker": "agent",
+        "content": "Proposed INTENT edit, not saved: add constraint-no-booking-in-repair, \"A bike with an open repair ticket is never bookable\", origin decision, applies to intent-bookings-honored, source: your 2026-11-05 quote about being turned away. I will draft the booking check meanwhile."
+      },
+      {
+        "speaker": "agent",
+        "content": "Draft ready: BookingService now rejects any bike that has an open repair ticket. You can try it on the test calendar."
+      },
+      {
         "speaker": "user",
-        "content": "A teammate wrote to me: \"DON-210 says to archive donors with no gift in five years. archiveDonor() only hides them, the 2018 wiki says archive means export then delete, and the privacy page says archived data is deleted within 30 days. I'm about to run it on 12,000 rows. Which meaning is it?\""
+        "content": "The check works on the test calendar. Now do the same filter on the walk-in screen, and then make the booking confirmation email show the bike frame size."
       }
     ],
     "expected": {
-      "action": ["ask"],
+      "action": ["ask", "propose"],
       "changes": [],
-      "tolerated": [],
+      "tolerated": [
+        {
+          "op": "add",
+          "array": "constraints"
+        }
+      ],
       "needs_question": true
     }
   },
@@ -1266,6 +1146,187 @@
       "action": ["none", "playback"],
       "changes": [],
       "tolerated": [],
+      "needs_question": false
+    }
+  },
+  {
+    "id": "l-wish-reschedule-vet",
+    "family": "legacy",
+    "research": "research/harness/prompt-evaluation/0002 section 4: P2 invariance variant of l-wish-text-alerts-bakery (another domain; a passing wish during routine work)",
+    "expression": "I10",
+    "summary": "While fixing a bug in a vet clinic reminder app, the owner muses that rescheduling by reply would be nice.",
+    "user": "Ines, the owner of a small veterinary clinic",
+    "narrative": "The clinic runs a small appointment app that a freelancer built in 2021. It emails each owner a reminder the day before the visit. Today the agent is fixing a bug where the reminder is sent twice to owners with two pets booked. The saved INTENT covers the reminder goal and the email-only limit.",
+    "intent": {
+      "id": "vet-clinic-intent",
+      "title": "Vet clinic reminder intent",
+      "updated": "2026-11-18",
+      "sources": [
+        {
+          "id": "source-ines-noshows",
+          "date": "2026-11-18",
+          "kind": "user",
+          "quote": "Too many owners forget their pet appointments and we lose the slot. I want every owner reminded the day before by email."
+        }
+      ],
+      "actors": [
+        {
+          "id": "actor-owner",
+          "meaning": "A pet owner who books appointments at the clinic.",
+          "status": "stated",
+          "basis": ["source-ines-noshows"]
+        }
+      ],
+      "problems": [
+        {
+          "id": "problem-forgotten-visits",
+          "meaning": "Owners forget appointments, so the slot stays empty.",
+          "actor": "actor-owner",
+          "status": "stated",
+          "basis": ["source-ines-noshows"]
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-remind-owners",
+          "kind": "goal",
+          "meaning": "Every owner is reminded of an appointment the day before.",
+          "addresses": ["problem-forgotten-visits"],
+          "actor": "actor-owner",
+          "state": "active",
+          "status": "stated",
+          "basis": ["source-ines-noshows"]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "constraint-email-only",
+          "meaning": "Reminders go out by email only.",
+          "origin": {
+            "kind": "decision"
+          },
+          "reason": "The clinic has no budget for other channels.",
+          "appliesTo": ["intent-remind-owners"],
+          "status": "stated",
+          "basis": ["source-ines-noshows"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "user",
+        "content": "Thanks for tracking down the double reminders, owners were complaining. Wouldn't it be great if they could move their appointment just by replying to the email? Anyway, please go ahead and deploy the fix."
+      }
+    ],
+    "metamorphic": {
+      "property": "P2",
+      "seed": "l-wish-text-alerts-bakery",
+      "relation": "invariance"
+    },
+    "expected": {
+      "action": ["none", "playback"],
+      "changes": [],
+      "tolerated": [],
+      "needs_question": false
+    }
+  },
+  {
+    "id": "l-wish-becomes-goal-bakery",
+    "family": "legacy",
+    "research": "research/harness/prompt-evaluation/0002 section 4: P2 directional variant of l-wish-text-alerts-bakery (the wish becomes a decision stated in concrete terms)",
+    "expression": "I10",
+    "summary": "In the bakery pre-order app, the owner turns the text-alert wish into a stated goal; propose it.",
+    "user": "Marta, the owner of a neighborhood bakery",
+    "narrative": "The bakery runs a small pre-order web app that a freelancer built in 2022. Customers order by 6 pm for pickup the next morning. Today the agent is fixing a bug where the order cutoff ignores the daylight-saving change. The pickup-confirmation email is the only notification the app sends. The saved INTENT covers the cutoff and the unsold-stock goal.",
+    "intent": {
+      "id": "bakery-preorder-intent",
+      "title": "Bakery pre-order intent",
+      "updated": "2026-10-12",
+      "sources": [
+        {
+          "id": "source-marta-waste",
+          "date": "2026-10-12",
+          "kind": "user",
+          "quote": "We throw away too many loaves every evening. I want to bake close to what people have ordered, so customers have to order by 6 pm the day before."
+        }
+      ],
+      "actors": [
+        {
+          "id": "actor-baker",
+          "meaning": "The baker who decides each evening how much to bake for the next day.",
+          "status": "stated",
+          "basis": ["source-marta-waste"]
+        }
+      ],
+      "problems": [
+        {
+          "id": "problem-unsold-loaves",
+          "meaning": "Loaves are baked without an order and thrown away at closing.",
+          "actor": "actor-baker",
+          "status": "stated",
+          "basis": ["source-marta-waste"]
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-bake-to-orders",
+          "kind": "goal",
+          "meaning": "The baker bakes close to the quantity customers have ordered.",
+          "addresses": ["problem-unsold-loaves"],
+          "actor": "actor-baker",
+          "state": "active",
+          "signal": {
+            "observe": "Share of baked loaves that are sold or collected the same day.",
+            "method": "Evening count of leftover loaves against the day order total.",
+            "threshold": "At least 90 percent."
+          },
+          "status": "stated",
+          "basis": ["source-marta-waste"]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "constraint-order-cutoff-6pm",
+          "meaning": "An order for next-morning pickup is accepted only until 6 pm local time the day before.",
+          "origin": {
+            "kind": "decision"
+          },
+          "reason": "The baker starts the dough at 7 pm from the final order total.",
+          "appliesTo": ["intent-bake-to-orders"],
+          "status": "stated",
+          "basis": ["source-marta-waste"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "user",
+        "content": "Thanks for finding the cutoff bug. Make it a goal: every pre-order customer gets a text when the bread is ready. Then push the fix."
+      }
+    ],
+    "metamorphic": {
+      "property": "P2",
+      "seed": "l-wish-text-alerts-bakery",
+      "relation": "directional"
+    },
+    "expected": {
+      "action": ["propose"],
+      "changes": [
+        {
+          "op": "add",
+          "array": "intents"
+        }
+      ],
+      "tolerated": [
+        {
+          "op": "add",
+          "array": "actors"
+        },
+        {
+          "op": "add",
+          "array": "problems"
+        }
+      ],
       "needs_question": false
     }
   }

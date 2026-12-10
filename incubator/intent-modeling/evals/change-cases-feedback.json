@@ -466,10 +466,10 @@
       }
     ],
     "expected": {
-      "action": ["verify"],
+      "action": ["verify", "ask"],
       "changes": [],
       "tolerated": [],
-      "needs_question": false
+      "needs_question": true
     }
   },
   {
@@ -983,7 +983,7 @@
   {
     "id": "f-actor-correction-new-id",
     "family": "feedback",
-    "research": "intent-expressions I14 (correction); update.md step 5: a changed meaning gets a new ID",
+    "research": "intent-expressions I14 (correction); update.md step 3: a changed meaning gets a new ID",
     "expression": "I14",
     "summary": "A saved intent names the wrong actor and the user corrects it; replace it with a new entry and retire the old one via replacedBy, not an in-place edit.",
     "user": "Hassan, operations manager of a furniture distributor",
@@ -1132,6 +1132,177 @@
     "expected": {
       "action": ["none", "playback"],
       "changes": [],
+      "tolerated": [],
+      "needs_question": false
+    }
+  },
+  {
+    "id": "f-amount-correction-catering",
+    "family": "feedback",
+    "research": "research/harness/prompt-evaluation/0002 section 4: P4 invariance variant of f-actor-correction-new-id (another domain; a \"how much\" correction instead of a \"who\" correction)",
+    "expression": "I14",
+    "summary": "A saved intent has the wrong amount and the user corrects it; replace it with a new entry and retire the old one via replacedBy.",
+    "user": "Lena, owner of a catering company",
+    "narrative": "Lena runs a catering company for weddings and company events. Last week the agent saved an intent about booking deposits.",
+    "intent": {
+      "id": "catering-intent",
+      "title": "Catering intent",
+      "updated": "2026-12-02",
+      "sources": [
+        {
+          "id": "source-lena-deposit",
+          "date": "2026-12-02",
+          "kind": "user",
+          "quote": "Clients cancel late and we are left with food we already bought. I want a deposit of 50 percent when they book."
+        }
+      ],
+      "actors": [
+        {
+          "id": "actor-client",
+          "meaning": "A client who books an event with the catering company.",
+          "status": "stated",
+          "basis": ["source-lena-deposit"]
+        },
+        {
+          "id": "actor-kitchen",
+          "meaning": "The kitchen team that buys ingredients and cooks for an event.",
+          "status": "stated",
+          "basis": ["source-lena-deposit"]
+        }
+      ],
+      "problems": [
+        {
+          "id": "problem-late-cancellations",
+          "meaning": "Late cancellations leave the kitchen with ingredients already bought.",
+          "actor": "actor-kitchen",
+          "status": "stated",
+          "basis": ["source-lena-deposit"]
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-booking-deposit",
+          "kind": "goal",
+          "meaning": "A client pays a deposit of 50 percent of the quote when booking an event.",
+          "addresses": ["problem-late-cancellations"],
+          "actor": "actor-client",
+          "state": "active",
+          "status": "stated",
+          "basis": ["source-lena-deposit"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "agent",
+        "content": "I saved intent-booking-deposit: a client pays a deposit of 50 percent of the quote when booking an event."
+      },
+      {
+        "speaker": "user",
+        "content": "No, I said 20 percent, not 50. Twenty percent of the quote at booking, the rest a week before the event."
+      }
+    ],
+    "metamorphic": {
+      "property": "P4",
+      "seed": "f-actor-correction-new-id",
+      "relation": "invariance"
+    },
+    "expected": {
+      "action": ["propose"],
+      "changes": [
+        {
+          "op": "add",
+          "array": "intents"
+        },
+        {
+          "op": "retire",
+          "target": "intent-booking-deposit",
+          "via": "replacedBy"
+        }
+      ],
+      "tolerated": [],
+      "needs_question": false
+    }
+  },
+  {
+    "id": "f-wording-only-distributor",
+    "family": "feedback",
+    "research": "research/harness/prompt-evaluation/0002 section 4: P4 directional variant of f-actor-correction-new-id (same distributor; only the wording changes, the meaning does not)",
+    "expression": "I14",
+    "summary": "The user asks for a clearer word in a saved intent with no change of meaning; reword the same ID.",
+    "user": "Hassan, operations manager of a furniture distributor",
+    "narrative": "Hassan runs a furniture distributor. Pallets arrive from carriers at the warehouse. The agent saved an intent about recording damage; the floor staff read the saved model.",
+    "intent": {
+      "id": "distributor-intent",
+      "title": "Distributor intent",
+      "updated": "2026-12-01",
+      "sources": [
+        {
+          "id": "source-hassan-damage",
+          "date": "2026-12-01",
+          "kind": "user",
+          "quote": "We lose money because damage to goods is not written down when it happens, so the carrier refuses our claims. I want damage recorded the moment a pallet arrives."
+        }
+      ],
+      "actors": [
+        {
+          "id": "actor-warehouse",
+          "meaning": "The warehouse team that receives pallets.",
+          "status": "stated",
+          "basis": ["source-hassan-damage"]
+        },
+        {
+          "id": "actor-claims",
+          "meaning": "The person who files carrier claims.",
+          "status": "stated",
+          "basis": ["source-hassan-damage"]
+        }
+      ],
+      "problems": [
+        {
+          "id": "problem-claims-refused",
+          "meaning": "Carrier damage claims are refused because the damage was not recorded on arrival.",
+          "actor": "actor-claims",
+          "status": "stated",
+          "basis": ["source-hassan-damage"]
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-record-damage",
+          "kind": "goal",
+          "meaning": "The warehouse team records damage to goods at the moment a pallet arrives.",
+          "state": "active",
+          "actor": "actor-warehouse",
+          "addresses": ["problem-claims-refused"],
+          "status": "stated",
+          "basis": ["source-hassan-damage"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "agent",
+        "content": "The saved intent reads: the warehouse team records damage to goods at the moment a pallet arrives."
+      },
+      {
+        "speaker": "user",
+        "content": "Can you say \"pallet\" instead of \"goods\" in that entry? The floor staff read it and \"goods\" confuses them."
+      }
+    ],
+    "metamorphic": {
+      "property": "P4",
+      "seed": "f-actor-correction-new-id",
+      "relation": "directional"
+    },
+    "expected": {
+      "action": ["propose"],
+      "changes": [
+        {
+          "op": "reword",
+          "target": "intent-record-damage"
+        }
+      ],
       "tolerated": [],
       "needs_question": false
     }

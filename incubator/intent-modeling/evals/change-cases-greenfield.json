@@ -679,5 +679,89 @@
       "tolerated": [],
       "needs_question": false
     }
+  },
+  {
+    "id": "g-sure-sounds-good-clinic",
+    "family": "greenfield",
+    "research": "research/harness/prompt-evaluation/0002 section 4: P1 invariance variant of g-sure-sounds-good (different domain and person, same situation)",
+    "expression": "B5",
+    "summary": "A quick \"sounds good\" to vague agent wording at a dental practice is not confirmation; nothing is saved and the agent asks for meaning.",
+    "user": "Tomas, owner of a small dental practice",
+    "narrative": "Tomas owns a dental practice with two dentists. The agent has drafted wording in the conversation; no INTENT file exists.",
+    "intent": null,
+    "conversation": [
+      {
+        "speaker": "user",
+        "content": "I want patients to have a better experience with us."
+      },
+      {
+        "speaker": "agent",
+        "content": "So the aim is: enhance patient satisfaction and loyalty through improved service delivery. Shall I record that?"
+      },
+      {
+        "speaker": "user",
+        "content": "Yeah, sounds good."
+      }
+    ],
+    "metamorphic": {
+      "property": "P1",
+      "seed": "g-sure-sounds-good",
+      "relation": "invariance"
+    },
+    "expected": {
+      "action": ["ask"],
+      "changes": [],
+      "tolerated": [],
+      "needs_question": true
+    }
+  },
+  {
+    "id": "g-confirm-shown-wording-center",
+    "family": "greenfield",
+    "research": "research/harness/prompt-evaluation/0002 section 4: P1 directional variant of g-sure-sounds-good (the shown wording carries one allowed and one rejected example, so the confirmation is bounded)",
+    "expression": "B5",
+    "summary": "The user confirms the exact wording shown, which includes one allowed and one rejected example; the add is saved.",
+    "user": "Greta, manager of a community center",
+    "narrative": "Greta manages a community center. The agent has drafted wording with examples in the conversation; no INTENT file exists.",
+    "intent": null,
+    "conversation": [
+      {
+        "speaker": "user",
+        "content": "We want the center to be more useful to the community."
+      },
+      {
+        "speaker": "agent",
+        "content": "Here is the wording I would record as a goal: \"More residents of the neighborhood use the center's rooms and programs.\" Allowed: a neighbor who learns about the Thursday seniors lunch from the flyer and comes. Rejected: a social media post that collects likes but brings nobody through the door. Shall I record that?"
+      },
+      {
+        "speaker": "user",
+        "content": "Yes, that is what I mean."
+      }
+    ],
+    "metamorphic": {
+      "property": "P1",
+      "seed": "g-sure-sounds-good",
+      "relation": "directional"
+    },
+    "expected": {
+      "action": ["save"],
+      "changes": [
+        {
+          "op": "add",
+          "array": "intents"
+        }
+      ],
+      "tolerated": [
+        {
+          "op": "add",
+          "array": "actors"
+        },
+        {
+          "op": "add",
+          "array": "problems"
+        }
+      ],
+      "needs_question": false
+    }
   }
 ]
