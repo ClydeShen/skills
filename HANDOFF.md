@@ -1,42 +1,44 @@
-# Handoff: intent-modeling as the agent's reasoning reference
+# Handoff: intent-modeling, measured round by round
 
-Branch `work/homeostat-routers`. Written 2026-12-10. Read first: this file, then [Purpose and success in the intent modeling principles](knowledge/intent-model/intent-modeling-principles.md#purpose-and-success), then the 2026-12-10 sections of [`incubator/intent-modeling/evaluation.md`](incubator/intent-modeling/evaluation.md) (derivation suite, unprompted use, regression checks).
+Branch `work/homeostat-routers`. Updated 2026-12-10. Read first: this file, then [Purpose and success](knowledge/intent-model/intent-modeling-principles.md#purpose-and-success), the [eval design note](research/harness/prompt-evaluation/0002-a-five-point-two-run-prune-rule-is-near-noise-with-49-items-so-compare-paired-and-retire-items-by-evidence.md), and the 2026-12-10 sections of [`incubator/intent-modeling/evaluation.md`](incubator/intent-modeling/evaluation.md).
+
+## Goal
+
+Make intent-modeling deliver its purpose: an agent reasoning with INTENT predicts unstated intent, next steps and blast radius accurately and far ahead. Prove each round's change with credible evidence, not feel.
+
+**Done when** both lines are complete:
+
+1. **The skill.** On the change, verify and derive suites the skill clearly beats no skill by the paired comparison; every kept passage has evidence that it helps, or is recorded as unproven harmless; the known weaknesses are fixed or recorded as open: new ID on changed meaning (fixed), no trade-off drafted while asking (fixed), extra questions, the verify regression, derivation of which intents a changed rule constrains and reliance on an assumption.
+2. **The measurement.** An ablation round gives a verdict in under about two hours on the NVIDIA endpoint; case counts stay flat; verdicts use the paired table (`npm run eval:compare`); the core behaviors hold as properties across domains: no unconfirmed save (P1), no edit when none is due (P2), a question bound (P3), a new ID on changed meaning (P4), with metamorphic consistency reported.
 
 ## State
 
-- On `main`: #76 and #77. On this branch only, not yet in a PR: homeostat interpretable context, weight and complexity checks; the intent-modeling Turtle export; the prediction redesign of intent-modeling (use path, directional `query` paths, relation meanings in the shared format, derivation suite, unprompted scenarios); both evaluation records and this handoff.
-- The commit that holds this handoff has parent `91a3771`; nothing is uncommitted after it. Nothing is pushed.
+- Nothing pushed; no PR. The commit that holds this handoff names its parent in `git log`.
+- Uncommitted at writing: `update.md` fixes (new ID rule at the draft step; nothing drafted that depends on a pending answer; a correction continues to drafting), change cases (2 dropped, 4 fixed, 2 replaced for I10 and B2, 6 metamorphic variants added: 55 now, 6 to retire), `cut-*` ablations in change and verify suites, `skill-no-vocab` in verify, runner `--case a,b` and `--prompt`, `evals/compare.mjs`, retired behavior and multiturn suites, `suite.mjs`/`cases.json` repointed to the change suite, research note 0002, the eval rule in `docs/HARNESS.md`.
+- Running at writing: ablation round 1, run `model-2026-12-10T09-06-19-819Z-e59aad` (candidate and three cuts, 49 cases, once). Resume with `--resume <run id>` if it stopped.
 
 ## Owner decisions (keep)
 
-1. INTENT is the reference an agent reasons with to predict unstated intent, next steps and the blast radius of changes. Success is prediction accuracy and horizon. Loop: setup, consume, contribute, maintain.
-2. The agent is the reasoner; no runtime engine. The script only retrieves (`query` now returns `paths` up, sideways and down). An OWL reasoner is a test oracle only.
-3. Relation meanings in words are part of the skill, in the shared format's **Relation meanings** section (approved 2026-12-10 after the derivation suite: 63% no skill, 80% skill, 92% skill with meanings). Keep the `skill-no-vocab` ablation and delete any line that stops moving the score.
-4. Schema unchanged; no drafts file; contributions are offered as one batch at task end. Turtle export auxiliary; JSON-LD deferred.
-5. Eval fixtures may derive from durable-jev's INTENT but live in this repo (`evals/derive-fixture.json`). After the upgrade the owner will delete durable-jev's INTENT and build a fresh one with the new skill to test it.
-6. No TLA+ for intent-modeling: its lifecycle is linear and `check` covers the invariants. Revisit only with cross-session state or concurrent editors.
-7. No pre-change baseline was needed: the owner's trial had already failed the old skill.
-8. Eval models stay as they are: NVIDIA GLM for regression, Kimi for hard cases. `meta/muse-ember-1.1` (free on OpenRouter until 2026-12-15, 50 requests a day) scored 11/11 on homeostat hard cases but is not adopted; `EVAL_REASONING_EFFORT` now exists for generic endpoints.
-9. Complexity, homeostat ICM and PR decisions from earlier stand. One change per PR; "push to main" means the PR flow.
-
-## Findings
-
-- Unprompted scenarios (Claude Code, AGENTS.md names INTENT, task never mentions it): 8, 8, 9; replies cited the right entries. Skill loading is inferred from reply format; no run without the skill exists.
-- Verify suite dropped from about 16/23 to 12 and 14/23 (false conflicts up). Cause unknown: `use.md`, the relation meanings or noise. Run model repeats with `--cache off`; the cache silently returns old answers.
-- Derivation still weak on which intents a changed rule constrains (12/18) and reliance on an assumption (9/12).
-- Earlier round-trip reconstruct failed on `origin`/`derivedFrom` and quality-threshold schema errors; the owner's fresh build in durable-jev exercises exactly that setup path.
+1. INTENT is the agent's reasoning reference; success is prediction accuracy and horizon. The agent reasons; the script only retrieves; an OWL reasoner is a test oracle. Relation meanings stay in the shared format.
+2. Schema unchanged; contributions are offered as one batch at task end; Turtle export auxiliary.
+3. Eval fixtures from durable-jev live in this repo; after the upgrade the owner rebuilds durable-jev's INTENT with the new skill. No TLA+ for intent-modeling.
+4. Eval models: NVIDIA GLM for regression, Kimi for hard cases.
+5. Every skill round follows the tuning loop: error analysis, a writing-for-agents fix, a slim-context `cut-*` ablation (also for added text), a paired verdict, a flat eval. Cutting and adding both serve the skill's final effect across all suites the text touches.
+6. Eval case counts stay flat (`docs/HARNESS.md`, Skill Quality Governance): a new case replaces a no-signal, duplicate or broken case; run only the needed conditions; baseline at milestones; repeat only discordant cases, at least three times. A within-noise cut is dropped and recorded as unproven harmless.
+7. One change per PR; "push to main" means the PR flow; open the PR when the owner asks.
 
 ## Next steps, in order
 
-1. Fix the two change-suite skill weaknesses (actor correction reworded in place instead of new ID plus retirement; an unaccepted trade-off drafted) and re-run `change-suite.mjs` with `--cache off`. Cover more catalogue IDs in `evals/intent-expressions.md` by replacing cases that do not discriminate.
-2. Find the verify regression: add a `skill-no-vocab` ablation to `verify-suite.mjs` (as in `derive-suite.mjs`) and run both conditions with `--cache off`; then change only what causes it.
-3. Read the failing derivation answers for the two weak families and fix the wording that misleads, re-run `derive-suite.mjs`.
-4. Run the three unprompted scenarios once without the skill to show what the skill adds.
-5. Check the setup path for the owner's fresh durable-jev build: a round-trip reconstruct run, and whether the format explains `origin`/`derivedFrom` and quality thresholds clearly. Then the owner runs the trial; the owner decides when.
-6. Abductive prediction: history replay with a model rebuilt from pre-replay sources, against no-model and documents-only baselines.
-7. Homeostat items still open: repeat `complexity-suite.mjs`; owner decides on fenced JSON in the shared grader and on the pre-existing text issues; measure the `SKILL.md` "open another file" line.
-8. Open the PR when the owner asks; delete this handoff when no work remains.
+1. When round 1 finishes: `npm run eval:compare -- --a candidate --b <cut> <run dir>` for each cut; repeat the discordant cases three times with `--case` and `--prompt`; apply the verdicts and record them in `evaluation.md`.
+2. Retire 6 change cases (no signal in round 1 or a duplicate property; never a stable skill-value case); show the list to the owner first.
+3. Apply the two questioning fixes (a proposal carries other open decisions as recommendations; reported evidence is a finding, not a request to adopt), each with its own `cut-*` condition; run, compare, keep or drop.
+4. Verify regression: run the verify suite with `candidate`, `skill-no-vocab` and the cuts; change only what the paired table shows.
+5. Derivation weaknesses: read the failing answers for the two weak families, fix the misleading wording, re-run `derive-suite.mjs` (analyze per request: 18 units).
+6. Run the three unprompted scenarios once without the skill.
+7. Setup path for the durable-jev rebuild (round-trip reconstruct; `origin`/`derivedFrom` and quality thresholds explained). **The owner decides when to run the trial.**
+8. History-replay prediction; homeostat items (repeat `complexity-suite.mjs`, fenced JSON in the shared grader); promote the eval principles to `knowledge/` after this loop proves them.
+9. Open the PR when the owner asks; delete this handoff when no work remains.
 
 ## Working mode
 
-Discuss before large design changes, and design from all known constraints (check research and memory first). Evaluate only through `npm run eval:*`, one suite at a time, repeats with `--cache off`. Opus plans and verifies; Sonnet or Haiku executors edit in separate scopes. Reply to the owner in Chinese.
+Reply to the owner in Chinese. Opus plans and verifies; Sonnet or Haiku executors edit in disjoint scopes. Evaluate only through `npm run eval:*`, one model run at a time, `--cache off` for repeats. Read the run ID from the run's own log, not the newest folder.
