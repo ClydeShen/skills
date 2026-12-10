@@ -14,11 +14,12 @@ Use the project's language rule for saved files.
 
 ## Select the path
 
-| Need                                                                                                       | Path                                                       |
-| ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Verify a requirement, epic, feature, story, plan or ticket: its description, acceptance examples and scope | Read [verify](references/judge.md) and follow it.          |
-| Say the user's intent back, or build or extend INTENT                                                      | Read [model](references/update.md) and follow it.          |
-| Execution feedback or evidence contradicts INTENT, or INTENT may be outdated                               | Read [maintain](references/intent-check.md) and follow it. |
+| Need                                                                                                       | Path                                                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Verify a requirement, epic, feature, story, plan or ticket: its description, acceptance examples and scope | Read [verify](references/judge.md) and follow it.                                                                                                                                                 |
+| Say the user's intent back, or build or extend INTENT                                                      | Read [model](references/update.md) and follow it.                                                                                                                                                 |
+| Execution feedback or evidence contradicts INTENT, or INTENT may be outdated                               | Read [maintain](references/intent-check.md) and follow it.                                                                                                                                        |
+| Export INTENT for an ontology viewer                                                                       | Run `node scripts/intent-export.mjs <INTENT file>` from this skill's folder and report the path it prints: a Turtle snapshot in the system temp folder. It does not belong in the project or Git. |
 
 Do each path that applies, without repeating a completed step. If the task is clear and routine, do the task without this process.
 

@@ -5,7 +5,7 @@ Branch `work/homeostat-routers`. Written 2026-12-10. Read first: this file, then
 ## State
 
 - On `main`: #76 (INTENT status is its least confirmed part, `b051c96`) and #77 (routers and the split of `harness-readme.md`, `3e91c04`). The owner is trying that version in another project.
-- On this branch only, not yet in a PR: the complexity part and its suite, `references/interpretable-context.md`, its links from `SKILL.md` Terms and the checklist, the audit fixes, the model README note, both evaluation records and this handoff. `origin/main` is merged in; the diff to `main` is only this work.
+- On this branch only, not yet in a PR: the intent-modeling Turtle export, the complexity part and its suite, `references/interpretable-context.md`, its links from `SKILL.md` Terms and the checklist, the audit fixes, the model README note, both evaluation records and this handoff. `origin/main` is merged in; the diff to `main` is only this work.
 - The commit that holds this handoff has the parent named in its own log; nothing is uncommitted after it.
 
 ## Owner decisions (keep)
@@ -15,7 +15,8 @@ Branch `work/homeostat-routers`. Written 2026-12-10. Read first: this file, then
 3. The first principle: an agent tells what to skip from the path, the file name or a router, never by reading the file.
 4. Suggestions only; no enforcement beyond the link check. Details were delegated to the agent.
 5. Complexity: one limit at the tool's official default for new, old and renovated code; a baseline holds old debt; split by responsibility, never for the score; no file-length limit by default; the limit changes only from retro evidence.
-6. One change per PR; "push to main" means the PR flow (PR, CI on three platforms, squash merge).
+6. INTENT export: a Turtle snapshot in the system temp folder under the INTENT file's name; never in the project or Git.
+7. One change per PR; "push to main" means the PR flow (PR, CI on three platforms, squash merge).
 
 ## Findings
 

@@ -21,7 +21,7 @@ The cases for the skill. The shared runner and [choice grader](../../../evals/ch
 | `companions/`          | Stand-in descriptions of other skills that `trigger.json` installs beside this one, so a near miss is tested with that skill present                                                                                                                                        |
 | `trigger.json`         | Cases that check when the skill starts, for `npm run eval:trigger`                                                                                                                                                                                                          |
 
-`package.test.mjs` checks that this skill and `homeostat` have the same INTENT format file, plus the format example and this project's INTENT. `intent-check.test.mjs` tests the check script. The suite test files test the graders, the fixtures and the model verifier: every embedded INTENT model must pass the check script with no errors.
+`package.test.mjs` checks that this skill and `homeostat` have the same INTENT format file, plus the format example and this project's INTENT. `intent-check.test.mjs` tests the check script. `intent-export.test.mjs` tests the export script. The suite test files test the graders, the fixtures and the model verifier: every embedded INTENT model must pass the check script with no errors.
 
 Run the synthetic replay:
 
