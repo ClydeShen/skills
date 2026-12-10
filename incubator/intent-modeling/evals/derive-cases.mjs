@@ -151,7 +151,7 @@ const FAMILIES = [
     blastRoots,
     blastIntents,
     (x) =>
-      `If ${x} changes, which intents are constrained by the rules that must change (${x} included if it is a constraint)?`,
+      `If ${x} changes, which intents are constrained by ${x} itself, if it is a constraint, or by a constraint that must change with it? Answer with intent IDs only.`,
   ],
   [
     'conflict-drop-intent',

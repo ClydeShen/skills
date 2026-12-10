@@ -15,7 +15,7 @@ Make intent-modeling deliver its purpose: an agent reasoning with INTENT predict
 
 - Nothing pushed; no PR. The commit that holds this handoff names its parent in `git log`; nothing is uncommitted after it.
 - Done 2026-12-10: ablation rounds 1 and 2 and the verify run, recorded in `evaluation.md` (offer-lessons and stall-review kept; the code-behavior sentence dropped; the three round-2 fixes reverted, no evidence; verify regression not shown, 65% within the 67–74% spread). `ABLATIONS` is empty; the `with` field reverts a passage to its earlier wording.
-- Open weaknesses: an extra question beside a proposal (`g-pivot-on-saved-model`), an invented assumption from reported evidence (`f-obstacle-rural-uploads`), a resolved obstacle without `resolvedBy`; metamorphic invariance 1/3 (paraphrase changes the outcome); false defects on clean verify requirements. Wording fixes did not move them: check the grading of these cases before the next text fix.
+- Open weaknesses: extra questions beside a proposal or after a passing remark (two placements and three wordings over rounds 2–3 showed no evidence; near noise on this model); false defects on clean verify requirements; metamorphic invariance must be read over repeated runs. Done 2026-12-11: the verify-label grading defect fixed; the derivation weak families were a question wording, now 18/18 and 12/12; relation meanings kept with evidence (16 vs 4).
 - Done 2026-12-11 with the owner's approval: the 6 no-signal cases retired (49 cases, 6 of them metamorphic variants); `p-after-agent-mistake` sets `question_allowed`.
 
 ## Owner decisions (keep)
@@ -30,12 +30,10 @@ Make intent-modeling deliver its purpose: an agent reasoning with INTENT predict
 
 ## Next steps, in order
 
-1. Extra questions after a passing remark or beside a proposal (the label defect is fixed; see the 2026-12-11 error analysis): find why the questioning rule does not hold, fix by the tuning loop; read metamorphic invariance over repeated runs.
-2. Derivation weaknesses: read the failing answers for the two weak families, fix the misleading wording, re-run `derive-suite.mjs` with `skill-no-vocab` (analyze per request: 18 units); this also settles the relation meanings.
-3. Run the three unprompted scenarios once without the skill.
-4. Setup path for the durable-jev rebuild (round-trip reconstruct; `origin`/`derivedFrom` and quality thresholds explained). **The owner decides when to run the trial.**
-5. History-replay prediction; homeostat items (repeat `complexity-suite.mjs`, fenced JSON in the shared grader); promote the eval principles to `knowledge/` after this loop proves them.
-6. Open the PR when the owner asks; delete this handoff when no work remains.
+1. Run the three unprompted scenarios once without the skill.
+2. Setup path for the durable-jev rebuild (round-trip reconstruct; `origin`/`derivedFrom` and quality thresholds explained). **The owner decides when to run the trial.**
+3. History-replay prediction; homeostat items (repeat `complexity-suite.mjs`, fenced JSON in the shared grader); promote the eval principles to `knowledge/` after this loop proves them.
+4. Open the PR when the owner asks; delete this handoff when no work remains.
 
 ## Working mode
 

@@ -56,6 +56,7 @@ The gain holds on a second model family.
 - Report `model-2026-12-10T05-43-19-885Z`. A first run (`…T05-26-42-322Z`) had two ambiguous question wordings: "which actors benefit" scored 0/12 in every condition, and "drop an intent" rewarded only the vocabulary's convention. Both questions now state what they ask.
 - The vocabulary helped most on blast radius over constraints without `appliesTo` and on dropped intents, rules the format stated only in field notes. The owner then moved it into the format as **Relation meanings**; the suite keeps a `skill-no-vocab` ablation.
 - Still weak with the vocabulary: which intents a changed rule constrains (12/18) and reliance on an assumption (9/12).
+- Re-run 2026-12-11 (`model-2026-12-10T19-26-11-935Z`) after the blast-intents question was reworded: its parenthetical "(X included if it is a constraint)" read as "list X", so answers held constraint IDs where the question asks for intents; it now says "Answer with intent IDs only". No skill 71% exact, skill without relation meanings 87%, skill 95% (precision 96%, recall 98%); blast intents 18/18 (was 12/18), reliance on an assumption 12/12. Paired by question: the skill beats no skill on 39 questions against 4, and the relation meanings help on 16 against 4 (p ≈ 0.01), so they stay with evidence. The two weak families of the first run were the question's wording, not the skill.
 - Limits: one model, one repeat, deductive questions only. It shows the agent can derive from the model when asked; the unprompted scenarios test whether it consults the model at all.
 
 ### Unprompted use (2026-12-10)
@@ -106,6 +107,17 @@ With the owner's approval, six cases that passed in every condition, the baselin
 - **Action label, a grading defect.** 26 failed answers over the three round reports failed only because they named `verify` where the case expected `none`, `playback` or `ask` (`l-small-nonprofit-identity` 9 times, `f-threshold-met-two-months` 5, `l-wish-*` 6, `l-silent-continuation-bike-rental` 4, `l-rewrite-one-to-one-in-new-stack` 2). The contract defines `verify` as judging the work against INTENT with INTENT unchanged, which is what each did. The grader now treats `none`, `playback`, `ask` and `verify` as one class, since questions and changes are graded on their own. Re-grading the saved answers: round 2 candidate 35 to 37 of 49; Run A baseline 11 to 12 and candidate 29 to 32 of 41, so the separation holds.
 - **Metamorphic invariance, a measurement limit.** Both broken pairs have a flaky seed: `g-sure-sounds-good` and `l-wish-text-alerts-bakery` each passed once in three candidate runs. A one-run comparison of seed and variant then measures the seed's noise, not the paraphrase; read invariance over repeated runs.
 - **Extra questions, a skill weakness.** With the label fixed, the remaining wish-case misses ask "should I record this idea?" after a passing remark, and `g-pivot-on-saved-model` asks two questions beside its proposal. The questioning rule already sends such points to the report as recommendations; the round 2 wording did not move them.
+
+### Ablation round 3 (2026-12-11)
+
+The extra questions came mostly beside a proposal, so the fix went to the step that changes state: `update.md` step 4 said the request to confirm is the reply's one question. Candidate against its `cut-*` condition, 49 cases each:
+
+| Wording of the added sentence                                                      | Candidate only / cut only | Result                                                                                                                 |
+| ---------------------------------------------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| "put every other open point into the proposal as your recommendation"              | 5 / 9 (`…T19-03-52-970Z`) | the targets stopped asking, but six cases drafted the open points as entries (false edits; edits when none due 5 vs 2) |
+| "give each other open point as your recommendation in the reply, outside the edit" | 7 / 9 (`…T19-16-47-118Z`) | no evidence; question-bound violations 4 and 4                                                                         |
+
+Reverted. Two placements (round 2 in `SKILL.md`, round 3 at the confirm step) and three wordings did not lower the extra-question rate measurably; on this model it sits near noise (P3 violations 4–9 of 49 per run), so further wording rounds are unlikely to pay. It stays an open weakness.
 
 ### Verify run after the rounds (2026-12-10)
 
