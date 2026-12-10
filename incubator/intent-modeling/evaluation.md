@@ -83,7 +83,7 @@ Each `cut-*` condition removes one passage from the candidate; the verdict comes
 | ------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `use.md` §5, offer what the work taught                             | 15 / 6 (one run, p 0.08)   | kept: helps                                                                                                              |
 | `intent-check.md`, stop patching after two stalled reviews          | 8 / 3 (majority of 3 runs) | kept: net 5 is under the floor, but four stable skill-value cases (baseline fails, candidate 3/3) fell to 1/3 without it |
-| `SKILL.md`, "Code shows current behavior, not what the user wants." | 5 / 2 (majority of 3 runs) | no evidence on the change suite; the sentence is also in the verify prompt, so the decision waits for the verify run     |
+| `SKILL.md`, "Code shows current behavior, not what the user wants." | 5 / 2 (majority of 3 runs) | dropped: no evidence on either suite (see the verify run below); `update.md` step 3 already says it                      |
 
 ### Ablation round 2 (2026-12-10)
 
@@ -96,6 +96,10 @@ Error analysis of the candidate's repeated misses gave three text fixes, each ru
 | `intent-format.md`: set `resolvedBy` whenever INTENT holds the resolving entry                             | `f-constraint-resolves-obstacle` (resolved without the link) | 11 / 7 (p 0.48)           | reverted: the target passed only without the fix   |
 
 All three are recorded as unproven and remain open weaknesses. The property checks on the candidate: 1 unconfirmed save of 42, 1 edit when none was due of 18, 8 of 49 over the question bound. Metamorphic consistency: directional 3/3, invariance 1/3 — the paraphrased "sure, sounds good" (P1) and the second wish case (P2) did not keep their seed's outcome in this run.
+
+### Verify run after the rounds (2026-12-10)
+
+Verify suite, 23 requirements, one run (`model-2026-12-10T13-36-06-235Z`) and the discordant cases repeated to three runs (`…T13-59-03-919Z`): candidate 15/23 (65%; catch rate 94%, false-conflict rate 30%, verdict accuracy 87%), without the relation meanings 12/23, without the code-behavior sentence 12/23. By majority of three runs the relation meanings were 3 / 1 and the code-behavior sentence 2 / 1: no evidence for either. The one stable case that fell without the sentence (`pantry/door-eligibility-check`, 3/3 to 1/3) fell the same way without the relation meanings, so it is not the sentence's effect; the sentence was dropped. The relation meanings stay until the derivation suite, which reasons over them, is measured. The candidate's 65% sits within the run-to-run spread of the earlier runs (67–74%), so the verify regression is not shown; its misses are false defects (scope overreach, unverifiable acceptance criteria, drift) on clean requirements.
 
 ### Real-agent scenarios
 

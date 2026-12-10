@@ -256,7 +256,6 @@ test('aggregate and summary report per condition and per family', () => {
   const summary = summarizeResults(results, items);
   assert.match(summary, /^baseline: \d+ cases; pass 100%/m);
   assert.match(summary, /candidate \/ greenfield/);
-  assert.match(summary, /^cut-code-behavior: \d+ cases; pass 100%/m);
 });
 
 test('transcript labels every speaker', () => {
@@ -291,7 +290,7 @@ test('suite builds identical inputs for both conditions; only the candidate sees
 const skillRoot = new URL('../candidate/intent-modeling/', import.meta.url);
 
 test('every ablation passage occurs exactly once in its file', () => {
-  assert.deepEqual(Object.keys(ABLATIONS), ['cut-code-behavior']);
+  assert.deepEqual(Object.keys(ABLATIONS), []);
   for (const [label, cuts] of Object.entries(ABLATIONS)) {
     assert.match(label, /^cut-[a-z-]+$/);
     assert.ok(cuts.length > 0, label);

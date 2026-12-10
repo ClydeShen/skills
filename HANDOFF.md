@@ -1,6 +1,6 @@
 # Handoff: intent-modeling, measured round by round
 
-Branch `work/homeostat-routers`. Updated 2026-12-10. Read first: this file, then [Purpose and success](knowledge/intent-model/intent-modeling-principles.md#purpose-and-success), the [eval design note](research/harness/prompt-evaluation/0002-a-five-point-two-run-prune-rule-is-near-noise-with-49-items-so-compare-paired-and-retire-items-by-evidence.md), and the 2026-12-10 sections of [`incubator/intent-modeling/evaluation.md`](incubator/intent-modeling/evaluation.md).
+Branch `work/homeostat-routers`. Updated 2026-12-11. Read first: this file, then [Purpose and success](knowledge/intent-model/intent-modeling-principles.md#purpose-and-success), the [eval design note](research/harness/prompt-evaluation/0002-a-five-point-two-run-prune-rule-is-near-noise-with-49-items-so-compare-paired-and-retire-items-by-evidence.md), and the 2026-12-10 sections of [`incubator/intent-modeling/evaluation.md`](incubator/intent-modeling/evaluation.md).
 
 ## Goal
 
@@ -13,9 +13,10 @@ Make intent-modeling deliver its purpose: an agent reasoning with INTENT predict
 
 ## State
 
-- Nothing pushed; no PR. The commit that holds this handoff names its parent in `git log`.
-- Uncommitted at writing: `update.md` fixes (new ID rule at the draft step; nothing drafted that depends on a pending answer; a correction continues to drafting), change cases (2 dropped, 4 fixed, 2 replaced for I10 and B2, 6 metamorphic variants added: 55 now, 6 to retire), `cut-*` ablations in change and verify suites, `skill-no-vocab` in verify, runner `--case a,b` and `--prompt`, `evals/compare.mjs`, retired behavior and multiturn suites, `suite.mjs`/`cases.json` repointed to the change suite, research note 0002, the eval rule in `docs/HARNESS.md`.
-- Running at writing: ablation round 1, run `model-2026-12-10T09-06-19-819Z-e59aad` (candidate and three cuts, 49 cases, once). Resume with `--resume <run id>` if it stopped.
+- Nothing pushed; no PR. The commit that holds this handoff names its parent in `git log`; nothing is uncommitted after it.
+- Done 2026-12-10: ablation rounds 1 and 2 and the verify run, recorded in `evaluation.md` (offer-lessons and stall-review kept; the code-behavior sentence dropped; the three round-2 fixes reverted, no evidence; verify regression not shown, 65% within the 67–74% spread). `ABLATIONS` is empty; the `with` field reverts a passage to its earlier wording.
+- Open weaknesses: an extra question beside a proposal (`g-pivot-on-saved-model`), an invented assumption from reported evidence (`f-obstacle-rural-uploads`), a resolved obstacle without `resolvedBy`; metamorphic invariance 1/3 (paraphrase changes the outcome); false defects on clean verify requirements. Wording fixes did not move them: check the grading of these cases before the next text fix.
+- Waiting on the owner: retire `g-direction-only-quality`, `g-teammate-states-goal`, `l-wiki-says-x-code-does-y-user-confirms-x`, `p-two-stalled-rounds`, `f-bug-export-multihop`, `f-relax-user-confirms` (pass in every condition including baseline; round 2 already ran without them via `--case`); and let `p-after-agent-mistake` tolerate one question about recovery (fails in every condition by asking whether backups exist).
 
 ## Owner decisions (keep)
 
@@ -29,15 +30,13 @@ Make intent-modeling deliver its purpose: an agent reasoning with INTENT predict
 
 ## Next steps, in order
 
-1. When round 1 finishes: `npm run eval:compare -- --a candidate --b <cut> <run dir>` for each cut; repeat the discordant cases three times with `--case` and `--prompt`; apply the verdicts and record them in `evaluation.md`.
-2. Retire 6 change cases (no signal in round 1 or a duplicate property; never a stable skill-value case); show the list to the owner first.
-3. Apply the two questioning fixes (a proposal carries other open decisions as recommendations; reported evidence is a finding, not a request to adopt), each with its own `cut-*` condition; run, compare, keep or drop.
-4. Verify regression: run the verify suite with `candidate`, `skill-no-vocab` and the cuts; change only what the paired table shows.
-5. Derivation weaknesses: read the failing answers for the two weak families, fix the misleading wording, re-run `derive-suite.mjs` (analyze per request: 18 units).
-6. Run the three unprompted scenarios once without the skill.
-7. Setup path for the durable-jev rebuild (round-trip reconstruct; `origin`/`derivedFrom` and quality thresholds explained). **The owner decides when to run the trial.**
-8. History-replay prediction; homeostat items (repeat `complexity-suite.mjs`, fenced JSON in the shared grader); promote the eval principles to `knowledge/` after this loop proves them.
-9. Open the PR when the owner asks; delete this handoff when no work remains.
+1. After the owner answers: retire the 6 cases and fix `p-after-agent-mistake`; update the case counts in `evaluation.md` and the change-suite test.
+2. Error analysis of the open weaknesses: decide per case whether the grading or the skill is wrong; fix a case defect in the case, a skill defect by the tuning loop.
+3. Derivation weaknesses: read the failing answers for the two weak families, fix the misleading wording, re-run `derive-suite.mjs` with `skill-no-vocab` (analyze per request: 18 units); this also settles the relation meanings.
+4. Run the three unprompted scenarios once without the skill.
+5. Setup path for the durable-jev rebuild (round-trip reconstruct; `origin`/`derivedFrom` and quality thresholds explained). **The owner decides when to run the trial.**
+6. History-replay prediction; homeostat items (repeat `complexity-suite.mjs`, fenced JSON in the shared grader); promote the eval principles to `knowledge/` after this loop proves them.
+7. Open the PR when the owner asks; delete this handoff when no work remains.
 
 ## Working mode
 

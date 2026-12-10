@@ -347,9 +347,7 @@ function buildContract() {
 
 // Slim-context ablations: the candidate text with one group of exact passages removed, or reverted to
 // their earlier wording (`with`). A passage not found exactly once fails loudly, never as a silent no-op.
-export const ABLATIONS = {
-  'cut-code-behavior': [{ file: 'SKILL.md', text: ' Code shows current behavior, not what the user wants.' }],
-};
+export const ABLATIONS = {};
 
 export async function readSkillText(cuts = [], label = 'cut') {
   const root = new URL('../candidate/intent-modeling/', import.meta.url);

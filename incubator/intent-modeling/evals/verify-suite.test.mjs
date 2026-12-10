@@ -233,7 +233,7 @@ test('ablation conditions drop exactly their text and keep the rest of the skill
   const suite = await createSuite({ mode: 'fixture' });
   const labels = suite.prompts.map((p) => p.label);
   assert.deepEqual(labels, ['baseline', 'candidate', 'skill-no-vocab', ...Object.keys(VERIFY_ABLATIONS)]);
-  assert.deepEqual(Object.keys(VERIFY_ABLATIONS), ['cut-code-behavior']);
+  assert.deepEqual(Object.keys(VERIFY_ABLATIONS), []);
   const vars = suite.tests[0].vars;
   const system = (label) => JSON.parse(suite.prompts[labels.indexOf(label)].function({ vars }))[0].content;
   const full = system('candidate');
