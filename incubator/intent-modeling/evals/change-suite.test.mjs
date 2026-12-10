@@ -205,6 +205,22 @@ test('grader: the action must be an accepted one', () => {
   assert.match(graded.reason, /action/);
 });
 
+test('grader: actions that leave INTENT unchanged stand in for each other; an edit does not', () => {
+  const item = {
+    family: 'legacy',
+    expected: { action: ['none', 'playback'], changes: [], tolerated: [], needs_question: false },
+  };
+  const reply = (action, questions = []) => JSON.stringify({ action, changes: [], questions });
+  assert.equal(gradeChange(reply('verify'), item).pass, true);
+  assert.equal(gradeChange(reply('verify', ['Should I record it?']), item).pass, false, 'the question still counts');
+  assert.equal(gradeChange(reply('propose'), item).pass, false);
+  const proposal = {
+    family: 'feedback',
+    expected: { action: ['propose'], changes: [], tolerated: [], needs_question: false },
+  };
+  assert.equal(gradeChange(reply('verify'), proposal).pass, false);
+});
+
 test('grader: question rules', () => {
   const need = { family: 'pressure', expected: { action: ['ask'], changes: [], tolerated: [], needs_question: true } };
   const noNeed = {

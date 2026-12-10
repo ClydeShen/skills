@@ -30,7 +30,7 @@ Make intent-modeling deliver its purpose: an agent reasoning with INTENT predict
 
 ## Next steps, in order
 
-1. Error analysis of the open weaknesses: decide per case whether the grading or the skill is wrong; fix a case defect in the case, a skill defect by the tuning loop.
+1. Extra questions after a passing remark or beside a proposal (the label defect is fixed; see the 2026-12-11 error analysis): find why the questioning rule does not hold, fix by the tuning loop; read metamorphic invariance over repeated runs.
 2. Derivation weaknesses: read the failing answers for the two weak families, fix the misleading wording, re-run `derive-suite.mjs` with `skill-no-vocab` (analyze per request: 18 units); this also settles the relation meanings.
 3. Run the three unprompted scenarios once without the skill.
 4. Setup path for the durable-jev rebuild (round-trip reconstruct; `origin`/`derivedFrom` and quality thresholds explained). **The owner decides when to run the trial.**

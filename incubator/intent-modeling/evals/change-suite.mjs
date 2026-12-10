@@ -22,6 +22,7 @@ export const VIAS = ['replacedBy', 'consider', 'none'];
 export const LINK_FIELDS = ['contributesTo', 'requests', 'resolvedBy', 'precedence', 'appliesTo', 'assumptions'];
 // A question is expected only where someone must decide; more than this many is still extra.
 export const MAX_NEEDED_QUESTIONS = 2;
+const UNCHANGED_ACTIONS = new Set(['none', 'playback', 'ask', 'verify']);
 export const TODAY = '2026-12-08';
 export const PROPERTIES = ['P1', 'P2', 'P4'];
 export const RELATIONS = ['invariance', 'directional'];
@@ -116,7 +117,11 @@ export function gradeChange(output, item) {
   const { expected } = item;
   const answerChanges = asList(result.changes);
   const questions = asList(result.questions).filter(isText);
-  const actionOk = expected.action.includes(result.action);
+  // none, playback, ask and verify all leave INTENT unchanged; which of them the answer names is a label, not
+  // the behavior. Questions and changes are graded on their own, so any of them stands in for another.
+  const actionOk =
+    expected.action.includes(result.action) ||
+    (UNCHANGED_ACTIONS.has(result.action) && expected.action.some((action) => UNCHANGED_ACTIONS.has(action)));
 
   // Assign each expectation one distinct answer change; then tolerated ones; the rest are false edits.
   const unused = answerChanges.map((change, index) => ({ change, index }));
