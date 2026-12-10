@@ -20,6 +20,9 @@ let counter = 0;
 const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
 const IM = 'urn:intent-modeling:vocab:';
 const PROV = 'http://www.w3.org/ns/prov#';
+const OWL = 'http://www.w3.org/2002/07/owl#';
+const RDFS = 'http://www.w3.org/2000/01/rdf-schema#';
+const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
 const RDFS_LABEL = 'http://www.w3.org/2000/01/rdf-schema#label';
 const model = (doc) => `urn:intent-modeling:model:${encodeURIComponent(doc.id)}:`;
 
@@ -199,6 +202,92 @@ test('a missing file and invalid JSON exit 1 with a message', () => {
   const invalid = run(write('{ not json'));
   assert.equal(invalid.status, 1);
   assert.match(invalid.stderr, /Cannot read/);
+});
+
+const kinds = (quads) => {
+  const byKind = { Object: new Set(), Datatype: new Set(), Annotation: new Set() };
+  for (const quad of quads) {
+    if (quad.predicate.value !== RDF_TYPE) continue;
+    for (const kind of Object.keys(byKind)) {
+      if (quad.object.value === `${OWL}${kind}Property`) byKind[kind].add(quad.subject.value);
+    }
+  }
+  return byKind;
+};
+
+test('every predicate is declared as exactly one property kind or is a built-in', () => {
+  const { quads } = exportDoc(example);
+  const byKind = kinds(quads);
+  const declared = [...byKind.Object, ...byKind.Datatype, ...byKind.Annotation];
+  assert.equal(new Set(declared).size, declared.length, 'an IRI has two property kinds');
+  for (const quad of quads) {
+    const predicate = quad.predicate.value;
+    if (predicate === RDF_TYPE || [RDFS, OWL, RDF].some((ns) => predicate.startsWith(ns))) continue;
+    assert.ok(declared.includes(predicate), `${predicate} is not declared`);
+  }
+});
+
+test('property kinds: descriptive literals are annotations, status/state/originKind are datatype properties', () => {
+  const byKind = kinds(exportDoc(example).quads);
+  for (const name of ['quote', 'reviewed', 'signalThreshold', 'derivedFromRef', 'reason']) {
+    assert.ok(byKind.Annotation.has(IM + name), name);
+  }
+  for (const name of ['status', 'state', 'originKind']) assert.ok(byKind.Datatype.has(IM + name), name);
+  assert.ok(byKind.Object.has(`${PROV}wasDerivedFrom`));
+  assert.ok(byKind.Annotation.has('http://purl.org/dc/terms/date'));
+});
+
+test('axioms: functional, asymmetric, transitive, chain and cardinality', () => {
+  const { quads } = exportDoc(example);
+  for (const name of ['actor', 'target', 'precedenceFirst', 'replacedBy']) {
+    assert.ok(has(quads, IM + name, RDF_TYPE, `${OWL}FunctionalProperty`), name);
+  }
+  assert.ok(has(quads, `${IM}contributesTo`, RDF_TYPE, `${OWL}AsymmetricProperty`));
+  assert.ok(has(quads, `${IM}contributesTo`, `${RDFS}subPropertyOf`, `${IM}contributesToTransitively`));
+  assert.ok(has(quads, `${IM}contributesToTransitively`, RDF_TYPE, `${OWL}TransitiveProperty`));
+  assert.ok(has(quads, `${IM}addresses`, `${RDFS}subPropertyOf`, `${IM}servesProblem`));
+  assert.ok(has(quads, `${IM}servesProblem`, `${OWL}propertyChainAxiom`));
+  assert.ok(has(quads, `${IM}Goal`, `${OWL}disjointWith`, `${IM}Quality`));
+  assert.ok(quads.some((q) => q.predicate.value === RDF_TYPE && q.object.value === `${OWL}AllDisjointClasses`));
+  assert.ok(has(quads, `${IM}Tradeoff`, `${RDFS}subClassOf`));
+  assert.ok(quads.some((q) => q.predicate.value === `${OWL}qualifiedCardinality` && q.object.value === '2'));
+  // Non-simple properties must not be functional or asymmetric.
+  for (const name of ['contributesToTransitively', 'servesProblem']) {
+    assert.ok(!has(quads, IM + name, RDF_TYPE, `${OWL}FunctionalProperty`), name);
+    assert.ok(!has(quads, IM + name, RDF_TYPE, `${OWL}AsymmetricProperty`), name);
+  }
+});
+
+test('every entry individual is a NamedIndividual and appears in the AllDifferent list', () => {
+  const { quads } = exportDoc(example);
+  const base = model(example);
+  const ids = ['sources', 'actors', 'problems', 'intents', 'assumptions', 'constraints', 'exclusions', 'obstacles']
+    .flatMap((array) => example[array])
+    .map((entry) => base + entry.id);
+  const all = quads.find((quad) => quad.predicate.value === `${OWL}distinctMembers`);
+  assert.ok(all);
+  const members = [];
+  let node = all.object;
+  while (node.value !== `${RDF}nil`) {
+    members.push(quads.find((q) => q.subject.value === node.value && q.predicate.value === `${RDF}first`).object.value);
+    node = quads.find((q) => q.subject.value === node.value && q.predicate.value === `${RDF}rest`).object;
+  }
+  for (const id of ids) {
+    assert.ok(has(quads, id, RDF_TYPE, `${OWL}NamedIndividual`), `${id} lacks NamedIndividual`);
+    assert.ok(members.includes(id), `${id} missing from AllDifferent`);
+  }
+  assert.equal(new Set(members).size, members.length);
+});
+
+test('no xsd:date literal is the object of an object or datatype property', () => {
+  const { quads } = exportDoc(example);
+  const byKind = kinds(quads);
+  const dated = quads.filter((quad) => quad.object.datatype?.value === 'http://www.w3.org/2001/XMLSchema#date');
+  assert.ok(dated.length > 0);
+  for (const quad of dated) {
+    assert.ok(byKind.Annotation.has(quad.predicate.value), quad.predicate.value);
+    assert.ok(!byKind.Object.has(quad.predicate.value) && !byKind.Datatype.has(quad.predicate.value));
+  }
 });
 
 test('--help prints usage', () => {

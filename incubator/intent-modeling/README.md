@@ -123,12 +123,12 @@ Start a fresh agent session afterwards and confirm `intent-modeling` appears in 
 
 Open a fresh agent session in a test or working project and try one of these prompts:
 
-| What you want to test       | Starter prompt                                                                                        | What to look for                                                                                                 |
-| --------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| **Verify a requirement**    | `/intent-modeling Check this story and its acceptance examples against our intent: <story>`           | A one-line verdict, only the failed checks with IDs, and the smallest change.                                    |
-| **Build a first model**     | `/intent-modeling Say back what I want from this project, then help me record it.`                    | A playback with stated, inferred and unknown parts; questions only about what the model lacks; a confirmed edit. |
-| **Maintain after feedback** | `/intent-modeling A workaround breaks constraint X — should we change INTENT.json or the workaround?` | Triage before any edit, a check against the original intent, and retired IDs that are never reused.              |
-| **View as an ontology**     | `/intent-modeling export`                                                                             | A Turtle (`.ttl`) snapshot in the system temp folder, for an ontology viewer such as Protégé or RDF Playground.  |
+| What you want to test       | Starter prompt                                                                                        | What to look for                                                                                                     |
+| --------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Verify a requirement**    | `/intent-modeling Check this story and its acceptance examples against our intent: <story>`           | A one-line verdict, only the failed checks with IDs, and the smallest change.                                        |
+| **Build a first model**     | `/intent-modeling Say back what I want from this project, then help me record it.`                    | A playback with stated, inferred and unknown parts; questions only about what the model lacks; a confirmed edit.     |
+| **Maintain after feedback** | `/intent-modeling A workaround breaks constraint X — should we change INTENT.json or the workaround?` | Triage before any edit, a check against the original intent, and retired IDs that are never reused.                  |
+| **View as an ontology**     | `/intent-modeling export`                                                                             | A Turtle (`.ttl`) snapshot in the system temp folder, for OWL reasoning (Protégé with HermiT) or an ontology viewer. |
 
 **When to skip it:** clear, routine tasks where the goal, scope and limits are already settled.
 

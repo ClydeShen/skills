@@ -76,43 +76,76 @@ const CLASSES = {
   obstacles: 'Obstacle',
   retired: 'RetiredEntry',
 };
+// [curie, domain, range]; the vocabulary is OWL 2 DL: every IRI is declared as exactly one property kind.
 const OBJECT_PROPERTIES = [
-  ['actor', null, 'Actor'],
-  ['addresses', 'Intent', 'Problem'],
-  ['contributesTo', 'Intent', 'Intent'],
-  ['hasContribution', 'Intent', 'Contribution'],
-  ['target', 'Contribution', 'Intent'],
-  ['reliesOn', null, 'Assumption'],
-  ['obstructs', 'Obstacle', 'Intent'],
-  ['resolvedBy', 'Obstacle', null],
-  ['appliesTo', 'Constraint', 'Intent'],
-  ['derivedFrom', 'Constraint', null],
-  ['between', 'Tradeoff', 'Intent'],
-  ['precedenceFirst', 'Tradeoff', 'Intent'],
-  ['replacedBy', 'RetiredEntry', null],
-  ['consider', 'RetiredEntry', null],
+  ['im:actor', null, 'Actor'],
+  ['im:addresses', 'Intent', 'Problem'],
+  ['im:contributesTo', 'Intent', 'Intent'],
+  ['im:contributesToTransitively', 'Intent', 'Intent'],
+  ['im:servesProblem', 'Intent', 'Problem'],
+  ['im:hasContribution', 'Intent', 'Contribution'],
+  ['im:target', 'Contribution', 'Intent'],
+  ['im:reliesOn', null, 'Assumption'],
+  ['im:obstructs', 'Obstacle', 'Intent'],
+  ['im:resolvedBy', 'Obstacle', null],
+  ['im:appliesTo', 'Constraint', 'Intent'],
+  ['im:derivedFrom', 'Constraint', null],
+  ['im:between', 'Tradeoff', 'Intent'],
+  ['im:precedenceFirst', 'Tradeoff', 'Intent'],
+  ['im:replacedBy', 'RetiredEntry', null],
+  ['im:consider', 'RetiredEntry', null],
+  ['prov:wasDerivedFrom', null, 'Source'],
 ];
-const DATATYPE_PROPERTIES = [
-  'status',
-  'reviewed',
-  'sourceKind',
-  'quote',
-  'summary',
-  'translatedFrom',
-  'state',
-  'evidence',
-  'signalObserve',
-  'signalMethod',
-  'signalThreshold',
-  'allows',
-  'rejects',
-  'originKind',
-  'originName',
-  'derivedFromRef',
-  'reason',
-  'predicate',
-  'request',
-  'precedenceReason',
+// Extra property types: only simple properties may be functional or asymmetric.
+const EXTRA_TYPES = {
+  'im:actor': ['owl:FunctionalProperty'],
+  'im:target': ['owl:FunctionalProperty'],
+  'im:precedenceFirst': ['owl:FunctionalProperty'],
+  'im:replacedBy': ['owl:FunctionalProperty'],
+  'im:contributesTo': ['owl:AsymmetricProperty'],
+  'im:contributesToTransitively': ['owl:TransitiveProperty'],
+};
+const SUB_PROPERTY_OF = {
+  'im:contributesTo': 'im:contributesToTransitively',
+  'im:addresses': 'im:servesProblem',
+};
+const CHAINS = { 'im:servesProblem': ['im:contributesToTransitively', 'im:addresses'] };
+// Descriptive literals are annotations, which reasoners ignore (dates may then keep xsd:date).
+const ANNOTATION_PROPERTIES = [
+  'dcterms:title',
+  'dcterms:modified',
+  'dcterms:date',
+  'im:reviewed',
+  'im:quote',
+  'im:summary',
+  'im:translatedFrom',
+  'im:sourceKind',
+  'im:signalObserve',
+  'im:signalMethod',
+  'im:signalThreshold',
+  'im:allows',
+  'im:rejects',
+  'im:reason',
+  'im:predicate',
+  'im:evidence',
+  'im:request',
+  'im:precedenceReason',
+  'im:originName',
+  'im:derivedFromRef',
+];
+const DATATYPE_PROPERTIES = ['im:status', 'im:state', 'im:originKind'];
+const DISJOINT_CLASSES = [
+  'Source',
+  'Actor',
+  'Problem',
+  'Intent',
+  'Assumption',
+  'Constraint',
+  'Exclusion',
+  'Tradeoff',
+  'Obstacle',
+  'Contribution',
+  'RetiredEntry',
 ];
 
 const docId = typeof doc.id === 'string' && doc.id ? doc.id : 'model';
@@ -153,40 +186,58 @@ const common = (entry, label) => [
   ...optional('im:reviewed', entry.reviewed, date),
 ];
 
-const vocabulary = [
-  ...Object.values(CLASSES)
-    .concat('Contribution')
-    .flatMap((name) => {
-      const pairs = [
-        ['a', 'owl:Class'],
-        ['rdfs:label', str(words(name))],
-      ];
-      return [block(`im:${name}`, pairs)];
-    }),
-];
-for (const name of ['Goal', 'Quality']) {
-  vocabulary.push(
-    block(`im:${name}`, [
-      ['a', 'owl:Class'],
-      ['rdfs:label', str(name.toLowerCase())],
-      ['rdfs:subClassOf', 'im:Intent'],
-    ]),
-  );
-}
-for (const [name, domain, range] of OBJECT_PROPERTIES) {
+const curieWords = (curie) => words(curie.slice(curie.indexOf(':') + 1));
+const vocabulary = [];
+for (const name of [...Object.values(CLASSES), 'Contribution']) {
   const pairs = [
-    ['a', 'owl:ObjectProperty'],
+    ['a', 'owl:Class'],
     ['rdfs:label', str(words(name))],
+  ];
+  if (name === 'Tradeoff') {
+    pairs.push([
+      'rdfs:subClassOf',
+      '[ a owl:Restriction ; owl:onProperty im:between ; owl:qualifiedCardinality "2"^^xsd:nonNegativeInteger ; owl:onClass im:Intent ]',
+    ]);
+  }
+  vocabulary.push(block(`im:${name}`, pairs));
+}
+for (const name of ['Goal', 'Quality']) {
+  const pairs = [
+    ['a', 'owl:Class'],
+    ['rdfs:label', str(name.toLowerCase())],
+    ['rdfs:subClassOf', 'im:Intent'],
+  ];
+  if (name === 'Goal') pairs.push(['owl:disjointWith', 'im:Quality']);
+  vocabulary.push(block(`im:${name}`, pairs));
+}
+vocabulary.push(
+  `[] a owl:AllDisjointClasses ;\n    owl:members ( ${DISJOINT_CLASSES.map((name) => `im:${name}`).join(' ')} ) .`,
+);
+for (const [curie, domain, range] of OBJECT_PROPERTIES) {
+  const pairs = [
+    ['a', ['owl:ObjectProperty', ...(EXTRA_TYPES[curie] ?? [])].join(' , ')],
+    ['rdfs:label', str(curieWords(curie))],
   ];
   if (domain) pairs.push(['rdfs:domain', `im:${domain}`]);
   if (range) pairs.push(['rdfs:range', `im:${range}`]);
-  vocabulary.push(block(`im:${name}`, pairs));
+  if (SUB_PROPERTY_OF[curie]) pairs.push(['rdfs:subPropertyOf', SUB_PROPERTY_OF[curie]]);
+  if (CHAINS[curie]) pairs.push(['owl:propertyChainAxiom', `( ${CHAINS[curie].join(' ')} )`]);
+  vocabulary.push(block(curie, pairs));
 }
-for (const name of DATATYPE_PROPERTIES) {
+for (const curie of DATATYPE_PROPERTIES) {
   vocabulary.push(
-    block(`im:${name}`, [
+    block(curie, [
       ['a', 'owl:DatatypeProperty'],
-      ['rdfs:label', str(words(name))],
+      ['rdfs:label', str(curieWords(curie))],
+      ['rdfs:range', 'xsd:string'],
+    ]),
+  );
+}
+for (const curie of ANNOTATION_PROPERTIES) {
+  vocabulary.push(
+    block(curie, [
+      ['a', 'owl:AnnotationProperty'],
+      ['rdfs:label', str(curieWords(curie))],
     ]),
   );
 }
@@ -274,17 +325,21 @@ const exporters = {
 };
 
 const abox = [];
+const individuals = new Set();
 for (const [name, items] of entries) {
   for (const entry of items) {
     const classes =
       name === 'intents' ? `im:Intent , ${entry.kind === 'quality' ? 'im:Quality' : 'im:Goal'}` : `im:${CLASSES[name]}`;
-    abox.push(block(iri(entry.id), [['a', classes], ...exporters[name](entry)]));
+    individuals.add(iri(entry.id));
+    abox.push(block(iri(entry.id), [['a', `${classes} , owl:NamedIndividual`], ...exporters[name](entry)]));
     if (name !== 'intents') continue;
     for (const item of list(entry.contributesTo)) {
       if (!isObject(item) || typeof item.intent !== 'string') continue;
+      const node = iri(`${entry.id}--contributes--${item.intent}`);
+      individuals.add(node);
       abox.push(
-        block(iri(`${entry.id}--contributes--${item.intent}`), [
-          ['a', 'im:Contribution'],
+        block(node, [
+          ['a', 'im:Contribution , owl:NamedIndividual'],
           ['im:target', iri(item.intent)],
           ...optional('im:status', item.status),
           ...refs('im:reliesOn', item.assumptions),
@@ -293,6 +348,10 @@ for (const [name, items] of entries) {
       );
     }
   }
+}
+// Unique names, so functional and cardinality violations are detectable.
+if (individuals.size >= 2) {
+  abox.push(`[] a owl:AllDifferent ;\n    owl:distinctMembers ( ${[...individuals].join(' ')} ) .`);
 }
 
 const header = [
