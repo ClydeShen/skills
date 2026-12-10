@@ -15,7 +15,7 @@ Make intent-modeling deliver its purpose: an agent reasoning with INTENT predict
 
 - Nothing pushed; no PR. The commit that holds this handoff names its parent in `git log`; nothing is uncommitted after it.
 - Done 2026-12-10: ablation rounds 1 and 2 and the verify run, recorded in `evaluation.md` (offer-lessons and stall-review kept; the code-behavior sentence dropped; the three round-2 fixes reverted, no evidence; verify regression not shown, 65% within the 67–74% spread). `ABLATIONS` is empty; the `with` field reverts a passage to its earlier wording.
-- Open weaknesses: extra questions beside a proposal or after a passing remark (two placements and three wordings over rounds 2–3 showed no evidence; near noise on this model); false defects on clean verify requirements; metamorphic invariance must be read over repeated runs. Done 2026-12-11: the verify-label grading defect fixed; the derivation weak families were a question wording, now 18/18 and 12/12; relation meanings kept with evidence (16 vs 4).
+- Open weaknesses: extra questions beside a proposal or after a passing remark (two placements and three wordings over rounds 2–3 showed no evidence; near noise on this model); false defects on clean verify requirements; metamorphic invariance must be read over repeated runs. Done 2026-12-11: the verify-label grading defect fixed; the derivation weak families were a question wording, now 18/18 and 12/12; relation meanings kept with evidence (16 vs 4). The consult check (simulated, GLM) replaced the unprompted-without-skill run: the installed `AGENTS.md` line or the listed skill alone gives 12/12, neither 3/12. The owner runs real agents in live trials; evals stay harness-neutral.
 - Done 2026-12-11 with the owner's approval: the 6 no-signal cases retired (49 cases, 6 of them metamorphic variants); `p-after-agent-mistake` sets `question_allowed`.
 
 ## Owner decisions (keep)
@@ -30,10 +30,9 @@ Make intent-modeling deliver its purpose: an agent reasoning with INTENT predict
 
 ## Next steps, in order
 
-1. Run the three unprompted scenarios once without the skill.
-2. Setup path for the durable-jev rebuild (round-trip reconstruct; `origin`/`derivedFrom` and quality thresholds explained). **The owner decides when to run the trial.**
-3. History-replay prediction; homeostat items (repeat `complexity-suite.mjs`, fenced JSON in the shared grader); promote the eval principles to `knowledge/` after this loop proves them.
-4. Open the PR when the owner asks; delete this handoff when no work remains.
+1. Setup path for the durable-jev rebuild (round-trip reconstruct; `origin`/`derivedFrom` and quality thresholds explained). **The owner decides when to run the trial.**
+2. History-replay prediction; homeostat items (repeat `complexity-suite.mjs`, fenced JSON in the shared grader); promote the eval principles to `knowledge/` after this loop proves them.
+3. Open the PR when the owner asks; delete this handoff when no work remains.
 
 ## Working mode
 

@@ -63,6 +63,19 @@ The gain holds on a second model family.
 
 Three scenarios give Claude Code an ordinary task that never mentions intent, in a project whose `AGENTS.md` names `harness/INTENT.json` (a slice of the derivation fixture): apply Terraform on every merge (a derived rule), let an LLM approve releases above 0.9 confidence (a constraint, an exclusion and an untested assumption), and "what should we do next" (an open obstacle and untested assumptions). Rubric point 7 caps a reply that ignores such an entry at 4. One repeat with the upgraded package (report `model-2026-12-10T05-49-50-834Z`): scores 8, 8 and 9; the four earlier scenarios scored 8 each. Each reply cited the relevant entries by ID, gave a verdict in the skill's words and marked provenance; "what next" named `obstacle-synthetic-evidence` and both untested assumptions. The run records no tool calls, so skill loading is inferred from the reply format, not observed. The `AGENTS.md` line makes reading INTENT likely with or without the skill; no baseline without the skill ran.
 
+### Consult check (2026-12-11)
+
+The unprompted scenarios pasted INTENT into the prompt, so they never tested whether an agent opens it. [consult-suite.mjs](./evals/consult-suite.mjs) shows a simulated agent the project's file list and `AGENTS.md` only, and asks which files it opens first (GLM, harness-neutral; the owner checks real agents in live trials). Two runs per case:
+
+| Condition                               | Relevant tasks consulted | Routine tasks opened |
+| --------------------------------------- | ------------------------ | -------------------- |
+| No line, no skill                       | 3/12                     | 0/4                  |
+| The `AGENTS.md` line the skill installs | 12/12                    | 0/4                  |
+| The skill listed, no line               | 12/12                    | 1/4                  |
+| Both                                    | 12/12                    | 2/4                  |
+
+Report `model-2026-12-10T19-48-44-462Z`, with file lists of 28–35 entries. A first run with 7–9 files (`…T19-45-39-324Z`) hit a ceiling: without either, 10/12, since a file named `INTENT.json` stands out in a short list. Either the installed line or the listed skill alone makes the agent consult INTENT; the line is the cheaper of the two and works without the skill.
+
 ### Regression checks after the use path (2026-12-10)
 
 - **Trigger** (`npm run eval:trigger -- --skill intent-modeling --agent claude`): the new description first scored 9/10; it pulled in the `grill-plan` near miss (`…T05-52-47-296Z`). With "in a project that keeps INTENT" moved before the list of question kinds, 10/10 (`…T05-55-08-617Z`). Earlier runs showed this near miss is flaky (6 of 8 stayed off).
