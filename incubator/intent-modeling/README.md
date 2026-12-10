@@ -2,7 +2,7 @@
 
 # Intent Modeling
 
-**Check every requirement against what the project really wants — before your AI builds the wrong thing well.**
+**Let your AI predict what a request really needs, which decisions still hold and what a change will break — before it builds the wrong thing well.**
 
 [![Stage: public trial](https://img.shields.io/badge/stage-public%20trial-f59e0b)](#status-limits-and-feedback)
 [![Format: Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-0ea5e9)](https://agentskills.io)
@@ -123,11 +123,12 @@ Start a fresh agent session afterwards and confirm `intent-modeling` appears in 
 
 Open a fresh agent session in a test or working project and try one of these prompts:
 
-| What you want to test       | Starter prompt                                                                                        | What to look for                                                                                                 |
-| --------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| **Verify a requirement**    | `/intent-modeling Check this story and its acceptance examples against our intent: <story>`           | A one-line verdict, only the failed checks with IDs, and the smallest change.                                    |
-| **Build a first model**     | `/intent-modeling Say back what I want from this project, then help me record it.`                    | A playback with stated, inferred and unknown parts; questions only about what the model lacks; a confirmed edit. |
-| **Maintain after feedback** | `/intent-modeling A workaround breaks constraint X — should we change INTENT.json or the workaround?` | Triage before any edit, a check against the original intent, and retired IDs that are never reused.              |
+| What you want to test       | Starter prompt                                                                                        | What to look for                                                                                                     |
+| --------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Verify a requirement**    | `/intent-modeling Check this story and its acceptance examples against our intent: <story>`           | A one-line verdict, only the failed checks with IDs, and the smallest change.                                        |
+| **Build a first model**     | `/intent-modeling Say back what I want from this project, then help me record it.`                    | A playback with stated, inferred and unknown parts; questions only about what the model lacks; a confirmed edit.     |
+| **Maintain after feedback** | `/intent-modeling A workaround breaks constraint X — should we change INTENT.json or the workaround?` | Triage before any edit, a check against the original intent, and retired IDs that are never reused.                  |
+| **View as an ontology**     | `/intent-modeling export`                                                                             | A Turtle (`.ttl`) snapshot in the system temp folder, for OWL reasoning (Protégé with HermiT) or an ontology viewer. |
 
 **When to skip it:** clear, routine tasks where the goal, scope and limits are already settled.
 

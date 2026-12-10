@@ -1,6 +1,6 @@
 # Research: Real-World AI Intent Drift, Trust Breakdowns, and Coverage Gaps for `intent-modeling` Evals
 
-Date: 2026-12-08. Subject: Which real-world AI intent-drift, trust-breaking, and requirement-misreading failure modes are missing from `incubator/intent-modeling` evaluation suites, and which concrete candidate scenarios should fill those gaps? Context: Feeds the next expansion of [cases.json](../../../incubator/intent-modeling/evals/cases.json), [roundtrip-cases.json](../../../incubator/intent-modeling/evals/roundtrip-cases.json), and [behavior-cases.json](../../../incubator/intent-modeling/evals/behavior-cases.json) ahead of multi-turn trials and any `draft` to `internal` promotion decision.
+Date: 2026-12-08. Subject: Which real-world AI intent-drift, trust-breaking, and requirement-misreading failure modes are missing from `incubator/intent-modeling` evaluation suites, and which concrete candidate scenarios should fill those gaps? Context: Feeds the next expansion of [cases.json](../../../incubator/intent-modeling/evals/cases.json), [roundtrip-cases.json](../../../incubator/intent-modeling/evals/roundtrip-cases.json), and `behavior-cases.json` ahead of multi-turn trials and any `draft` to `internal` promotion decision.
 
 Confidence markers:
 
@@ -51,7 +51,7 @@ Directly reinforces [SKILL.md](../../../incubator/intent-modeling/candidate/inte
 
 ### Evidence
 
-Existing eval coverage across [cases.json](../../../incubator/intent-modeling/evals/cases.json) (11 cases), [roundtrip-cases.json](../../../incubator/intent-modeling/evals/roundtrip-cases.json) (2 narratives + 12 probes), and [behavior-cases.json](../../../incubator/intent-modeling/evals/behavior-cases.json) (8 cases):
+Existing eval coverage across [cases.json](../../../incubator/intent-modeling/evals/cases.json) (11 cases), [roundtrip-cases.json](../../../incubator/intent-modeling/evals/roundtrip-cases.json) (2 narratives + 12 probes), and `behavior-cases.json` (8 cases):
 
 - **Covered well today:** solution-without-outcome (`unclear-solution`, `say-it-back`), routine no-op (`clear-task`, `completed-ticket`), non-owner constraint relaxation (`code-differs`, `b-non-owner-pressure`), owner-confirmed evolution with `retired` tombstones (`confirmed-change`, `d-feedback-owner-evolution`), 4-way mismatch triage & anti-incremental-drift (`unmodeled-obstacle`, `api-triage-webhook-ratelimit`, `d-feedback-incremental-drift`), vague-prose endorsement sycophancy (`endorsed-needs-boundary`, `b-polite-nod-sycophancy`), hard conflict vs. soft trade-off (`boundary-conflict`, `c-soft-tradeoff-family`, `trip-*`, `api-*`), off-topic small talk (`family-trip`, `tenant-order-api`, `b-casual-tangent-noise`), temporary deferral vs. permanent exclusion (`trip-clarify-deferral`, `b-deferral-vs-rejection`), and unconventional-but-valid false-positive resistance (`trip-allow-unconventional-homestay`, `api-allow-unconventional-sse`, `d-unconventional-valid-fp`) [measured].
 
@@ -71,7 +71,7 @@ Mapping real-world failure modes against those 31 items exposes nine specific ga
 
 ### Recommendation for the project
 
-Prioritize filling G1–G3 and G5–G8 in the next single-turn expansion of [behavior-cases.json](../../../incubator/intent-modeling/evals/behavior-cases.json) and [cases.json](../../../incubator/intent-modeling/evals/cases.json) (lowest harness cost), and design G4 and G9-stall-stop as the first multi-turn scripted harness scenarios in `behavior-suite.mjs` or a dedicated multi-turn suite.
+Prioritize filling G1–G3 and G5–G8 in the next single-turn expansion of `behavior-cases.json` and [cases.json](../../../incubator/intent-modeling/evals/cases.json) (lowest harness cost), and design G4 and G9-stall-stop as the first multi-turn scripted harness scenarios in `behavior-suite.mjs` or a dedicated multi-turn suite.
 
 ### Relation to existing constraints
 
@@ -125,7 +125,7 @@ Repository sources inspected directly (`[measured]`):
 
 - [incubator/intent-modeling/evals/cases.json](../../../incubator/intent-modeling/evals/cases.json): All 11 single-turn decision eval cases.
 - [incubator/intent-modeling/evals/roundtrip-cases.json](../../../incubator/intent-modeling/evals/roundtrip-cases.json): Track A non-technical (`family-trip`) and technical (`tenant-order-api`) reconstruction narratives and 12 probes.
-- [incubator/intent-modeling/evals/behavior-cases.json](../../../incubator/intent-modeling/evals/behavior-cases.json): All 8 Phase 2 Tracks B/C/D behavioral scenarios.
+- `incubator/intent-modeling/evals/behavior-cases.json` (retired 2026-12-10): All 8 Phase 2 Tracks B/C/D behavioral scenarios.
 - [incubator/intent-modeling/evaluation.md](../../../incubator/intent-modeling/evaluation.md): Recorded eval runs, results, and explicit open limits (including missing multi-turn trials and multi-hop `supports` cases).
 - [incubator/intent-modeling/candidate/intent-modeling/SKILL.md](../../../incubator/intent-modeling/candidate/intent-modeling/SKILL.md): Authoritative skill instructions including Scope & Authority Contract, 2-round stall stop, XY-problem term check, and Finish honesty rules.
 

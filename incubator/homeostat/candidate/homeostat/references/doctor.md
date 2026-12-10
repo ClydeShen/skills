@@ -37,6 +37,7 @@ Check these stages in order for each selected part. Skip a stage only when it ca
    - Does another project record show a way to reach each INTENT outcome? If not, report a question, not a proved problem.
    - Does INTENT contain only stable meaning?
    - Are rules, checks, terms and records current, consistent and free of repeats?
+   - Does each agent-facing file and router keep its [weight](interpretable-context.md#weight)? Report each part as that table says.
    - Does each line of the entry point meet **Always-loaded instructions** in the [writing rules template](../assets/writing-rules.md)? Report each line that repeats another file, copies what one look shows, or points without a clear case.
    - Does each rule say when it applies and how it is checked?
    - Is each lesson, rule and check still useful?
@@ -77,16 +78,16 @@ If a part has the verdict `problem`, also report each stage that was not checked
 
 Choose the action that owns the next item:
 
-| Finding                                                             | Next action                                                  |
-| ------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Useful addition, absent or disconnected part, or changed conditions | `setup`                                                      |
-| Ineffective check, repeated lesson, outdated rule or conflict       | `retro`                                                      |
-| Surplus or removal: covered text, overlap, `review-due` entry       | `retro`                                                      |
-| A rule whose upstream changed: `upstream-changed`                   | `retro`                                                      |
-| Unclear, outdated or unchecked intent                               | The user                                                     |
-| Wrong dependency or order in an epic                                | `to-epic` if available. Otherwise, a tracker task            |
-| Missing evidence                                                    | The missing check, with the access or approval that it needs |
-| Product failure                                                     | Normal product work                                          |
+| Finding                                                                                    | Next action                                                  |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| Useful addition, absent or disconnected part, or changed conditions                        | `setup`                                                      |
+| Ineffective check, repeated lesson, outdated rule or conflict                              | `retro`                                                      |
+| Surplus or removal: covered text, overlap, `review-due` entry, weight finding or candidate | `retro`                                                      |
+| A rule whose upstream changed: `upstream-changed`                                          | `retro`                                                      |
+| Unclear, outdated or unchecked intent                                                      | The user                                                     |
+| Wrong dependency or order in an epic                                                       | `to-epic` if available. Otherwise, a tracker task            |
+| Missing evidence                                                                           | The missing check, with the access or approval that it needs |
+| Product failure                                                                            | Normal product work                                          |
 
 **Done when** each checklist item in this step's scope that is not in use is under one coverage heading, and you have chosen one next item or stated that no action is useful.
 

@@ -66,6 +66,7 @@ const valueFlags = new Set([
   '--suite',
   '--provider',
   '--case',
+  '--prompt',
   '--tier',
   '--skill',
   '--agent',
@@ -76,8 +77,30 @@ const valueFlags = new Set([
   '--auto-retry-errors',
 ]);
 
+// Split a comma-separated option into unique, trimmed, non-empty items.
+export function parseList(value) {
+  if (value === undefined || value === null) return [];
+  return [
+    ...new Set(
+      String(value)
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean),
+    ),
+  ];
+}
+
+// Keep the items whose key is listed; fail naming every listed key that matches none.
+export function selectByKey(items, keyOf, wanted, noun) {
+  if (!wanted.length) return items;
+  const present = new Set(items.map(keyOf));
+  const unknown = wanted.filter((key) => !present.has(key));
+  if (unknown.length) throw new Error(`No ${noun} matches: ${unknown.join(', ')}.`);
+  return items.filter((item) => wanted.includes(keyOf(item)));
+}
+
 const cliUsage =
-  'Usage: npm run eval -- [--mode fixture|model] [--provider auto|generic|nvidia] [--suite path/to/suite.mjs] [--case case-id] [--tier name] [--skill name] [--agent all|claude|codex] [--baseline git-ref] [--repeat n] [--cache auto|off] [--resume run-id-or-manifest] [--retry-errors] [--auto-retry-errors <n>]';
+  'Usage: npm run eval -- [--mode fixture|model] [--provider auto|generic|nvidia] [--suite path/to/suite.mjs] [--case id[,id...]] [--prompt label[,label...]] [--tier name] [--skill name] [--agent all|claude|codex] [--baseline git-ref] [--repeat n] [--cache auto|off] [--resume run-id-or-manifest] [--retry-errors] [--auto-retry-errors <n>]';
 
 export function parseArgs(args) {
   const options = {
@@ -169,6 +192,9 @@ export function modelProvider(env, selection = 'auto') {
   if (!(temperature >= 0 && temperature <= 2)) throw new Error('EVAL_TEMPERATURE must be a number from 0 to 2.');
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname);
   if (!local && !env.EVAL_API_KEY) throw new Error('A remote endpoint requires an explicit EVAL_API_KEY.');
+  const effort = env.EVAL_REASONING_EFFORT;
+  if (effort && !['none', 'minimal', 'low', 'medium', 'high', 'xhigh'].includes(effort))
+    throw new Error('EVAL_REASONING_EFFORT must be none, minimal, low, medium, high, or xhigh.');
   return {
     id: `openai:chat:${env.EVAL_MODEL}`,
     config: {
@@ -178,6 +204,7 @@ export function modelProvider(env, selection = 'auto') {
       temperature,
       max_tokens: tokenLimit(env, 'EVAL_MAX_TOKENS', 2048),
       showThinking: false,
+      ...(effort ? { passthrough: { reasoning_effort: effort } } : {}),
     },
   };
 }

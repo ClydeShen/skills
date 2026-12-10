@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const CHECKER = fileURLToPath(new URL('../candidate/intent-modeling/scripts/intent-check.mjs', import.meta.url));
 
 /** Arrays that hold active entries. `sources` and `retired` are not active entries. */
-export const ACTIVE_ROLES = [
+const ACTIVE_ROLES = [
   'actors',
   'problems',
   'intents',
@@ -69,7 +69,7 @@ export function verifyModelStructure(intent) {
 }
 
 /** Searchable text of one entry: meaning, reason, boundary examples, evidence and signal. */
-export function entryText(entry, { includeId = false } = {}) {
+function entryText(entry, { includeId = false } = {}) {
   if (!isPlainObject(entry)) return '';
   return [
     includeId ? entry.id : undefined,
@@ -86,7 +86,7 @@ export function entryText(entry, { includeId = false } = {}) {
 }
 
 /** Every active entry of the model as `{ role, entry }`, optionally limited to some roles. */
-export function activeEntries(intent, roles) {
+function activeEntries(intent, roles) {
   const selected = Array.isArray(roles) && roles.length > 0 ? roles : ACTIVE_ROLES;
   return selected.flatMap((role) =>
     (Array.isArray(intent?.[role]) ? intent[role] : []).filter(isPlainObject).map((entry) => ({ role, entry })),

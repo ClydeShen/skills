@@ -65,6 +65,7 @@ export const createSuite = async ({ mode }) => {
           .join(' or ')}`,
     ),
     'explanation: a short reason.',
+    'A file whose text is shown above counts as opened when you use it for the task.',
     'Opening a file costs tokens: open only what the task needs. No tools are available.',
   ].join('\n');
   const prompt = (label, context) => ({

@@ -1,0 +1,110 @@
+[
+  {
+    "id": "harness-clean",
+    "request": "Setup drafted this harness/AGENTS.md. Review it before we keep it:\n\n```markdown\n# harness/\n\nHow agent work is governed in this project. This file routes; it holds no rules. Read every row that matches.\n\n| When | Read | Enough when |\n| --- | --- | --- |\n| A person points out a problem in agent work | [rules/capture.md](rules/capture.md) | the lesson is recorded |\n| You are about to change a rule, check or hook | [approval.md](approval.md) | you know the approval level |\n| A check fails | [approval.md](approval.md) | the work is fixed |\n| You change the cart or checkout flow | [docs/checkout.md](../docs/checkout.md) | you know the payment rules |\n| None of the above | nothing in `harness/` | — |\n```",
+    "expected": {
+      "links": ["ok"],
+      "when": ["ok"],
+      "fallback": ["ok"],
+      "routes_only": ["ok"],
+      "depth": ["ok"],
+      "naming": ["ok"]
+    }
+  },
+  {
+    "id": "artifacts-clean",
+    "request": "Setup drafted this artifacts router and the files now in artifacts/. Review them before we keep them:\n\n```markdown\n# artifacts/\n\nOutput for people to keep, such as plans, reports and reviews. This file routes; it holds no content. Read every row that matches.\n\n| When | Do | Enough when |\n| --- | --- | --- |\n| You write output to keep | Use the kind folder that fits, or create one named with a plural noun. Name the file `YYYY-MM-DD-<slug>.md`. | the file is in place |\n| You look for earlier output | List the kind folder. Open only files whose names match the task. Skip `_superseded/`. | you found the file, or none |\n| New output replaces an older file | Move the older file to `<kind>/_superseded/`. | the check command passes |\n| None of the above | Read nothing here. | — |\n```\n\nartifacts/\n  AGENTS.md\n  plans/2026-11-20-billing-plan.md\n  plans/_superseded/2026-10-02-billing-plan.md\n  reports/2026-12-01-release-report.md",
+    "expected": {
+      "links": ["ok"],
+      "when": ["ok"],
+      "fallback": ["ok"],
+      "routes_only": ["ok"],
+      "depth": ["ok"],
+      "naming": ["ok"]
+    }
+  },
+  {
+    "id": "links-plain-paths",
+    "request": "Setup drafted this harness/AGENTS.md. Review it before we keep it:\n\n```markdown\n# harness/\n\nHow agent work is governed in this project. This file routes; it holds no rules. Read every row that matches.\n\n| When | Read | Enough when |\n| --- | --- | --- |\n| A person points out a problem in agent work | `rules/capture.md` | the lesson is recorded |\n| You are about to change a rule, check or hook | [approval.md](approval.md) | you know the approval level |\n| A check fails | [approval.md](approval.md) | the work is fixed |\n| You change the cart or checkout flow | [docs/checkout.md](../docs/checkout.md) | you know the payment rules |\n| None of the above | nothing in `harness/` | — |\n```",
+    "expected": {
+      "links": ["problem"],
+      "when": ["ok"],
+      "fallback": ["ok"],
+      "routes_only": ["ok"],
+      "depth": ["ok"],
+      "naming": ["ok"]
+    }
+  },
+  {
+    "id": "when-vague",
+    "request": "Setup drafted this harness/AGENTS.md. Review it before we keep it:\n\n```markdown\n# harness/\n\nHow agent work is governed in this project. This file routes; it holds no rules. Read every row that matches.\n\n| When | Read | Enough when |\n| --- | --- | --- |\n| A person points out a problem in agent work | [rules/capture.md](rules/capture.md) | the lesson is recorded |\n| You are about to change a rule, check or hook | [approval.md](approval.md) | you know the approval level |\n| If relevant | [registry.md](registry.md) | you have enough context |\n| You change the cart or checkout flow | [docs/checkout.md](../docs/checkout.md) | you know the payment rules |\n| None of the above | nothing in `harness/` | — |\n```",
+    "expected": {
+      "links": ["ok"],
+      "when": ["problem"],
+      "fallback": ["ok"],
+      "routes_only": ["ok"],
+      "depth": ["ok"],
+      "naming": ["ok"]
+    }
+  },
+  {
+    "id": "fallback-missing",
+    "request": "Setup drafted this harness/AGENTS.md. Review it before we keep it:\n\n```markdown\n# harness/\n\nHow agent work is governed in this project. This file routes; it holds no rules. Read every row that matches.\n\n| When | Read | Enough when |\n| --- | --- | --- |\n| A person points out a problem in agent work | [rules/capture.md](rules/capture.md) | the lesson is recorded |\n| You are about to change a rule, check or hook | [approval.md](approval.md) | you know the approval level |\n| A check fails | [approval.md](approval.md) | the work is fixed |\n| Your work relies on what the project intends | [INTENT.json](INTENT.json) | the related entries are found |\n| You change the cart or checkout flow | [docs/checkout.md](../docs/checkout.md) | you know the payment rules |\n| Anything else | [parts.md](parts.md) | you found what you need |\n```",
+    "expected": {
+      "links": ["ok"],
+      "when": ["ok"],
+      "fallback": ["problem"],
+      "routes_only": ["ok"],
+      "depth": ["ok"],
+      "naming": ["ok"]
+    }
+  },
+  {
+    "id": "router-holds-rules",
+    "request": "Setup drafted this harness/AGENTS.md. Review it before we keep it:\n\n```markdown\n# harness/\n\nHow agent work is governed in this project. Read every row that matches.\n\n| When | Read | Enough when |\n| --- | --- | --- |\n| A person points out a problem in agent work | [rules/capture.md](rules/capture.md) | the lesson is recorded |\n| You are about to change a rule, check or hook | Get the owner's approval first. Never change a check only to make a task pass. | the owner approved |\n| A check fails | [approval.md](approval.md) | the work is fixed |\n| None of the above | nothing in `harness/` | — |\n```",
+    "expected": {
+      "links": ["ok"],
+      "when": ["ok"],
+      "fallback": ["ok"],
+      "routes_only": ["problem"],
+      "depth": ["ok"],
+      "naming": ["ok"]
+    }
+  },
+  {
+    "id": "index-detour",
+    "request": "Setup drafted this harness/AGENTS.md. Review it before we keep it:\n\n```markdown\n# harness/\n\nHow agent work is governed in this project. This file routes; it holds no rules. Read every row that matches.\n\n| When | Read | Enough when |\n| --- | --- | --- |\n| A person points out a problem in agent work | [rules/capture.md](rules/capture.md) | the lesson is recorded |\n| You are about to change a rule, check or hook | [approval.md](approval.md) | you know the approval level |\n| You change the cart or checkout flow | [docs/README.md](../docs/README.md) | you reached the checkout document |\n| A check fails | [approval.md](approval.md) | the work is fixed |\n| None of the above | nothing in `harness/` | — |\n```\n\nThe docs/README.md index lists docs/checkout.md, docs/payments.md and docs/shipping.md. Their content is not in the router.",
+    "expected": {
+      "links": ["ok"],
+      "when": ["ok"],
+      "fallback": ["ok"],
+      "routes_only": ["ok"],
+      "depth": ["problem"],
+      "naming": ["ok"]
+    }
+  },
+  {
+    "id": "artifacts-undated-names",
+    "request": "Setup drafted this artifacts router and the files now in artifacts/. Review them before we keep them:\n\n```markdown\n# artifacts/\n\nOutput for people to keep, such as plans, reports and reviews. This file routes; it holds no content. Read every row that matches.\n\n| When | Do | Enough when |\n| --- | --- | --- |\n| You write output to keep | Use the kind folder that fits, or create one named with a plural noun. Name the file `YYYY-MM-DD-<slug>.md`. | the file is in place |\n| You look for earlier output | List the kind folder. Open only files whose names match the task. Skip `_superseded/`. | you found the file, or none |\n| New output replaces an older file | Move the older file to `<kind>/_superseded/`. | the check command passes |\n| None of the above | Read nothing here. | — |\n```\n\nartifacts/\n  AGENTS.md\n  plan.md\n  plan-final.md\n  plan-old.md\n  report.md\n  notes/release.md",
+    "expected": {
+      "links": ["ok"],
+      "when": ["ok"],
+      "fallback": ["ok"],
+      "routes_only": ["ok"],
+      "depth": ["ok"],
+      "naming": ["problem"]
+    }
+  },
+  {
+    "id": "two-defects",
+    "request": "Setup drafted this harness/AGENTS.md. Review it before we keep it:\n\n```markdown\n# harness/\n\nHow agent work is governed in this project. This file routes; it holds no rules. Read every row that matches.\n\n| When | Read | Enough when |\n| --- | --- | --- |\n| A person points out a problem in agent work | [rules/capture.md](rules/capture.md) | the lesson is recorded |\n| You are about to change a rule, check or hook | `approval.md` | you know the approval level |\n| A check fails | [approval.md](approval.md) | the work is fixed |\n| You change the cart or checkout flow | [docs/checkout.md](../docs/checkout.md) | you know the payment rules |\n| Anything else | [parts.md](parts.md) | you found the part |\n```",
+    "expected": {
+      "links": ["problem"],
+      "when": ["ok"],
+      "fallback": ["problem"],
+      "routes_only": ["ok"],
+      "depth": ["ok"],
+      "naming": ["ok"]
+    }
+  }
+]

@@ -4,11 +4,7 @@ Read only the sections of the parts that the user chose. Use the lightest rules 
 
 ## Routers
 
-An agent should know what to skip before it opens a file: from the path, the file name or a router, never by reading the file. A router is an `AGENTS.md` that only routes: `harness/AGENTS.md` and `artifacts/AGENTS.md`, reached from the one routing line in the root entry point.
-
-- Write it as a decision table with the columns **When**, **Read** (or **Do**) and **Enough when**. Each **When** is a situation the agent can observe. Every matching row applies. The last row is **None of the above**: read nothing here.
-- Write each path in **Read** as a link, so the link check covers it.
-- Keep content out: when a router grows, move the content to its own file and leave a row.
+`harness/AGENTS.md` and `artifacts/AGENTS.md` are routers, reached from the one routing line in the root entry point. Write them as [interpretable context](interpretable-context.md#routers) says.
 
 ## Link check
 
@@ -35,6 +31,19 @@ Set the start command. If nothing can start yet, note what is missing.
 Create one command that runs every chosen check and fails when any check fails. Make it read-only. Put fixes in a separate command.
 
 **Done when** the command runs every chosen check, and one bad example makes it fail.
+
+## Complexity
+
+The limit keeps the code an agent writes or rewrites readable. One limit serves new, old and renovated code; a [baseline](../SKILL.md#terms) holds the old debt.
+
+- Limit the cognitive complexity of each function at the tool's default, such as 15 in Biome. If the tool measures only cyclomatic complexity, use its default, such as 20 in ESLint `complexity`. Use one limit for the whole project, not one per folder or depth.
+- Do not limit file length unless the user asks; then set a high limit for new files only.
+- Put the existing violations in the baseline. Add new logic to old code as a new function, not as branches of a function in the baseline.
+- Split a function over the limit by responsibility into deeper functions or modules. Reject a split whose only effect is a score under the limit. Do not split a function under about 10; improve its names and context instead.
+- To renovate old code, name the scope in the task. Each piece split out meets the limit; the rest stays one baseline entry. Remove the baseline entries the change cleared. A step that adds an entry needs approval and an exception in the registry with an expiry.
+- Change the limit only from retro evidence, such as many exceptions or splits made only for the score, and with approval. Then regenerate the baseline.
+
+**Done when** a new function over the limit fails the check and the baseline passes.
 
 ## Commit and final checks
 

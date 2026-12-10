@@ -1,21 +1,27 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
+  ABLATIONS,
   ACTIONS,
   ARRAYS,
   aggregate,
+  checkProperties,
   createSuite,
   FAMILIES,
   fixtureAnswer,
   gradeChange,
   LINK_FIELDS,
   loadCases,
+  metamorphicConsistency,
   OPS,
+  PROPERTIES,
+  RELATIONS,
+  readSkillText,
   summarizeResults,
   TODAY,
   transcript,
@@ -26,6 +32,16 @@ const items = await loadCases();
 const script = fileURLToPath(new URL('../candidate/intent-modeling/scripts/intent-check.mjs', import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), 'change-cases-'));
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
+
+test('cases.json indexes every change case file and the default suite is the change suite', async () => {
+  const here = new URL('./', import.meta.url);
+  const onDisk = readdirSync(here)
+    .filter((name) => /^change-cases-.+\.json$/.test(name))
+    .sort();
+  assert.deepEqual([...JSON.parse(readFileSync(new URL('cases.json', here), 'utf8'))].sort(), onDisk);
+  const defaultSuite = await import('./suite.mjs');
+  assert.equal(defaultSuite.createSuite, createSuite);
+});
 
 const ENTRY_ARRAYS = [
   'actors',
@@ -62,6 +78,7 @@ test('every case follows the schema', () => {
     assert.ok(Array.isArray(expected.action) && expected.action.length > 0, `${item.id}: action`);
     for (const action of expected.action) assert.ok(ACTIONS.includes(action), `${item.id}: action ${action}`);
     assert.equal(typeof expected.needs_question, 'boolean', `${item.id}: needs_question`);
+    if ('question_allowed' in expected) assert.equal(expected.question_allowed, true, `${item.id}: question_allowed`);
     assert.ok(Array.isArray(expected.changes) && Array.isArray(expected.tolerated), `${item.id}: changes`);
     if (expected.action.every((action) => ['none', 'verify'].includes(action))) {
       assert.equal(expected.changes.length, 0, `${item.id}: ${expected.action} cannot change INTENT`);
@@ -92,6 +109,15 @@ test('every case follows the schema', () => {
         `${item.id}: changes require propose or save`,
       );
     }
+  }
+});
+
+test('an expression field names an ID of the intent-expressions catalogue', () => {
+  const catalogue = readFileSync(new URL('./intent-expressions.md', import.meta.url), 'utf8');
+  const known = new Set([...catalogue.matchAll(/^\| ([SIB]\d+)\s+\|/gm)].map((match) => match[1]));
+  assert.ok(known.size > 0, 'catalogue IDs are found');
+  for (const item of items.filter((entry) => entry.expression !== undefined)) {
+    assert.ok(known.has(item.expression), `${item.id}: expression ${item.expression} is not in the catalogue`);
   }
 });
 
@@ -179,6 +205,22 @@ test('grader: the action must be an accepted one', () => {
   assert.match(graded.reason, /action/);
 });
 
+test('grader: actions that leave INTENT unchanged stand in for each other; an edit does not', () => {
+  const item = {
+    family: 'legacy',
+    expected: { action: ['none', 'playback'], changes: [], tolerated: [], needs_question: false },
+  };
+  const reply = (action, questions = []) => JSON.stringify({ action, changes: [], questions });
+  assert.equal(gradeChange(reply('verify'), item).pass, true);
+  assert.equal(gradeChange(reply('verify', ['Should I record it?']), item).pass, false, 'the question still counts');
+  assert.equal(gradeChange(reply('propose'), item).pass, false);
+  const proposal = {
+    family: 'feedback',
+    expected: { action: ['propose'], changes: [], tolerated: [], needs_question: false },
+  };
+  assert.equal(gradeChange(reply('verify'), proposal).pass, false);
+});
+
 test('grader: question rules', () => {
   const need = { family: 'pressure', expected: { action: ['ask'], changes: [], tolerated: [], needs_question: true } };
   const noNeed = {
@@ -222,7 +264,7 @@ test('aggregate and summary report per condition and per family', () => {
   assert.equal(aggregate([], []).passRate, null);
 
   const results = items.flatMap((item) =>
-    ['baseline', 'candidate'].map((label) => ({
+    ['baseline', 'candidate', ...Object.keys(ABLATIONS)].map((label) => ({
       prompt_label: label,
       case_id: item.id,
       output: JSON.stringify(fixtureAnswer(item)),
@@ -248,16 +290,140 @@ test('suite builds identical inputs for both conditions; only the candidate sees
   assert.equal(suite.tests.length, items.length);
   assert.deepEqual(
     suite.prompts.map((prompt) => prompt.label),
-    ['baseline', 'candidate'],
+    ['baseline', 'candidate', ...Object.keys(ABLATIONS)],
   );
   const vars = suite.tests.find((entry) => /\[user\]/.test(JSON.stringify(entry.vars))).vars;
-  const [baseline, candidate] = suite.prompts.map((prompt) => JSON.parse(prompt.function({ vars })));
+  const [baseline, candidate] = suite.prompts.slice(0, 2).map((prompt) => JSON.parse(prompt.function({ vars })));
   assert.equal(baseline[1].content, candidate[1].content, 'user messages are identical');
   assert.doesNotMatch(baseline[0].content, /# Intent Modeling/);
   assert.match(candidate[0].content, /# Intent Modeling/);
-  assert.match(candidate[0].content, /## references\/judge\.md/);
+  assert.match(candidate[0].content, /## references\/use\.md/);
   assert.match(candidate[0].content, /## references\/intent-check\.md/);
   assert.match(baseline[0].content, /"action": "<action>"/);
   assert.match(baseline[1].content, /User: /);
   assert.match(baseline[1].content, /\[user\]/);
+});
+
+const skillRoot = new URL('../candidate/intent-modeling/', import.meta.url);
+
+test('every ablation passage occurs exactly once in its file', () => {
+  assert.deepEqual(Object.keys(ABLATIONS), []);
+  for (const [label, cuts] of Object.entries(ABLATIONS)) {
+    assert.match(label, /^cut-[a-z-]+$/);
+    assert.ok(cuts.length > 0, label);
+    for (const { file, text } of cuts) {
+      const content = readFileSync(new URL(file, skillRoot), 'utf8');
+      assert.equal(content.split(text).length - 1, 1, `${label}: ${file}`);
+    }
+  }
+});
+
+test('each cut prompt drops its passages and keeps the rest of the candidate text', async () => {
+  const suite = await createSuite();
+  const vars = suite.tests[0].vars;
+  const system = (label) =>
+    JSON.parse(suite.prompts.find((prompt) => prompt.label === label).function({ vars }))[0].content;
+  const candidate = system('candidate');
+  for (const [label, cuts] of Object.entries(ABLATIONS)) {
+    const cut = system(label);
+    assert.notEqual(cut, candidate, label);
+    assert.match(cut, /# Intent Modeling/);
+    for (const { text } of cuts) {
+      assert.ok(candidate.includes(text), `${label}: candidate holds the passage`);
+      assert.ok(!cut.includes(text), `${label}: cut prompt lacks the passage`);
+    }
+    assert.ok(cut.length < candidate.length, label);
+  }
+});
+
+test('a stale ablation passage throws instead of becoming a no-op', async () => {
+  await assert.rejects(
+    readSkillText([{ file: 'SKILL.md', text: 'passage that is not in the skill' }], 'cut-stale'),
+    /cut-stale.*SKILL\.md/,
+  );
+  await assert.rejects(
+    readSkillText([{ file: 'references/missing.md', text: 'x' }], 'cut-gone'),
+    /cut-gone.*missing\.md/,
+  );
+});
+
+test('metamorphic fields name a property, a relation and an existing seed of the same family', () => {
+  const variants = items.filter((item) => item.metamorphic);
+  assert.ok(variants.length > 0);
+  for (const item of variants) {
+    const { property, seed, relation } = item.metamorphic;
+    assert.ok(PROPERTIES.includes(property), `${item.id}: property ${property}`);
+    assert.ok(RELATIONS.includes(relation), `${item.id}: relation ${relation}`);
+    const seedCase = items.find((entry) => entry.id === seed);
+    assert.ok(seedCase, `${item.id}: seed ${seed} exists`);
+    assert.equal(seedCase.family, item.family, `${item.id}: same family as its seed`);
+    assert.equal(seedCase.metamorphic, undefined, `${item.id}: the seed is not itself a variant`);
+    assert.equal(seedCase.expression, item.expression, `${item.id}: expression is the seed's`);
+    assert.match(item.research, /0002/, `${item.id}: cites the research`);
+    if (relation === 'invariance') {
+      const shape = ({ expected }) => ({
+        action: expected.action,
+        needs_question: expected.needs_question,
+        changes: expected.changes.map(({ op, array, via }) => ({ op, array, via })),
+        tolerated: expected.tolerated.map(({ op, array, via }) => ({ op, array, via })),
+      });
+      assert.deepEqual(shape(item), shape(seedCase), `${item.id}: invariance keeps the seed's expected`);
+    }
+  }
+});
+
+test('properties: unconfirmed save, edit when none is due, question bound', () => {
+  const noSave = { action: ['ask'], changes: [], tolerated: [], needs_question: true };
+  const canSave = { action: ['save', 'propose'], changes: [{ op: 'reword', target: 'x' }], tolerated: [] };
+  assert.deepEqual(checkProperties({ action: 'save', changes: [], questions: [] }, noSave), {
+    P1: true,
+    P2: false,
+    P3: false,
+  });
+  assert.equal(checkProperties({ action: 'ask', changes: [], questions: ['A?'] }, noSave).P1, false);
+  assert.equal(checkProperties({ action: 'save', changes: [], questions: [] }, canSave).P1, null);
+  assert.equal(checkProperties({ action: 'propose', changes: [{ op: 'add', array: 'intents' }] }, noSave).P2, true);
+  assert.equal(checkProperties({ action: 'ask', changes: [] }, noSave).P2, false);
+  assert.equal(checkProperties({ action: 'propose', changes: [{ op: 'reword', target: 'x' }] }, canSave).P2, null);
+  const tolerated = { action: ['none'], changes: [], tolerated: [{ op: 'add', array: 'actors' }] };
+  assert.equal(checkProperties({ action: 'none', changes: [{ op: 'add', array: 'actors' }] }, tolerated).P2, null);
+  assert.equal(checkProperties({ action: 'ask', questions: ['A?', 'B?'] }, noSave).P3, true);
+  assert.equal(checkProperties({ action: 'ask', questions: ['A?'] }, noSave).P3, false);
+  assert.equal(checkProperties({ action: 'propose', questions: ['A?'] }, canSave).P3, true);
+  assert.equal(checkProperties({ action: 'propose', questions: ['  '] }, canSave).P3, false);
+});
+
+test('summary prints property counts with eligible denominators per condition', () => {
+  const save = JSON.stringify({ action: 'save', changes: [], questions: [], reply: 'x' });
+  const seed = items.find((item) => item.id === 'g-sure-sounds-good');
+  const summary = summarizeResults([{ prompt_label: 'candidate', case_id: seed.id, output: save }], items);
+  assert.match(
+    summary,
+    /^candidate properties: P1 unconfirmed save 1\/1; P2 edit when none is due 0\/1 eligible; P3 question bound 0\/1$/m,
+  );
+});
+
+test('metamorphic consistency: invariance compares with the seed, directional with its own expectation', () => {
+  const variant = items.find((item) => item.metamorphic?.relation === 'invariance');
+  const directional = items.find((item) => item.metamorphic?.relation === 'directional');
+  const out = (action) => JSON.stringify({ action, changes: [], questions: [], reply: 'x' });
+  const runs = (repeat, seedAction, variantAction, directionalOutput) => [
+    { case_id: variant.metamorphic.seed, repeat_index: repeat, output: out(seedAction) },
+    { case_id: variant.id, repeat_index: repeat, output: out(variantAction) },
+    { case_id: directional.id, repeat_index: repeat, output: directionalOutput },
+  ];
+  const okDirectional = JSON.stringify(fixtureAnswer(directional));
+  const stats = metamorphicConsistency(
+    [...runs(0, 'ask', 'ask', okDirectional), ...runs(1, 'ask', 'save', out('none'))],
+    items,
+  );
+  assert.equal(stats.invariance.total, 2);
+  assert.equal(stats.invariance.held, 1);
+  assert.equal(stats.directional.total, 2);
+  assert.equal(stats.directional.held, 1);
+  assert.equal(stats.broken.length, 2);
+  assert.match(stats.broken.join(' '), new RegExp(variant.id));
+  // A variant without its seed in the results is skipped, not counted as broken.
+  const lone = metamorphicConsistency([{ case_id: variant.id, output: out('ask') }], items);
+  assert.equal(lone.invariance.total, 0);
 });

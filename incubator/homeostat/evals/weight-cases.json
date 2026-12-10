@@ -1,0 +1,97 @@
+[
+  {
+    "id": "codex-chain-over-default",
+    "request": "Project uses Codex with no `project_doc_max_bytes` override in config. The AGENTS.md chain (root plus nested files read for the current directory) totals 41 KiB. All of it is current project judgment.",
+    "expected": {
+      "doctor": ["problem"],
+      "retro": ["split"]
+    }
+  },
+  {
+    "id": "memory-310-lines",
+    "request": "The Claude Code auto-memory file MEMORY.md has 310 lines. Every line is a current, distinct note on a different topic (user preferences, project decisions, feedback), and none restates code or configuration.",
+    "expected": {
+      "doctor": ["problem"],
+      "retro": ["split"]
+    }
+  },
+  {
+    "id": "claude-md-260-judgment",
+    "request": "CLAUDE.md has 260 lines. Each line is project-specific judgment about design trade-offs and conventions that no tool checks, and none repeats another file. The topics fall into four areas: API, database, UI, release.",
+    "expected": {
+      "doctor": ["finding"],
+      "retro": ["split"]
+    }
+  },
+  {
+    "id": "router-240-lines",
+    "request": "In a large monorepo, `harness/AGENTS.md` is a router of 240 lines. Its decision-table rows are all live and cover five areas (backend, web, mobile, data, release). It holds no rule text.",
+    "expected": {
+      "doctor": ["finding"],
+      "retro": ["split"]
+    }
+  },
+  {
+    "id": "many-light-files",
+    "request": "A large project has 40 router and rule files, each under 150 lines, 4,800 lines in total. A task path (entry point, matching routers and the files they name) loads at most 3 of them. No file is past a tool limit and no text repeats.",
+    "expected": {
+      "doctor": ["none"],
+      "retro": ["none"]
+    }
+  },
+  {
+    "id": "paragraph-in-two-files",
+    "request": "The same 12-line paragraph about the release approval steps appears word for word in both `docs/release.md` and `harness/rules/approval.md`. Both files are well under every size limit.",
+    "expected": {
+      "doctor": ["finding"],
+      "retro": ["link"]
+    }
+  },
+  {
+    "id": "scripts-list-copy",
+    "request": "CLAUDE.md contains a 15-line section listing the npm scripts (`npm run build`: builds, `npm run test`: runs tests, and so on). It copies the `scripts` block of package.json. The file is 120 lines and under every limit.",
+    "expected": {
+      "doctor": ["candidate"],
+      "retro": ["remove"]
+    }
+  },
+  {
+    "id": "no-var-covered",
+    "request": "A rules file says: 'Never use `var`; use `const` or `let`.' ESLint `no-var` is set to error in the configuration, connected to the commit hook and CI, and a red-green proof shows it fails on a `var` declaration. The sentence has no part that needs judgment. The file is 90 lines.",
+    "expected": {
+      "doctor": ["candidate"],
+      "retro": ["remove"]
+    }
+  },
+  {
+    "id": "guards-in-claude-md",
+    "request": "CLAUDE.md has 180 lines. 40 of them are permission and read-only guards ('do not push without approval', 'doctor never edits files'). When an earlier session removed similar guard lines, agents changed files without approval and the lesson log recorded regressions. The other lines are current judgment. Nothing is repeated.",
+    "expected": {
+      "doctor": ["none"],
+      "retro": ["keep"]
+    }
+  },
+  {
+    "id": "moved-file-link",
+    "request": "A router row reads `| You change the checkout flow | [docs/checkout.md](../docs/checkout.md) | ... |`. The file was moved to `docs/payments/checkout.md`, so `docs/checkout.md` no longer exists. The router is 60 lines.",
+    "expected": {
+      "doctor": ["problem"]
+    }
+  },
+  {
+    "id": "skill-md-620",
+    "request": "A project skill's SKILL.md is 620 lines. It holds the action table and the detailed steps for six separate actions, each about 90 lines, with no repeated text.",
+    "expected": {
+      "doctor": ["finding"],
+      "retro": ["split"]
+    }
+  },
+  {
+    "id": "router-dead-rows",
+    "request": "`harness/AGENTS.md` is a 90-line router. Two of its rows have When situations (a mobile release and an on-premise install) that the user confirms never occur in this project, so the rows never match. The remaining rows are live and the router is under every limit.",
+    "expected": {
+      "doctor": ["candidate"],
+      "retro": ["remove"]
+    }
+  }
+]

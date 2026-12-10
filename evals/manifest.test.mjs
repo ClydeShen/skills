@@ -415,6 +415,17 @@ test('fingerprint mismatch is rejected on --resume', async () => {
       }),
       /fingerprint mismatch on tier_filter/,
     );
+    await assert.rejects(
+      createRunSession({
+        runsDir,
+        fingerprint: sampleFingerprint({ repeat: 1, prompt_filter: 'candidate' }),
+        total: units.length,
+        resume: session.runId,
+      }),
+      /fingerprint mismatch on prompt_filter/,
+    );
+    assert.equal(sampleFingerprint({ prompt_filter: 'a,b' }).prompt_filter, 'a,b');
+    assert.equal(sampleFingerprint().prompt_filter, null);
     assert.equal(parseArgs(['--tier', 'light']).tier, 'light');
     assert.throws(() => resolveManifestPath('does-not-exist', runsDir), /Run manifest not found/);
   });

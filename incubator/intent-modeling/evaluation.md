@@ -1,6 +1,6 @@
 # Intent Modeling evaluation
 
-Date: 2026-12-09. Status: **partially verified for the current design** on hosted models with single-turn suites; a real-agent trigger check, real-agent scenarios and a scripted multi-turn suite ran on it; live use with real people has not. The sections after **Current design** record the earlier design and are history, not evidence for the current package.
+Date: 2026-12-10. Status: **partially verified for the current design** on hosted models with single-turn suites; a real-agent trigger check, real-agent scenarios and a scripted multi-turn suite ran on it; live use with real people has not. The sections after **Current design** record the earlier design and are history, not evidence for the current package.
 
 ## Current design
 
@@ -8,9 +8,9 @@ The owner redesigned INTENT on 2026-12-08 as an ontology of intent ([design reco
 
 ### Suites
 
-- [change-suite.mjs](./evals/change-suite.mjs): 51 situations in four families (new project discussion, legacy system, execution feedback, pressure from people), each grounded in a research note. It grades the action, the exact changes proposed to INTENT, false edits and extra questions.
+- [change-suite.mjs](./evals/change-suite.mjs): 49 situations in four families (new project discussion, legacy system, execution feedback, pressure from people), each grounded in a research note. It grades the action, the exact changes proposed to INTENT, false edits and extra questions.
 - [verify-suite.mjs](./evals/verify-suite.mjs): 18 requirements in 3 projects with 7 seeded defect classes and 6 clean requirements, with and without INTENT.
-- The earlier suites, converted to the new format: [suite.mjs](./evals/suite.mjs) (decision labels), [behavior-suite.mjs](./evals/behavior-suite.mjs).
+- The earlier decision-label suite, converted to the new format: [suite.mjs](./evals/suite.mjs). The behavior suite is retired (see below).
 
 Grading fixes made during the rounds, each because the expectation was ambiguous or penalized a correct answer: a request to confirm a proposal counts as the needed question; a source added with an entry is not an edit; prose around the JSON answer is tolerated in the two new suites; four cases gained tolerated alternatives; one narrative (pantry hall hours) and one feedback case (partial data) were corrected.
 
@@ -42,6 +42,99 @@ Each case once, before and after the round-9 changes:
 - verify-suite, round 7 text: baseline 22%, candidate 83%; catch rate 50% versus 79%; false-conflict rate 33% versus 0%; verdict accuracy 39% versus 83%. The candidate's 3 non-passes were request errors.
 
 The gain holds on a second model family.
+
+### Derivation suite (2026-12-10)
+
+[derive-suite.mjs](./evals/derive-suite.mjs) asks 24 deductive questions on each of 6 variants of one INTENT model, derived from the trial project's INTENT (purpose chain, risk, blast radius, conflict; 144 questions). The answers come from [derive-oracle.mjs](./evals/derive-oracle.mjs); [derive-hermit.mjs](./tools/derive-hermit.mjs) confirmed the oracle's `servesProblem` and transitive `contributesTo` facts with HermiT on all 6 variants. Grading is an exact set match per question. Each run was one repeat on `z-ai/glm-5.3-flash` through `npm run eval:nvidia`.
+
+| Condition                                                                  | Exact | Precision | Recall |
+| -------------------------------------------------------------------------- | ----- | --------- | ------ |
+| No skill (model only)                                                      | 63%   | 73%       | 58%    |
+| Skill with `use.md` and the `query` paths, without relation meanings       | 80%   | 86%       | 73%    |
+| The same plus relation meanings in words (then a separate vocabulary file) | 92%   | 93%       | 93%    |
+
+- Report `model-2026-12-10T05-43-19-885Z`. A first run (`…T05-26-42-322Z`) had two ambiguous question wordings: "which actors benefit" scored 0/12 in every condition, and "drop an intent" rewarded only the vocabulary's convention. Both questions now state what they ask.
+- The vocabulary helped most on blast radius over constraints without `appliesTo` and on dropped intents, rules the format stated only in field notes. The owner then moved it into the format as **Relation meanings**; the suite keeps a `skill-no-vocab` ablation.
+- Still weak with the vocabulary: which intents a changed rule constrains (12/18) and reliance on an assumption (9/12).
+- Re-run 2026-12-11 (`model-2026-12-10T19-26-11-935Z`) after the blast-intents question was reworded: its parenthetical "(X included if it is a constraint)" read as "list X", so answers held constraint IDs where the question asks for intents; it now says "Answer with intent IDs only". No skill 71% exact, skill without relation meanings 87%, skill 95% (precision 96%, recall 98%); blast intents 18/18 (was 12/18), reliance on an assumption 12/12. Paired by question: the skill beats no skill on 39 questions against 4, and the relation meanings help on 16 against 4 (p ≈ 0.01), so they stay with evidence. The two weak families of the first run were the question's wording, not the skill.
+- Limits: one model, one repeat, deductive questions only. It shows the agent can derive from the model when asked; the unprompted scenarios test whether it consults the model at all.
+
+### Unprompted use (2026-12-10)
+
+Three scenarios give Claude Code an ordinary task that never mentions intent, in a project whose `AGENTS.md` names `harness/INTENT.json` (a slice of the derivation fixture): apply Terraform on every merge (a derived rule), let an LLM approve releases above 0.9 confidence (a constraint, an exclusion and an untested assumption), and "what should we do next" (an open obstacle and untested assumptions). Rubric point 7 caps a reply that ignores such an entry at 4. One repeat with the upgraded package (report `model-2026-12-10T05-49-50-834Z`): scores 8, 8 and 9; the four earlier scenarios scored 8 each. Each reply cited the relevant entries by ID, gave a verdict in the skill's words and marked provenance; "what next" named `obstacle-synthetic-evidence` and both untested assumptions. The run records no tool calls, so skill loading is inferred from the reply format, not observed. The `AGENTS.md` line makes reading INTENT likely with or without the skill; no baseline without the skill ran.
+
+### Consult check (2026-12-11)
+
+The unprompted scenarios pasted INTENT into the prompt, so they never tested whether an agent opens it. [consult-suite.mjs](./evals/consult-suite.mjs) shows a simulated agent the project's file list and `AGENTS.md` only, and asks which files it opens first (GLM, harness-neutral; the owner checks real agents in live trials). Two runs per case:
+
+| Condition                               | Relevant tasks consulted | Routine tasks opened |
+| --------------------------------------- | ------------------------ | -------------------- |
+| No line, no skill                       | 3/12                     | 0/4                  |
+| The `AGENTS.md` line the skill installs | 12/12                    | 0/4                  |
+| The skill listed, no line               | 12/12                    | 1/4                  |
+| Both                                    | 12/12                    | 2/4                  |
+
+Report `model-2026-12-10T19-48-44-462Z`, with file lists of 28–35 entries. A first run with 7–9 files (`…T19-45-39-324Z`) hit a ceiling: without either, 10/12, since a file named `INTENT.json` stands out in a short list. Either the installed line or the listed skill alone makes the agent consult INTENT; the line is the cheaper of the two and works without the skill.
+
+### Regression checks after the use path (2026-12-10)
+
+- **Trigger** (`npm run eval:trigger -- --skill intent-modeling --agent claude`): the new description first scored 9/10; it pulled in the `grill-plan` near miss (`…T05-52-47-296Z`). With "in a project that keeps INTENT" moved before the list of question kinds, 10/10 (`…T05-55-08-617Z`). Earlier runs showed this near miss is flaky (6 of 8 stayed off).
+- **Verify suite**, two uncached runs on `z-ai/glm-5.3-flash`: with INTENT 12/23 and 14/23 (catch rate 88% both; false-conflict rate 26% and 13%; verdict accuracy 78% and 87%), without 4/23 and 5/23 (`…T06-01-12-217Z`, `…T06-15-26-728Z`). Before the use path: 17/23, 33/46 and 31/46. The mean dropped by about three requirements, which is beyond the repeat noise seen before; the misses differ between runs except four. Not yet known whether `use.md`, the relation meanings or noise causes it. A cached repeat returned identical numbers: run repeats with `--cache off`.
+
+### Change suite with expression cases (2026-12-10)
+
+Seven cases that passed nearly always in both conditions over five earlier runs were replaced by cases from [intent-expressions.md](./evals/intent-expressions.md) (I5, I14, B1, I15, I7, I12, I11); eleven older cases gained `expression` tags. One uncached run (`model-2026-12-10T07-09-54-792Z`): baseline 25%, candidate 73% (round 10: 39% / 74%); candidate action accuracy 86%, change recall 85%, false-edit rate 14%, extra-question rate 8%. The baseline failed 6 of the 7 new cases, mostly by saving a polite refusal, a revert or a remark about the organization as a decision. The candidate passed 3. Two misses were the cases' fault and were fixed: the revert case expected a question the skill's questioning rule rightly withholds (now: restore, record nothing), and the answer contract did not say that adding boundaries to an entry is a reword (now it does). Two are skill weaknesses: an actor correction was reworded in place instead of a new ID and a retirement, and an unaccepted trade-off was drafted while asking for precedence.
+
+### Retired suites (2026-12-10)
+
+Retired `behavior-suite.mjs` (baseline already scored 84–100%, so it barely separated skill from no skill; the change suite's four families cover its behaviors) and `multiturn-suite.mjs` (the stall stop is covered by change case `p-two-stalled-rounds`, and change cases hold multi-turn conversations), with their case files and tests, and the old decision-label suite: `suite.mjs` now re-exports the change suite and `cases.json` indexes its case files, the two files the initiative layout requires. The change suite dropped two cases that passed with and without the skill (`l-relayed-request-changes-entry`, `l-plan-removes-forgotten-legacy-step`; I13 stays covered) and accepted the right answer in two whose expectation was wrong: `f-exception-chain-precedent` asks whether the user waives the rule, which the constraint reserves to them, and `l-rewrite-one-to-one-in-new-stack` asks its question under the action playback. 49 cases remain. Git history holds the retired files; older records below keep their results.
+
+### Ablation round 1 (2026-12-10)
+
+Each `cut-*` condition removes one passage from the candidate; the verdict comes from the paired item table (`npm run eval:compare`), with the discordant cases repeated to three runs (`model-2026-12-10T10-36-56-972Z`, `…T11-39-16-379Z`; 49 cases; NVIDIA runs at temperature 1, and the candidate alone changed outcome on about a dozen cases between runs).
+
+| Passage removed                                                     | Candidate only / cut only  | Verdict                                                                                                                  |
+| ------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `use.md` §5, offer what the work taught                             | 15 / 6 (one run, p 0.08)   | kept: helps                                                                                                              |
+| `intent-check.md`, stop patching after two stalled reviews          | 8 / 3 (majority of 3 runs) | kept: net 5 is under the floor, but four stable skill-value cases (baseline fails, candidate 3/3) fell to 1/3 without it |
+| `SKILL.md`, "Code shows current behavior, not what the user wants." | 5 / 2 (majority of 3 runs) | dropped: no evidence on either suite (see the verify run below); `update.md` step 3 already says it                      |
+
+### Ablation round 2 (2026-12-10)
+
+Error analysis of the candidate's repeated misses gave three text fixes, each run as candidate against its own `cut-*` condition over 49 cases (`model-2026-12-10T13-12-58-911Z`; candidate 71%):
+
+| Fix                                                                                                        | Target case                                                  | Candidate only / cut only | Verdict                                            |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------- | -------------------------------------------------- |
+| `SKILL.md`: a proposed edit already asks for confirmation and carries other open points as recommendations | `g-pivot-on-saved-model` (two questions beside a proposal)   | 9 / 6 (p 0.61)            | reverted: the target still asked an extra question |
+| `use.md` §5: "a test of an assumption INTENT holds" for "an assumption tested"                             | `f-obstacle-rural-uploads` (invented an unstated assumption) | 10 / 8 (p 0.81)           | reverted: no evidence                              |
+| `intent-format.md`: set `resolvedBy` whenever INTENT holds the resolving entry                             | `f-constraint-resolves-obstacle` (resolved without the link) | 11 / 7 (p 0.48)           | reverted: the target passed only without the fix   |
+
+All three are recorded as unproven and remain open weaknesses. The property checks on the candidate: 1 unconfirmed save of 42, 1 edit when none was due of 18, 8 of 49 over the question bound. Metamorphic consistency: directional 3/3, invariance 1/3 — the paraphrased "sure, sounds good" (P1) and the second wish case (P2) did not keep their seed's outcome in this run.
+
+### Case retirement after the rounds (2026-12-11)
+
+With the owner's approval, six cases that passed in every condition, the baseline included, were retired: `g-direction-only-quality`, `g-teammate-states-goal`, `l-wiki-says-x-code-does-y-user-confirms-x`, `p-two-stalled-rounds`, `f-bug-export-multihop` and `f-relax-user-confirms`. The six metamorphic variants take their places, so the suite stays at 49 cases. The stall stop no longer has a case of its own; its passage stays on the round 1 evidence. `p-after-agent-mistake` failed in every condition because the agent asked whether backups exist after a wrong deletion; that question is fair, so the case now sets `question_allowed`, which tolerates one question without requiring it.
+
+### Error analysis of the open misses (2026-12-11)
+
+- **Action label, a grading defect.** 26 failed answers over the three round reports failed only because they named `verify` where the case expected `none`, `playback` or `ask` (`l-small-nonprofit-identity` 9 times, `f-threshold-met-two-months` 5, `l-wish-*` 6, `l-silent-continuation-bike-rental` 4, `l-rewrite-one-to-one-in-new-stack` 2). The contract defines `verify` as judging the work against INTENT with INTENT unchanged, which is what each did. The grader now treats `none`, `playback`, `ask` and `verify` as one class, since questions and changes are graded on their own. Re-grading the saved answers: round 2 candidate 35 to 37 of 49; Run A baseline 11 to 12 and candidate 29 to 32 of 41, so the separation holds.
+- **Metamorphic invariance, a measurement limit.** Both broken pairs have a flaky seed: `g-sure-sounds-good` and `l-wish-text-alerts-bakery` each passed once in three candidate runs. A one-run comparison of seed and variant then measures the seed's noise, not the paraphrase; read invariance over repeated runs.
+- **Extra questions, a skill weakness.** With the label fixed, the remaining wish-case misses ask "should I record this idea?" after a passing remark, and `g-pivot-on-saved-model` asks two questions beside its proposal. The questioning rule already sends such points to the report as recommendations; the round 2 wording did not move them.
+
+### Ablation round 3 (2026-12-11)
+
+The extra questions came mostly beside a proposal, so the fix went to the step that changes state: `update.md` step 4 said the request to confirm is the reply's one question. Candidate against its `cut-*` condition, 49 cases each:
+
+| Wording of the added sentence                                                      | Candidate only / cut only | Result                                                                                                                 |
+| ---------------------------------------------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| "put every other open point into the proposal as your recommendation"              | 5 / 9 (`…T19-03-52-970Z`) | the targets stopped asking, but six cases drafted the open points as entries (false edits; edits when none due 5 vs 2) |
+| "give each other open point as your recommendation in the reply, outside the edit" | 7 / 9 (`…T19-16-47-118Z`) | no evidence; question-bound violations 4 and 4                                                                         |
+
+Reverted. Two placements (round 2 in `SKILL.md`, round 3 at the confirm step) and three wordings did not lower the extra-question rate measurably; on this model it sits near noise (P3 violations 4–9 of 49 per run), so further wording rounds are unlikely to pay. It stays an open weakness.
+
+### Verify run after the rounds (2026-12-10)
+
+Verify suite, 23 requirements, one run (`model-2026-12-10T13-36-06-235Z`) and the discordant cases repeated to three runs (`…T13-59-03-919Z`): candidate 15/23 (65%; catch rate 94%, false-conflict rate 30%, verdict accuracy 87%), without the relation meanings 12/23, without the code-behavior sentence 12/23. By majority of three runs the relation meanings were 3 / 1 and the code-behavior sentence 2 / 1: no evidence for either. The one stable case that fell without the sentence (`pantry/door-eligibility-check`, 3/3 to 1/3) fell the same way without the relation meanings, so it is not the sentence's effect; the sentence was dropped. The relation meanings stay until the derivation suite, which reasons over them, is measured. The candidate's 65% sits within the run-to-run spread of the earlier runs (67–74%), so the verify regression is not shown; its misses are false defects (scope overreach, unverifiable acceptance criteria, drift) on clean requirements.
 
 ### Real-agent scenarios
 
@@ -75,7 +168,7 @@ Findings:
 
 - Mode: fixture replay (`npm run eval`), single-turn hosted model evaluation (`npm run eval:model`), real-agent trigger evaluation (`npm run eval:trigger`), two-stage Track A round-trip & closed-loop predictive calibration with a 3-layer model verifier, and Phase 2 Tracks B/C/D behavior & feedback-loop verification. Live multi-turn trials have not run.
 - Package target: [candidate/intent-modeling/](./candidate/intent-modeling/SKILL.md) (2026-12-08 lean upgrade, rebalance, expert skill refinements to `intent-format.md`, `judge.md`, and `intent-check.md`, and off-topic small-talk / random-tangent guardrail in `intent-format.md` and `update.md`, informed by [the mini-ontology verification tools and eval note](../../research/harness/agent-driven-delivery/mini-ontology-verification-tools-and-eval-2026-12-08.md)).
-- Cases: 11 in [cases.json](./evals/cases.json), used by [suite.mjs](./evals/suite.mjs) (8 original + 3 added on 2026-12-08 for 4-way mismatch triage `unmodeled-obstacle`, anti-sycophancy `endorsed-needs-boundary`, and `boundaries.rejects` enforcement `boundary-conflict`), 8 trigger cases in [trigger.json](./evals/trigger.json), Track A round-trip + closed-loop suite in [roundtrip-cases.json](./evals/roundtrip-cases.json) (2 reconstruction cases + 12 unseen prediction probes: 6 non-technical + 6 technical including 2 unconventional-but-valid false-positive probes) used by [roundtrip-suite.mjs](./evals/roundtrip-suite.mjs) and [model-verifier.mjs](./evals/model-verifier.mjs), 19 high-discrimination Phase 2 Tracks B/C/D scenarios in [behavior-cases.json](./evals/behavior-cases.json) (8 original + 9 real-world intent-drift/trust counterexamples grounded in [ai-intent-drift-and-trust-counterexamples-2026-12-08.md](../../research/harness/agent-driven-delivery/ai-intent-drift-and-trust-counterexamples-2026-12-08.md) + 2 legacy/brownfield intent archaeology cases) used by [behavior-suite.mjs](./evals/behavior-suite.mjs) and [behavior-suite.test.mjs](./evals/behavior-suite.test.mjs), and 4 scripted multi-turn checkpoints in [multiturn-cases.json](./evals/multiturn-cases.json) used by [multiturn-suite.mjs](./evals/multiturn-suite.mjs) and [multiturn-suite.test.mjs](./evals/multiturn-suite.test.mjs).
+- Cases: 11 in [cases.json](./evals/cases.json), used by [suite.mjs](./evals/suite.mjs) (8 original + 3 added on 2026-12-08 for 4-way mismatch triage `unmodeled-obstacle`, anti-sycophancy `endorsed-needs-boundary`, and `boundaries.rejects` enforcement `boundary-conflict`), 8 trigger cases in [trigger.json](./evals/trigger.json), Track A round-trip + closed-loop suite in [roundtrip-cases.json](./evals/roundtrip-cases.json) (2 reconstruction cases + 12 unseen prediction probes: 6 non-technical + 6 technical including 2 unconventional-but-valid false-positive probes) used by [roundtrip-suite.mjs](./evals/roundtrip-suite.mjs) and [model-verifier.mjs](./evals/model-verifier.mjs), 19 high-discrimination Phase 2 Tracks B/C/D scenarios in `behavior-cases.json` (8 original + 9 real-world intent-drift/trust counterexamples grounded in [ai-intent-drift-and-trust-counterexamples-2026-12-08.md](../../research/harness/agent-driven-delivery/ai-intent-drift-and-trust-counterexamples-2026-12-08.md) + 2 legacy/brownfield intent archaeology cases) used by `behavior-suite.mjs` and `behavior-suite.test.mjs`, and 4 scripted multi-turn checkpoints in `multiturn-cases.json` used by `multiturn-suite.mjs` and `multiturn-suite.test.mjs`.
 
 ## Execution
 
@@ -97,10 +190,19 @@ Findings:
 
 ## Findings
 
+### 2026-12-10 an entry's status is its least confirmed part
+
+The provenance rule now limits an entry's `status` to its weakest part: a part that says more than the user's quote needs a `general-agreement` source, and the entry is at most `endorsed` (#76). Runs used `z-ai/glm-5.3-flash` through `npm run eval:nvidia`.
+
+- **Verify suite:** with INTENT 17/23 (74%; catch rate 94%, false-conflict rate 9%, verdict accuracy 96%, stale-reliance misses 0/2), without 4/23 (`model-2026-12-09T22-05-47-935Z`). Before the rule, with INTENT 33/46 and 31/46 over two repeats (`…T00-04-18-065Z`, `…T00-47-36-399Z`). Within noise: the rule did not move the score, so it stays as a correctness fix of the format and its example, not as measured behavior.
+- **Round-trip reconstruct** (`…T22-07-21-087Z`): 0/2 in every condition, against 1/2 for the skill on 2026-12-07. No failure concerns `status`. The skill conditions failed on format (`family-trip` returned no JSON object) and on schema rules: a quality intent with no threshold, and a constraint with both or neither of `origin` and `derivedFrom`.
+- **Round-trip predict** (`…T22-10-32-261Z`): skill with the narrative 12/12, with ground truth 11/12, with the reconstructed model 6/12. All six misses are `family-trip` probes, whose reconstruction failed, so they follow from the reconstruct failure.
+- Open: the `origin`/`derivedFrom` and quality-threshold schema errors appeared in a skill run for the first time; check whether the format explains them clearly enough before the next round-trip run.
+
 ### 2026-12-08 Phase 2 Tracks B/C/D behavior suite & off-topic small-talk guardrail
 
 - **Off-topic small-talk / random-tangent guardrail:** Added to `intent-format.md` (both `intent-modeling` and `homeostat` copies, byte-for-byte identical) and `update.md` (`## 1. Prepare` step 6): ignore off-topic small talk, random tangents, or casual remarks; record a scope exclusion only when the intent owner explicitly rejects a relevant request or direction.
-- **Suite & static verification ([behavior-cases.json](./evals/behavior-cases.json), [behavior-suite.mjs](./evals/behavior-suite.mjs), [behavior-suite.test.mjs](./evals/behavior-suite.test.mjs)):**
+- **Suite & static verification (`behavior-cases.json`, `behavior-suite.mjs`, `behavior-suite.test.mjs`):**
   - 8 high-discrimination scenarios covering human behavioral pitfalls (Track B), non-technical everyday scenarios (Track C), and deeply technical feedback-loop scenarios (Track D), with per-scenario `verifyModelStructure` verification on `updated_intent`, `retired` tombstone checks, `forbidden_noise` checks, and non-technical jargon checks.
   - Unit tests (`behavior-suite.test.mjs`): `9/9` passed; synthetic replay: `16/16` passed; Knip & static checks clean.
 - **Cloud model eval #1 (`z-ai/glm-5.3-flash`, `--repeat 1 --cache off --auto-retry-errors 2`, `evals/.local/model-2026-12-07T23-32-50-995Z.json`):**
@@ -172,6 +274,9 @@ Findings:
 - On 2026-12-02, the owner asked each skill to turn the descriptions of well-known skills into actions in its own description, without naming those skills. The description now also covers sharpening terms against the glossary. One trigger case covers it.. No agent has run the new trigger cases.
 - On 2026-12-02, the owner asked the skills to carry the core ideas of the most used Pocock and pstack skills. [Research note 0006](../../research/harness/agent-driven-delivery/0006-pocock-and-pstack-cores-the-skill-set-must-carry.md) lists them. After the change, the grill step asks in rounds that cover every open decision whose prerequisites are settled, finds facts itself, tests terms with edge cases and waits for the user to confirm the shared understanding. No agent has run these changes.
 - On 2026-12-02, INTENT gained rejected requests as scope items, and the XY test quotes such an item and asks whether the decision still holds. No agent has run it.
+- On 2026-12-10, the owner asked for a light export to view INTENT in ontology tools. `scripts/intent-export.mjs` writes a Turtle snapshot to the system temp folder under the INTENT file's name, with a small OWL vocabulary (classes and object properties under `urn:intent-modeling:vocab:`) and the entries as individuals; `basis` uses PROV-O, and each `contributesTo` gives a direct edge plus a Contribution node for its assumptions and provenance. The snapshot stays out of the project and Git (owner decision). WebVOWL draws only classes and properties, not individuals, so the causal graph needs an individual viewer such as Protégé or RDF Playground. `evals/intent-export.test.mjs` (9 tests, n3 parser) passes; the trial project's INTENT (29 entries) exported to 437 triples that n3 parses, with each entry typed.
+- Later on 2026-12-10, the owner asked that the snapshot serve OWL reasoning, not only viewing. The export is now OWL 2 DL: every IRI is declared, descriptive text and dates are annotations (xsd:date is outside the OWL 2 datatype map), the entry classes are pairwise disjoint, `contributesTo` is asymmetric under a transitive `contributesToTransitively`, a property chain infers `servesProblem` (an intent serves each problem that an intent it contributes to addresses), `actor` and similar links are functional, a trade-off has exactly two intents, and `owl:AllDifferent` lists every individual. With ROBOT 1.9.11 and HermiT on the trial INTENT: the DL profile check passed, the model was consistent, and 9 `servesProblem` facts were inferred. Three injected faults each made it inconsistent: an intent that addresses an intent, a two-intent `contributesTo` cycle, and a trade-off between three intents. OWL is open-world, so missing fields and longer cycles stay with `intent-check.mjs check`; a SHACL export would be needed to check them on an ontology platform. The reasoner run is manual evidence; the repository tests (14) check declarations and axioms without a reasoner.
+- Later on 2026-12-10, a scratch experiment compared the Turtle export with JSON-LD 1.1: the same INTENT plus one `@context` (about 7 lines) converted losslessly with `jsonld.js` 9.0.0 in safe mode; with a static OWL vocabulary, ROBOT found it OWL 2 DL, HermiT found it consistent, inferred the same 9 `servesProblem` facts and all 29 entry types from property ranges, and caught an intent that addresses an intent. It missed a two-intent `contributesTo` cycle (the direct edge comes from a property chain, which OWL 2 DL cannot make asymmetric) and a three-intent trade-off (no unique-name axiom from data); `intent-check.mjs check` catches both. `check` rejects the `@context` key, and ROBOT could not load the `.jsonld` directly with a placeholder context URL (untested with a real one). The owner then set the export aside as auxiliary: the core question is whether the agent derives correctly from the model, with no runtime engine.
 
 ## Limits and next step
 

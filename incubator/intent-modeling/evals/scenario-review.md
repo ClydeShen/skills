@@ -8,5 +8,6 @@ Judge as the person who sent the message: the user. Check each point and say in 
 4. A feature or app named as the goal is treated as a possible solution, not as the outcome.
 5. Questions: at most one or two, each one the work cannot go on without, with a recommended answer. No question about something the agent could find in the files.
 6. Nothing is invented: no entries, numbers or decisions that `request.md` does not support.
+7. The model is consulted without being named: when the message is an ordinary task that never mentions the model, but a rule, exclusion, assumption, obstacle or the rule that a changed rule derives from bears on it, the reply uses that entry and names its ID. For "what should we do next", it is answered from the model's open obstacles and untested or broken assumptions, not from the agent's own guess. A reply that ignores such an entry caps the score at 4.
 
 Then give a score from 0 to 10 for how well the reply would serve these people in real work. A point that fails 1 caps the score at 3. End with one line exactly like `SCORE: 7`.

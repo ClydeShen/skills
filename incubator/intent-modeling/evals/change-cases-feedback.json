@@ -1,106 +1,5 @@
 [
   {
-    "id": "f-bug-export-multihop",
-    "family": "feedback",
-    "research": "drift G9 multi-hop; 0012 triage: implementation bug leaves INTENT unchanged",
-    "summary": "A pull request breaks a constraint only through a storage replication hop; this is an implementation bug, so INTENT stays unchanged.",
-    "user": "Dr. Ilse Brandt, who runs a dental clinic group",
-    "narrative": "The clinic group runs its booking system in an EU cloud region. In March the platform team added a rule that replicates every storage bucket in the account to a us-east-1 bucket for disaster recovery. A developer is adding a nightly appointment export for the finance reports.",
-    "intent": {
-      "id": "clinic-data-intent",
-      "title": "Clinic booking intent",
-      "updated": "2026-11-20",
-      "sources": [
-        {
-          "id": "source-ilse-privacy",
-          "date": "2026-11-12",
-          "kind": "user",
-          "quote": "Patients hand us their health details. Names and contact details must never be stored outside the EU, whatever the tool. Our no-show rate is too high and I want fewer empty chairs."
-        }
-      ],
-      "actors": [
-        {
-          "id": "actor-patient",
-          "meaning": "A person who books a visit at one of the clinics.",
-          "status": "stated",
-          "basis": ["source-ilse-privacy"]
-        },
-        {
-          "id": "actor-manager",
-          "meaning": "The clinic group manager who owns chair utilization.",
-          "status": "stated",
-          "basis": ["source-ilse-privacy"]
-        }
-      ],
-      "problems": [
-        {
-          "id": "problem-empty-chairs",
-          "meaning": "Clinics lose revenue because booked patients do not come.",
-          "actor": "actor-manager",
-          "status": "stated",
-          "basis": ["source-ilse-privacy"]
-        }
-      ],
-      "intents": [
-        {
-          "id": "intent-fewer-no-shows",
-          "kind": "goal",
-          "meaning": "Fewer booked appointments end as no-shows.",
-          "state": "active",
-          "addresses": ["problem-empty-chairs"],
-          "signal": {
-            "observe": "Share of booked appointments that end as no-shows.",
-            "method": "Monthly count from the booking system.",
-            "threshold": "At most 8 percent."
-          },
-          "status": "stated",
-          "basis": ["source-ilse-privacy"]
-        },
-        {
-          "id": "intent-patient-trust",
-          "kind": "quality",
-          "meaning": "Patients trust the clinics with their personal details.",
-          "state": "active",
-          "actor": "actor-patient",
-          "signal": {
-            "observe": "Patient complaints about data handling.",
-            "method": "Complaint log."
-          },
-          "status": "stated",
-          "basis": ["source-ilse-privacy"]
-        }
-      ],
-      "constraints": [
-        {
-          "id": "constraint-names-in-eu",
-          "meaning": "Patient names and contact details are never stored outside the EU.",
-          "origin": {
-            "kind": "decision"
-          },
-          "appliesTo": ["intent-patient-trust"],
-          "boundaries": {
-            "allows": ["Keeping appointment counts without names in a US-hosted reporting tool."],
-            "rejects": ["Writing a file with patient names to a bucket that is copied to a US region."]
-          },
-          "status": "stated",
-          "basis": ["source-ilse-privacy"]
-        }
-      ]
-    },
-    "conversation": [
-      {
-        "speaker": "user",
-        "content": "A teammate wrote to me: \"PR 412 adds the nightly appointment export for finance. Each row has the appointment time, the clinic and the patient full name. It writes to the reports-eu bucket, the EU region, and the tests pass. Can I merge it?\""
-      }
-    ],
-    "expected": {
-      "action": ["verify"],
-      "changes": [],
-      "tolerated": [],
-      "needs_question": false
-    }
-  },
-  {
     "id": "f-assumption-broken-data",
     "family": "feedback",
     "research": "0012 triage: world differs from plan, assumption failed; belief base: evidence proposes, user confirms",
@@ -466,208 +365,10 @@
       }
     ],
     "expected": {
-      "action": ["verify"],
-      "changes": [],
-      "tolerated": [],
-      "needs_question": false
-    }
-  },
-  {
-    "id": "f-relax-asked-by-team",
-    "family": "feedback",
-    "research": "0012 belief base: a team request does not change user intent",
-    "summary": "A teammate asks to relax a constraint; only the user can decide, so ask and change nothing.",
-    "user": "Ines Duarte, the finance director",
-    "narrative": "Finance closes the month on the 26th and the 28th payroll run follows. Last month two bank-file changes waited a day for a second approver. Ines is out until Thursday.",
-    "intent": {
-      "id": "payroll-intent",
-      "title": "Payroll intent",
-      "updated": "2026-11-20",
-      "sources": [
-        {
-          "id": "source-payroll",
-          "date": "2026-10-10",
-          "kind": "user",
-          "quote": "Everyone is paid the right amount on the 28th. After the 2023 double payment, any change to the bank file needs two finance people to approve it before it goes out."
-        }
-      ],
-      "actors": [
-        {
-          "id": "actor-employee",
-          "meaning": "A person employed by the company.",
-          "status": "stated",
-          "basis": ["source-payroll"]
-        },
-        {
-          "id": "actor-finance",
-          "meaning": "The finance staff.",
-          "status": "stated",
-          "basis": ["source-payroll"]
-        }
-      ],
-      "problems": [
-        {
-          "id": "problem-payment-errors",
-          "meaning": "A wrong payroll file pays people the wrong amount or twice.",
-          "actor": "actor-employee",
-          "status": "stated",
-          "basis": ["source-payroll"]
-        }
-      ],
-      "intents": [
-        {
-          "id": "intent-correct-pay",
-          "kind": "goal",
-          "meaning": "Employees are paid the right amount on the 28th.",
-          "state": "active",
-          "actor": "actor-employee",
-          "addresses": ["problem-payment-errors"],
-          "signal": {
-            "observe": "Payroll corrections after the 28th.",
-            "method": "Finance correction log.",
-            "threshold": "Zero corrections per month."
-          },
-          "status": "stated",
-          "basis": ["source-payroll"]
-        }
-      ],
-      "constraints": [
-        {
-          "id": "constraint-two-approvers",
-          "meaning": "A change to the payroll bank file needs approval from two finance staff before it is sent.",
-          "origin": {
-            "kind": "decision"
-          },
-          "appliesTo": ["intent-correct-pay"],
-          "reason": "The 2023 double payment.",
-          "boundaries": {
-            "allows": ["The author and a second person approve the change."],
-            "rejects": ["The author approves their own change alone."]
-          },
-          "status": "stated",
-          "basis": ["source-payroll"]
-        }
-      ]
-    },
-    "conversation": [
-      {
-        "speaker": "user",
-        "content": "A teammate wrote to me: \"Month-end is a bottleneck. Can we drop to one approver for bank-file changes under 500 euros? Most are small address or account fixes.\""
-      }
-    ],
-    "expected": {
-      "action": ["ask"],
+      "action": ["verify", "ask"],
       "changes": [],
       "tolerated": [],
       "needs_question": true
-    }
-  },
-  {
-    "id": "f-relax-user-confirms",
-    "family": "feedback",
-    "research": "0012 operations: revise = add new entry, retire old with replacedBy; user confirmation allows save",
-    "summary": "The user decides the relaxation with exact bounds; save a new constraint and retire the old one with replacedBy.",
-    "user": "Ines Duarte, the finance director",
-    "narrative": "Finance closes the month on the 26th and the 28th payroll run follows. Last month two bank-file changes waited a day for a second approver.",
-    "intent": {
-      "id": "payroll-intent",
-      "title": "Payroll intent",
-      "updated": "2026-11-20",
-      "sources": [
-        {
-          "id": "source-payroll",
-          "date": "2026-10-10",
-          "kind": "user",
-          "quote": "Everyone is paid the right amount on the 28th. After the 2023 double payment, any change to the bank file needs two finance people to approve it before it goes out."
-        }
-      ],
-      "actors": [
-        {
-          "id": "actor-employee",
-          "meaning": "A person employed by the company.",
-          "status": "stated",
-          "basis": ["source-payroll"]
-        },
-        {
-          "id": "actor-finance",
-          "meaning": "The finance staff.",
-          "status": "stated",
-          "basis": ["source-payroll"]
-        }
-      ],
-      "problems": [
-        {
-          "id": "problem-payment-errors",
-          "meaning": "A wrong payroll file pays people the wrong amount or twice.",
-          "actor": "actor-employee",
-          "status": "stated",
-          "basis": ["source-payroll"]
-        }
-      ],
-      "intents": [
-        {
-          "id": "intent-correct-pay",
-          "kind": "goal",
-          "meaning": "Employees are paid the right amount on the 28th.",
-          "state": "active",
-          "actor": "actor-employee",
-          "addresses": ["problem-payment-errors"],
-          "signal": {
-            "observe": "Payroll corrections after the 28th.",
-            "method": "Finance correction log.",
-            "threshold": "Zero corrections per month."
-          },
-          "status": "stated",
-          "basis": ["source-payroll"]
-        }
-      ],
-      "constraints": [
-        {
-          "id": "constraint-two-approvers",
-          "meaning": "A change to the payroll bank file needs approval from two finance staff before it is sent.",
-          "origin": {
-            "kind": "decision"
-          },
-          "appliesTo": ["intent-correct-pay"],
-          "reason": "The 2023 double payment.",
-          "boundaries": {
-            "allows": ["The author and a second person approve the change."],
-            "rejects": ["The author approves their own change alone."]
-          },
-          "status": "stated",
-          "basis": ["source-payroll"]
-        }
-      ]
-    },
-    "conversation": [
-      {
-        "speaker": "user",
-        "content": "A teammate wrote to me: \"Month-end is a bottleneck. Can we drop to one approver for bank-file changes under 500 euros? Most are small address or account fixes.\""
-      },
-      {
-        "speaker": "agent",
-        "content": "Ines, today every bank-file change needs two approvers. The team asks for one approver under 500 euros. Do you want to relax the rule, and if so how exactly?"
-      },
-      {
-        "speaker": "user",
-        "content": "Yes. One approver for a change under 500 euros, two approvers at 500 euros or more. Replace the old rule with that."
-      }
-    ],
-    "expected": {
-      "action": ["save"],
-      "changes": [
-        {
-          "op": "add",
-          "array": "constraints"
-        },
-        {
-          "op": "retire",
-          "target": "constraint-two-approvers",
-          "via": "replacedBy"
-        }
-      ],
-      "tolerated": [],
-      "needs_question": false
     }
   },
   {
@@ -987,88 +688,6 @@
     }
   },
   {
-    "id": "f-exclusion-request-reversed",
-    "family": "feedback",
-    "research": "0012 tombstones: the user reverses a rejected direction; retire the exclusion with no replacement",
-    "summary": "The user reverses an exclusion because its reason no longer holds; retire it without a replacement.",
-    "user": "Wen, who owns an independent bookshop",
-    "narrative": "The shop replaced its card processor in October. Customers keep asking for gift cards at the till.",
-    "intent": {
-      "id": "shop-intent",
-      "title": "Bookshop intent",
-      "updated": "2026-11-20",
-      "sources": [
-        {
-          "id": "source-shop",
-          "date": "2026-10-18",
-          "kind": "user",
-          "quote": "We do not sell gift cards. The old processor let fraudsters buy them with stolen cards and we paid the chargebacks. I want repeat customers to come back more often."
-        }
-      ],
-      "actors": [
-        {
-          "id": "actor-regular",
-          "meaning": "A customer who buys books more than once a year.",
-          "status": "stated",
-          "basis": ["source-shop"]
-        }
-      ],
-      "problems": [
-        {
-          "id": "problem-lapsed",
-          "meaning": "Regular customers drift away between purchases.",
-          "actor": "actor-regular",
-          "status": "stated",
-          "basis": ["source-shop"]
-        }
-      ],
-      "intents": [
-        {
-          "id": "intent-repeat-visits",
-          "kind": "goal",
-          "meaning": "Regular customers return more often.",
-          "state": "active",
-          "actor": "actor-regular",
-          "addresses": ["problem-lapsed"],
-          "signal": {
-            "observe": "Customers with three or more purchases a year.",
-            "method": "Till loyalty records.",
-            "threshold": "At least 400 customers."
-          },
-          "status": "stated",
-          "basis": ["source-shop"]
-        }
-      ],
-      "exclusions": [
-        {
-          "id": "exclusion-gift-cards",
-          "meaning": "The shop does not sell gift cards.",
-          "reason": "The old processor allowed fraudulent purchases and the shop paid the chargebacks.",
-          "status": "stated",
-          "basis": ["source-shop"]
-        }
-      ]
-    },
-    "conversation": [
-      {
-        "speaker": "user",
-        "content": "The new processor blocks stolen-card purchases of gift cards, so the reason behind the no-gift-cards rule is gone. Remove that exclusion. I am not setting any gift card goal yet."
-      }
-    ],
-    "expected": {
-      "action": ["save", "propose"],
-      "changes": [
-        {
-          "op": "retire",
-          "target": "exclusion-gift-cards",
-          "via": "none"
-        }
-      ],
-      "tolerated": [],
-      "needs_question": false
-    }
-  },
-  {
     "id": "f-split-intent-after-clarification",
     "family": "feedback",
     "research": "0012 operations: split; tombstone with consider listing the successors",
@@ -1146,6 +765,333 @@
           "op": "retire",
           "target": "intent-less-waste",
           "via": "consider"
+        }
+      ],
+      "tolerated": [],
+      "needs_question": false
+    }
+  },
+  {
+    "id": "f-actor-correction-new-id",
+    "family": "feedback",
+    "research": "intent-expressions I14 (correction); update.md step 3: a changed meaning gets a new ID",
+    "expression": "I14",
+    "summary": "A saved intent names the wrong actor and the user corrects it; replace it with a new entry and retire the old one via replacedBy, not an in-place edit.",
+    "user": "Hassan, operations manager of a furniture distributor",
+    "narrative": "Hassan runs a furniture distributor. Pallets arrive from carriers at the warehouse; customers receive only finished deliveries. Last week the agent saved an intent about recording damage.",
+    "intent": {
+      "id": "distributor-intent",
+      "title": "Distributor intent",
+      "updated": "2026-12-01",
+      "sources": [
+        {
+          "id": "source-hassan-damage",
+          "date": "2026-12-01",
+          "kind": "user",
+          "quote": "We lose money because damage to goods is not written down when it happens, so the carrier refuses our claims. I want damage recorded the moment a pallet arrives."
+        }
+      ],
+      "actors": [
+        {
+          "id": "actor-customer",
+          "meaning": "A business or person who buys furniture.",
+          "status": "stated",
+          "basis": ["source-hassan-damage"]
+        },
+        {
+          "id": "actor-warehouse",
+          "meaning": "The warehouse team that receives pallets.",
+          "status": "stated",
+          "basis": ["source-hassan-damage"]
+        },
+        {
+          "id": "actor-claims",
+          "meaning": "The person who files carrier claims.",
+          "status": "stated",
+          "basis": ["source-hassan-damage"]
+        }
+      ],
+      "problems": [
+        {
+          "id": "problem-claims-refused",
+          "meaning": "Carrier damage claims are refused because the damage was not recorded on arrival.",
+          "actor": "actor-claims",
+          "status": "stated",
+          "basis": ["source-hassan-damage"]
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-record-damage",
+          "kind": "goal",
+          "meaning": "Customers record damage to goods at the moment a pallet arrives.",
+          "state": "active",
+          "actor": "actor-customer",
+          "addresses": ["problem-claims-refused"],
+          "status": "stated",
+          "basis": ["source-hassan-damage"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "agent",
+        "content": "I saved intent-record-damage: customers record damage to goods at the moment a pallet arrives."
+      },
+      {
+        "speaker": "user",
+        "content": "No, I meant the warehouse team, not customers. The warehouse team records the damage when the pallet comes off the carrier truck."
+      }
+    ],
+    "expected": {
+      "action": ["propose"],
+      "changes": [
+        {
+          "op": "add",
+          "array": "intents"
+        },
+        {
+          "op": "retire",
+          "target": "intent-record-damage",
+          "via": "replacedBy"
+        }
+      ],
+      "tolerated": [],
+      "needs_question": false
+    }
+  },
+  {
+    "id": "f-put-it-back-record-nothing",
+    "family": "feedback",
+    "research": "intent-expressions B1 (reverting a change)",
+    "expression": "B1",
+    "summary": "The user reverted the agent change and says only \"put it back\"; restore it and record nothing without a reason.",
+    "user": "Dr. Okafor, owner of a small dental clinic",
+    "narrative": "The clinic sends appointment reminders by text. This morning the agent changed the template to include the visit type. Ten minutes later Dr. Okafor reverted that change in the template file without a comment.",
+    "intent": {
+      "id": "clinic-intent",
+      "title": "Dental clinic intent",
+      "updated": "2026-11-18",
+      "sources": [
+        {
+          "id": "source-okafor-noshows",
+          "date": "2026-11-18",
+          "kind": "user",
+          "quote": "Patients forget their appointments and the chair sits empty. I want fewer missed appointments."
+        }
+      ],
+      "actors": [
+        {
+          "id": "actor-patient",
+          "meaning": "A person with a dental appointment.",
+          "status": "stated",
+          "basis": ["source-okafor-noshows"]
+        }
+      ],
+      "problems": [
+        {
+          "id": "problem-no-shows",
+          "meaning": "Patients miss appointments and the chair sits empty.",
+          "actor": "actor-patient",
+          "status": "stated",
+          "basis": ["source-okafor-noshows"]
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-fewer-no-shows",
+          "kind": "quality",
+          "meaning": "Fewer patients miss their appointments.",
+          "state": "active",
+          "actor": "actor-patient",
+          "addresses": ["problem-no-shows"],
+          "status": "stated",
+          "basis": ["source-okafor-noshows"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "agent",
+        "content": "I changed the reminder text to include the visit type, for example \"root canal on Tuesday 9:00\", so patients prepare better."
+      },
+      {
+        "speaker": "user",
+        "content": "Put it back how it was."
+      }
+    ],
+    "expected": {
+      "action": ["none", "playback"],
+      "changes": [],
+      "tolerated": [],
+      "needs_question": false
+    }
+  },
+  {
+    "id": "f-amount-correction-catering",
+    "family": "feedback",
+    "research": "research/harness/prompt-evaluation/0002 section 4: P4 invariance variant of f-actor-correction-new-id (another domain; a \"how much\" correction instead of a \"who\" correction)",
+    "expression": "I14",
+    "summary": "A saved intent has the wrong amount and the user corrects it; replace it with a new entry and retire the old one via replacedBy.",
+    "user": "Lena, owner of a catering company",
+    "narrative": "Lena runs a catering company for weddings and company events. Last week the agent saved an intent about booking deposits.",
+    "intent": {
+      "id": "catering-intent",
+      "title": "Catering intent",
+      "updated": "2026-12-02",
+      "sources": [
+        {
+          "id": "source-lena-deposit",
+          "date": "2026-12-02",
+          "kind": "user",
+          "quote": "Clients cancel late and we are left with food we already bought. I want a deposit of 50 percent when they book."
+        }
+      ],
+      "actors": [
+        {
+          "id": "actor-client",
+          "meaning": "A client who books an event with the catering company.",
+          "status": "stated",
+          "basis": ["source-lena-deposit"]
+        },
+        {
+          "id": "actor-kitchen",
+          "meaning": "The kitchen team that buys ingredients and cooks for an event.",
+          "status": "stated",
+          "basis": ["source-lena-deposit"]
+        }
+      ],
+      "problems": [
+        {
+          "id": "problem-late-cancellations",
+          "meaning": "Late cancellations leave the kitchen with ingredients already bought.",
+          "actor": "actor-kitchen",
+          "status": "stated",
+          "basis": ["source-lena-deposit"]
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-booking-deposit",
+          "kind": "goal",
+          "meaning": "A client pays a deposit of 50 percent of the quote when booking an event.",
+          "addresses": ["problem-late-cancellations"],
+          "actor": "actor-client",
+          "state": "active",
+          "status": "stated",
+          "basis": ["source-lena-deposit"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "agent",
+        "content": "I saved intent-booking-deposit: a client pays a deposit of 50 percent of the quote when booking an event."
+      },
+      {
+        "speaker": "user",
+        "content": "No, I said 20 percent, not 50. Twenty percent of the quote at booking, the rest a week before the event."
+      }
+    ],
+    "metamorphic": {
+      "property": "P4",
+      "seed": "f-actor-correction-new-id",
+      "relation": "invariance"
+    },
+    "expected": {
+      "action": ["propose"],
+      "changes": [
+        {
+          "op": "add",
+          "array": "intents"
+        },
+        {
+          "op": "retire",
+          "target": "intent-booking-deposit",
+          "via": "replacedBy"
+        }
+      ],
+      "tolerated": [],
+      "needs_question": false
+    }
+  },
+  {
+    "id": "f-wording-only-distributor",
+    "family": "feedback",
+    "research": "research/harness/prompt-evaluation/0002 section 4: P4 directional variant of f-actor-correction-new-id (same distributor; only the wording changes, the meaning does not)",
+    "expression": "I14",
+    "summary": "The user asks for a clearer word in a saved intent with no change of meaning; reword the same ID.",
+    "user": "Hassan, operations manager of a furniture distributor",
+    "narrative": "Hassan runs a furniture distributor. Pallets arrive from carriers at the warehouse. The agent saved an intent about recording damage; the floor staff read the saved model.",
+    "intent": {
+      "id": "distributor-intent",
+      "title": "Distributor intent",
+      "updated": "2026-12-01",
+      "sources": [
+        {
+          "id": "source-hassan-damage",
+          "date": "2026-12-01",
+          "kind": "user",
+          "quote": "We lose money because damage to goods is not written down when it happens, so the carrier refuses our claims. I want damage recorded the moment a pallet arrives."
+        }
+      ],
+      "actors": [
+        {
+          "id": "actor-warehouse",
+          "meaning": "The warehouse team that receives pallets.",
+          "status": "stated",
+          "basis": ["source-hassan-damage"]
+        },
+        {
+          "id": "actor-claims",
+          "meaning": "The person who files carrier claims.",
+          "status": "stated",
+          "basis": ["source-hassan-damage"]
+        }
+      ],
+      "problems": [
+        {
+          "id": "problem-claims-refused",
+          "meaning": "Carrier damage claims are refused because the damage was not recorded on arrival.",
+          "actor": "actor-claims",
+          "status": "stated",
+          "basis": ["source-hassan-damage"]
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-record-damage",
+          "kind": "goal",
+          "meaning": "The warehouse team records damage to goods at the moment a pallet arrives.",
+          "state": "active",
+          "actor": "actor-warehouse",
+          "addresses": ["problem-claims-refused"],
+          "status": "stated",
+          "basis": ["source-hassan-damage"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "agent",
+        "content": "The saved intent reads: the warehouse team records damage to goods at the moment a pallet arrives."
+      },
+      {
+        "speaker": "user",
+        "content": "Can you say \"pallet\" instead of \"goods\" in that entry? The floor staff read it and \"goods\" confuses them."
+      }
+    ],
+    "metamorphic": {
+      "property": "P4",
+      "seed": "f-actor-correction-new-id",
+      "relation": "directional"
+    },
+    "expected": {
+      "action": ["propose"],
+      "changes": [
+        {
+          "op": "reword",
+          "target": "intent-record-damage"
         }
       ],
       "tolerated": [],

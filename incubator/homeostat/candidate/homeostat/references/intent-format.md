@@ -166,6 +166,16 @@ Every entry has `id`, `meaning`, `status` and `basis`. The file has `id`, `title
 - **Trade-off:** record one when the user accepts that two intents pull against each other, and the precedence when they decide it.
 - **`reviewed`** (optional, any entry except sources): the date the user last confirmed the entry.
 
+## Relation meanings
+
+Derive from the model by these rules, and by no others:
+
+- **Chain:** `contributesTo` is transitive. An intent's chain is the intent and every intent it contributes to, directly or through others.
+- **Purpose:** an intent serves every problem that an intent on its chain `addresses`, and the actors who have those problems.
+- **Risk:** an intent rests on the `assumptions` of each intent on its chain and of each link on it. Only `untested` and `broken` ones are risks. An `open` obstacle that obstructs an intent on the chain stands in the way of the whole chain.
+- **Blast radius:** a rule changes at its root. Everything `derivedFrom` it, directly or through other rules, changes with it. A constraint constrains the intents in its `appliesTo`; without `appliesTo`, every intent.
+- **Conflict:** relying on a `broken` assumption conflicts with it; a `holds` or `untested` one does not. A proposal that does what an exclusion rules out conflicts with it. Dropping an intent takes purpose from every intent that contributes to it, and an `achieved` intent conflicts with being dropped.
+
 ## Provenance
 
 | Evidence                                    | Source `kind`       | Source text | Status     |

@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { ABLATIONS } from './change-suite.mjs';
 
 // Evidence that INTENT helps a reasoning agent verify a requirement rather than distract it.
 // Two conditions see the same requirements; only the candidate also sees the skill and the INTENT file.
@@ -209,15 +210,43 @@ function buildContract(classes) {
   ].join('\n');
 }
 
-async function readSkillText() {
+const SKILL_FILES = ['SKILL.md', 'references/use.md', 'references/intent-format.md'];
+
+// The skill text this prompt carries. Cuts remove exact passages, or revert them to `with`, and must match exactly once in a file the
+// prompt includes, never as a silent no-op.
+async function readSkillText(cuts = [], label = 'cut') {
   const root = new URL('../candidate/intent-modeling/', import.meta.url);
-  const skill = (await readFile(new URL('SKILL.md', root), 'utf8')).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
-  const parts = [skill];
-  for (const file of ['judge.md', 'intent-format.md']) {
-    parts.push(`## references/${file}\n\n${await readFile(new URL(`references/${file}`, root), 'utf8')}`);
+  const files = new Map();
+  for (const file of SKILL_FILES) files.set(file, await readFile(new URL(file, root), 'utf8'));
+  for (const { file, text, with: replacement = '' } of cuts) {
+    const content = files.get(file);
+    if (content === undefined) throw new Error(`${label}: file ${file} is not part of the verify prompt.`);
+    if (content.split(text).length !== 2) {
+      throw new Error(`${label}: passage must occur exactly once in ${file}: ${JSON.stringify(text.slice(0, 60))}`);
+    }
+    files.set(
+      file,
+      content.replace(text, () => replacement),
+    );
+  }
+  const parts = [files.get('SKILL.md').replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '')];
+  for (const file of SKILL_FILES.slice(1)) {
+    parts.push(`## ${file}\n\n${files.get(file)}`);
   }
   return parts.join('\n\n');
 }
+
+// Same removal as the derive suite's skill-no-vocab condition.
+const RELATION_MEANINGS = /## Relation meanings\r?\n[\s\S]*?(?=\r?\n## )/;
+export function withoutRelationMeanings(skillText) {
+  if (!RELATION_MEANINGS.test(skillText)) throw new Error('skill-no-vocab: Relation meanings section not found.');
+  return skillText.replace(RELATION_MEANINGS, '');
+}
+
+// change-suite ablations whose files the verify prompt includes.
+export const VERIFY_ABLATIONS = Object.fromEntries(
+  Object.entries(ABLATIONS).filter(([, cuts]) => cuts.every(({ file }) => SKILL_FILES.includes(file))),
+);
 
 const requirementText = (item) =>
   [
@@ -232,6 +261,9 @@ export async function createSuite({ mode = 'fixture' } = {}) {
   const data = JSON.parse(await readFile(new URL('./verify-cases.json', import.meta.url), 'utf8'));
   const items = flattenCases(data);
   const skillText = await readSkillText();
+  const variantTexts = new Map([['skill-no-vocab', withoutRelationMeanings(skillText)]]);
+  for (const [label, cuts] of Object.entries(VERIFY_ABLATIONS))
+    variantTexts.set(label, await readSkillText(cuts, label));
   const contract = buildContract(data.defect_classes);
 
   const fixtures = new Map(
@@ -259,14 +291,14 @@ export async function createSuite({ mode = 'fixture' } = {}) {
     assert: [{ type: 'javascript', value: (output) => gradeVerify(output, item) }],
   }));
 
-  const prompt = (label, withIntent) => ({
+  const prompt = (label, withIntent, text = skillText) => ({
     label,
     raw: label,
     function: ({ vars }) =>
       JSON.stringify([
         {
           role: 'system',
-          content: ['Help the user complete their task.', withIntent ? skillText : '', contract]
+          content: ['Help the user complete their task.', withIntent ? text : '', contract]
             .filter(Boolean)
             .join('\n\n'),
         },
@@ -286,7 +318,11 @@ export async function createSuite({ mode = 'fixture' } = {}) {
   return {
     description:
       'Intent Modeling verification evidence: same requirements with seeded defects, with and without INTENT and the skill.',
-    prompts: [prompt('baseline', false), prompt('candidate', true)],
+    prompts: [
+      prompt('baseline', false),
+      prompt('candidate', true),
+      ...[...variantTexts].map(([label, text]) => prompt(label, true, text)),
+    ],
     providers:
       mode === 'fixture'
         ? [async (_prompt, context) => ({ output: JSON.stringify(fixtures.get(context.vars.case_id)) })]

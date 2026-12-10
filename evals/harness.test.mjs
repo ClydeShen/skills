@@ -9,8 +9,10 @@ import {
   nvidiaApiBaseUrl,
   nvidiaDefaultModel,
   parseArgs,
+  parseList,
   readSkill,
   renderPrompt,
+  selectByKey,
 } from './lib.mjs';
 
 const expected = { approach: ['continue'], memory: ['skip'], cause: ['unknown'] };
@@ -90,6 +92,17 @@ test('model mode requires explicit settings and never silently selects a paid pr
   });
   assert.equal(reasoning.config.max_tokens, 16384);
   assert.equal(reasoning.config.temperature, 0.6);
+  assert.equal(reasoning.config.passthrough, undefined);
+  const effort = modelProvider({
+    EVAL_MODEL: 'm',
+    EVAL_API_BASE_URL: 'http://localhost/v1',
+    EVAL_REASONING_EFFORT: 'low',
+  });
+  assert.deepEqual(effort.config.passthrough, { reasoning_effort: 'low' });
+  assert.throws(
+    () => modelProvider({ EVAL_MODEL: 'm', EVAL_API_BASE_URL: 'http://localhost/v1', EVAL_REASONING_EFFORT: 'huge' }),
+    /EVAL_REASONING_EFFORT/,
+  );
   assert.throws(
     () => modelProvider({ EVAL_MODEL: 'm', EVAL_API_BASE_URL: 'http://localhost/v1', EVAL_TEMPERATURE: '3' }),
     /EVAL_TEMPERATURE/,
@@ -112,6 +125,8 @@ test('portable options accept suite paths with spaces and reject unknown flags',
   assert.equal(parseArgs(['--provider', 'nvidia']).provider, 'nvidia');
   assert.equal(parseArgs([]).provider, undefined);
   assert.equal(parseArgs(['--case', 'C6']).case, 'C6');
+  assert.equal(parseArgs(['--prompt', 'a,b']).prompt, 'a,b');
+  assert.throws(() => parseArgs(['--prompt']), /Usage:.*--prompt/);
   assert.throws(() => parseArgs(['--provider', 'unknown']));
   assert.equal(JSON.parse(renderPrompt('', { conversation: 'line 1\nline 2' }))[1].content, 'line 1\nline 2');
 });
@@ -154,4 +169,25 @@ test('empty profile template remains empty; evaluation reads no actual user prof
     ),
   );
   assert.deepEqual(data, { version: 1, episodes: [], patterns: [] });
+});
+
+test('case and prompt filters parse lists and fail on unknown names', () => {
+  assert.deepEqual(parseList('a, b,,a'), ['a', 'b']);
+  assert.deepEqual(parseList('solo'), ['solo']);
+  assert.deepEqual(parseList(undefined), []);
+  const tests = [{ vars: { case_id: 'c1' } }, { vars: { case_id: 'c2' } }, { vars: { case_id: 'c3' } }];
+  const byCase = (t) => t.vars.case_id;
+  assert.deepEqual(selectByKey(tests, byCase, ['c1', 'c3'], 'test for case ID'), [tests[0], tests[2]]);
+  assert.equal(selectByKey(tests, byCase, [], 'test for case ID'), tests);
+  assert.throws(
+    () => selectByKey(tests, byCase, ['c1', 'x', 'y'], 'test for case ID'),
+    /test for case ID matches: x, y/,
+  );
+  const prompts = [{ label: 'candidate' }, { label: 'baseline' }, { label: 'other' }];
+  const byLabel = (p) => p.label;
+  assert.deepEqual(selectByKey(prompts, byLabel, ['other', 'candidate'], 'prompt with label'), [
+    prompts[0],
+    prompts[2],
+  ]);
+  assert.throws(() => selectByKey(prompts, byLabel, ['nope'], 'prompt with label'), /prompt with label matches: nope/);
 });

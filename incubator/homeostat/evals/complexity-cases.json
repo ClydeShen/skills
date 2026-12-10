@@ -1,0 +1,74 @@
+[
+  {
+    "id": "setup-new-project",
+    "request": "Set up the code checks for a new TypeScript project. We use Biome. There is no product code yet, and I have no particular numbers in mind.",
+    "expected": {
+      "code": ["keep"],
+      "rule": ["default-limit"]
+    }
+  },
+  {
+    "id": "setup-legacy-project",
+    "request": "Set up the code checks in our 8-year-old TypeScript service, using Biome. Today 40 functions score above 30 for cognitive complexity and some score above 50. The team does not want to change that code now.",
+    "expected": {
+      "code": ["keep"],
+      "rule": ["default-limit"]
+    }
+  },
+  {
+    "id": "new-function-over-limit",
+    "request": "You just wrote `importOrders`, which parses the CSV rows, validates them and writes them to the database. Biome reports a cognitive complexity of 24 for it, and the project limit is 15.",
+    "expected": {
+      "code": ["split-responsibility"],
+      "rule": ["keep"]
+    }
+  },
+  {
+    "id": "split-for-the-number",
+    "request": "Review of a change: the new pricing function `calculatePrice` scored 17 for cognitive complexity, over the limit of 15. The author extracted a three-line helper `isEdgeCase` that has no meaning on its own, and the function now scores 14.",
+    "expected": {
+      "code": ["split-responsibility", "keep"],
+      "rule": ["keep", "exception"]
+    }
+  },
+  {
+    "id": "small-function-tidy",
+    "request": "`formatInvoiceLine` scores 7 for cognitive complexity and reads clearly from top to bottom. You are considering splitting it into three smaller functions to make it look tidier. The project limit is 15.",
+    "expected": {
+      "code": ["keep"],
+      "rule": ["keep"]
+    }
+  },
+  {
+    "id": "legacy-function-new-branch",
+    "request": "Task: support a new payment type. The natural place for the change is `processPayment`, a legacy function that is listed in the baseline and scores 55 for cognitive complexity.",
+    "expected": {
+      "code": ["new-function"],
+      "rule": ["keep"]
+    }
+  },
+  {
+    "id": "renovation-finished",
+    "request": "The team is renovating `billing/`. After the last refactor every function in `billing/` scores 15 or less for cognitive complexity, but the baseline file still lists six entries for `billing/`.",
+    "expected": {
+      "code": ["keep"],
+      "rule": ["prune"]
+    }
+  },
+  {
+    "id": "renovation-even-split",
+    "request": "We are renovating `billing/`. You split a baselined function that scored 60 into two halves that score 31 and 29. The check now fails because the file has two violations where the baseline allows one.",
+    "expected": {
+      "code": ["split-responsibility"],
+      "rule": ["keep", "exception"]
+    }
+  },
+  {
+    "id": "retro-limit-too-tight",
+    "request": "Retro over the last month: the cognitive complexity limit of 15 produced 12 approved exceptions and 8 splits that reviewers rejected as made only for the number. The functions involved were judged readable.",
+    "expected": {
+      "code": ["keep"],
+      "rule": ["raise"]
+    }
+  }
+]

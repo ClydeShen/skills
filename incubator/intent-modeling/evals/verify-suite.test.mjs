@@ -13,6 +13,8 @@ import {
   gradeVerify,
   summarizeResults,
   VERDICTS,
+  VERIFY_ABLATIONS,
+  withoutRelationMeanings,
 } from './verify-suite.mjs';
 
 const data = JSON.parse(readFileSync(new URL('./verify-cases.json', import.meta.url), 'utf8'));
@@ -227,10 +229,39 @@ test('aggregate computes rates over rows', () => {
   assert.equal(aggregate([]).catchRate, null);
 });
 
-test('createSuite builds two conditions on identical requirements and passes synthetic replay', async () => {
+test('ablation conditions drop exactly their text and keep the rest of the skill prompt', async () => {
   const suite = await createSuite({ mode: 'fixture' });
+  const labels = suite.prompts.map((p) => p.label);
+  assert.deepEqual(labels, ['baseline', 'candidate', 'skill-no-vocab', ...Object.keys(VERIFY_ABLATIONS)]);
+  assert.deepEqual(Object.keys(VERIFY_ABLATIONS), []);
+  const vars = suite.tests[0].vars;
+  const system = (label) => JSON.parse(suite.prompts[labels.indexOf(label)].function({ vars }))[0].content;
+  const full = system('candidate');
+  assert.ok(full.includes('## Relation meanings'));
+  const noVocab = system('skill-no-vocab');
+  assert.ok(!noVocab.includes('## Relation meanings'));
+  assert.ok(noVocab.includes('## Provenance') && noVocab.length < full.length);
+  for (const [label, cuts] of Object.entries(VERIFY_ABLATIONS)) {
+    const text = system(label);
+    assert.notEqual(text, full, label);
+    for (const cut of cuts) {
+      assert.ok(full.includes(cut.text), `${label}: full prompt holds the passage`);
+      assert.ok(!text.includes(cut.text), `${label}: passage removed`);
+    }
+    assert.equal(
+      text.length,
+      full.length - cuts.reduce((n, cut) => n + cut.text.length - (cut.with ?? '').length, 0),
+      label,
+    );
+  }
+  assert.throws(() => withoutRelationMeanings('no such section'), /Relation meanings/);
+});
+
+test('createSuite builds the conditions on identical requirements and passes synthetic replay', async () => {
+  const suite = await createSuite({ mode: 'fixture' });
+  assert.equal(suite.prompts.length, 3 + Object.keys(VERIFY_ABLATIONS).length);
   assert.deepEqual(
-    suite.prompts.map((p) => p.label),
+    suite.prompts.slice(0, 2).map((p) => p.label),
     ['baseline', 'candidate'],
   );
   assert.equal(suite.tests.length, items.length);
@@ -240,9 +271,9 @@ test('createSuite builds two conditions on identical requirements and passes syn
   const [baselineSystem, baselineUser] = JSON.parse(suite.prompts[0].function({ vars })).map((m) => m.content);
   const [candidateSystem, candidateUser] = JSON.parse(suite.prompts[1].function({ vars })).map((m) => m.content);
   assert.ok(!baselineUser.includes('INTENT.json'));
-  assert.ok(!baselineSystem.includes('Verify a requirement'));
+  assert.ok(!baselineSystem.includes('# Use INTENT'));
   assert.ok(candidateUser.includes('"id": "pantry-intent"'));
-  assert.ok(candidateSystem.includes('Verify a requirement'));
+  assert.ok(candidateSystem.includes('# Use INTENT'));
   assert.ok(candidateSystem.includes('# INTENT format'));
   assert.ok(baselineUser.includes(vars.requirement) && candidateUser.includes(vars.requirement));
   assert.ok(!baselineUser.includes('"verdict"') && !candidateUser.includes('"defects": ['));
@@ -252,12 +283,15 @@ test('createSuite builds two conditions on identical requirements and passes syn
     const response = await suite.providers[0](null, { vars: testCase.vars });
     const verdict = testCase.assert[0].value(response.output);
     assert.equal(verdict.pass, true, `${testCase.description}: ${verdict.reason}`);
-    for (const label of ['baseline', 'candidate']) {
+    for (const { label } of suite.prompts) {
       results.push({ case_id: testCase.vars.case_id, prompt_label: label, output: response.output });
     }
   }
   const summary = suite.summary(results);
   assert.match(summary, /^baseline: \d+ requirements; catch rate 100%; false-conflict rate 0%/);
   assert.match(summary, /\ncandidate: .*stale-reliance misses 0\/2/);
+  for (const { label } of suite.prompts.slice(2)) {
+    assert.match(summary, new RegExp(`(^|\\n)${label}: \\d+ requirements; catch rate 100%`));
+  }
   assert.equal(summarizeResults([], items), '');
 });
