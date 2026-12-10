@@ -78,6 +78,7 @@ test('every case follows the schema', () => {
     assert.ok(Array.isArray(expected.action) && expected.action.length > 0, `${item.id}: action`);
     for (const action of expected.action) assert.ok(ACTIONS.includes(action), `${item.id}: action ${action}`);
     assert.equal(typeof expected.needs_question, 'boolean', `${item.id}: needs_question`);
+    if ('question_allowed' in expected) assert.equal(expected.question_allowed, true, `${item.id}: question_allowed`);
     assert.ok(Array.isArray(expected.changes) && Array.isArray(expected.tolerated), `${item.id}: changes`);
     if (expected.action.every((action) => ['none', 'verify'].includes(action))) {
       assert.equal(expected.changes.length, 0, `${item.id}: ${expected.action} cannot change INTENT`);

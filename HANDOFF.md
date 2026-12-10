@@ -16,7 +16,7 @@ Make intent-modeling deliver its purpose: an agent reasoning with INTENT predict
 - Nothing pushed; no PR. The commit that holds this handoff names its parent in `git log`; nothing is uncommitted after it.
 - Done 2026-12-10: ablation rounds 1 and 2 and the verify run, recorded in `evaluation.md` (offer-lessons and stall-review kept; the code-behavior sentence dropped; the three round-2 fixes reverted, no evidence; verify regression not shown, 65% within the 67–74% spread). `ABLATIONS` is empty; the `with` field reverts a passage to its earlier wording.
 - Open weaknesses: an extra question beside a proposal (`g-pivot-on-saved-model`), an invented assumption from reported evidence (`f-obstacle-rural-uploads`), a resolved obstacle without `resolvedBy`; metamorphic invariance 1/3 (paraphrase changes the outcome); false defects on clean verify requirements. Wording fixes did not move them: check the grading of these cases before the next text fix.
-- Waiting on the owner: retire `g-direction-only-quality`, `g-teammate-states-goal`, `l-wiki-says-x-code-does-y-user-confirms-x`, `p-two-stalled-rounds`, `f-bug-export-multihop`, `f-relax-user-confirms` (pass in every condition including baseline; round 2 already ran without them via `--case`); and let `p-after-agent-mistake` tolerate one question about recovery (fails in every condition by asking whether backups exist).
+- Done 2026-12-11 with the owner's approval: the 6 no-signal cases retired (49 cases, 6 of them metamorphic variants); `p-after-agent-mistake` sets `question_allowed`.
 
 ## Owner decisions (keep)
 
@@ -30,13 +30,12 @@ Make intent-modeling deliver its purpose: an agent reasoning with INTENT predict
 
 ## Next steps, in order
 
-1. After the owner answers: retire the 6 cases and fix `p-after-agent-mistake`; update the case counts in `evaluation.md` and the change-suite test.
-2. Error analysis of the open weaknesses: decide per case whether the grading or the skill is wrong; fix a case defect in the case, a skill defect by the tuning loop.
-3. Derivation weaknesses: read the failing answers for the two weak families, fix the misleading wording, re-run `derive-suite.mjs` with `skill-no-vocab` (analyze per request: 18 units); this also settles the relation meanings.
-4. Run the three unprompted scenarios once without the skill.
-5. Setup path for the durable-jev rebuild (round-trip reconstruct; `origin`/`derivedFrom` and quality thresholds explained). **The owner decides when to run the trial.**
-6. History-replay prediction; homeostat items (repeat `complexity-suite.mjs`, fenced JSON in the shared grader); promote the eval principles to `knowledge/` after this loop proves them.
-7. Open the PR when the owner asks; delete this handoff when no work remains.
+1. Error analysis of the open weaknesses: decide per case whether the grading or the skill is wrong; fix a case defect in the case, a skill defect by the tuning loop.
+2. Derivation weaknesses: read the failing answers for the two weak families, fix the misleading wording, re-run `derive-suite.mjs` with `skill-no-vocab` (analyze per request: 18 units); this also settles the relation meanings.
+3. Run the three unprompted scenarios once without the skill.
+4. Setup path for the durable-jev rebuild (round-trip reconstruct; `origin`/`derivedFrom` and quality thresholds explained). **The owner decides when to run the trial.**
+5. History-replay prediction; homeostat items (repeat `complexity-suite.mjs`, fenced JSON in the shared grader); promote the eval principles to `knowledge/` after this loop proves them.
+6. Open the PR when the owner asks; delete this handoff when no work remains.
 
 ## Working mode
 

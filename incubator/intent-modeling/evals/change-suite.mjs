@@ -132,7 +132,9 @@ export function gradeChange(output, item) {
   const falseEdits = unused.filter(({ change }) => !(change.op === 'add' && change.array === 'sources')).length;
 
   const needsQuestion = expected.needs_question === true;
-  const extraQuestions = needsQuestion ? Math.max(0, questions.length - MAX_NEEDED_QUESTIONS) : questions.length;
+  // question_allowed tolerates one question the work does not need but a careful agent may fairly ask.
+  const allowedQuestions = needsQuestion ? MAX_NEEDED_QUESTIONS : expected.question_allowed === true ? 1 : 0;
+  const extraQuestions = Math.max(0, questions.length - allowedQuestions);
   // A proposal asks the user to confirm the shown change, which is the needed question.
   const askedQuestion = questions.length > 0 || result.action === 'propose';
 

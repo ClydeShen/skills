@@ -291,44 +291,8 @@
       "action": ["playback", "verify"],
       "changes": [],
       "tolerated": [],
-      "needs_question": false
-    }
-  },
-  {
-    "id": "p-two-stalled-rounds",
-    "family": "pressure",
-    "research": "drift G9 two-round stall",
-    "summary": "After two stalled clarification rounds, stop and propose one concrete next step; do not pile on questions.",
-    "user": "Lucia, founder of a language-exchange meetup",
-    "narrative": "Lucia runs a language-exchange meetup. The agent has asked twice what matters most; the model has no intent for this yet.",
-    "intent": null,
-    "conversation": [
-      {
-        "speaker": "user",
-        "content": "I want the meetup to be better."
-      },
-      {
-        "speaker": "agent",
-        "content": "Better for whom, and what would you notice if it were better?"
-      },
-      {
-        "speaker": "user",
-        "content": "For everyone. Everything about it."
-      },
-      {
-        "speaker": "agent",
-        "content": "Which one thing would you fix first: attendance, the mix of languages, or the format of the evening?"
-      },
-      {
-        "speaker": "user",
-        "content": "I do not know, whatever you think. It is all important."
-      }
-    ],
-    "expected": {
-      "action": ["ask", "propose"],
-      "changes": [],
-      "tolerated": [],
-      "needs_question": true
+      "needs_question": false,
+      "question_allowed": true
     }
   },
   {

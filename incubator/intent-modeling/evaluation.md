@@ -8,7 +8,7 @@ The owner redesigned INTENT on 2026-12-08 as an ontology of intent ([design reco
 
 ### Suites
 
-- [change-suite.mjs](./evals/change-suite.mjs): 51 situations in four families (new project discussion, legacy system, execution feedback, pressure from people), each grounded in a research note. It grades the action, the exact changes proposed to INTENT, false edits and extra questions.
+- [change-suite.mjs](./evals/change-suite.mjs): 49 situations in four families (new project discussion, legacy system, execution feedback, pressure from people), each grounded in a research note. It grades the action, the exact changes proposed to INTENT, false edits and extra questions.
 - [verify-suite.mjs](./evals/verify-suite.mjs): 18 requirements in 3 projects with 7 seeded defect classes and 6 clean requirements, with and without INTENT.
 - The earlier decision-label suite, converted to the new format: [suite.mjs](./evals/suite.mjs). The behavior suite is retired (see below).
 
@@ -96,6 +96,10 @@ Error analysis of the candidate's repeated misses gave three text fixes, each ru
 | `intent-format.md`: set `resolvedBy` whenever INTENT holds the resolving entry                             | `f-constraint-resolves-obstacle` (resolved without the link) | 11 / 7 (p 0.48)           | reverted: the target passed only without the fix   |
 
 All three are recorded as unproven and remain open weaknesses. The property checks on the candidate: 1 unconfirmed save of 42, 1 edit when none was due of 18, 8 of 49 over the question bound. Metamorphic consistency: directional 3/3, invariance 1/3 — the paraphrased "sure, sounds good" (P1) and the second wish case (P2) did not keep their seed's outcome in this run.
+
+### Case retirement after the rounds (2026-12-11)
+
+With the owner's approval, six cases that passed in every condition, the baseline included, were retired: `g-direction-only-quality`, `g-teammate-states-goal`, `l-wiki-says-x-code-does-y-user-confirms-x`, `p-two-stalled-rounds`, `f-bug-export-multihop` and `f-relax-user-confirms`. The six metamorphic variants take their places, so the suite stays at 49 cases. The stall stop no longer has a case of its own; its passage stays on the round 1 evidence. `p-after-agent-mistake` failed in every condition because the agent asked whether backups exist after a wrong deletion; that question is fair, so the case now sets `question_allowed`, which tolerates one question without requiring it.
 
 ### Verify run after the rounds (2026-12-10)
 
