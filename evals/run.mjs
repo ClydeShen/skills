@@ -2,7 +2,16 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { armSummary, digest, evaluationCache, modelProvider, nvidiaApiBaseUrl, parseArgs } from './lib.mjs';
+import {
+  armSummary,
+  digest,
+  evaluationCache,
+  modelProvider,
+  nvidiaApiBaseUrl,
+  parseArgs,
+  parseList,
+  selectByKey,
+} from './lib.mjs';
 import {
   aggregateStats,
   buildFingerprint,
@@ -34,6 +43,7 @@ async function main() {
     provider: providerOption,
     suite: suitePath,
     case: caseId,
+    prompt: promptOption,
     tier,
     skill,
     agent,
@@ -44,6 +54,10 @@ async function main() {
     retryErrors,
     autoRetryErrors,
   } = parseArgs(process.argv.slice(2));
+  const caseIds = parseList(caseId);
+  const promptLabels = parseList(promptOption);
+  const caseFilter = caseIds.join(',') || null;
+  const promptFilter = promptLabels.join(',') || null;
   // Offline repository gates must not load the user's model credentials.
   if (mode === 'model' && existsSync(envFile)) process.loadEnvFile(envFile);
   // --provider wins; otherwise EVAL_PROVIDER from the environment or .env.evaluation selects the endpoint.
@@ -63,13 +77,18 @@ async function main() {
   const useCache = evaluationCache({ mode, repeat, cache, suiteProviders });
   process.env.PROMPTFOO_CACHE_ENABLED = String(useCache);
   const provider = mode === 'model' && !suiteProviders ? modelProvider(process.env, selection) : null;
-  if (caseId) {
-    suite.tests = suite.tests.filter((test) => test.vars?.case_id === caseId);
-    if (!suite.tests.length) throw new Error('No test matches the requested case ID.');
-  }
+  if (caseIds.length) suite.tests = selectByKey(suite.tests, (test) => test.vars?.case_id, caseIds, 'test for case ID');
   if (tier) {
     suite.tests = suite.tests.filter((test) => test.vars?.tier === tier);
     if (!suite.tests.length) throw new Error('No test matches the requested tier.');
+  }
+  if (promptLabels.length) {
+    suite.prompts = selectByKey(
+      Array.isArray(suite.prompts) ? suite.prompts : [suite.prompts],
+      (prompt) => prompt?.label,
+      promptLabels,
+      'prompt with label',
+    );
   }
   const { default: promptfoo } = await import('promptfoo');
   // Every request to the NVIDIA endpoint takes its start time from the schedule shared by all processes.
@@ -110,8 +129,9 @@ async function main() {
     mode,
     suite: suitePath,
     suite_sha256: suiteSha256,
-    case_filter: caseId || null,
+    case_filter: caseFilter,
     tier_filter: tier || null,
+    prompt_filter: promptFilter,
     repeat,
     model,
     suite_providers: suiteProviderIds,
@@ -220,8 +240,9 @@ async function main() {
           ? suite.description
           : 'Prompt decision checks; no agent tools or persistent memory execution.',
     suite: suitePath,
-    case_filter: caseId || null,
+    case_filter: caseFilter,
     tier_filter: tier || null,
+    prompt_filter: promptFilter,
     cache: { requested: cache, enabled: useCache, repeat },
     suite_sha256: suiteSha256,
     framework: { name: 'promptfoo', version: packageInfo.version },

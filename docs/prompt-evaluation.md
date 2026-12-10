@@ -56,6 +56,8 @@ npm run eval:nvidia -- --case C6
 
 This runs one case under three prompt conditions. Omit `-- --case C6` for the full suite. Configuration in `.env.evaluation` also works; do not paste keys into chat or commit them.
 
+To shrink a run, `--case` accepts a comma-separated list of case IDs and `--prompt` keeps only the listed prompt labels (for example `--case C6,C7 --prompt candidate,baseline`). An ID or label that matches nothing fails the run. The report and manifest record `case_filter` and `prompt_filter`; `--resume` requires the same filters.
+
 The NVIDIA catalog review on 2026-10-25 selected `nvidia/nemotron-3.5-super-vl-120b-a12b` at the fixed endpoint `https://integrate.api.nvidia.com/v1`. At that review, the catalog marked it Free Endpoint Available and suitable for agentic workloads; its API documented reasoning controls and structured responses. This is an initial capability-based choice, not measured superiority on this suite.
 
 Defaults are `reasoning_effort: none`, `stream: false` and a 4096-output-token limit so reasoning does not crowd out short JSON answers. Temperature 1 and top-p 0.95 follow the model documentation; parameters are recorded with results. Set `NVIDIA_REASONING_EFFORT` to `low` or `high` to enable reasoning, with a default limit of 16384. Override the limit with `NVIDIA_MAX_TOKENS`. Reasoning is kept out of the graded output (`showThinking: false`).
@@ -97,6 +99,8 @@ Prefer hosted NVIDIA models over local GPU execution, reserving local inference 
 Run deterministic checks and targeted Promptfoo regressions before requesting another full agent generation. For single-run model suites whose complete input is in the prompt, the runner enables Promptfoo response caching by default. Identical provider settings and prompts can reuse responses; changed prompt content is evaluated again. Reports record the requested/effective cache mode and each response's cache status. Use `--cache off` for a fresh measurement.
 
 Fixture runs, `--repeat` greater than one and suites that supply providers (including agents and image/tool suites) always bypass response caching. A cached answer cannot recreate generated files or count as an independent sample. Cache reuse does not establish a new live pass, and cached latency/cost is not fresh execution performance. Keep model/agent changes separate from prompt changes when comparing a baseline.
+
+To judge an ablation, compare two prompt labels as a paired table, not as a difference of two pass rates: `npm run eval:compare -- --a <label> --b <label> <report.json> [more reports]` pools finished reports (no model call), counts both-pass, both-fail, a-only and b-only cases, and gives an exact sign-test p-value over the discordant cases. Read "no evidence" as unproven, not harmless; with about 50 cases only differences of 15 to 20 points are detectable ([note](../research/harness/prompt-evaluation/0002-a-five-point-two-run-prune-rule-is-near-noise-with-49-items-so-compare-paired-and-retire-items-by-evidence.md)). Feed the printed discordant and tie IDs to `--case` with `--repeat 3` to confirm them, then run compare again on all reports.
 
 Clean scenario evaluation is agent-neutral: isolate the selected client's settings, memory and global skills, provide only the package and scenario, and give the reviewer only the scenario and outputs. [Clean scenario runs](#clean-scenario-runs) do this through Promptfoo. The historical Architecture Diagram baseline used Claude Code.
 

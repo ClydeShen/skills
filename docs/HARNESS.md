@@ -76,6 +76,8 @@ Owner decision, 2026-11-10: every request to the NVIDIA API takes its start time
 
 Owner decision, 2026-11-10: make a baseline comparison only with `npm run eval:scenario` and a trigger check only with `npm run eval:trigger`. Scores from any other runner, such as a direct client call or an ad hoc script, are not evidence. When the shared runner cannot do what a comparison needs, extend it first.
 
+Owner decision, 2026-12-10: keep each suite's case count flat. A new case replaces a case without signal (it passes with and without the skill) or a case whose expectation is wrong; retire a suite that no longer separates the conditions. Run only the conditions a question needs (`--prompt`), the baseline at milestones, and repeats only on the cases where the compared conditions disagree (`--case`). Judge a comparison by the paired item table, not by a point difference; with about 50 cases, only differences of about 15 points are visible ([evidence](../research/harness/prompt-evaluation/0002-a-five-point-two-run-prune-rule-is-near-noise-with-49-items-so-compare-paired-and-retire-items-by-evidence.md)).
+
 | Measure       | Question                                   | Evidence                                                     | Who decides                   |
 | ------------- | ------------------------------------------ | ------------------------------------------------------------ | ----------------------------- |
 | Correctness   | Is the package well formed and consistent? | `check:repo`, `check:static`                                 | Tools                         |

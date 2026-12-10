@@ -66,6 +66,7 @@ const valueFlags = new Set([
   '--suite',
   '--provider',
   '--case',
+  '--prompt',
   '--tier',
   '--skill',
   '--agent',
@@ -76,8 +77,30 @@ const valueFlags = new Set([
   '--auto-retry-errors',
 ]);
 
+// Split a comma-separated option into unique, trimmed, non-empty items.
+export function parseList(value) {
+  if (value === undefined || value === null) return [];
+  return [
+    ...new Set(
+      String(value)
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean),
+    ),
+  ];
+}
+
+// Keep the items whose key is listed; fail naming every listed key that matches none.
+export function selectByKey(items, keyOf, wanted, noun) {
+  if (!wanted.length) return items;
+  const present = new Set(items.map(keyOf));
+  const unknown = wanted.filter((key) => !present.has(key));
+  if (unknown.length) throw new Error(`No ${noun} matches: ${unknown.join(', ')}.`);
+  return items.filter((item) => wanted.includes(keyOf(item)));
+}
+
 const cliUsage =
-  'Usage: npm run eval -- [--mode fixture|model] [--provider auto|generic|nvidia] [--suite path/to/suite.mjs] [--case case-id] [--tier name] [--skill name] [--agent all|claude|codex] [--baseline git-ref] [--repeat n] [--cache auto|off] [--resume run-id-or-manifest] [--retry-errors] [--auto-retry-errors <n>]';
+  'Usage: npm run eval -- [--mode fixture|model] [--provider auto|generic|nvidia] [--suite path/to/suite.mjs] [--case id[,id...]] [--prompt label[,label...]] [--tier name] [--skill name] [--agent all|claude|codex] [--baseline git-ref] [--repeat n] [--cache auto|off] [--resume run-id-or-manifest] [--retry-errors] [--auto-retry-errors <n>]';
 
 export function parseArgs(args) {
   const options = {
