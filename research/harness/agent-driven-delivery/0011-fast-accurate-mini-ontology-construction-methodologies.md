@@ -74,7 +74,7 @@ Confidence markers:
 ### Relation to existing constraints
 
 - Directly honors [GLOSSARY.md](../../../GLOSSARY.md) as the single source of truth for vocabulary (Ubiquitous Language) while keeping `INTENT.json` focused on intentionality (outcomes, scope, constraints).
-- Explains why [judge.md](../../../incubator/intent-modeling/candidate/intent-modeling/references/judge.md) step 3.4 ("If every step succeeds, how could the outcome still fail? Which example would show the failure?") already works intuitively—it is informal KAOS obstacle analysis + Alloy counterexample generation—but its outputs are currently discarded after the chat turn.
+- Explains why [judge.md](../../../incubator/intent-modeling/candidate/intent-modeling/references/use.md) step 3.4 ("If every step succeeds, how could the outcome still fail? Which example would show the failure?") already works intuitively—it is informal KAOS obstacle analysis + Alloy counterexample generation—but its outputs are currently discarded after the chat turn.
 
 ---
 
@@ -109,7 +109,7 @@ Confidence markers:
 
 ### Evidence (direct repository audit)
 
-[measured] Direct inspection of [intent-format.md](../../../incubator/intent-modeling/candidate/intent-modeling/references/intent-format.md), [INTENT.json](../../../knowledge/intent-model/INTENT.json), [SKILL.md](../../../incubator/intent-modeling/candidate/intent-modeling/SKILL.md), [judge.md](../../../incubator/intent-modeling/candidate/intent-modeling/references/judge.md), and [update.md](../../../incubator/intent-modeling/candidate/intent-modeling/references/update.md) on 2026-12-08 shows:
+[measured] Direct inspection of [intent-format.md](../../../incubator/intent-modeling/candidate/intent-modeling/references/intent-format.md), [INTENT.json](../../../knowledge/intent-model/INTENT.json), [SKILL.md](../../../incubator/intent-modeling/candidate/intent-modeling/SKILL.md), [judge.md](../../../incubator/intent-modeling/candidate/intent-modeling/references/use.md), and [update.md](../../../incubator/intent-modeling/candidate/intent-modeling/references/update.md) on 2026-12-08 shows:
 
 - `INTENT.json` has `version: 2`, `id`, `title`, `updated`, `maturity`, `sources` (10), `outcomes` (8), `scope` (1), `constraints` (5), and 1 `supports` link (`outcome-stable-verification` -> `outcome-less-attention`).
 - 11 of 14 entries (`outcomes` + `scope` + `constraints`) have `"reason": null`; only 3 entries record a `reason`.
@@ -191,4 +191,4 @@ External primary references (retrieved via web search summaries on 2026-12-08; f
 
 Repository files read directly on 2026-12-08:
 
-- [INTENT.json](../../../knowledge/intent-model/INTENT.json), [intent-format.md](../../../incubator/intent-modeling/candidate/intent-modeling/references/intent-format.md), [SKILL.md](../../../incubator/intent-modeling/candidate/intent-modeling/SKILL.md), [judge.md](../../../incubator/intent-modeling/candidate/intent-modeling/references/judge.md), [update.md](../../../incubator/intent-modeling/candidate/intent-modeling/references/update.md), [intent-check.md](../../../incubator/intent-modeling/candidate/intent-modeling/references/intent-check.md), [0003](./0003-structured-intent-data-also-needs-change-control.md), and [0004](./0004-intent-json-matches-selected-owl-results.md).
+- [INTENT.json](../../../knowledge/intent-model/INTENT.json), [intent-format.md](../../../incubator/intent-modeling/candidate/intent-modeling/references/intent-format.md), [SKILL.md](../../../incubator/intent-modeling/candidate/intent-modeling/SKILL.md), [judge.md](../../../incubator/intent-modeling/candidate/intent-modeling/references/use.md), [update.md](../../../incubator/intent-modeling/candidate/intent-modeling/references/update.md), [intent-check.md](../../../incubator/intent-modeling/candidate/intent-modeling/references/intent-check.md), [0003](./0003-structured-intent-data-also-needs-change-control.md), and [0004](./0004-intent-json-matches-selected-owl-results.md).

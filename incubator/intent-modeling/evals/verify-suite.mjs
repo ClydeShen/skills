@@ -213,7 +213,7 @@ async function readSkillText() {
   const root = new URL('../candidate/intent-modeling/', import.meta.url);
   const skill = (await readFile(new URL('SKILL.md', root), 'utf8')).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
   const parts = [skill];
-  for (const file of ['judge.md', 'intent-format.md']) {
+  for (const file of ['use.md', 'intent-format.md']) {
     parts.push(`## references/${file}\n\n${await readFile(new URL(`references/${file}`, root), 'utf8')}`);
   }
   return parts.join('\n\n');

@@ -16,14 +16,14 @@ Solutions, skill boundaries and open questions stay in the [concept draft](../..
 
 The draft [`intent-modeling`](../../incubator/intent-modeling/README.md) skill owns the rules for this file. The skill package does not depend on this folder.
 
-- [Verify a requirement](../../incubator/intent-modeling/candidate/intent-modeling/references/judge.md): use the file without changing it.
+- [Use INTENT](../../incubator/intent-modeling/candidate/intent-modeling/references/use.md): reason with the file to predict needs, limits, next steps and blast radius, without changing it.
 - [Build or extend INTENT](../../incubator/intent-modeling/candidate/intent-modeling/references/update.md): confirm and save a change.
 - [Maintain INTENT](../../incubator/intent-modeling/candidate/intent-modeling/references/intent-check.md): keep the file current.
 - [INTENT format](../../incubator/intent-modeling/candidate/intent-modeling/references/intent-format.md): the current fields, sources and checks.
 
 For example, ask an agent:
 
-> Read `knowledge/intent-model/INTENT.json` and the "Verify a requirement" rules linked in this folder's README. Judge a proposal to add an implement skill. Show the IDs used, and do not edit the files.
+> Read `knowledge/intent-model/INTENT.json` and the "Use INTENT" rules linked in this folder's README. Judge a proposal to add an implement skill. Show the IDs used, and do not edit the files.
 
 ## Evidence and limits
 

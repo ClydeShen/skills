@@ -1,36 +1,40 @@
 # Handoff: intent-modeling as the agent's reasoning reference
 
-Branch `work/homeostat-routers`. Written 2026-12-10. Read first: this file, then [Purpose and success in the intent modeling principles](knowledge/intent-model/intent-modeling-principles.md#purpose-and-success), then the 2026-12-10 entries in [`incubator/intent-modeling/evaluation.md`](incubator/intent-modeling/evaluation.md) and [`incubator/homeostat/evaluation.md`](incubator/homeostat/evaluation.md).
+Branch `work/homeostat-routers`. Written 2026-12-10. Read first: this file, then [Purpose and success in the intent modeling principles](knowledge/intent-model/intent-modeling-principles.md#purpose-and-success), then the 2026-12-10 sections of [`incubator/intent-modeling/evaluation.md`](incubator/intent-modeling/evaluation.md) (derivation suite, unprompted use, regression checks).
 
 ## State
 
-- On `main`: #76 and #77. The owner trialled that version in `D:\Repos\durable-jev`.
-- On this branch only, not yet in a PR: homeostat interpretable context and weight check, the complexity part and its suite, the intent-modeling Turtle export (OWL 2 DL), the redefined intent modeling principles, both evaluation records and this handoff. The diff to `main` is only this work.
-- The commit that holds this handoff has the parent named in its own log; nothing is uncommitted after it.
+- On `main`: #76 and #77. On this branch only, not yet in a PR: homeostat interpretable context, weight and complexity checks; the intent-modeling Turtle export; the prediction redesign of intent-modeling (use path, directional `query` paths, relation meanings in the shared format, derivation suite, unprompted scenarios); both evaluation records and this handoff.
+- The commit that holds this handoff has parent `513e27d`; nothing is uncommitted after it. Nothing is pushed.
 
 ## Owner decisions (keep)
 
-1. INTENT is the reference an agent reasons with to predict unstated intent, next steps and the blast radius of changes; recording decisions is a by-product. Success is prediction accuracy and horizon on unknowns. Loop: setup, consume, contribute, maintain. No path per use case.
-2. **The agent is the reasoner. No runtime engine.** The skill's zero-dependency Node script may only retrieve entries and paths. An OWL reasoner (ROBOT/HermiT) is a test oracle outside the skill and projects. A vocabulary of relation meanings enters the skill only if an evaluation shows it improves the agent's derivations.
-3. The INTENT schema stays as it is; it already has the ontology shape. No drafts file for now: contributions are confirmed in the conversation at task end.
-4. Standards matter (W3C). The Turtle export is auxiliary and rarely used; JSON-LD was compared (results in the intent-modeling evaluation) and is deferred, with the context URL undecided.
-5. durable-jev history may be read, read-only, for evaluation if it serves the skill's goal. Its INTENT was built on 2026-12-10 with later knowledge, so a replay must rebuild the model from sources dated before each replay point.
-6. Complexity: one limit at the tool's official default; a baseline holds old debt; split by responsibility; no file-length limit by default.
-7. Homeostat ICM decisions from #77 stand. One change per PR; "push to main" means the PR flow.
+1. INTENT is the reference an agent reasons with to predict unstated intent, next steps and the blast radius of changes. Success is prediction accuracy and horizon. Loop: setup, consume, contribute, maintain.
+2. The agent is the reasoner; no runtime engine. The script only retrieves (`query` now returns `paths` up, sideways and down). An OWL reasoner is a test oracle only.
+3. Relation meanings in words are part of the skill, in the shared format's **Relation meanings** section (approved 2026-12-10 after the derivation suite: 63% no skill, 80% skill, 92% skill with meanings). Keep the `skill-no-vocab` ablation and delete any line that stops moving the score.
+4. Schema unchanged; no drafts file; contributions are offered as one batch at task end. Turtle export auxiliary; JSON-LD deferred.
+5. Eval fixtures may derive from durable-jev's INTENT but live in this repo (`evals/derive-fixture.json`). After the upgrade the owner will delete durable-jev's INTENT and build a fresh one with the new skill to test it.
+6. No TLA+ for intent-modeling: its lifecycle is linear and `check` covers the invariants. Revisit only with cross-session state or concurrent editors.
+7. No pre-change baseline was needed: the owner's trial had already failed the old skill.
+8. Complexity, homeostat ICM and PR decisions from earlier stand. One change per PR; "push to main" means the PR flow.
 
 ## Findings
 
-- Trial: asked for intent-level risks, the agent reviewed code, then listed gaps, then said INTENT cannot infer unseen risks, then invented inference rules. A bare Gemini given only the Turtle found the open obstacle and untested assumptions. The value is in the model's shape; the skill does not make the agent use it.
-- Deductive derivation is possible from the shape: HermiT inferred 9 intent-to-problem facts and all entry types; three injected faults were caught (see evaluation). No agent derivation test has ever run (research 0004, section 5).
+- Unprompted scenarios (Claude Code, AGENTS.md names INTENT, task never mentions it): 8, 8, 9; replies cited the right entries. Skill loading is inferred from reply format; no run without the skill exists.
+- Verify suite dropped from about 16/23 to 12 and 14/23 (false conflicts up). Cause unknown: `use.md`, the relation meanings or noise. Run model repeats with `--cache off`; the cache silently returns old answers.
+- Derivation still weak on which intents a changed rule constrains (12/18) and reliance on an assumption (9/12).
+- Earlier round-trip reconstruct failed on `origin`/`derivedFrom` and quality-threshold schema errors; the owner's fresh build in durable-jev exercises exactly that setup path.
 
 ## Next steps, in order
 
-1. Build a derivation baseline suite through `npm run eval:*`: deductive questions over an INTENT fixture and seeded variants (purpose chain, risk from an untested or broken assumption, blast radius through `derivedFrom` and `appliesTo`, conflict with a constraint or exclusion), answers computed by HermiT, deterministic grading. Conditions: no skill, current skill, current skill plus a short vocabulary of relation meanings in words. Owner decides whether a fixture may be derived from durable-jev's INTENT or must be synthetic.
-2. From the results, change only what fails: trigger (agent does not consult the model), rules (derives wrongly) or retrieval (`query` lacks directional paths). Then the consume step in `SKILL.md` and a use reference that absorbs `judge.md`.
-3. Abductive prediction: history replay with a model rebuilt from pre-replay sources, against baselines (no model, documents only).
-4. Homeostat items still open: repeat `complexity-suite.mjs`; owner decides on fenced JSON in the shared grader and on the pre-existing text issues; measure the `SKILL.md` "open another file" line.
-5. Open the PR when the owner asks; delete this handoff when no work remains.
+1. Find the verify regression: add a `skill-no-vocab` ablation to `verify-suite.mjs` (as in `derive-suite.mjs`) and run both conditions with `--cache off`; then change only what causes it.
+2. Read the failing derivation answers for the two weak families and fix the wording that misleads, re-run `derive-suite.mjs`.
+3. Run the three unprompted scenarios once without the skill to show what the skill adds.
+4. Check the setup path for the owner's fresh durable-jev build: a round-trip reconstruct run, and whether the format explains `origin`/`derivedFrom` and quality thresholds clearly. Then the owner runs the trial; the owner decides when.
+5. Abductive prediction: history replay with a model rebuilt from pre-replay sources, against no-model and documents-only baselines.
+6. Homeostat items still open: repeat `complexity-suite.mjs`; owner decides on fenced JSON in the shared grader and on the pre-existing text issues; measure the `SKILL.md` "open another file" line.
+7. Open the PR when the owner asks; delete this handoff when no work remains.
 
 ## Working mode
 
-Discuss before large design changes, and design from all known constraints (check research and memory first) rather than patching the last objection. Evaluate only through `npm run eval:*`, one suite at a time. Opus plans and verifies; Sonnet or Haiku executors edit in separate scopes.
+Discuss before large design changes, and design from all known constraints (check research and memory first). Evaluate only through `npm run eval:*`, one suite at a time, repeats with `--cache off`. Opus plans and verifies; Sonnet or Haiku executors edit in separate scopes. Reply to the owner in Chinese.

@@ -42,7 +42,7 @@ A request someone else made, which the user passes on, is not yet the user's dec
 
 ## 5. Save and check
 
-1. Use the file the agent instructions name. For a new file, use the user's choice, then `harness/INTENT.json`, and add its path to the agent instructions as part of the confirmed change.
+1. Use the file the agent instructions name. For a new file, use the user's choice, then `harness/INTENT.json`, and add to the agent instructions, as part of the confirmed change, its path and one line: before answering about goals, scope, priority, risk, impact, trade-offs or done, query INTENT and reason from its paths.
 2. Apply only the confirmed edit. Set `updated`, and `reviewed` on each entry the user confirmed.
 3. Keep the ID when only the wording becomes clearer. For a changed meaning, add a new ID and move the old entry to `retired`: `replacedBy` names the one entry that takes its place, such as the entry kept in a merge; `consider` lists the entries after a split.
 4. When you changed or retired a rule, run `trace` on it and report each derived rule and check that must change with it.

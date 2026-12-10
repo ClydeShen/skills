@@ -255,7 +255,7 @@ test('suite builds identical inputs for both conditions; only the candidate sees
   assert.equal(baseline[1].content, candidate[1].content, 'user messages are identical');
   assert.doesNotMatch(baseline[0].content, /# Intent Modeling/);
   assert.match(candidate[0].content, /# Intent Modeling/);
-  assert.match(candidate[0].content, /## references\/judge\.md/);
+  assert.match(candidate[0].content, /## references\/use\.md/);
   assert.match(candidate[0].content, /## references\/intent-check\.md/);
   assert.match(baseline[0].content, /"action": "<action>"/);
   assert.match(baseline[1].content, /User: /);

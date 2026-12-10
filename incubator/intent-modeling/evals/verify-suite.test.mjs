@@ -240,9 +240,9 @@ test('createSuite builds two conditions on identical requirements and passes syn
   const [baselineSystem, baselineUser] = JSON.parse(suite.prompts[0].function({ vars })).map((m) => m.content);
   const [candidateSystem, candidateUser] = JSON.parse(suite.prompts[1].function({ vars })).map((m) => m.content);
   assert.ok(!baselineUser.includes('INTENT.json'));
-  assert.ok(!baselineSystem.includes('Verify a requirement'));
+  assert.ok(!baselineSystem.includes('# Use INTENT'));
   assert.ok(candidateUser.includes('"id": "pantry-intent"'));
-  assert.ok(candidateSystem.includes('Verify a requirement'));
+  assert.ok(candidateSystem.includes('# Use INTENT'));
   assert.ok(candidateSystem.includes('# INTENT format'));
   assert.ok(baselineUser.includes(vars.requirement) && candidateUser.includes(vars.requirement));
   assert.ok(!baselineUser.includes('"verdict"') && !candidateUser.includes('"defects": ['));

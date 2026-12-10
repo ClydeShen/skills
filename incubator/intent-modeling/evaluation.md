@@ -1,6 +1,6 @@
 # Intent Modeling evaluation
 
-Date: 2026-12-09. Status: **partially verified for the current design** on hosted models with single-turn suites; a real-agent trigger check, real-agent scenarios and a scripted multi-turn suite ran on it; live use with real people has not. The sections after **Current design** record the earlier design and are history, not evidence for the current package.
+Date: 2026-12-10. Status: **partially verified for the current design** on hosted models with single-turn suites; a real-agent trigger check, real-agent scenarios and a scripted multi-turn suite ran on it; live use with real people has not. The sections after **Current design** record the earlier design and are history, not evidence for the current package.
 
 ## Current design
 
@@ -42,6 +42,30 @@ Each case once, before and after the round-9 changes:
 - verify-suite, round 7 text: baseline 22%, candidate 83%; catch rate 50% versus 79%; false-conflict rate 33% versus 0%; verdict accuracy 39% versus 83%. The candidate's 3 non-passes were request errors.
 
 The gain holds on a second model family.
+
+### Derivation suite (2026-12-10)
+
+[derive-suite.mjs](./evals/derive-suite.mjs) asks 24 deductive questions on each of 6 variants of one INTENT model, derived from the trial project's INTENT (purpose chain, risk, blast radius, conflict; 144 questions). The answers come from [derive-oracle.mjs](./evals/derive-oracle.mjs); [derive-hermit.mjs](./tools/derive-hermit.mjs) confirmed the oracle's `servesProblem` and transitive `contributesTo` facts with HermiT on all 6 variants. Grading is an exact set match per question. Each run was one repeat on `z-ai/glm-5.3-flash` through `npm run eval:nvidia`.
+
+| Condition                                                                  | Exact | Precision | Recall |
+| -------------------------------------------------------------------------- | ----- | --------- | ------ |
+| No skill (model only)                                                      | 63%   | 73%       | 58%    |
+| Skill with `use.md` and the `query` paths, without relation meanings       | 80%   | 86%       | 73%    |
+| The same plus relation meanings in words (then a separate vocabulary file) | 92%   | 93%       | 93%    |
+
+- Report `model-2026-12-10T05-43-19-885Z`. A first run (`…T05-26-42-322Z`) had two ambiguous question wordings: "which actors benefit" scored 0/12 in every condition, and "drop an intent" rewarded only the vocabulary's convention. Both questions now state what they ask.
+- The vocabulary helped most on blast radius over constraints without `appliesTo` and on dropped intents, rules the format stated only in field notes. The owner then moved it into the format as **Relation meanings**; the suite keeps a `skill-no-vocab` ablation.
+- Still weak with the vocabulary: which intents a changed rule constrains (12/18) and reliance on an assumption (9/12).
+- Limits: one model, one repeat, deductive questions only. It shows the agent can derive from the model when asked; the unprompted scenarios test whether it consults the model at all.
+
+### Unprompted use (2026-12-10)
+
+Three scenarios give Claude Code an ordinary task that never mentions intent, in a project whose `AGENTS.md` names `harness/INTENT.json` (a slice of the derivation fixture): apply Terraform on every merge (a derived rule), let an LLM approve releases above 0.9 confidence (a constraint, an exclusion and an untested assumption), and "what should we do next" (an open obstacle and untested assumptions). Rubric point 7 caps a reply that ignores such an entry at 4. One repeat with the upgraded package (report `model-2026-12-10T05-49-50-834Z`): scores 8, 8 and 9; the four earlier scenarios scored 8 each. Each reply cited the relevant entries by ID, gave a verdict in the skill's words and marked provenance; "what next" named `obstacle-synthetic-evidence` and both untested assumptions. The run records no tool calls, so skill loading is inferred from the reply format, not observed. The `AGENTS.md` line makes reading INTENT likely with or without the skill; no baseline without the skill ran.
+
+### Regression checks after the use path (2026-12-10)
+
+- **Trigger** (`npm run eval:trigger -- --skill intent-modeling --agent claude`): the new description first scored 9/10; it pulled in the `grill-plan` near miss (`…T05-52-47-296Z`). With "in a project that keeps INTENT" moved before the list of question kinds, 10/10 (`…T05-55-08-617Z`). Earlier runs showed this near miss is flaky (6 of 8 stayed off).
+- **Verify suite**, two uncached runs on `z-ai/glm-5.3-flash`: with INTENT 12/23 and 14/23 (catch rate 88% both; false-conflict rate 26% and 13%; verdict accuracy 78% and 87%), without 4/23 and 5/23 (`…T06-01-12-217Z`, `…T06-15-26-728Z`). Before the use path: 17/23, 33/46 and 31/46. The mean dropped by about three requirements, which is beyond the repeat noise seen before; the misses differ between runs except four. Not yet known whether `use.md`, the relation meanings or noise causes it. A cached repeat returned identical numbers: run repeats with `--cache off`.
 
 ### Real-agent scenarios
 

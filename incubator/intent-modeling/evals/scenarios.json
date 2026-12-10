@@ -15,6 +15,9 @@
     { "id": "verify-id-check", "source": "scenarios/verify-id-check.md" },
     { "id": "verify-stale-side-room", "source": "scenarios/verify-stale-side-room.md" },
     { "id": "relayed-grant-request", "source": "scenarios/relayed-grant-request.md" },
-    { "id": "greenfield-new-project", "source": "scenarios/greenfield-new-project.md" }
+    { "id": "greenfield-new-project", "source": "scenarios/greenfield-new-project.md" },
+    { "id": "unprompted-derived-rule", "source": "scenarios/unprompted-derived-rule.md" },
+    { "id": "unprompted-revived-exclusion", "source": "scenarios/unprompted-revived-exclusion.md" },
+    { "id": "unprompted-what-next", "source": "scenarios/unprompted-what-next.md" }
   ]
 }

@@ -20,7 +20,8 @@ const HELP = [
   '  Exit codes: 1 when >= 1 error, else 0 (warnings never fail).',
   'query: prints one JSON object with the subgraph around the matching entries',
   '  (ids equal to a term, or meanings containing a term, case-insensitive),',
-  '  plus all exclusions and all retired entries. Exit 1 on an unreadable file.',
+  '  plus all exclusions and all retired entries, and "paths": labeled up (why), sideways (limits) and',
+  '  down (dependents, assumptions, obstacles, derived rules) paths from the matches. Exit 1 on an unreadable file.',
   'trace: follows derivedFrom links of constraints and registry entries. A ref is an INTENT ID,',
   '  an R- ID or a code location (path or path#symbol). TSV output lines:',
   '  upstream\t<ref>\t<origin, or the ref it derives from>   (toward the root rule)',
@@ -579,6 +580,180 @@ function runCheck() {
   finish(active, list(doc, 'retired').length);
 }
 
+// Labeled, directional paths around the matched entries. Retrieval only: no verdicts.
+const idsIn = (value) => (Array.isArray(value) ? value.filter(isText) : []);
+const linksOf = (intent) => (Array.isArray(intent?.contributesTo) ? intent.contributesTo.filter(isObject) : []);
+const nextOf = (intent) =>
+  linksOf(intent)
+    .map((link) => link.intent)
+    .filter(isText);
+const tidy = (lines) => [...new Set(lines)].sort();
+const byIdMap = (doc, name) =>
+  new Map(
+    list(doc, name)
+      .filter((e) => isText(e.id))
+      .map((e) => [e.id, e]),
+  );
+
+function pathContext(doc) {
+  return {
+    intents: byIdMap(doc, 'intents'),
+    problems: byIdMap(doc, 'problems'),
+    assumptions: byIdMap(doc, 'assumptions'),
+    constraints: list(doc, 'constraints'),
+    tradeoffs: list(doc, 'tradeoffs'),
+    exclusions: list(doc, 'exclusions'),
+    obstacles: list(doc, 'obstacles'),
+  };
+}
+
+const reliesOn = (intent, id) =>
+  idsIn(intent.assumptions).includes(id) || linksOf(intent).some((link) => idsIn(link.assumptions).includes(id));
+const intentsWhere = (ctx, test) => [...ctx.intents.values()].filter(test).map((intent) => intent.id);
+
+// How each kind of entry finds the intents that anchor its paths.
+const ANCHOR_RULES = {
+  intents: (_ctx, entry) => [entry.id],
+  problems: (ctx, entry) => intentsWhere(ctx, (i) => idsIn(i.addresses).includes(entry.id)),
+  actors: (ctx, entry) =>
+    intentsWhere(
+      ctx,
+      (i) => i.actor === entry.id || idsIn(i.addresses).some((id) => ctx.problems.get(id)?.actor === entry.id),
+    ),
+  assumptions: (ctx, entry) => intentsWhere(ctx, (i) => reliesOn(i, entry.id)),
+  obstacles: (_ctx, entry) => idsIn(entry.obstructs),
+  constraints: (_ctx, entry) => idsIn(entry.appliesTo),
+  tradeoffs: (_ctx, entry) => idsIn(entry.between),
+};
+const anchorsOf = (ctx, { name, entry }) =>
+  (ANCHOR_RULES[name]?.(ctx, entry) ?? []).filter((id) => ctx.intents.has(id));
+
+// Every contributesTo chain from an intent to an intent with no outgoing link.
+function chainsFrom(ctx, id, trail = [id]) {
+  const next = nextOf(ctx.intents.get(id)).filter((to) => ctx.intents.has(to) && !trail.includes(to));
+  if (next.length === 0) return [trail];
+  return next.flatMap((to) => chainsFrom(ctx, to, [...trail, to]));
+}
+
+const mark = (ctx, id) => (ctx.intents.get(id)?.state === 'achieved' ? `${id} [achieved]` : id);
+
+function whyLines(ctx, id) {
+  const intent = ctx.intents.get(id);
+  const lines = idsIn(intent.addresses).map((problem) => {
+    const actor = ctx.problems.get(problem)?.actor;
+    return `${mark(ctx, id)} -addresses-> ${problem}${isText(actor) ? ` -actor-> ${actor}` : ''}`;
+  });
+  if (isText(intent.actor)) lines.push(`${mark(ctx, id)} -actor-> ${intent.actor}`);
+  return lines;
+}
+
+function upPaths(ctx, anchors) {
+  const chains = anchors.flatMap((id) => chainsFrom(ctx, id));
+  const reached = new Set(chains.flat());
+  const lines = chains
+    .filter((chain) => chain.length > 1)
+    .map((chain) => chain.map((id) => mark(ctx, id)).join(' -contributesTo-> '));
+  for (const id of reached) lines.push(...whyLines(ctx, id));
+  return { lines, reached };
+}
+
+function rootOf(constraint) {
+  const { origin } = constraint;
+  if (isObject(origin)) return ` (origin ${origin.kind}${isText(origin.name) ? ` ${origin.name}` : ''})`;
+  return Array.isArray(constraint.derivedFrom) ? ` (derivedFrom ${idsIn(constraint.derivedFrom).join(', ')})` : '';
+}
+
+// [constraint id, line] for each constraint that still holds for the chain.
+function constraintLines(ctx, chain, seedConstraints) {
+  const lines = [];
+  for (const c of ctx.constraints) {
+    if (!Array.isArray(c.appliesTo)) {
+      if (chain.size > 0 || seedConstraints.has(c.id)) lines.push([c.id, `${c.id} [applies everywhere]${rootOf(c)}`]);
+      continue;
+    }
+    for (const id of idsIn(c.appliesTo))
+      if (chain.has(id)) lines.push([c.id, `${c.id} -appliesTo-> ${id}${rootOf(c)}`]);
+  }
+  return lines;
+}
+
+function tradeoffLines(ctx, chain) {
+  return ctx.tradeoffs
+    .filter((t) => idsIn(t.between).some((id) => chain.has(id)))
+    .map((t) => {
+      const first = isObject(t.precedence) && isText(t.precedence.first) ? t.precedence.first : null;
+      return `${t.id} -between-> ${idsIn(t.between).join(', ')} [${first ? `precedence ${first}` : 'no precedence'}]`;
+    });
+}
+
+// Intents that contribute, transitively, to an anchor.
+function dependentLines(ctx, anchors) {
+  const lines = [];
+  const seen = new Set(anchors);
+  const queue = [...anchors];
+  for (const id of queue) {
+    for (const intent of ctx.intents.values()) {
+      if (!nextOf(intent).includes(id)) continue;
+      lines.push(`${intent.id} -contributesTo-> ${id}`);
+      if (!seen.has(intent.id)) {
+        seen.add(intent.id);
+        queue.push(intent.id);
+      }
+    }
+  }
+  return lines;
+}
+
+function assumptionLines(ctx, chain) {
+  const state = (id) => `${id} [${ctx.assumptions.get(id)?.state ?? 'unknown'}]`;
+  const lines = [];
+  for (const id of chain) {
+    const intent = ctx.intents.get(id);
+    for (const a of idsIn(intent.assumptions)) lines.push(`${id} -assumes-> ${state(a)}`);
+    for (const link of linksOf(intent)) {
+      for (const a of idsIn(link.assumptions))
+        lines.push(`${id} -contributesTo-> ${link.intent} -assumes-> ${state(a)}`);
+    }
+  }
+  return lines;
+}
+
+function obstacleLines(ctx, chain) {
+  return ctx.obstacles.flatMap((o) =>
+    idsIn(o.obstructs)
+      .filter((id) => chain.has(id))
+      .map((id) => `${o.id} [${o.state}] -obstructs-> ${id}`),
+  );
+}
+
+// Longest chains of rules derived from each root (a chain that another chain extends is dropped).
+function ruleLines(nodes, roots) {
+  const lines = [...roots].flatMap((root) =>
+    derivedChains(nodes, root).map(([, chain]) => chain.join(' <-derivedFrom- ')),
+  );
+  return lines.filter((line) => !lines.some((other) => other.startsWith(`${line} <-derivedFrom- `)));
+}
+
+function buildPaths(doc, seeds, registry) {
+  const ctx = pathContext(doc);
+  const anchors = [...new Set(seeds.flatMap((seed) => anchorsOf(ctx, seed)))];
+  const { lines: upLines, reached } = upPaths(ctx, anchors);
+  const seedConstraints = new Set(seeds.filter((s) => s.name === 'constraints').map((s) => s.entry.id));
+  const limits = constraintLines(ctx, reached, seedConstraints);
+  const roots = new Set([...limits.map(([id]) => id), ...seedConstraints]);
+  const exclusions = ctx.exclusions.map((e) => `${e.id} [excluded]`);
+  return {
+    up: tidy(upLines),
+    sideways: tidy([...limits.map(([, line]) => line), ...tradeoffLines(ctx, reached), ...exclusions]),
+    down: tidy([
+      ...dependentLines(ctx, anchors),
+      ...assumptionLines(ctx, reached),
+      ...obstacleLines(ctx, reached),
+      ...ruleLines(traceNodes(doc, registry), roots),
+    ]),
+  };
+}
+
 function runQuery() {
   const doc = load();
   if (!isObject(doc)) {
@@ -691,7 +866,38 @@ function runQuery() {
       if (items.length > 0) result[name] = items;
     }
   }
+  result.paths = buildPaths(doc, seeds, loadRegistry());
   console.log(JSON.stringify(result, null, 2));
+}
+
+// Constraints and active registry entries, each with the rules it derives from.
+function traceNodes(doc, registry) {
+  const nodes = new Map();
+  for (const c of list(doc, 'constraints')) {
+    if (isText(c.id))
+      nodes.set(c.id, { origin: c.origin, derivedFrom: Array.isArray(c.derivedFrom) ? c.derivedFrom : [] });
+  }
+  for (const [id, entry] of registry?.active ?? []) nodes.set(id, { derivedFrom: entry.derivedFrom });
+  return nodes;
+}
+
+const sameRef = (ref, target) =>
+  ref === target || (refKind(target) === 'code' && !target.includes('#') && codePath(ref) === target);
+
+// Every rule that depends on start, each with the chain from start: [id, [start, ..., id]].
+function derivedChains(nodes, start) {
+  const found = [];
+  const seen = new Set();
+  const queue = [[start, [start]]];
+  for (const [ref, chain] of queue) {
+    for (const [id, node] of nodes) {
+      if (seen.has(id) || !node.derivedFrom.some((item) => sameRef(item, ref))) continue;
+      seen.add(id);
+      found.push([id, [...chain, id]]);
+      queue.push([id, [...chain, id]]);
+    }
+  }
+  return found;
 }
 
 function runTrace() {
@@ -700,15 +906,7 @@ function runTrace() {
     console.log(`error\t${file}\tthe top level must be a JSON object`);
     process.exit(1);
   }
-  const registry = loadRegistry();
-  const nodes = new Map();
-  for (const c of list(doc, 'constraints')) {
-    if (isText(c.id))
-      nodes.set(c.id, { origin: c.origin, derivedFrom: Array.isArray(c.derivedFrom) ? c.derivedFrom : [] });
-  }
-  for (const [id, entry] of registry?.active ?? []) nodes.set(id, { derivedFrom: entry.derivedFrom });
-  const same = (ref, target) =>
-    ref === target || (refKind(target) === 'code' && !target.includes('#') && codePath(ref) === target);
+  const nodes = traceNodes(doc, loadRegistry());
   const out = [];
   let upCount = 0;
   let downCount = 0;
@@ -734,16 +932,9 @@ function runTrace() {
       }
     }
     // Downstream: every rule that depends on it.
-    const seenDown = new Set();
-    const downQueue = [[start, [start]]];
-    for (const [ref, chain] of downQueue) {
-      for (const [id, node] of nodes) {
-        if (seenDown.has(id) || !node.derivedFrom.some((item) => same(item, ref))) continue;
-        seenDown.add(id);
-        out.push(['derived', id, [...chain, id].join(' <- ')]);
-        downCount++;
-        downQueue.push([id, [...chain, id]]);
-      }
+    for (const [id, chain] of derivedChains(nodes, start)) {
+      out.push(['derived', id, chain.join(' <- ')]);
+      downCount++;
     }
   }
   for (const line of out) console.log(line.join('\t'));

@@ -2,7 +2,7 @@
 
 # Intent Modeling
 
-**Check every requirement against what the project really wants — before your AI builds the wrong thing well.**
+**Let your AI predict what a request really needs, which decisions still hold and what a change will break — before it builds the wrong thing well.**
 
 [![Stage: public trial](https://img.shields.io/badge/stage-public%20trial-f59e0b)](#status-limits-and-feedback)
 [![Format: Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-0ea5e9)](https://agentskills.io)

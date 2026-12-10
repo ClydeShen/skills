@@ -650,3 +650,140 @@ test('query adds the derivation neighbours of a matched constraint', () => {
   const result = JSON.parse(run('query', write(doc), 'intent-links-open').stdout);
   assert.deepEqual(idsOf(result, 'constraints').sort(), ['constraint-gateway-https', 'constraint-status-links-https']);
 });
+
+const base = (extra) => ({ status: 'stated', basis: ['source-support-talk'], ...extra });
+const pathsDoc = () => ({
+  id: 'paths',
+  title: 'Paths',
+  updated: '2026-02-01',
+  sources: example.sources.slice(0, 1),
+  actors: [base({ id: 'actor-a', meaning: 'A.' }), base({ id: 'actor-b', meaning: 'B.' })],
+  problems: [base({ id: 'problem-p', meaning: 'P.', actor: 'actor-a' })],
+  intents: [
+    base({ id: 'intent-s', kind: 'goal', meaning: 'S.', state: 'active', contributesTo: [{ intent: 'intent-m' }] }),
+    base({
+      id: 'intent-m',
+      kind: 'goal',
+      meaning: 'M.',
+      state: 'active',
+      assumptions: ['assumption-held'],
+      contributesTo: [{ intent: 'intent-t', assumptions: ['assumption-link'] }],
+    }),
+    base({
+      id: 'intent-t',
+      kind: 'goal',
+      meaning: 'T.',
+      state: 'achieved',
+      addresses: ['problem-p'],
+      actor: 'actor-b',
+    }),
+    base({ id: 'intent-x', kind: 'quality', meaning: 'X.', state: 'active' }),
+  ],
+  assumptions: [
+    base({ id: 'assumption-link', meaning: 'L.', state: 'untested' }),
+    base({ id: 'assumption-held', meaning: 'H.', state: 'broken' }),
+  ],
+  constraints: [
+    base({ id: 'constraint-root', meaning: 'R.', origin: { kind: 'component', name: 'api-gateway' } }),
+    base({ id: 'constraint-d', meaning: 'D.', derivedFrom: ['constraint-root'], appliesTo: ['intent-m'] }),
+    base({ id: 'constraint-all', meaning: 'All.', origin: { kind: 'decision' } }),
+  ],
+  exclusions: [base({ id: 'exclusion-e', meaning: 'E.', reason: 'No.' })],
+  tradeoffs: [
+    base({ id: 'tradeoff-open', meaning: 'O.', between: ['intent-t', 'intent-x'] }),
+    base({
+      id: 'tradeoff-decided',
+      meaning: 'D.',
+      between: ['intent-m', 'intent-x'],
+      precedence: { first: 'intent-m', reason: 'Because.' },
+    }),
+  ],
+  obstacles: [base({ id: 'obstacle-o', meaning: 'O.', obstructs: ['intent-t'], state: 'open' })],
+});
+const pathsOf = (doc, ...terms) => {
+  const result = run('query', write(doc), ...terms);
+  assert.equal(result.status, 0, result.stderr);
+  return JSON.parse(result.stdout).paths;
+};
+
+test('query paths go up through contributesTo chains to problems and actors', () => {
+  const { up } = pathsOf(pathsDoc(), 'intent-s');
+  assert.deepEqual(up, [
+    'intent-s -contributesTo-> intent-m -contributesTo-> intent-t [achieved]',
+    'intent-t [achieved] -actor-> actor-b',
+    'intent-t [achieved] -addresses-> problem-p -actor-> actor-a',
+  ]);
+});
+
+test('query paths find anchors from every kind of entry', () => {
+  const doc = pathsDoc();
+  const upOf = (id) => pathsOf(doc, id).up.join('\n');
+  assert.match(upOf('problem-p'), /intent-t \[achieved\] -addresses-> problem-p/);
+  assert.match(upOf('actor-a'), /intent-t \[achieved\] -addresses-> problem-p/);
+  assert.match(upOf('actor-b'), /intent-t \[achieved\] -actor-> actor-b/);
+  assert.match(upOf('assumption-link'), /intent-m -contributesTo-> intent-t/);
+  assert.match(upOf('assumption-held'), /intent-m -contributesTo-> intent-t/);
+  assert.match(upOf('obstacle-o'), /intent-t \[achieved\] -actor-> actor-b/);
+  assert.match(upOf('constraint-d'), /intent-m -contributesTo-> intent-t/);
+  assert.match(upOf('tradeoff-open'), /intent-t \[achieved\] -actor-> actor-b/);
+  assert.deepEqual(pathsOf(doc, 'exclusion-e').up, []);
+});
+
+test('query paths list the limits that hold for the whole chain', () => {
+  const { sideways } = pathsOf(pathsDoc(), 'intent-s');
+  assert.deepEqual(sideways, [
+    'constraint-all [applies everywhere] (origin decision)',
+    'constraint-d -appliesTo-> intent-m (derivedFrom constraint-root)',
+    'constraint-root [applies everywhere] (origin component api-gateway)',
+    'exclusion-e [excluded]',
+    'tradeoff-decided -between-> intent-m, intent-x [precedence intent-m]',
+    'tradeoff-open -between-> intent-t, intent-x [no precedence]',
+  ]);
+});
+
+test('query paths list dependents, assumptions, obstacles and derived rules downward', () => {
+  const { down } = pathsOf(pathsDoc(), 'intent-m');
+  assert.deepEqual(down, [
+    'constraint-root <-derivedFrom- constraint-d',
+    'intent-m -assumes-> assumption-held [broken]',
+    'intent-m -contributesTo-> intent-t -assumes-> assumption-link [untested]',
+    'intent-s -contributesTo-> intent-m',
+    'obstacle-o [open] -obstructs-> intent-t',
+  ]);
+});
+
+test('query paths for a constraint without appliesTo still give its rule paths', () => {
+  const doc = pathsDoc();
+  doc.constraints[0].appliesTo = undefined;
+  const paths = pathsOf(doc, 'constraint-root');
+  assert.deepEqual(paths.up, []);
+  assert.deepEqual(paths.down, ['constraint-root <-derivedFrom- constraint-d']);
+  assert.ok(paths.sideways.includes('constraint-root [applies everywhere] (origin component api-gateway)'));
+});
+
+test('query paths follow a derivedFrom chain through registry entries', () => {
+  const doc = mutate((d) => {
+    d.constraints.find((c) => c.id === 'constraint-status-links-https').appliesTo = ['intent-less-status-work'];
+  });
+  const result = run('query', withRegistry(doc), 'constraint-gateway-https');
+  const { down } = JSON.parse(result.stdout).paths;
+  assert.deepEqual(down, [
+    'constraint-gateway-https <-derivedFrom- constraint-status-links-https <-derivedFrom- R-0001',
+  ]);
+});
+
+test('query keeps its existing keys and adds paths', () => {
+  const result = query('intent-customers-self-check');
+  assert.deepEqual(Object.keys(result), [
+    'sources',
+    'actors',
+    'problems',
+    'intents',
+    'assumptions',
+    'constraints',
+    'exclusions',
+    'obstacles',
+    'paths',
+  ]);
+  assert.deepEqual(Object.keys(result.paths), ['up', 'sideways', 'down']);
+});
