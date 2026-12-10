@@ -345,28 +345,9 @@ function buildContract() {
   ].join('\n');
 }
 
-// Slim-context ablations: the candidate text with one group of exact passages removed. A passage that is
-// not found exactly once fails loudly, never as a silent no-op.
+// Slim-context ablations: the candidate text with one group of exact passages removed, or reverted to
+// their earlier wording (`with`). A passage not found exactly once fails loudly, never as a silent no-op.
 export const ABLATIONS = {
-  'cut-offer-lessons': [
-    {
-      file: 'references/use.md',
-      text: [
-        '## 5. Offer what the work taught',
-        '',
-        'At the end of the task, list the evidence the work produced that INTENT does not yet hold: an assumption tested, an obstacle found or resolved, a signal observed, a decision the user made in passing, or a prediction the outcome refuted. Offer them together as one proposed edit and follow steps 4 and 5 of [model](update.md). Without such evidence, say nothing.',
-        '',
-        '**Done when** each piece of new evidence is offered as one batch, or there is none.',
-        '',
-      ].join('\n'),
-    },
-  ],
-  'cut-stall-review': [
-    {
-      file: 'references/intent-check.md',
-      text: 'If the same question stays open after two reviews, stop patching. Find the cause: no one can decide, the direction changed, the model holds too much detail, or nobody uses it. Ask the user to choose between a smaller INTENT and no INTENT. Until they choose, keep the file unchanged.\n\n',
-    },
-  ],
   'cut-code-behavior': [{ file: 'SKILL.md', text: ' Code shows current behavior, not what the user wants.' }],
 };
 
@@ -376,7 +357,7 @@ export async function readSkillText(cuts = [], label = 'cut') {
   for (const file of (await readdir(new URL('references/', root))).sort()) {
     files.set(`references/${file}`, await readFile(new URL(`references/${file}`, root), 'utf8'));
   }
-  for (const { file, text } of cuts) {
+  for (const { file, text, with: replacement = '' } of cuts) {
     const content = files.get(file);
     if (content === undefined) throw new Error(`${label}: file ${file} not found in the skill package.`);
     if (content.split(text).length !== 2) {
@@ -384,7 +365,7 @@ export async function readSkillText(cuts = [], label = 'cut') {
     }
     files.set(
       file,
-      content.replace(text, () => ''),
+      content.replace(text, () => replacement),
     );
   }
   return [...files].map(([file, content]) => `## ${file}\n\n${content}`).join('\n\n');

@@ -75,6 +75,28 @@ Seven cases that passed nearly always in both conditions over five earlier runs 
 
 Retired `behavior-suite.mjs` (baseline already scored 84–100%, so it barely separated skill from no skill; the change suite's four families cover its behaviors) and `multiturn-suite.mjs` (the stall stop is covered by change case `p-two-stalled-rounds`, and change cases hold multi-turn conversations), with their case files and tests, and the old decision-label suite: `suite.mjs` now re-exports the change suite and `cases.json` indexes its case files, the two files the initiative layout requires. The change suite dropped two cases that passed with and without the skill (`l-relayed-request-changes-entry`, `l-plan-removes-forgotten-legacy-step`; I13 stays covered) and accepted the right answer in two whose expectation was wrong: `f-exception-chain-precedent` asks whether the user waives the rule, which the constraint reserves to them, and `l-rewrite-one-to-one-in-new-stack` asks its question under the action playback. 49 cases remain. Git history holds the retired files; older records below keep their results.
 
+### Ablation round 1 (2026-12-10)
+
+Each `cut-*` condition removes one passage from the candidate; the verdict comes from the paired item table (`npm run eval:compare`), with the discordant cases repeated to three runs (`model-2026-12-10T10-36-56-972Z`, `…T11-39-16-379Z`; 49 cases; NVIDIA runs at temperature 1, and the candidate alone changed outcome on about a dozen cases between runs).
+
+| Passage removed                                                     | Candidate only / cut only  | Verdict                                                                                                                  |
+| ------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `use.md` §5, offer what the work taught                             | 15 / 6 (one run, p 0.08)   | kept: helps                                                                                                              |
+| `intent-check.md`, stop patching after two stalled reviews          | 8 / 3 (majority of 3 runs) | kept: net 5 is under the floor, but four stable skill-value cases (baseline fails, candidate 3/3) fell to 1/3 without it |
+| `SKILL.md`, "Code shows current behavior, not what the user wants." | 5 / 2 (majority of 3 runs) | no evidence on the change suite; the sentence is also in the verify prompt, so the decision waits for the verify run     |
+
+### Ablation round 2 (2026-12-10)
+
+Error analysis of the candidate's repeated misses gave three text fixes, each run as candidate against its own `cut-*` condition over 49 cases (`model-2026-12-10T13-12-58-911Z`; candidate 71%):
+
+| Fix                                                                                                        | Target case                                                  | Candidate only / cut only | Verdict                                            |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------- | -------------------------------------------------- |
+| `SKILL.md`: a proposed edit already asks for confirmation and carries other open points as recommendations | `g-pivot-on-saved-model` (two questions beside a proposal)   | 9 / 6 (p 0.61)            | reverted: the target still asked an extra question |
+| `use.md` §5: "a test of an assumption INTENT holds" for "an assumption tested"                             | `f-obstacle-rural-uploads` (invented an unstated assumption) | 10 / 8 (p 0.81)           | reverted: no evidence                              |
+| `intent-format.md`: set `resolvedBy` whenever INTENT holds the resolving entry                             | `f-constraint-resolves-obstacle` (resolved without the link) | 11 / 7 (p 0.48)           | reverted: the target passed only without the fix   |
+
+All three are recorded as unproven and remain open weaknesses. The property checks on the candidate: 1 unconfirmed save of 42, 1 edit when none was due of 18, 8 of 49 over the question bound. Metamorphic consistency: directional 3/3, invariance 1/3 — the paraphrased "sure, sounds good" (P1) and the second wish case (P2) did not keep their seed's outcome in this run.
+
 ### Real-agent scenarios
 
 `npm run eval:scenario -- --skill intent-modeling --agent claude --repeat 2` runs [scenarios.json](./evals/scenarios.json): Claude Code with the installed package gets one project file and a fixed prompt, then a reviewer without the skill scores the reply and the saved INTENT against [scenario-review.md](./evals/scenario-review.md). The rubric is the author's, so the scores are supporting evidence, not independent review.

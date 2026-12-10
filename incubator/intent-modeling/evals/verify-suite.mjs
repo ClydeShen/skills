@@ -212,13 +212,13 @@ function buildContract(classes) {
 
 const SKILL_FILES = ['SKILL.md', 'references/use.md', 'references/intent-format.md'];
 
-// The skill text this prompt carries. Cuts remove exact passages and must match exactly once in a file the
+// The skill text this prompt carries. Cuts remove exact passages, or revert them to `with`, and must match exactly once in a file the
 // prompt includes, never as a silent no-op.
 async function readSkillText(cuts = [], label = 'cut') {
   const root = new URL('../candidate/intent-modeling/', import.meta.url);
   const files = new Map();
   for (const file of SKILL_FILES) files.set(file, await readFile(new URL(file, root), 'utf8'));
-  for (const { file, text } of cuts) {
+  for (const { file, text, with: replacement = '' } of cuts) {
     const content = files.get(file);
     if (content === undefined) throw new Error(`${label}: file ${file} is not part of the verify prompt.`);
     if (content.split(text).length !== 2) {
@@ -226,7 +226,7 @@ async function readSkillText(cuts = [], label = 'cut') {
     }
     files.set(
       file,
-      content.replace(text, () => ''),
+      content.replace(text, () => replacement),
     );
   }
   const parts = [files.get('SKILL.md').replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '')];

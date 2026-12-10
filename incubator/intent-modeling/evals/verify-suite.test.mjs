@@ -233,7 +233,7 @@ test('ablation conditions drop exactly their text and keep the rest of the skill
   const suite = await createSuite({ mode: 'fixture' });
   const labels = suite.prompts.map((p) => p.label);
   assert.deepEqual(labels, ['baseline', 'candidate', 'skill-no-vocab', ...Object.keys(VERIFY_ABLATIONS)]);
-  assert.deepEqual(Object.keys(VERIFY_ABLATIONS), ['cut-offer-lessons', 'cut-code-behavior']);
+  assert.deepEqual(Object.keys(VERIFY_ABLATIONS), ['cut-code-behavior']);
   const vars = suite.tests[0].vars;
   const system = (label) => JSON.parse(suite.prompts[labels.indexOf(label)].function({ vars }))[0].content;
   const full = system('candidate');
@@ -248,14 +248,18 @@ test('ablation conditions drop exactly their text and keep the rest of the skill
       assert.ok(full.includes(cut.text), `${label}: full prompt holds the passage`);
       assert.ok(!text.includes(cut.text), `${label}: passage removed`);
     }
-    assert.equal(text.length, full.length - cuts.reduce((n, cut) => n + cut.text.length, 0), label);
+    assert.equal(
+      text.length,
+      full.length - cuts.reduce((n, cut) => n + cut.text.length - (cut.with ?? '').length, 0),
+      label,
+    );
   }
   assert.throws(() => withoutRelationMeanings('no such section'), /Relation meanings/);
 });
 
 test('createSuite builds the conditions on identical requirements and passes synthetic replay', async () => {
   const suite = await createSuite({ mode: 'fixture' });
-  assert.equal(suite.prompts.length, 5);
+  assert.equal(suite.prompts.length, 3 + Object.keys(VERIFY_ABLATIONS).length);
   assert.deepEqual(
     suite.prompts.slice(0, 2).map((p) => p.label),
     ['baseline', 'candidate'],
