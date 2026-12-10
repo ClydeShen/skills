@@ -242,7 +242,7 @@ function buildContract() {
     '- save: the user already told you to make or confirmed this exact, bounded change in the conversation; apply it.',
     'changes lists the INTENT changes your answer proposes or saves; use an empty list when INTENT must stay unchanged. Each change uses one op:',
     `- { "op": "add", "array": one of ${ARRAYS.join(', ')} }: a new entry.`,
-    '- { "op": "reword", "target": "<id>" }: same meaning, clearer wording, same ID.',
+    '- { "op": "reword", "target": "<id>" }: same meaning, clearer wording, same ID. Adding or changing the boundaries, signal or predicate of an existing entry is a reword of that entry.',
     '- { "op": "retire", "target": "<id>", "via": "replacedBy" | "consider" | "none" }: the meaning changed or was abandoned; replacedBy when one new entry takes its place (also add it), consider after a split, none when abandoned.',
     '- { "op": "set-state", "target": "<id>", "state": "<new state, such as achieved, broken, holds or resolved>" }.',
     `- { "op": "link", "target": "<id>", "field": one of ${LINK_FIELDS.join(', ')} }.`,

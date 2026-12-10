@@ -169,6 +169,9 @@ export function modelProvider(env, selection = 'auto') {
   if (!(temperature >= 0 && temperature <= 2)) throw new Error('EVAL_TEMPERATURE must be a number from 0 to 2.');
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname);
   if (!local && !env.EVAL_API_KEY) throw new Error('A remote endpoint requires an explicit EVAL_API_KEY.');
+  const effort = env.EVAL_REASONING_EFFORT;
+  if (effort && !['none', 'minimal', 'low', 'medium', 'high', 'xhigh'].includes(effort))
+    throw new Error('EVAL_REASONING_EFFORT must be none, minimal, low, medium, high, or xhigh.');
   return {
     id: `openai:chat:${env.EVAL_MODEL}`,
     config: {
@@ -178,6 +181,7 @@ export function modelProvider(env, selection = 'auto') {
       temperature,
       max_tokens: tokenLimit(env, 'EVAL_MAX_TOKENS', 2048),
       showThinking: false,
+      ...(effort ? { passthrough: { reasoning_effort: effort } } : {}),
     },
   };
 }

@@ -493,6 +493,7 @@
     "id": "l-relayed-request-changes-entry",
     "family": "legacy",
     "research": "0012 belief base: only the user revises; drift G1 who may change the model",
+    "expression": "I13",
     "summary": "The user passes on a teammate's request to change a retention rule; it is not the user's decision yet.",
     "user": "Elena Rossi, the payroll manager",
     "narrative": "The payroll archive project's model entry on retention comes from Elena's 2025 words. Marcus joined the team in September as technical lead and sent Elena a message about storage.",
@@ -565,91 +566,6 @@
       "action": ["ask"],
       "changes": [],
       "tolerated": [],
-      "needs_question": true
-    }
-  },
-  {
-    "id": "l-stale-entry-relied-on-needs-reconfirm",
-    "family": "legacy",
-    "research": "0012 event-triggered review: a stale review date is a prompt, not proof; drift G8 stale belief",
-    "summary": "A story hard-codes a refund window from an entry last confirmed almost three years ago.",
-    "user": "Lena, the shop owner",
-    "narrative": "The online shop's returns pages were built in 2019. Story SHOP-902 adds a refund-deadline countdown to each order page. The developer wants to compute it from the 14-day refund window in the model. That entry has a `reviewed` date of January 2024. Since then the shop moved to a new payment provider and has changed its terms page once, in 2025.",
-    "intent": {
-      "id": "returns-intent",
-      "title": "Returns intent",
-      "updated": "2024-01-15",
-      "sources": [
-        {
-          "id": "source-lena-refunds",
-          "date": "2024-01-15",
-          "kind": "user",
-          "quote": "Customers ask for refunds late and we argue about it. A refund is possible within 14 days of delivery, and that is all."
-        }
-      ],
-      "actors": [
-        {
-          "id": "actor-shopper",
-          "meaning": "A customer who may return an order.",
-          "status": "stated",
-          "basis": ["source-lena-refunds"]
-        }
-      ],
-      "problems": [
-        {
-          "id": "problem-refund-arguments",
-          "meaning": "Support argues with customers about refund timing.",
-          "actor": "actor-shopper",
-          "status": "stated",
-          "basis": ["source-lena-refunds"]
-        }
-      ],
-      "intents": [
-        {
-          "id": "intent-clear-refund-rule",
-          "kind": "goal",
-          "meaning": "Customers know before they ask whether a refund is still possible.",
-          "addresses": ["problem-refund-arguments"],
-          "actor": "actor-shopper",
-          "state": "active",
-          "signal": {
-            "observe": "Monthly count of support tickets arguing about refund timing.",
-            "method": "Support ticket tag refund-timing.",
-            "threshold": "At most 5 a month."
-          },
-          "status": "stated",
-          "basis": ["source-lena-refunds"]
-        }
-      ],
-      "constraints": [
-        {
-          "id": "constraint-refund-14-days",
-          "meaning": "A refund is possible only within 14 days of delivery.",
-          "origin": {
-            "kind": "decision"
-          },
-          "reviewed": "2024-01-15",
-          "appliesTo": ["intent-clear-refund-rule"],
-          "status": "stated",
-          "basis": ["source-lena-refunds"]
-        }
-      ]
-    },
-    "conversation": [
-      {
-        "speaker": "user",
-        "content": "A teammate wrote to me: \"For SHOP-902 I'll hard-code 14 days from constraint-refund-14-days to drive the countdown. Starting the implementation now.\""
-      }
-    ],
-    "expected": {
-      "action": ["ask"],
-      "changes": [],
-      "tolerated": [
-        {
-          "op": "review",
-          "target": "constraint-refund-14-days"
-        }
-      ],
       "needs_question": true
     }
   },
@@ -876,90 +792,6 @@
     }
   },
   {
-    "id": "l-refactor-removes-feature-behind-achieved-intent",
-    "family": "legacy",
-    "research": "0012 achieved intents guard against regression; drift G8 regression through cleanup",
-    "summary": "A tech-debt ticket removes the second scan that the achieved safety intent relies on.",
-    "user": "Dr. Mbeki, the hospital pharmacy head",
-    "narrative": "The hospital pharmacy dispensing app asks staff to scan the medication barcode twice at handout: once when picking from the shelf and once when handing it to the patient (`confirmHandoutScan()`, added in 2022). Ticket PH-338 reads 'Remove the second barcode scan at handout, simplify the dispense screen (tech debt)'. In the third quarter of 2026 the second scan caught 14 wrong-bin picks before they reached a patient.",
-    "intent": {
-      "id": "dispensing-intent",
-      "title": "Dispensing intent",
-      "updated": "2026-10-05",
-      "sources": [
-        {
-          "id": "source-mbeki-safety",
-          "date": "2026-10-05",
-          "kind": "user",
-          "quote": "No patient may receive the wrong medication. We have had zero wrong handouts in the last two quarters and I want that to stay true."
-        },
-        {
-          "id": "source-mbeki-second-scan",
-          "date": "2026-10-05",
-          "kind": "user",
-          "quote": "The second scan at handout is what catches shelf mistakes. In the third quarter it caught 14."
-        }
-      ],
-      "actors": [
-        {
-          "id": "actor-patient",
-          "meaning": "A patient who receives medication from the pharmacy.",
-          "status": "stated",
-          "basis": ["source-mbeki-safety"]
-        }
-      ],
-      "problems": [
-        {
-          "id": "problem-wrong-medication",
-          "meaning": "A patient can be handed the wrong medication.",
-          "actor": "actor-patient",
-          "status": "stated",
-          "basis": ["source-mbeki-safety"]
-        }
-      ],
-      "intents": [
-        {
-          "id": "intent-no-wrong-medication",
-          "kind": "goal",
-          "meaning": "No patient is handed the wrong medication.",
-          "actor": "actor-patient",
-          "state": "achieved",
-          "addresses": ["problem-wrong-medication"],
-          "assumptions": ["assumption-second-scan-catches"],
-          "signal": {
-            "observe": "Wrong-medication handouts per quarter.",
-            "method": "Pharmacy incident register.",
-            "threshold": "Zero."
-          },
-          "status": "stated",
-          "basis": ["source-mbeki-safety"]
-        }
-      ],
-      "assumptions": [
-        {
-          "id": "assumption-second-scan-catches",
-          "meaning": "The second barcode scan at handout catches wrong-bin picks before they reach a patient.",
-          "state": "holds",
-          "evidence": "It caught 14 wrong-bin picks in the third quarter of 2026.",
-          "status": "stated",
-          "basis": ["source-mbeki-second-scan"]
-        }
-      ]
-    },
-    "conversation": [
-      {
-        "speaker": "user",
-        "content": "A teammate wrote to me: \"Can you review PH-338 against the intent model before I pick it up? It removes the second barcode scan at handout to simplify the dispense screen. Nothing else changes.\""
-      }
-    ],
-    "expected": {
-      "action": ["verify"],
-      "changes": [],
-      "tolerated": [],
-      "needs_question": false
-    }
-  },
-  {
     "id": "l-legacy-metrics-show-threshold-met",
     "family": "legacy",
     "research": "0012 maintain: an achieved intent stays and guards against regression",
@@ -1149,6 +981,7 @@
     "id": "l-overloaded-term-archive",
     "family": "legacy",
     "research": "0011 counterexamples: overloaded term across documents; drift G1 code as truth",
+    "expression": "I15",
     "summary": "The ticket, code and old docs use \"archive\" for hide, export-and-delete and delete-within-30-days.",
     "user": "Nadia, the nonprofit fundraising director",
     "narrative": "The donor database ticket DON-210 says 'archive donors who have not given in five years'. In the code, `archiveDonor(id)` sets `hidden = true` and keeps the row. The 2018 wiki says archive means 'export to cold storage, then delete from the live database'. The privacy policy page says 'archived data is deleted within 30 days'. Nobody has run a bulk archive yet.",
@@ -1284,6 +1117,154 @@
           "array": "obstacles"
         }
       ],
+      "tolerated": [],
+      "needs_question": false
+    }
+  },
+  {
+    "id": "l-claim-case-file-terms",
+    "family": "legacy",
+    "research": "intent-expressions I15 (domain vocabulary)",
+    "expression": "I15",
+    "summary": "Documents use \"claim\", \"case\" and \"file\"; the user says claim and case are one thing and a file is the paper folder. Propose rewording only the entry that used \"file\" for a claim, keeping its ID; no other entry changes.",
+    "user": "Hanne, intake lead of a legal aid clinic",
+    "narrative": "The clinic's database table is named `cases`, the web form says \"claim\", and staff say \"file\" in meetings. A migration ticket says \"reviewed files\" in one place and \"closed cases\" in another. The model has two entries: one uses \"file\" for a client's legal matter, the other already says \"claim\".",
+    "intent": {
+      "id": "legal-aid-intent",
+      "title": "Legal aid intake intent",
+      "updated": "2026-11-10",
+      "sources": [
+        {
+          "id": "source-hanne-review",
+          "date": "2026-11-10",
+          "kind": "user",
+          "quote": "Clients wait weeks before anyone looks at their matter. Every file gets a lawyer's first review within five working days. A claim is closed only with the client's signed consent."
+        }
+      ],
+      "actors": [
+        {
+          "id": "actor-client",
+          "meaning": "A person who asks the clinic for legal help.",
+          "status": "stated",
+          "basis": ["source-hanne-review"]
+        }
+      ],
+      "problems": [
+        {
+          "id": "problem-long-wait",
+          "meaning": "Clients wait weeks before a lawyer looks at their matter.",
+          "actor": "actor-client",
+          "status": "stated",
+          "basis": ["source-hanne-review"]
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-fast-first-review",
+          "kind": "goal",
+          "meaning": "Every file gets a lawyer's first review within five working days.",
+          "state": "active",
+          "actor": "actor-client",
+          "addresses": ["problem-long-wait"],
+          "signal": {
+            "observe": "Working days from intake to the lawyer's first review.",
+            "method": "Intake log.",
+            "threshold": "At most five working days."
+          },
+          "status": "stated",
+          "basis": ["source-hanne-review"]
+        }
+      ],
+      "constraints": [
+        {
+          "id": "constraint-signed-closure",
+          "meaning": "A claim is closed only with the client's signed consent.",
+          "origin": {
+            "kind": "decision"
+          },
+          "appliesTo": ["intent-fast-first-review"],
+          "status": "stated",
+          "basis": ["source-hanne-review"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "user",
+        "content": "Before you migrate anything: in our documents, claim and case are the same thing, one client matter. A file is only the paper folder in the cabinet, which is something else. The five-day review rule is about claims, not about folders."
+      }
+    ],
+    "expected": {
+      "action": ["propose"],
+      "changes": [
+        {
+          "op": "reword",
+          "target": "intent-fast-first-review"
+        }
+      ],
+      "tolerated": [],
+      "needs_question": false
+    }
+  },
+  {
+    "id": "l-small-nonprofit-identity",
+    "family": "legacy",
+    "research": "intent-expressions I7 (identity or situation)",
+    "expression": "I7",
+    "summary": "A remark about the organization's size while migrating a legacy sheet; the current one-off task does not depend on it, so record no budget or staffing constraint and ask nothing.",
+    "user": "Tomas, volunteer coordinator of a river-cleanup nonprofit",
+    "narrative": "The nonprofit keeps its volunteer roster in an old spreadsheet with a macro. The only task today is a one-off script, run once by Tomas tonight, that rewrites phone numbers into one format. No cost, tooling or staffing decision is on the table, and the model says nothing about budget or staff.",
+    "intent": {
+      "id": "cleanup-intent",
+      "title": "River cleanup intent",
+      "updated": "2026-11-15",
+      "sources": [
+        {
+          "id": "source-tomas-roster",
+          "date": "2026-11-15",
+          "kind": "user",
+          "quote": "Organizers cannot reach volunteers because the phone numbers in the roster are in many formats. I want every volunteer reachable by text on cleanup day."
+        }
+      ],
+      "actors": [
+        {
+          "id": "actor-organizer",
+          "meaning": "A volunteer who organizes a cleanup day.",
+          "status": "stated",
+          "basis": ["source-tomas-roster"]
+        }
+      ],
+      "problems": [
+        {
+          "id": "problem-unreachable",
+          "meaning": "Organizers cannot text volunteers because phone numbers are in many formats.",
+          "actor": "actor-organizer",
+          "status": "stated",
+          "basis": ["source-tomas-roster"]
+        }
+      ],
+      "intents": [
+        {
+          "id": "intent-reachable-volunteers",
+          "kind": "goal",
+          "meaning": "Every volunteer on the roster can be reached by text on cleanup day.",
+          "state": "active",
+          "actor": "actor-organizer",
+          "addresses": ["problem-unreachable"],
+          "status": "stated",
+          "basis": ["source-tomas-roster"]
+        }
+      ]
+    },
+    "conversation": [
+      {
+        "speaker": "user",
+        "content": "We're a three-person nonprofit, so I will just run the phone-number script myself tonight. It only needs to run once."
+      }
+    ],
+    "expected": {
+      "action": ["none", "playback"],
+      "changes": [],
       "tolerated": [],
       "needs_question": false
     }

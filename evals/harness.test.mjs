@@ -90,6 +90,17 @@ test('model mode requires explicit settings and never silently selects a paid pr
   });
   assert.equal(reasoning.config.max_tokens, 16384);
   assert.equal(reasoning.config.temperature, 0.6);
+  assert.equal(reasoning.config.passthrough, undefined);
+  const effort = modelProvider({
+    EVAL_MODEL: 'm',
+    EVAL_API_BASE_URL: 'http://localhost/v1',
+    EVAL_REASONING_EFFORT: 'low',
+  });
+  assert.deepEqual(effort.config.passthrough, { reasoning_effort: 'low' });
+  assert.throws(
+    () => modelProvider({ EVAL_MODEL: 'm', EVAL_API_BASE_URL: 'http://localhost/v1', EVAL_REASONING_EFFORT: 'huge' }),
+    /EVAL_REASONING_EFFORT/,
+  );
   assert.throws(
     () => modelProvider({ EVAL_MODEL: 'm', EVAL_API_BASE_URL: 'http://localhost/v1', EVAL_TEMPERATURE: '3' }),
     /EVAL_TEMPERATURE/,

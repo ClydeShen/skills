@@ -5,7 +5,7 @@ Branch `work/homeostat-routers`. Written 2026-12-10. Read first: this file, then
 ## State
 
 - On `main`: #76 and #77. On this branch only, not yet in a PR: homeostat interpretable context, weight and complexity checks; the intent-modeling Turtle export; the prediction redesign of intent-modeling (use path, directional `query` paths, relation meanings in the shared format, derivation suite, unprompted scenarios); both evaluation records and this handoff.
-- The commit that holds this handoff has parent `513e27d`; nothing is uncommitted after it. Nothing is pushed.
+- The commit that holds this handoff has parent `91a3771`; nothing is uncommitted after it. Nothing is pushed.
 
 ## Owner decisions (keep)
 
@@ -16,7 +16,8 @@ Branch `work/homeostat-routers`. Written 2026-12-10. Read first: this file, then
 5. Eval fixtures may derive from durable-jev's INTENT but live in this repo (`evals/derive-fixture.json`). After the upgrade the owner will delete durable-jev's INTENT and build a fresh one with the new skill to test it.
 6. No TLA+ for intent-modeling: its lifecycle is linear and `check` covers the invariants. Revisit only with cross-session state or concurrent editors.
 7. No pre-change baseline was needed: the owner's trial had already failed the old skill.
-8. Complexity, homeostat ICM and PR decisions from earlier stand. One change per PR; "push to main" means the PR flow.
+8. Eval models stay as they are: NVIDIA GLM for regression, Kimi for hard cases. `meta/muse-ember-1.1` (free on OpenRouter until 2026-12-15, 50 requests a day) scored 11/11 on homeostat hard cases but is not adopted; `EVAL_REASONING_EFFORT` now exists for generic endpoints.
+9. Complexity, homeostat ICM and PR decisions from earlier stand. One change per PR; "push to main" means the PR flow.
 
 ## Findings
 
@@ -27,13 +28,14 @@ Branch `work/homeostat-routers`. Written 2026-12-10. Read first: this file, then
 
 ## Next steps, in order
 
-1. Find the verify regression: add a `skill-no-vocab` ablation to `verify-suite.mjs` (as in `derive-suite.mjs`) and run both conditions with `--cache off`; then change only what causes it.
-2. Read the failing derivation answers for the two weak families and fix the wording that misleads, re-run `derive-suite.mjs`.
-3. Run the three unprompted scenarios once without the skill to show what the skill adds.
-4. Check the setup path for the owner's fresh durable-jev build: a round-trip reconstruct run, and whether the format explains `origin`/`derivedFrom` and quality thresholds clearly. Then the owner runs the trial; the owner decides when.
-5. Abductive prediction: history replay with a model rebuilt from pre-replay sources, against no-model and documents-only baselines.
-6. Homeostat items still open: repeat `complexity-suite.mjs`; owner decides on fenced JSON in the shared grader and on the pre-existing text issues; measure the `SKILL.md` "open another file" line.
-7. Open the PR when the owner asks; delete this handoff when no work remains.
+1. Fix the two change-suite skill weaknesses (actor correction reworded in place instead of new ID plus retirement; an unaccepted trade-off drafted) and re-run `change-suite.mjs` with `--cache off`. Cover more catalogue IDs in `evals/intent-expressions.md` by replacing cases that do not discriminate.
+2. Find the verify regression: add a `skill-no-vocab` ablation to `verify-suite.mjs` (as in `derive-suite.mjs`) and run both conditions with `--cache off`; then change only what causes it.
+3. Read the failing derivation answers for the two weak families and fix the wording that misleads, re-run `derive-suite.mjs`.
+4. Run the three unprompted scenarios once without the skill to show what the skill adds.
+5. Check the setup path for the owner's fresh durable-jev build: a round-trip reconstruct run, and whether the format explains `origin`/`derivedFrom` and quality thresholds clearly. Then the owner runs the trial; the owner decides when.
+6. Abductive prediction: history replay with a model rebuilt from pre-replay sources, against no-model and documents-only baselines.
+7. Homeostat items still open: repeat `complexity-suite.mjs`; owner decides on fenced JSON in the shared grader and on the pre-existing text issues; measure the `SKILL.md` "open another file" line.
+8. Open the PR when the owner asks; delete this handoff when no work remains.
 
 ## Working mode
 

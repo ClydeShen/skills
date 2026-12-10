@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -92,6 +92,15 @@ test('every case follows the schema', () => {
         `${item.id}: changes require propose or save`,
       );
     }
+  }
+});
+
+test('an expression field names an ID of the intent-expressions catalogue', () => {
+  const catalogue = readFileSync(new URL('./intent-expressions.md', import.meta.url), 'utf8');
+  const known = new Set([...catalogue.matchAll(/^\| ([SIB]\d+)\s+\|/gm)].map((match) => match[1]));
+  assert.ok(known.size > 0, 'catalogue IDs are found');
+  for (const item of items.filter((entry) => entry.expression !== undefined)) {
+    assert.ok(known.has(item.expression), `${item.id}: expression ${item.expression} is not in the catalogue`);
   }
 });
 
