@@ -11,15 +11,27 @@ A skill is a folder of instructions and scripts that your agent loads when a tas
 
 </div>
 
-## Pick a skill
+## Three skills, one idea
 
-| When you want to                                                    | Use                                           | You keep                                          |
-| ------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------- |
-| Make your agent build what you meant, and know what a change breaks | [Intent Modeling](#intent-modeling)           | Your decisions in one `INTENT.json` you confirm   |
-| Stop repeating the same corrections, and know your checks still run | [Homeostat](#homeostat)                       | Instructions, checks, hooks and lessons that last |
-| Show how your system works to people who have to picture it         | [Architecture Diagram](#architecture-diagram) | An editable draw.io diagram with real cloud icons |
+Each skill keeps something your agent would otherwise lose when the chat ends. Each works on its own; install the one that fits your problem.
 
-Each skill works on its own. Install any of them in your project; the installer asks which agent to install into.
+<table>
+  <tr>
+    <th width="33%"><a href="#intent-modeling">Intent Modeling</a></th>
+    <th width="33%"><a href="#homeostat">Homeostat</a></th>
+    <th width="33%"><a href="#architecture-diagram">Architecture Diagram</a></th>
+  </tr>
+  <tr>
+    <td valign="top"><b>Keeps your decisions.</b><br>Your agent builds what you meant, checks work against your goals and tells you what a change will break.</td>
+    <td valign="top"><b>Keeps your corrections.</b><br>A correction you repeat becomes a check that runs by itself, and your agent setup keeps working as the project grows.</td>
+    <td valign="top"><b>Keeps your system's picture.</b><br>A plain-text description becomes an editable diagram with real cloud icons, ready for a design review.</td>
+  </tr>
+  <tr>
+    <td valign="top">You keep: <code>INTENT.json</code>, confirmed by you</td>
+    <td valign="top">You keep: <code>AGENTS.md</code>, checks, hooks and lessons</td>
+    <td valign="top">You keep: <code>.drawio</code>, PNG and SVG</td>
+  </tr>
+</table>
 
 ---
 
@@ -30,6 +42,10 @@ Your agent builds what you asked for. Intent Modeling makes it build what you me
 ```sh
 npx --yes skills@1.10.1 add ClydeShen/skills --skill intent-modeling
 ```
+
+**A reply looks like this** <sub>(illustrative)</sub>
+
+> **This reaches one rule you rely on.** `constraint-status-links-https` is derived from `constraint-gateway-https`. If the gateway rule changes, every status link sent to customers must be checked again.
 
 **Use it to**
 
@@ -49,6 +65,10 @@ Stop telling your agents the same thing twice. Homeostat turns each repeated cor
 npx --yes skills@1.10.1 add ClydeShen/skills --skill homeostat
 ```
 
+**A report looks like this** <sub>(illustrative)</sub>
+
+> **Commit message hook: problem.** `.husky/commit-msg` calls `commitlint`, but `commitlint` is not installed, so every message passes. **Next:** install it, then run `/homeostat setup` to prove the hook.
+
 **Use it to**
 
 - **Set up** `AGENTS.md`, checks and hooks for agent work, each proved to catch a bad example.
@@ -67,32 +87,9 @@ Describe how your system works in plain text and get an editable architecture di
 npx --yes skills@1.7.4 add ClydeShen/skills --skill architecture-diagram
 ```
 
-<div align="center">
+**A diagram looks like this** <sub>(the skill's unedited output for a text description)</sub>
 
 <a href="./skills/architecture-diagram/README.md"><img src="https://raw.githubusercontent.com/ClydeShen/skills/main/incubator/architecture-diagram/examples/cross-cloud-private-api/diagram.png" alt="A cross-cloud diagram drawn by the skill: Azure workloads reaching a private API Gateway in AWS through a VPN, a Transit Gateway and DNS forwarding" width="900"></a>
-
-<sub>Private access from Azure to AWS</sub>
-
-</div>
-
-<table>
-  <tr>
-    <td width="50%" align="center">
-      <a href="./skills/architecture-diagram/README.md"><img src="https://raw.githubusercontent.com/ClydeShen/skills/main/incubator/architecture-diagram/examples/aws-order-platform/diagram.png" alt="An order and analytics platform on AWS, with an official icon for each service" height="400"></a>
-      <br><sub>An order and analytics platform on AWS</sub>
-    </td>
-    <td width="50%" align="center">
-      <a href="./skills/architecture-diagram/README.md"><img src="https://raw.githubusercontent.com/ClydeShen/skills/main/incubator/architecture-diagram/examples/azure-knowledge-platform/diagram.png" alt="An Azure knowledge and data platform: a chat application, search, a model, a telemetry pipeline into a data lake, monitoring and a deployment pipeline" height="400"></a>
-      <br><sub>A knowledge and data platform on Azure</sub>
-    </td>
-  </tr>
-</table>
-
-<div align="center">
-
-<sub>Every picture is the skill's unedited output for a text description.</sub>
-
-</div>
 
 **Use it to**
 
@@ -100,7 +97,7 @@ npx --yes skills@1.7.4 add ClydeShen/skills --skill architecture-diagram
 - **Paste a picture into a wiki or document** without redrawing it by hand.
 - **Keep editing** the same diagram in draw.io as the system changes.
 
-[See the examples, what it checks and how to start →](./skills/architecture-diagram/README.md)
+[See more examples, what it checks and how to start →](./skills/architecture-diagram/README.md)
 
 ---
 
