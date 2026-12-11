@@ -6,6 +6,8 @@ import { packages } from '../harness/skill-quality.mjs';
 import { agentProvider, installSkill } from './agents.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+// A trigger check is a few read-only turns; a longer unit is hung.
+const TRIGGER_UNIT_TIMEOUT_MS = 10 * 60_000;
 
 export function readTriggerCases(skill) {
   const file = path.join(root, 'incubator', skill, 'evals/trigger.json');
@@ -69,6 +71,7 @@ export async function createSuite({ mode, env = {}, options = {} }) {
       prompts,
       providers: [provider],
       tests,
+      unitTimeoutMs: TRIGGER_UNIT_TIMEOUT_MS,
     };
   }
   const base = mkdtempSync(path.join(os.tmpdir(), 'skill-trigger-'));
@@ -81,5 +84,5 @@ export async function createSuite({ mode, env = {}, options = {} }) {
   const providers = agents.flatMap((name) =>
     arms.map(({ label, directory }) => agentProvider(name, { skill, directory, label: `${name}-${label}`, env })),
   );
-  return { description, prompts, providers, tests };
+  return { description, prompts, providers, tests, unitTimeoutMs: TRIGGER_UNIT_TIMEOUT_MS };
 }

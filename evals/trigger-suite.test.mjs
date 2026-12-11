@@ -78,3 +78,8 @@ test('the arm summary lets two versions of a skill be compared', () => {
   assert.match(summary, /claude-current: 1\/2 passed; mean cost 0\.3000; mean time 3\.0s/);
   assert.match(summary, /claude-baseline-main: 1\/1 passed/);
 });
+
+test('a trigger unit has a wall-clock limit, so a hung agent ends as a timeout', async () => {
+  const suite = await createSuite({ mode: 'fixture', options: { skill: 'meta-thinking' } });
+  assert.equal(suite.unitTimeoutMs, 10 * 60_000);
+});

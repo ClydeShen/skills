@@ -63,6 +63,7 @@ test('the generating agent may write and run scripts; the reviewer reads only an
   assert.ok(writer.config.append_allowed_tools.includes('Write'));
   assert.ok(writer.config.append_allowed_tools.includes('Bash'));
   assert.deepEqual(writer.config.setting_sources, ['project']);
+  assert.equal(writer.config.env.CLAUDE_CODE_DISABLE_BACKGROUND_TASKS, '1');
   const reviewer = agentProvider('claude', { directory: '/tmp/r', label: 'r', env: {} });
   assert.deepEqual(reviewer.config.setting_sources, []);
   assert.equal(reviewer.config.skills, undefined);
@@ -105,4 +106,9 @@ test('an opt-in case such as a README example runs only when named, and never jo
   for (const c of optIn) assert.ok(!regression.includes(c.id), c.id);
   assert.equal(regression.length, 4);
   assert.deepEqual(await ids({ case: optIn[0].id }), [...regression, optIn[0].id]);
+});
+
+test('a scenario unit has a wall-clock limit, so a hung agent ends as a timeout', async () => {
+  const suite = await createSuite({ mode: 'fixture', options: { skill: 'architecture-diagram' } });
+  assert.equal(suite.unitTimeoutMs, 30 * 60_000);
 });
