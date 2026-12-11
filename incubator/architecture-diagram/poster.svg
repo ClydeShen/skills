@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600" role="img" aria-labelledby="t d">
+  <title id="t">Architecture Diagram</title>
+  <desc id="d">Poster for the Architecture Diagram agent skill: Describe your system in words. Get a diagram you can edit.</desc>
+  <defs>
+    <radialGradient id="spot-arch" cx="72%" cy="-10%" r="85%">
+      <stop offset="0" stop-color="#FB923C" stop-opacity="0.55"/>
+      <stop offset="0.35" stop-color="#FB923C" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#0B1020" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bg-arch" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#111827"/>
+      <stop offset="0.72" stop-color="#0B1020"/>
+      <stop offset="1" stop-color="#05070F"/>
+    </linearGradient>
+    <radialGradient id="floor-arch" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#FB923C" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#FB923C" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ink-arch" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FB923C"/>
+      <stop offset="1" stop-color="#F43F5E"/>
+    </linearGradient>
+    <filter id="glow-arch" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft-arch" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="600" fill="url(#bg-arch)"/>
+  <rect width="1200" height="600" fill="url(#spot-arch)"/>
+  <ellipse cx="860" cy="520" rx="300" ry="34" fill="url(#floor-arch)"/>
+  <g transform="translate(860 300)"><defs><marker id="arrow-arch" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#CBD5E1"/></marker></defs>
+    <circle r="230" fill="#FB923C" opacity="0.10" filter="url(#soft-arch)"/>
+    <rect x="-60" y="-170" width="290" height="330" rx="20" fill="none" stroke="#FB923C" stroke-opacity="0.6" stroke-width="2.5" stroke-dasharray="10 8"/>
+    <line x1="-152" y1="0" x2="-50" y2="0" stroke="#CBD5E1" stroke-width="3" marker-end="url(#arrow-arch)"/><line x1="42" y1="-10" x2="112" y2="-90" stroke="#CBD5E1" stroke-width="3" marker-end="url(#arrow-arch)"/><line x1="42" y1="10" x2="112" y2="90" stroke="#CBD5E1" stroke-width="3" marker-end="url(#arrow-arch)"/>
+    <line x1="150" y1="-60" x2="150" y2="60" stroke="#94A3B8" stroke-width="2.5" stroke-dasharray="7 6"/>
+    <rect x="-228" y="-30" width="76" height="60" rx="12" fill="#0F172A" stroke="#FB923C" stroke-width="3"/>
+      <rect x="-204" y="-14" width="28" height="28" rx="6" fill="#FB923C" opacity="0.85"/><rect x="-38" y="-30" width="76" height="60" rx="12" fill="#0F172A" stroke="#FB923C" stroke-width="3"/>
+      <rect x="-14" y="-14" width="28" height="28" rx="6" fill="#FB923C" opacity="0.85"/><rect x="112" y="-140" width="76" height="60" rx="12" fill="#0F172A" stroke="#FB923C" stroke-width="3"/>
+      <rect x="136" y="-124" width="28" height="28" rx="6" fill="#FB923C" opacity="0.85"/><rect x="112" y="80" width="76" height="60" rx="12" fill="#0F172A" stroke="#FB923C" stroke-width="3"/>
+      <rect x="136" y="96" width="28" height="28" rx="6" fill="#FB923C" opacity="0.85"/></g>
+  <g font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+    <text x="72" y="120" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="18" letter-spacing="4" fill="#FB923C">KEEPS YOUR SYSTEM'S PICTURE</text>
+    <text x="72" y="208" font-size="56" font-weight="700" fill="#F8FAFC">Architecture Diagram</text>
+    <rect x="72" y="236" width="88" height="5" rx="2.5" fill="url(#ink-arch)"/>
+    <text x="72" y="300" font-size="28" fill="#E2E8F0">Describe your system in words.</text>
+    <text x="72" y="342" font-size="28" fill="#E2E8F0">Get a diagram you can edit.</text>
+    <text x="72" y="520" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="18" fill="#94A3B8">npx skills add ClydeShen/skills --skill architecture-diagram</text>
+  </g>
+  <rect x="0.5" y="0.5" width="1199" height="599" rx="24" fill="none" stroke="#FFFFFF" stroke-opacity="0.08"/>
+</svg>

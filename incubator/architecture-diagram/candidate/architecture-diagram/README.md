@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="https://raw.githubusercontent.com/ClydeShen/skills/main/incubator/architecture-diagram/poster.svg" alt="Architecture Diagram poster: services in a boundary joined by directed connectors" width="900">
+
 # Architecture Diagram
 
 **Describe your system in plain text. Get an editable architecture diagram with real cloud icons.**

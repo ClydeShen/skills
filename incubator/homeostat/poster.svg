@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600" role="img" aria-labelledby="t d">
+  <title id="t">Homeostat</title>
+  <desc id="d">Poster for the Homeostat agent skill: Say it once. It becomes a check that keeps your agents on track.</desc>
+  <defs>
+    <radialGradient id="spot-homeo" cx="72%" cy="-10%" r="85%">
+      <stop offset="0" stop-color="#4ADE80" stop-opacity="0.55"/>
+      <stop offset="0.35" stop-color="#4ADE80" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#0B1020" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bg-homeo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#111827"/>
+      <stop offset="0.72" stop-color="#0B1020"/>
+      <stop offset="1" stop-color="#05070F"/>
+    </linearGradient>
+    <radialGradient id="floor-homeo" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#4ADE80" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#4ADE80" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ink-homeo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4ADE80"/>
+      <stop offset="1" stop-color="#14B8A6"/>
+    </linearGradient>
+    <filter id="glow-homeo" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft-homeo" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="600" fill="url(#bg-homeo)"/>
+  <rect width="1200" height="600" fill="url(#spot-homeo)"/>
+  <ellipse cx="860" cy="520" rx="300" ry="34" fill="url(#floor-homeo)"/>
+  <g transform="translate(860 300)"><circle r="230" fill="#4ADE80" opacity="0.10" filter="url(#soft-homeo)"/>
+    <circle r="170" fill="none" stroke="#4ADE80" stroke-opacity="0.55" stroke-width="3" stroke-dasharray="14 10"/>
+    <path d="M -101 41 A 108 108 0 0 1 101 41" fill="none" stroke="#334155" stroke-width="14" stroke-linecap="round"/>
+    <path d="M -37 -21 A 108 108 0 0 1 37 -21" fill="none" stroke="#4ADE80" stroke-width="14" stroke-linecap="round" filter="url(#glow-homeo)"/>
+    <line x1="0" y1="80" x2="0" y2="-40" stroke="#F8FAFC" stroke-width="5" stroke-linecap="round"/>
+    <circle cy="80" r="12" fill="#F8FAFC"/>
+    <circle cx="0" cy="-170" r="34" fill="#0F172A" stroke="#4ADE80" stroke-width="3"/>
+      <text x="0" y="-164" text-anchor="middle" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="15" fill="#DCFCE7">setup</text><circle cx="147" cy="85" r="34" fill="#0F172A" stroke="#4ADE80" stroke-width="3"/>
+      <text x="147" y="91" text-anchor="middle" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="15" fill="#DCFCE7">retro</text><circle cx="-147" cy="85" r="34" fill="#0F172A" stroke="#4ADE80" stroke-width="3"/>
+      <text x="-147" y="91" text-anchor="middle" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="15" fill="#DCFCE7">doctor</text></g>
+  <g font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+    <text x="72" y="120" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="18" letter-spacing="4" fill="#4ADE80">KEEPS YOUR CORRECTIONS</text>
+    <text x="72" y="208" font-size="68" font-weight="700" fill="#F8FAFC">Homeostat</text>
+    <rect x="72" y="236" width="88" height="5" rx="2.5" fill="url(#ink-homeo)"/>
+    <text x="72" y="300" font-size="28" fill="#E2E8F0">Say it once. It becomes a check</text>
+    <text x="72" y="342" font-size="28" fill="#E2E8F0">that keeps your agents on track.</text>
+    <text x="72" y="520" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="18" fill="#94A3B8">npx skills add ClydeShen/skills --skill homeostat</text>
+  </g>
+  <rect x="0.5" y="0.5" width="1199" height="599" rx="24" fill="none" stroke="#FFFFFF" stroke-opacity="0.08"/>
+</svg>

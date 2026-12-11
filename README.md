@@ -9,45 +9,24 @@ A skill is a folder of instructions and scripts that your agent loads when a tas
 [![skills.sh installs](https://skills.sh/b/ClydeShen/skills)](https://skills.sh/ClydeShen/skills)
 [![Format: Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-0ea5e9)](https://agentskills.io)
 
+Each skill keeps something your agent would otherwise lose when the chat ends.<br>
+Each works on its own: install the one that fits your problem.
+
+[Intent Modeling](#intent-modeling) · [Homeostat](#homeostat) · [Architecture Diagram](#architecture-diagram)
+
 </div>
-
-## Three skills, one idea
-
-Each skill keeps something your agent would otherwise lose when the chat ends. Each works on its own; install the one that fits your problem.
-
-<table>
-  <tr>
-    <th width="33%"><a href="#intent-modeling">Intent Modeling</a></th>
-    <th width="33%"><a href="#homeostat">Homeostat</a></th>
-    <th width="33%"><a href="#architecture-diagram">Architecture Diagram</a></th>
-  </tr>
-  <tr>
-    <td valign="top"><b>Keeps your decisions.</b><br>Your agent builds what you meant, checks work against your goals and tells you what a change will break.</td>
-    <td valign="top"><b>Keeps your corrections.</b><br>A correction you repeat becomes a check that runs by itself, and your agent setup keeps working as the project grows.</td>
-    <td valign="top"><b>Keeps your system's picture.</b><br>A plain-text description becomes an editable diagram with real cloud icons, ready for a design review.</td>
-  </tr>
-  <tr>
-    <td valign="top">You keep: <code>INTENT.json</code>, confirmed by you</td>
-    <td valign="top">You keep: <code>AGENTS.md</code>, checks, hooks and lessons</td>
-    <td valign="top">You keep: <code>.drawio</code>, PNG and SVG</td>
-  </tr>
-</table>
 
 ---
 
 ## Intent Modeling
 
-Your agent builds what you asked for. Intent Modeling makes it build what you meant: it remembers your decisions, checks work against them and tells you what a change will break.
+<a href="./skills/intent-modeling/README.md"><img src="./incubator/intent-modeling/poster.svg" alt="Intent Modeling poster: a constellation of linked decisions around one that changes" width="900"></a>
+
+**Keeps your decisions.** Your agent builds what you asked for. Intent Modeling makes it build what you meant: it remembers your decisions, checks work against them and tells you what a change will break.
 
 ```sh
 npx --yes skills@1.10.1 add ClydeShen/skills --skill intent-modeling
 ```
-
-**A reply looks like this** <sub>(illustrative)</sub>
-
-> **This reaches one rule you rely on.** `constraint-status-links-https` is derived from `constraint-gateway-https`. If the gateway rule changes, every status link sent to customers must be checked again.
-
-**Use it to**
 
 - **Ask what a change will break** before the work starts, with every affected decision named.
 - **Check a story or epic** against your goals, limits and rejected directions, and get the smallest fix.
@@ -59,17 +38,13 @@ npx --yes skills@1.10.1 add ClydeShen/skills --skill intent-modeling
 
 ## Homeostat
 
-Stop telling your agents the same thing twice. Homeostat turns each repeated correction into a check that runs by itself, and keeps your project's agent setup working as the project grows.
+<a href="./skills/homeostat/README.md"><img src="./incubator/homeostat/poster.svg" alt="Homeostat poster: a loop through setup, doctor and retro around a needle held in balance" width="900"></a>
+
+**Keeps your corrections.** Stop telling your agents the same thing twice. Homeostat turns each repeated correction into a check that runs by itself, and keeps your project's agent setup working as the project grows.
 
 ```sh
 npx --yes skills@1.10.1 add ClydeShen/skills --skill homeostat
 ```
-
-**A report looks like this** <sub>(illustrative)</sub>
-
-> **Commit message hook: problem.** `.husky/commit-msg` calls `commitlint`, but `commitlint` is not installed, so every message passes. **Next:** install it, then run `/homeostat setup` to prove the hook.
-
-**Use it to**
 
 - **Set up** `AGENTS.md`, checks and hooks for agent work, each proved to catch a bad example.
 - **Diagnose** whether your hooks and checks still run, without changing a file.
@@ -81,23 +56,19 @@ npx --yes skills@1.10.1 add ClydeShen/skills --skill homeostat
 
 ## Architecture Diagram
 
-Describe how your system works in plain text and get an editable architecture diagram you can bring to a design review.
+<a href="./skills/architecture-diagram/README.md"><img src="./incubator/architecture-diagram/poster.svg" alt="Architecture Diagram poster: services in a boundary joined by directed connectors" width="900"></a>
+
+**Keeps your system's picture.** Describe how your system works in plain text and get an editable architecture diagram with real cloud icons, ready for a design review.
 
 ```sh
 npx --yes skills@1.7.4 add ClydeShen/skills --skill architecture-diagram
 ```
 
-**A diagram looks like this** <sub>(the skill's unedited output for a text description)</sub>
-
-<a href="./skills/architecture-diagram/README.md"><img src="https://raw.githubusercontent.com/ClydeShen/skills/main/incubator/architecture-diagram/examples/cross-cloud-private-api/diagram.png" alt="A cross-cloud diagram drawn by the skill: Azure workloads reaching a private API Gateway in AWS through a VPN, a Transit Gateway and DNS forwarding" width="900"></a>
-
-**Use it to**
-
 - **Bring a diagram to a design review** that shows who talks to whom and where the boundaries are.
 - **Paste a picture into a wiki or document** without redrawing it by hand.
 - **Keep editing** the same diagram in draw.io as the system changes.
 
-[See more examples, what it checks and how to start →](./skills/architecture-diagram/README.md)
+[See real diagrams, what it checks and how to start →](./skills/architecture-diagram/README.md)
 
 ---
 
