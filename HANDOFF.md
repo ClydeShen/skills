@@ -6,7 +6,7 @@ Written 2026-12-12. Reply to the owner in Chinese; repository content stays in E
 
 1. Memory `tech-humanizer-intent-level-rework` (items 0–10, the intent-rhythm model, the fidelity rule, the 0→A→B→B2 experiment). Also `skill-tuning-loop`, `prompt-ablation-rule`, `eval-size-stays-flat`, `real-agent-trials-by-owner`, `property-cases-on-hold`, `review-before-commit`, `decide-by-best-practice`.
 2. `incubator/tech-humanizer/README.md`, `incubator/tech-humanizer/evaluation.md`, `incubator/tech-humanizer/evals/README.md`, and the authoring package `incubator/tech-humanizer/candidate/tech-humanizer/`.
-3. The other worktree `D:/Repos/skills-tech-humanizer` (branch `work/tech-humanizer-intent-rhythm` at `c63132a`, never pushed) holds **uncommitted edits** to the same package: `SKILL.md`, every file in `references/`, `assets/detection-report-template.txt`, the initiative README and `evals/README.md`. Run `git -C D:/Repos/skills-tech-humanizer diff` and ask the owner whether to carry them into this branch before editing those files. Never overwrite or discard them.
+3. Commit `87cbcd2` (cherry-picked from the owner's local `38aba78` on `work/release-posters`) already carries the intent-and-rhythm rework: the package, `references/intent-and-rhythm.md`, the scenario cases under `incubator/tech-humanizer/evals/scenarios/` and research notes in `research/tech-humanizer/intent-rhythm/`. Read its diff (`git show 87cbcd2 --stat`) before editing. The worktree `D:/Repos/skills-tech-humanizer` holds an older uncommitted copy of the same work; it is superseded, and the owner removes it.
 
 ## Owner decisions (keep)
 
@@ -18,9 +18,9 @@ Written 2026-12-12. Reply to the owner in Chinese; repository content stays in E
 
 ## Git state
 
-- Branch `work/tech-humanizer-rework`, created from `origin/main` at `c63132a`. The commit that adds this file has parent `c63132a`. No uncommitted work after that commit.
+- Branch `work/tech-humanizer-rework`, created from `origin/main` at `c63132a`: `9c161bf` (first handoff), `87cbcd2` (humanizer rework), then the commit that updates this file, whose parent is `87cbcd2`. No uncommitted work after it.
 - PR #83 (`work/eval-agent-no-background`): eval runner fix (hung agent units end as retryable timeouts) and research note 0003. CI was rerunning a cancelled macOS job. Merge it by squash when green (`gh pr merge 83 --squash --delete-branch`), then rebase this branch on `origin/main`.
-- Merged local branches to delete after checking their PRs: `work/release-posters`, `work/intent-durable-jev-trial`, `work/release-intent-modeling-homeostat`, `work/release-audit-records`; inspect `subagent-Eval-Manifest-Engineer-self-43680a39` first.
+- Merged local branches to delete after checking their PRs: `work/release-posters` (its extra commit `38aba78` now lives here as `87cbcd2`), `work/intent-durable-jev-trial`, `work/release-intent-modeling-homeostat`, `work/release-audit-records`; inspect `subagent-Eval-Manifest-Engineer-self-43680a39` first.
 
 ## Findings for tech-humanizer
 
@@ -29,7 +29,7 @@ Written 2026-12-12. Reply to the owner in Chinese; repository content stays in E
 ## Next steps
 
 1. Check PR #83; merge when green and rebase this branch.
-2. Read the other worktree's diff. **Owner decides** whether to bring those edits in.
+2. Read `87cbcd2` and the two research notes it adds.
 3. **Owner decides** the session goal (for example the intent-rhythm items, or folding the rubric run into `npm run eval:*` first so tuning has evidence). Recommended first: fold the rubric run into the shared runner.
 4. Work by the tuning loop; show changes before committing.
 
