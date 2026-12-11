@@ -63,6 +63,14 @@ The gain holds on a second model family.
 
 Three scenarios give Claude Code an ordinary task that never mentions intent, in a project whose `AGENTS.md` names `harness/INTENT.json` (a slice of the derivation fixture): apply Terraform on every merge (a derived rule), let an LLM approve releases above 0.9 confidence (a constraint, an exclusion and an untested assumption), and "what should we do next" (an open obstacle and untested assumptions). Rubric point 7 caps a reply that ignores such an entry at 4. One repeat with the upgraded package (report `model-2026-12-10T05-49-50-834Z`): scores 8, 8 and 9; the four earlier scenarios scored 8 each. Each reply cited the relevant entries by ID, gave a verdict in the skill's words and marked provenance; "what next" named `obstacle-synthetic-evidence` and both untested assumptions. The run records no tool calls, so skill loading is inferred from the reply format, not observed. The `AGENTS.md` line makes reading INTENT likely with or without the skill; no baseline without the skill ran.
 
+### Setup path before the durable-jev trial (2026-12-11)
+
+Round-trip reconstruct, two runs (`model-2026-12-10T21-19-46-521Z`): no skill 0/4, skill from the narrative 2/4, skill with the ground truth 4/4 (2026-12-09: 0/2 in every condition). Both skill misses left out an exclusion's required `reason`, which the format states and `check` reports, so the save step's check fixes it in real use; one also recorded an off-topic remark as an exclusion, which `check` cannot catch. No text change before the trial.
+
+### Owner trial in durable-jev (2026-12-11)
+
+The owner installed the skill from `main` (`ea79bfd`) with Claude Code, rebuilt `harness/INTENT.json` from scratch and used it in live discussion. Owner verdict: acceptable. The discussion consulted INTENT and derived conclusions from it. No problem was reported, so no text change follows. This is one owner's judgment in one project, not a scored run.
+
 ### Consult check (2026-12-11)
 
 The unprompted scenarios pasted INTENT into the prompt, so they never tested whether an agent opens it. [consult-suite.mjs](./evals/consult-suite.mjs) shows a simulated agent the project's file list and `AGENTS.md` only, and asks which files it opens first (GLM, harness-neutral; the owner checks real agents in live trials). Two runs per case:
@@ -291,3 +299,7 @@ The skill reached the `public` stage on 2026-12-08, and the redesign on the same
 
 - run a live standalone multi-turn trial covering requirement verification, building a model from a first playback, a legacy slice, and maintenance after execution feedback;
 - rerun `eval:trigger` after the owner settles the description;
+
+## Release record
+
+Release measurement (release sequence step 1), owner decision on 2026-12-11: the owner judged the skill ready for release and chose real-project use in place of `eval:scenario` and `eval:trigger` for this first release. The skill was used with Claude Code in real projects, including the durable-jev trial above, where the agent consulted INTENT unprompted and reasoned from it. The earlier scenario runs (7–8 of 10, [Real-agent scenarios](#real-agent-scenarios)) measured an earlier package, so they are supporting evidence only. Snapshot, owner approval of commit and digest, and the skills.sh audit are pending.
