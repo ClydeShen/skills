@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "skill": "intent-modeling",
+  "source": {
+    "commit": "cbbaa4f032a1e72ec7f9ee94d14901e9d5d068b3",
+    "directory": "incubator/intent-modeling/candidate/intent-modeling"
+  },
+  "transformations": [
+    "remove-candidate-internal-marker-v1"
+  ],
+  "digest_method": "sha256-json-file-inventory-v1",
+  "digest": "cc012ca525ad9019c7ae95e4025e5ba8a89a60737245637bf040ce7450abd619",
+  "files": [
+    {
+      "path": "LICENSE",
+      "size": 1066,
+      "sha256": "922c92b9d74021598a7ccc85c455580a1aed73b9a720b8c0a2ab59a012c7aa6b"
+    },
+    {
+      "path": "README.md",
+      "size": 10909,
+      "sha256": "5d3675745d1f17dad91042d2c7a38eb7285bbe446a085136ad801035e744817e"
+    },
+    {
+      "path": "SKILL.md",
+      "size": 5665,
+      "sha256": "0c93e0e679c601378b3baadeecd84c99b8c0b8b67377a8792bea2d8a394c848a"
+    },
+    {
+      "path": "references/intent-check.md",
+      "size": 2835,
+      "sha256": "a395c54eeb4d9d092f70098985f10021b2fdbbd69deb0081a608ef24203fb141"
+    },
+    {
+      "path": "references/intent-format.md",
+      "size": 12786,
+      "sha256": "7384056d5de7f8c1a413caa0434675b55f4dea1bccffd66775b0b17de3ab95fa"
+    },
+    {
+      "path": "references/update.md",
+      "size": 4664,
+      "sha256": "691485b920192fa97a548f7d25be051c9e6f057849baab7fd21d710126ee4169"
+    },
+    {
+      "path": "references/use.md",
+      "size": 4847,
+      "sha256": "fa67165cab04059e6d367929a2ae4e09c4a8f94c46b822307d7289b617bdcaed"
+    },
+    {
+      "path": "scripts/intent-check.mjs",
+      "size": 38065,
+      "sha256": "3e00ac75a4d02f7d9e5898104051cfc7357db867e0ae01ccc87d563c076d9949"
+    },
+    {
+      "path": "scripts/intent-export.mjs",
+      "size": 13530,
+      "sha256": "c133830c21ec1b43671ec1b151b8162959521dc302029f271b9e1ed9218ffe4b"
+    }
+  ]
+}

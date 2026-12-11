@@ -1,10 +1,12 @@
 # Intent Modeling
 
-Let your agent predict what a request really needs, which decisions still hold and what a change will break, from a small `INTENT.json` that you confirm. The [package README](./candidate/intent-modeling/README.md) introduces the skill to a new user; this file covers its development and testing.
+Let your agent predict what a request really needs, which decisions still hold and what a change will break, from a small `INTENT.json` that you confirm. The [package README](../../skills/intent-modeling/README.md) introduces the skill to a new user; this file covers its development and testing.
 
-Stage: **`public`**. Updated: 2026-12-11. Authority: on 2026-12-11 the owner judged the skill ready for release after the live trial below. Basis: the [evaluation record](./evaluation.md). The [release sequence](../../docs/REPOSITORY-STRUCTURE.md#release-sequence) has not started; until it ends, install the candidate below.
+Stage: **release**. Updated: 2026-12-11. Published revision: [`skills/intent-modeling/`](../../skills/intent-modeling/README.md), a snapshot of source commit `cbbaa4f032a1e72ec7f9ee94d14901e9d5d068b3` with digest `cc012ca525ad9019c7ae95e4025e5ba8a89a60737245637bf040ce7450abd619`, approved by the owner on 2026-12-11. Install it with `npx --yes skills@1.10.1 add ClydeShen/skills --skill intent-modeling` and choose your agent when asked. The skills.sh audit is recorded in the [evaluation record](./evaluation.md#release-record).
 
-## Try the candidate
+## Try the next revision
+
+This section installs the authoring source of the next revision, for development and early trials. To use the published skill, run the command in the stage line above.
 
 You need an agent with project file access, Git, and Node.js 22.20 or later. Run this in your own Git project; the installer asks which agent to install for.
 
@@ -21,7 +23,7 @@ $env:DISABLE_TELEMETRY = "1"; $env:INSTALL_INTERNAL_SKILLS = "1"
 npx.cmd skills add https://github.com/ClydeShen/skills/tree/main/incubator/intent-modeling/candidate/intent-modeling
 ```
 
-Start a fresh agent session and confirm that `intent-modeling` is in its skill list. To install another branch or commit, replace `/tree/main/` with `/tree/<branch-or-commit>/`. To remove, run `npx skills remove intent-modeling`. Then try a prompt from the package README's [Try it](./candidate/intent-modeling/README.md#try-it).
+Start a fresh agent session and confirm that `intent-modeling` is in its skill list. To install another branch or commit, replace `/tree/main/` with `/tree/<branch-or-commit>/`. To remove, run `npx skills remove intent-modeling`. Then try a prompt from the package README's [Try it](../../skills/intent-modeling/README.md#try-it).
 
 ## Status and feedback
 

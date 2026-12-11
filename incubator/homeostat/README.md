@@ -1,10 +1,12 @@
 # Homeostat
 
-Turn repeated corrections to AI agents into lessons, checks and short rules that a project keeps, and verify that its instructions, hooks and checks still work. The [package README](./candidate/homeostat/README.md) introduces the skill to a new user; this file covers its development and testing.
+Turn repeated corrections to AI agents into lessons, checks and short rules that a project keeps, and verify that its instructions, hooks and checks still work. The [package README](../../skills/homeostat/README.md) introduces the skill to a new user; this file covers its development and testing.
 
-Stage: **`public`**. Updated: 2026-12-11. Authority: on 2026-12-11 the owner judged the skill ready for release. Basis: the [evaluation record](./evaluation.md). The [release sequence](../../docs/REPOSITORY-STRUCTURE.md#release-sequence) has not started; until it ends, install the candidate below.
+Stage: **release**. Updated: 2026-12-11. Published revision: [`skills/homeostat/`](../../skills/homeostat/README.md), a snapshot of source commit `cbbaa4f032a1e72ec7f9ee94d14901e9d5d068b3` with digest `beaa0e1f32686d016e37ac001a2210f7c75f587e804a14188e3b9247080f79e0`, approved by the owner on 2026-12-11. Install it with `npx --yes skills@1.10.1 add ClydeShen/skills --skill homeostat` and choose your agent when asked. The skills.sh audit is recorded in the [evaluation record](./evaluation.md#release-record).
 
-## Try the candidate
+## Try the next revision
+
+This section installs the authoring source of the next revision, for development and early trials. To use the published skill, run the command in the stage line above.
 
 You need an agent with project file and terminal access, Git, and Node.js 22.20 or later (24 recommended). Run this in a test Git project; the installer asks which agent to install for.
 
@@ -21,7 +23,7 @@ $env:DISABLE_TELEMETRY = "1"; $env:INSTALL_INTERNAL_SKILLS = "1"
 npx.cmd skills add https://github.com/ClydeShen/skills/tree/main/incubator/homeostat/candidate/homeostat
 ```
 
-Start a fresh agent session and confirm that `homeostat` is in its skill list. To install another branch or commit, replace `/tree/main/` with `/tree/<branch-or-commit>/`. To remove, run `npx skills remove homeostat`. Then run the loop in the package README's [Try it](./candidate/homeostat/README.md#try-it).
+Start a fresh agent session and confirm that `homeostat` is in its skill list. To install another branch or commit, replace `/tree/main/` with `/tree/<branch-or-commit>/`. To remove, run `npx skills remove homeostat`. Then run the loop in the package README's [Try it](../../skills/homeostat/README.md#try-it).
 
 ## Status and feedback
 

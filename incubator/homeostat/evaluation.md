@@ -130,4 +130,8 @@ Include a project that does not use Node.js and one for a team. Test untrusted p
 
 ## Release record
 
-Release measurement (release sequence step 1), owner decision on 2026-12-11: the owner judged the skill ready for release and chose real-project use with Claude Code in place of `eval:scenario` and `eval:trigger` for this first release; the skill has no `scenarios.json`. The two isolated real-project trials above and the trigger checks (Claude 8/8, Codex 5/8) measured an earlier package and stay supporting evidence. Snapshot, owner approval of commit and digest, and the skills.sh audit are pending.
+Date: 2026-12-11. Published revision: [`skills/homeostat/`](../../skills/homeostat/README.md), source commit `cbbaa4f032a1e72ec7f9ee94d14901e9d5d068b3` (the merge of PR #79), snapshot digest `beaa0e1f32686d016e37ac001a2210f7c75f587e804a14188e3b9247080f79e0`, 24 files plus `.publication.json`. The one export transformation removes the candidate's internal marker. Regenerate it with `npm run skill:publication -- stage homeostat cbbaa4f032a1e72ec7f9ee94d14901e9d5d068b3`. For this revision: `skill:publication verify` matches the digest and `skills-ref` at `83021e2be457a9b6679148719c1f6074f0ad975e` reports a valid skill.
+
+Owner approval: on 2026-12-11 the owner approved the snapshot of source commit `cbbaa4f032a1e72ec7f9ee94d14901e9d5d068b3` (digest `beaa0e1f32686d016e37ac001a2210f7c75f587e804a14188e3b9247080f79e0`) and confirmed the MIT license.
+
+Release measurement (release sequence step 1), owner decision on 2026-12-11: the owner judged the skill ready for release and chose real-project use with Claude Code in place of `eval:scenario` and `eval:trigger` for this first release; the skill has no `scenarios.json`. The two isolated real-project trials above and the trigger checks (Claude 8/8, Codex 5/8) measured an earlier package and stay supporting evidence. The skills.sh audit is pending until the first install from GitHub.
