@@ -1,6 +1,17 @@
 # Tech Humanizer evaluations
 
-Run the evaluations locally with Promptfoo. The target and grading models may use APIs. The suite reads the current [candidate package](../candidate/tech-humanizer/SKILL.md) each run.
+The evaluations read the current [candidate package](../candidate/tech-humanizer/SKILL.md) each run. Use the shared runner for clean agent scenarios and the local Promptfoo configuration for detailed rewrite and profile diagnostics.
+
+## Clean agent scenarios
+
+[Scenario configuration](./scenarios.json) gives an isolated agent the candidate and source text. A separate reviewer sees only the source and rewrite. It checks the order in which the reader encounters the key point, prerequisites and actions, along with fidelity to the source.
+
+```sh
+npm run eval -- --suite evals/scenario-suite.mjs --skill tech-humanizer
+npm run eval:scenario -- --skill tech-humanizer --agent claude
+```
+
+Run these commands from the repository root. The first checks scenario loading and score parsing with synthetic output. The second runs the agent and reviewer using the configured client. See [clean scenario setup](../../../docs/prompt-evaluation.md#clean-scenario-runs) for prerequisites and how recorded baselines are used. Record real scores and the package revision in the [evaluation record](../evaluation.md).
 
 ## Setup
 
@@ -42,9 +53,15 @@ Results and the skill source hashes are written under `results/`. The runner dis
 
 The cases cover AI-style removal, natural expression, exact and unlisted technical terms, legacy vocabulary, plain verbs, already-clean text, business documents, client email, team messages, context isolation, evidence boundaries, uncertainty, safety wording, explicit punctuation preferences, corrections, provisional learning, promotion, project vocabulary, and ASD-STE100 activation.
 
-Every case has deterministic checks and a semantic rubric. The deterministic checks protect concrete invariants. The grading model assesses meaning, naturalness, context, and evidence-based voice. Review failing outputs and grader reasons before changing the skill.
+Further cases cover rewrite shape on real-life drafts: residue after a correction, clause length, passive voice, uneven weight, unevidenced comparatives, double negation, denial of absent concepts, pronoun antecedents, trailing clauses, intent rhythm, and text that must stay unchanged or flat.
+
+Every case has deterministic checks and a semantic rubric. A case may add `reference` (a human-written answer for the same content) with `reference_source` (repository, path, commit, license). The grader compares meaning, weight and shape against it, never wording, and the target never sees it. Each rubric states what information the rewrite must keep: it may delete verbatim restatement and empty filler, and must keep, concretize or flag every claim that carries information. The deterministic checks protect concrete invariants. The grading model assesses meaning, naturalness, context, and evidence-based voice. Review failing outputs and grader reasons before changing the skill.
 
 `npm run check` validates the harness and configuration without model calls. Its counterexamples show that checks reject damaged terminology, unintended profile writes, project-vocabulary leakage, and premature promotion. Passing this command establishes harness validity only.
+
+## Reference excerpts
+
+The `reference` texts are short excerpts, used unmodified apart from whitespace: [bats](https://github.com/sstephenson/bats) and [Q](https://github.com/kriskowal/q) (MIT License), [npm](https://github.com/npm/npm) FAQ (Artistic License 2.0), and the [browserify handbook](https://github.com/substack/browserify-handbook) (CC BY 3.0, by James Halliday). Copyright stays with the respective authors; each case records repository, path and commit.
 
 ## Profile-state boundary
 

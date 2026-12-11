@@ -22,7 +22,7 @@ Use the markers to locate concrete editing opportunities. Judge each passage aga
 
 - Treat clusters as stronger evidence than isolated words. One "robust" in a technical design doc is weak; "robust, intricate, pivotal, showcasing" in the same paragraph is strong.
 - Preserve domain language before applying AI-vocabulary rules. Check [technical-terms.json](technical-terms.json).
-- Do not invent facts to replace vague claims. If the source text lacks evidence, rewrite the sentence to be narrower or ask for the missing detail.
+- Do not invent facts to replace vague claims. If the source text lacks evidence, rewrite the sentence to be narrower, flag it, or ask for the missing detail.
 - Separate "AI-shaped" from "bad writing." Some human writing is vague, formal, or promotional; report the risk and improve the prose without accusing the writer.
 - Prefer concrete edits over labels. "Replace 'stands as a testament' with the actual outcome" is more useful than "this sounds AI."
 
@@ -162,6 +162,7 @@ Fix:
 Signals:
 
 - Sentence-final commentary beginning with "highlighting", "showcasing", "demonstrating", "underscoring", "reflecting", "emphasizing", "illustrating", "signalling", "marking", or "cementing".
+- Any trailing -ing clause that adds no cause, effect, or action.
 
 Why it reads AI-shaped:
 
@@ -227,7 +228,7 @@ Generated text often hedges toward balanced neutrality even when the task needs 
 Fix:
 
 - Name the actual tradeoff, affected user, and decision criteria.
-- If the user asked for a recommendation, make one.
+- If the user asked for a recommendation, make one only from positions the source already holds. Otherwise flag the missing decision.
 
 ### C8. Shallow Exhaustiveness
 
@@ -243,8 +244,8 @@ LLMs often optimize for completeness-shaped coverage rather than relevance. The 
 
 Fix:
 
-- Choose the one or two dimensions that matter to the user's purpose.
-- Replace survey-style breadth with specific depth.
+- Keep the items. Reweight so the one or two that matter to the user's purpose stand out, and flag the rest as unelaborated.
+- Delete an item only when it carries no information.
 
 ### C9. Over-Contextualized Background
 
@@ -261,7 +262,8 @@ Generated answers tend to pad with context to sound comprehensive.
 Fix:
 
 - Start at the user's level of knowledge.
-- Keep only context that changes the decision or action.
+- Move background after the action it supports and let it recede.
+- Delete only verbatim restatement.
 
 ### C10. False Specificity
 
@@ -341,7 +343,7 @@ Signals:
 
 - "Not only X, but also Y"
 - "Not just X, but Y"
-- "Not X, but Y" where no real correction is being made.
+- "Not X, but Y" where no real correction is being made, or where X is a concept the reader does not hold.
 
 Fix:
 
@@ -400,6 +402,7 @@ Signals:
 
 - "may", "might", "could potentially", "generally", "often", "typically" stacked in one sentence.
 - Caution that avoids taking a position when the evidence is already in the prompt.
+- Double negation or litotes used as caution ("not unlikely", "not without risk").
 
 Fix:
 
@@ -415,7 +418,7 @@ Signals:
 
 Fix:
 
-- Keep the clearest version once.
+- Keep the clearest version once. Delete only verbatim or near-verbatim repeats.
 - Merge repeated sentences only when each contributes a distinct detail.
 
 ## Style and Formatting Markers
@@ -461,7 +464,7 @@ Signals:
 Fix:
 
 - Use the user's preferred punctuation.
-- Split an overloaded sentence or join its clauses directly.
+- Split an overloaded sentence or join its clauses directly. See [intent-and-rhythm.md](intent-and-rhythm.md#sentence-level-problems) for overloaded sentences in general.
 - Preserve quoted source material and code.
 
 ### S5. Curly Quotes
@@ -546,7 +549,7 @@ Fix:
 
 - Identify the dominant register of the document (the sections that read most naturally).
 - Rewrite the outlier sections to match that register.
-- Do not flatten style variation -- vary sentence length and structure -- but keep the vocabulary level and tone consistent.
+- Do not flatten legitimate style variation, but keep the vocabulary level and tone consistent.
 
 ### S12. Decorative Unicode Enumeration Glyphs
 
@@ -663,7 +666,7 @@ The sentence avoids naming the actor or decision owner.
 Fix:
 
 - Name the actor: "Platform owners should...", "Run...", "Review..."
-- Keep neutral voice only when the document style requires it.
+- Keep neutral voice only when the document style requires it. For when passive voice is correct, see [intent-and-rhythm.md](intent-and-rhythm.md#sentence-level-problems).
 
 ## Markup, Citation, and Source Markers
 
@@ -821,7 +824,7 @@ Follow the rewrite workflow in [SKILL.md](../SKILL.md#rewrite). Use severity to 
 
 ## Detection Notes
 
-- A sentence with multiple markers counts once for density.
+- A sentence with multiple markers counts once for density. This differs from the weighted review in [bucket-quickref.md](bucket-quickref.md), which counts each occurrence.
 - When requested, report density as flagged sentences divided by total sentences, rounded to an integer percentage.
 - A passage can be human-written and still contain markers; report it as a style risk, not proof of authorship.
 - For technical documents, protect accepted technical terms before applying vocabulary rules.

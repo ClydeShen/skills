@@ -16,9 +16,10 @@ Remove AI writing patterns, write naturally, then adapt the result to the user's
 3. Protect technical vocabulary with [technical-terms.json](references/technical-terms.json). Preserve domain terms absent from the catalog when used technically.
 4. Check all relevant categories in [ai-markers.md](references/ai-markers.md). Use [ai-style-lexicon.json](references/ai-style-lexicon.json) for vocabulary and phrase lookup.
 5. Apply [rewrite-playbook.md](references/rewrite-playbook.md): remove residue and padding, clarify the point, and express the same meaning naturally.
-6. Apply the user's global voice and matching context voice. Use channel defaults where profile evidence is sparse.
-7. Check [final-rubric.md](references/final-rubric.md) and resolve each failed criterion.
-8. Capture learning evidence through **Learn** below.
+6. Read [intent-and-rhythm.md](references/intent-and-rhythm.md) for prose. Find what the reader needs to know before acting or deciding, then apply the smallest edit that exposes a buried point or untangles a crowded sentence.
+7. Apply the user's global voice and matching context voice. Use channel defaults where profile evidence is sparse.
+8. Check [final-rubric.md](references/final-rubric.md) and resolve each failed criterion.
+9. Capture learning evidence through **Learn** below.
 
 Return the rewritten text. Add an explanation when requested. Return clean passages unchanged.
 
@@ -27,7 +28,7 @@ For requested or project-required ASD-STE100 output, read [asd-ste100.md](refere
 
 ## Review
 
-Read the marker reference, lexicon, technical vocabulary, and applicable profiles. Report observable patterns with their marker IDs, quoted passages, reader impact, and suggested edits.
+Read the marker reference, lexicon, technical vocabulary, and applicable profiles. Also read [intent-and-rhythm.md](references/intent-and-rhythm.md). Report observable patterns with their marker IDs (the nearest marker ID, or none, for its items), quoted passages, reader impact, and suggested edits. For a buried point, quote the source wording and say where it should go.
 
 Keep source problems distinct from style problems. Report marker density only when requested; it measures flagged sentences, not authorship.
 
@@ -35,7 +36,7 @@ Use [bucket-quickref.md](references/bucket-quickref.md) for a weighted review an
 
 ## Learn
 
-During each use, inspect available user-authored conversation for wording, sentence structure, rhythm, punctuation, and ways of requesting, explaining, or disagreeing. Also capture explicit preferences, corrections, reverts, and identified writing samples.
+During each use, inspect available user-authored conversation for wording, sentence structure, sentence length, punctuation, and ways of requesting, explaining, or disagreeing. Also capture explicit preferences, corrections, reverts, and identified writing samples.
 
 Follow [profile.md](references/profile.md) for evidence, promotion, storage, and precedence. Save concise style observations in the user profile and project terminology in the project profile.
 

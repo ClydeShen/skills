@@ -50,6 +50,8 @@ test('the prompt supplies live skill sources and withholds grading criteria', ()
   const serialized = JSON.stringify(messages);
   assert.ok(serialized.includes('FILE: SKILL.md'));
   assert.ok(serialized.includes('FILE: references/technical-terms.json'));
+  assert.ok(serialized.includes('FILE: references/intent-and-rhythm.md'));
+  assert.ok(buildPrompt.manifest().some(({ file }) => file === 'references/intent-and-rhythm.md'));
   assert.ok(!serialized.includes(vars.rubric));
   assert.ok(!serialized.includes(vars.checks.contains[0]));
   assert.deepEqual(messages.at(-1), { role: 'user', content: vars.request });
@@ -61,5 +63,19 @@ test('cases are uniquely identified and each has a semantic grading criterion', 
     assert.ok(entry.vars.request);
     assert.ok(entry.vars.rubric);
     assert.ok(Object.keys(entry.vars.checks).length);
+  }
+});
+
+test('a reference answer and its source are recorded and withheld from the target', () => {
+  const held = buildPrompt({ vars: { request: 'Rewrite this note.', reference: 'HELD_OUT_REFERENCE' } });
+  assert.ok(!JSON.stringify(held).includes('HELD_OUT_REFERENCE'));
+  for (const entry of cases.filter((item) => item.vars.reference)) {
+    const source = entry.vars.reference_source;
+    for (const field of ['repo', 'path', 'commit', 'license'])
+      assert.ok(source?.[field], `${entry.description}: ${field}`);
+    // A case whose request is the reference itself (unchanged-text case) must supply it as input.
+    if (!entry.vars.request.includes(entry.vars.reference)) {
+      assert.ok(!JSON.stringify(buildPrompt({ vars: entry.vars })).includes(entry.vars.reference), entry.description);
+    }
   }
 });

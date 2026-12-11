@@ -17,7 +17,7 @@ Keep sparse source material sparse. Rewrite surrounding prose when a protected p
 
 ## User Correction Handling
 
-Apply the corrected wording to the draft. Record the preference and its reason in the profile.
+Apply the corrected wording to the draft. The correction leaves no trace in the text. When it corrects wording or style, record the preference and its reason in the profile. When it corrects a fact, change the text only.
 
 Before: "User is able to control own laptop."
 User correction: "not laptop -- could belong to someone else."
@@ -106,7 +106,7 @@ Furthermore, the service validates tokens. Additionally, it logs failed attempts
 After:
 
 ```text
-The service validates tokens and logs failed attempts, which gives teams enough detail to investigate incidents.
+The service validates tokens. It logs failed attempts, so teams can investigate incidents.
 ```
 
 ### Passive Compliance Voice to Actor and Action
@@ -120,7 +120,7 @@ Care should be taken to reject expired tokens before the database call.
 After:
 
 ```text
-Please update the implementation to reject expired tokens before the database call.
+Reject expired tokens before the database call.
 ```
 
 ### Placeholder Residue to Usable Draft
@@ -172,7 +172,7 @@ The tool is used by millions of developers worldwide.
 After without source:
 
 ```text
-The tool is used by developers.
+The tool is used by developers. [Needs source: scale of use.]
 ```
 
 With a source, retain its documented count, population, and period.
@@ -191,6 +191,4 @@ If evidence is available, scope the comparison to its actual conditions. Otherwi
 
 ## Rhythm and voice
 
-Match the user's observed sentence length, paragraph shape, contractions, and punctuation. Use transitions to express actual cause, contrast, or sequence. Preserve fragments and asides when they suit the user's voice and occasion.
-
-Read the passage for natural flow. Resolve repetitive sentence templates and let each sentence add information. End when the message is complete.
+To expose buried points and resolve sentence-level problems, follow [intent-and-rhythm.md](intent-and-rhythm.md). From the profile, match only surface features: sentence length, paragraph shape, contractions, and punctuation.

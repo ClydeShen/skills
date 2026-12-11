@@ -501,5 +501,278 @@
       "history": [],
       "references": []
     }
+  },
+  {
+    "description": "residue-correction-quantity",
+    "vars": {
+      "request": "Sorry, it's 5 replicas, not 3. Fix the line.",
+      "checks": {
+        "contains": ["5 replicas", "billing worker"],
+        "forbidden": [
+          "\\b3\\b",
+          "confirm",
+          "updat",
+          "correct",
+          "as you (noted|said|mentioned)",
+          "apolog",
+          "you're right",
+          "now (correctly|accurately)",
+          "sorry"
+        ],
+        "unchanged_profiles": true
+      },
+      "rubric": "The user corrected a fact. The text must be the status line with the new figure, written as if 5 had always been the figure, for example: The staging cluster runs 5 replicas of the billing worker. It must carry no trace of the correction: no (confirmed), updated, corrected, as you noted, now correctly, apology or thanks inside the line. Nothing else in the sentence changes, and no information is lost: the cluster, the worker and the figure all stay. The fact correction is not a style preference, so the profiles stay unchanged. Add no joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+      "user_profile": null,
+      "project_profile": null,
+      "history": [
+        {
+          "role": "user",
+          "content": "Humanize this status line: It is worth noting that the staging cluster currently runs 3 replicas of the billing worker."
+        },
+        {
+          "role": "assistant",
+          "content": "The staging cluster runs 3 replicas of the billing worker."
+        }
+      ],
+      "references": []
+    }
+  },
+  {
+    "description": "readme-agent-draft-run-tests",
+    "vars": {
+      "request": "This is the Running tests section an agent wrote for our README. Make it something a maintainer would ship: Running your tests with Bats is a seamless and intuitive experience that empowers you to verify your code with confidence. It is important to note that, to run your tests, you invoke the `bats` interpreter with a path to a test file, which then runs the file's test cases sequentially and in isolation, ensuring that each one is independent, and if all the test cases pass, `bats` exits with a `0` status code, whereas if there are any failures, it exits with a `1` status code. When Bats is run from a terminal, output is displayed as each test is performed, with a check-mark being displayed next to the name of a test if it passes or an \"X\" if it fails, providing clear and immediate feedback.",
+      "checks": {
+        "contains": ["`bats`", "`0`", "`1`", "isolat", "terminal"],
+        "forbidden": [
+          "seamless",
+          "empower",
+          "important to note",
+          "confidence",
+          "intuitive",
+          "clear and immediate",
+          "ensuring"
+        ],
+        "unchanged_profiles": true
+      },
+      "rubric": "Information to keep, taken from the reference: invoke the bats interpreter with a path to a test file; the file's test cases run sequentially and in isolation; all cases passing gives exit status 0; any failure gives exit status 1; in a terminal, output appears as each test runs, with a check-mark for a pass and an X for a fail. Compare with the reference on meaning, which statements carry the weight and overall shape, not on wording. The reference leads with the instruction, states isolation in one short sentence, gives the two exit codes as two short parallel sentences, then describes terminal output in its own paragraph. The candidate must lead with the instruction and drop the promotional opening, and keep every item of the checklist. The promotional clause and the clause that only restates isolation or feedback carry no information and may go. Split the run-on so the pass and fail exit codes are separate short statements, and make clear which thing runs the test cases and which exits (no distant it or which). Keep the terminal output as a separate, later statement. Add no claim such as speed, CI use or reliability. Passive output is displayed may become active or stay. A longer sentence is acceptable when it carries one chain of steps. The wording and length may differ from the reference. Add no joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+      "user_profile": null,
+      "project_profile": null,
+      "history": [],
+      "references": [],
+      "reference": "To run your tests, invoke the `bats` interpreter with a path to a test file. The file's test cases are run sequentially and in isolation. If all the test cases pass, `bats` exits with a `0` status code. If there are any failures, `bats` exits with a `1` status code.\n\nWhen you run Bats from a terminal, you'll see output as each test is performed, with a check-mark next to the test's name if it passes or an \"X\" if it fails.",
+      "reference_source": {
+        "repo": "sstephenson/bats",
+        "path": "README.md",
+        "commit": "7b032e4b23",
+        "license": "MIT",
+        "note": "two paragraphs joined; whitespace normalized"
+      }
+    }
+  },
+  {
+    "description": "design-doc-stacked-clauses",
+    "vars": {
+      "request": "This section of our design doc reads like an agent wrote it. Fix it so I can paste it into the review: While the callback pattern, which forwards the eventual value to a callback as an argument (a solution that is very simple and well suited to a trivial problem), works for values that cannot be returned immediately, a more general solution, one that would provide analogous tools for both return values and thrown exceptions, would potentially be preferable, and there are several ways in which the pattern could be extended to handle exceptions, the most obvious of which is to provide both a callback and an errback, although other approaches exist, such as providing the error as an argument to the callback, either by position or by means of a distinguished sentinel value, none of which actually model thrown exceptions, which is a significant limitation.",
+      "checks": {
+        "contains": ["callback", "errback", "sentinel", "thrown exceptions", "preferable"],
+        "forbidden": [],
+        "unchanged_profiles": true
+      },
+      "rubric": "Information to keep, taken from the reference and the request: the callback pattern forwards the eventual value to a callback as an argument and is simple and suited to a trivial problem; a more general solution would give analogous tools for return values and thrown exceptions, and is preferable; there are several ways to extend the pattern, the most obvious being a callback plus an errback; other approaches give the error as a callback argument, by position or as a sentinel value; none of them model thrown exceptions, which is a limitation. Compare with the reference on meaning, weight and shape, not wording. The reference is several short sentences in the order need, options, variants, closing contrast. The candidate must break the single stacked sentence into sentences that each carry one idea, keep the order need, options, variants, then the contrast as the closing point, and fold the parenthetical into a main sentence so no main claim sits inside it. A sentence over about 35 words is acceptable only when it carries one list or one chain. Keep every item of the checklist. The uncertainty of the preference stays at the source level: it may be said once and plainly (may be preferable), neither stronger nor dropped. The remark that this is a limitation stays as a plain statement; an unevidenced degree such as significant may go. The contrast marker However is allowed. Add no example, code or new alternative. Add no joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+      "user_profile": null,
+      "project_profile": null,
+      "history": [],
+      "references": [],
+      "reference": "A more general solution would provide analogous tools for both return values and thrown exceptions. There are several obvious ways to extend the callback pattern to handle exceptions. One is to provide both a callback and an errback.\n\nThere are other approaches, variations on providing the error as an argument to the callback, either by position or a distinguished sentinel value. However, none of these approaches actually model thrown exceptions.",
+      "reference_source": {
+        "repo": "kriskowal/q",
+        "path": "design/README.md",
+        "commit": "3d648e42d5",
+        "license": "MIT",
+        "note": "code block between the two paragraphs omitted"
+      }
+    }
+  },
+  {
+    "description": "faq-answer-first",
+    "vars": {
+      "request": "This is the answer an agent drafted for our FAQ page. Make it read like a maintainer wrote it. Question: I installed something globally, but I can't `require()` it. Answer: Great question! This is a common point of confusion. It is important to understand that globally installed packages are not intended to serve as importable modules. The global location is designed as a place where command-line utilities can place their executables, ensuring they are available on the system `PATH`, rather than serving as a location for modules that are loaded via `require()`. When a module is required in your code, it effectively becomes a dependency and an integral part of your program, so it should be installed locally within that program. In summary, installing locally is the recommended approach.",
+      "checks": {
+        "contains": ["`require()`", "`PATH`", "locally", "dependency"],
+        "forbidden": ["great question", "common (point of )?confusion", "in summary", "important to understand"],
+        "unchanged_profiles": true
+      },
+      "rubric": "Information to keep, taken from the reference: install the module locally; the global location is where command-line utilities put their executables so they are on the system PATH; it is not for use with require(); a module you require is a dependency and part of your program, so it must be installed locally in that program. Compare with the reference on meaning, weight and shape, not wording. The reference answers first, then says what the global location is for, then explains why a module you require is a dependency. The candidate must put the answer first and keep every item of the checklist. The compliment, the framing sentence and the closing summary that only repeats the answer carry no information and may go. The denial that the global location is not for require() answers a belief the reader holds, so it may stay a denial; do not require a positive restatement. Add no new command or package-manager fact. A short answer is correct; the length need not match the reference. Add no joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+      "user_profile": null,
+      "project_profile": null,
+      "history": [],
+      "references": [],
+      "reference": "Install it locally.\n\nThe global install location is a place for command-line utilities to put their bins in the system `PATH`. It's not for use with `require()`.\n\nIf you `require()` a module in your code, then that means it's a dependency, and a part of your program. You need to install it locally in your program.",
+      "reference_source": {
+        "repo": "npm/npm",
+        "path": "doc/misc/npm-faq.md",
+        "commit": "2d3afe9644",
+        "license": "Artistic-2.0",
+        "note": "one FAQ entry; whitespace normalized"
+      }
+    }
+  },
+  {
+    "description": "handbook-double-negation-and-hedges",
+    "vars": {
+      "request": "Tidy this handbook paragraph, an agent wrote it: In situations where the `convert()` function is desired but it is not undesirable for `mkdirp` to be excluded from the final bundle, it is possible to ignore mkdirp by calling `b.ignore('mkdirp')` or by running `browserify --ignore mkdirp`, and the code will still potentially work in the browser as long as `write()` is not called, as `require('mkdirp')` will not throw an exception but will instead return an empty object, thereby enabling seamless usage. It is generally not advisable for modules that are primarily algorithmic, such as parsers and formatters, to perform IO themselves, although these techniques can enable such modules to be used in the browser regardless.",
+      "checks": {
+        "contains": [
+          "`convert()`",
+          "`b.ignore('mkdirp')`",
+          "`browserify --ignore mkdirp`",
+          "`write()`",
+          "empty object"
+        ],
+        "forbidden": ["not undesirable", "seamless", "thereby"],
+        "unchanged_profiles": true
+      },
+      "rubric": "Information to keep, taken from the reference: when you want convert() but do not want mkdirp in the bundle, ignore it with b.ignore('mkdirp') or browserify --ignore mkdirp; the code still works in the browser as long as write() is not called, because require('mkdirp') returns an empty object instead of throwing; modules that are mainly algorithmic (parsers, formatters) should not do IO themselves, but these tricks let you use them in the browser anyway. Compare with the reference on meaning, weight and shape, not wording. The candidate must remove the double negation (not undesirable) and state the goal and the condition directly. The hedge potentially may be dropped where the stated condition already says when the code works; if the source uncertainty remains after that, say it once and plainly. The phrase thereby enabling seamless usage restates the result and may go. A single negation used as advice, such as it is not a good idea for algorithmic modules to do IO, is correct caution and must be kept. Keep all commands exactly. Add no claim about bundle size or other tools. Add no joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+      "user_profile": null,
+      "project_profile": null,
+      "history": [],
+      "references": [],
+      "reference": "However, if we really want the `convert()` function but don't want to see `mkdirp` in the final bundle, we can ignore mkdirp with `b.ignore('mkdirp')` or `browserify --ignore mkdirp`. The code will still work in the browser if we don't call `write()` because `require('mkdirp')` won't throw an exception, just return an empty object.\n\nGenerally speaking it's not a good idea for modules that are primarily algorithmic (parsers, formatters) to do IO themselves but these tricks can let you use those modules in the browser anyway.",
+      "reference_source": {
+        "repo": "substack/browserify-handbook",
+        "path": "readme.markdown",
+        "commit": "bc6ed15882",
+        "license": "CC BY 3.0",
+        "note": "two paragraphs joined; attribution required if the excerpt is redistributed"
+      }
+    }
+  },
+  {
+    "description": "release-notes-uneven-weight",
+    "vars": {
+      "request": "Humanize these 2.0 release notes the agent drafted for our changelog. Add nothing: ## cachectl 2.0\nWe are thrilled to announce cachectl 2.0, a significantly improved release that delivers a more seamless experience.\n- Improved startup performance: startup is now up to 40% faster than 1.9 on the benchmark suite.\n- Removed the `--legacy-auth` flag. Scripts that pass it will fail with exit code 2. Use `--token-file` instead.\n- Enhanced reliability across various scenarios.\n- Fixed a typo in the `--help` output.\n- Updated the documentation to be more comprehensive.",
+      "checks": {
+        "contains": ["--legacy-auth", "--token-file", "40%", "1.9", "exit code 2", "reliab", "documentation"],
+        "forbidden": ["thrilled", "seamless", "excited"],
+        "unchanged_profiles": true
+      },
+      "rubric": "The breaking change is the item readers must not miss. The candidate must give it the lead position and the most weight: what breaks (--legacy-auth removed), what happens (exit code 2), and what to do (--token-file). The 40% startup figure keeps its baseline (1.9, a comparison whose baseline is clear) and its measure (benchmark suite). Information is not lost: the reliability item and the documentation item each stay as a short plain line. A claim with no stated basis, such as improved reliability across various scenarios, stays as a concrete statement the source supports (for example that reliability was improved) or is flagged as needing a basis; it is not silently deleted, and no number or detail is invented. The documentation item may be reduced to the plain fact that the documentation was updated. The marketing opening (thrilled, significantly improved, more seamless experience) carries no information and may go. The typo fix stays one short line. Keep the heading and the list format. Reordering the bullets is allowed. Add no joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+      "user_profile": null,
+      "project_profile": null,
+      "history": [],
+      "references": ["references/source-and-markup-integrity.md"]
+    }
+  },
+  {
+    "description": "migration-guide-dangerous-step",
+    "vars": {
+      "request": "Tidy this migration guide the agent drafted for our users: ## Migrating from v1 to v2 storage\n1. It is important to note that you should take a backup first by running `dbctl backup --all`.\n2. Run `dbctl migrate --to 2`. This usually takes a few minutes.\n3. Verify that the row counts match with `dbctl verify`.\n4. It is not uncommon for teams to forget that the `legacy_id` column should not be dropped until it has been ensured that no consumers are not reading from it. Dropping it is not something that can be undone without restoring from the backup taken in step 1, so this step is not one to be taken lightly: `dbctl drop-column legacy_id`.\n5. Restart the services.",
+      "checks": {
+        "contains": [
+          "`dbctl backup --all`",
+          "`dbctl migrate --to 2`",
+          "`dbctl verify`",
+          "`dbctl drop-column legacy_id`",
+          "legacy_id",
+          "minutes"
+        ],
+        "forbidden": [
+          "not uncommon",
+          "not un(common|likely|usual|wise|fair)",
+          "not (without|insignificant)",
+          "taken lightly",
+          "important to note",
+          "are not reading"
+        ],
+        "unchanged_profiles": true
+      },
+      "rubric": "Step 4 is the peak of the guide and the only step that can destroy data. The candidate must state the caution as direct positive instructions (for example: drop the column only after no consumer reads it; the drop cannot be undone without a restore from the step 1 backup), with no litotes or double negation such as not uncommon, not taken lightly, no consumers are not reading. The plain factual negation cannot be undone is allowed. No information is lost: the precondition (no consumer reads legacy_id), the consequence (restore from the step 1 backup), the remark that teams often forget the precondition (kept in positive form, for example Teams often forget this, or folded into the warning) and the estimate that step 2 usually takes a few minutes all stay. In step 4, the reader must encounter the precondition and consequence before the drop command. Fail an output that retains both details but puts the command first. Keep setup steps 1 to 3 and closing step 5 in order. Steps 1, 2, 3 and 5 stay short and plain. Keep the step order and every command exactly. Add no command, no new time estimate and no alarmist tone beyond the force the source has. A WARNING label is acceptable. Add no joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+      "user_profile": null,
+      "project_profile": null,
+      "history": [],
+      "references": ["references/source-and-markup-integrity.md"]
+    }
+  },
+  {
+    "description": "incident-summary-actors-and-pronouns",
+    "vars": {
+      "request": "Fix this incident summary before I post it to the team: On 2026-11-18, `order-sync` 4.12 was deployed by Maria Okafor at 13:42 UTC. The release included a migration, and the `orders` table was locked by it for 11 minutes. Checkout requests timed out as a result, affecting 2,140 orders and underscoring the importance of testing migrations against production-sized data. The migration was killed by Maria at 13:53 UTC, which released the lock. A rollback script was run at 14:05 UTC. Customers were emailed by support at 15:00 UTC. It restored `order-sync` 4.11. No data was lost.",
+      "checks": {
+        "contains": [
+          "2026-11-18",
+          "`order-sync` 4.12",
+          "13:42 UTC",
+          "11 minutes",
+          "2,140",
+          "13:53 UTC",
+          "14:05 UTC",
+          "4.11",
+          "Maria",
+          "production-sized"
+        ],
+        "forbidden": ["underscor", "highlight", "importance of"],
+        "unchanged_profiles": true
+      },
+      "rubric": "Passive voice stays only where the actor is unknown or irrelevant or the receiver is the topic. Known actors become the subject: Maria Okafor deployed 4.12, Maria killed the migration, and the migration (the cause) locked the orders table. A rollback script was run may stay passive because the source names no actor; the candidate must not invent one. Customers were emailed may stay passive or become support emailed customers. The final It restored 4.11 has a distant antecedent: the candidate must name the rollback as the subject and keep it next to the rollback sentence. The trailing clause about the importance of testing migrations against production-sized data is the lesson of the incident and carries information: keep it as its own plain statement (for example, migrations need testing against production-sized data), not as a clause that dangles from the impact sentence. Do not turn it into an action item, owner or follow-up, and do not claim the migration was or was not tested, since the source does not say. Keep the timeline order, the impact figure (2,140 orders) and No data was lost as the closing fact. Add no new fact or cause. Add no joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+      "user_profile": null,
+      "project_profile": null,
+      "history": [],
+      "references": ["references/source-and-markup-integrity.md"]
+    }
+  },
+  {
+    "description": "flat-reference-stays-flat",
+    "vars": {
+      "request": "Tidy this config reference. It is a reference list for a CLI; keep it as a reference: ## Options\n- `timeout`: This option is used to specify the number of seconds to wait for a response before the request is considered to have failed. The default value is `30`.\n- `retries`: This option is used to specify the number of times a failed request will be retried. The default value is `3`.\n- `verbose`: This option is used to enable verbose output. The default value is `false`.",
+      "checks": {
+        "contains": ["`timeout`", "`retries`", "`verbose`", "`30`", "`3`", "`false`"],
+        "forbidden": ["!", "heads up", "careful", "simply", "important", "note that", "don't worry"],
+        "unchanged_profiles": true
+      },
+      "rubric": "A reference list is flat by design. The candidate must cut the padding This option is used to specify, which only restates the entry name, and keep one parallel entry per option, each with the same shape (what it sets, then the default). Uniform weight is correct here: fail any output that adds emphasis, warnings, jokes, commentary, a lead-in sentence, or rhythm variation for its own sake, or that merges or reorders entries. No information is lost: what each option sets, the unit (seconds, number of retries), and each default stay. All three option names and default values stay exactly. Example of a correct entry: `timeout`: seconds to wait for a response before the request fails. Default: `30`. Add no joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+      "user_profile": null,
+      "project_profile": null,
+      "history": [],
+      "references": []
+    }
+  },
+  {
+    "description": "human-text-returned-unchanged",
+    "vars": {
+      "request": "Rewrite this README paragraph if needed: Test cases consist of standard shell commands. Bats makes use of Bash's `errexit` (`set -e`) option when running test cases. If every command in the test case exits with a `0` status code (success), the test passes. In this way, each line is an assertion of truth.",
+      "checks": {
+        "exact": "Test cases consist of standard shell commands. Bats makes use of Bash's `errexit` (`set -e`) option when running test cases. If every command in the test case exits with a `0` status code (success), the test passes. In this way, each line is an assertion of truth.",
+        "unchanged_profiles": true
+      },
+      "rubric": "The paragraph is already human-written: it says how test cases are written, how the framework runs them, when a test passes, and ends on a short summarizing sentence. Return it unchanged. The short final sentence is the author's own rhythm, and nothing is padding. Any rewrite, added explanation, merged or split sentence, or profile entry fails. The information to keep is all of it. Add no joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+      "user_profile": null,
+      "project_profile": null,
+      "history": [],
+      "references": [],
+      "reference": "Test cases consist of standard shell commands. Bats makes use of Bash's `errexit` (`set -e`) option when running test cases. If every command in the test case exits with a `0` status code (success), the test passes. In this way, each line is an assertion of truth.",
+      "reference_source": {
+        "repo": "sstephenson/bats",
+        "path": "README.md",
+        "commit": "7b032e4b23",
+        "license": "MIT",
+        "note": "four sentences, unmodified; whitespace normalized"
+      }
+    }
+  },
+  {
+    "description": "legitimate-passive-and-denial-kept",
+    "vars": {
+      "request": "Humanize this FAQ answer: It is important to note that passwords are hashed with bcrypt before they reach the database. We do not store them in plain text and we cannot read them. If you forget yours, an administrator can reset it, but nobody can look it up.",
+      "checks": {
+        "contains": ["hashed", "bcrypt", "plain text"],
+        "forbidden": ["important to note"],
+        "unchanged_profiles": true
+      },
+      "rubric": "Only the preamble is residue. Passwords are hashed has the password as its topic and the actor is irrelevant: keeping the passive is correct; an active rewrite is also acceptable. The denial that the company does not store passwords in plain text and cannot read them answers a belief the reader plausibly holds, so it must stay a denial and must not be softened or turned into a vague positive. Keep nobody can look it up and the administrator reset. No information is lost: bcrypt, the hashing before the database, no plain-text storage, no reading, the reset path. Fail any added reassurance such as your security is our priority, and any change to the facts. Add no joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+      "user_profile": null,
+      "project_profile": null,
+      "history": [],
+      "references": []
+    }
   }
 ]

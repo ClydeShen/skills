@@ -29,6 +29,7 @@ module.exports = {
         value: [
           'Evaluate the candidate JSON text and profile state against this case:',
           '{{rubric}}',
+          '{% if reference %}Human-written reference answer for the same content. Compare meaning, which statements carry the most weight, and overall shape. Do not compare wording; a different correct rewrite passes. The reference is not a source of facts beyond the request: {{reference}}{% endif %}',
           'Use the request and initial profiles below as the evidence boundary.',
           'Request: {{request}}',
           'Initial user profile: {{user_profile | dump}}',

@@ -11,6 +11,7 @@ function loadSkill(extraReferences = []) {
     'references/ai-style-lexicon.json',
     'references/technical-terms.json',
     'references/rewrite-playbook.md',
+    'references/intent-and-rhythm.md',
     'references/final-rubric.md',
     'references/profile.md',
     'references/channel-style.md',

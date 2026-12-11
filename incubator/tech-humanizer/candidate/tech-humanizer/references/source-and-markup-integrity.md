@@ -11,7 +11,7 @@ For every source-like claim, choose one outcome:
 - **Verified**: keep the claim and source because the source is named and supports it.
 - **Needs source**: preserve the claim only as a flagged item or ask for the source.
 - **Narrowed**: rewrite the claim to what the text actually supports.
-- **Removed**: delete the claim because it is decorative, irrelevant, or unsupported.
+- **Removed**: delete the claim only because it is decorative or a verbatim restatement. Send an unsupported claim to Needs source or Narrowed.
 
 ## High-Risk Source Patterns
 

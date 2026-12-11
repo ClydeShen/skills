@@ -31,10 +31,12 @@ Prefer the more specific scope within a priority level. Ask about equally specif
 
 | Evidence                                                | Action                                                                                    |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Explicit preference, correction, or revert              | Save immediately with `confidence: "explicit"`, scoped to the feature the user addressed. |
+| Explicit preference, style correction, or revert        | Save immediately with `confidence: "explicit"`, scoped to the feature the user addressed. |
 | User-authored conversation or identified writing sample | Save an inferred habit in `candidates`.                                                   |
 | Three independent observations agree                    | Promote the candidate to a context pattern.                                               |
 | Those observations span at least two contexts           | Promote it to a global pattern.                                                           |
+
+A correction of a fact changes the text only; it is not a style preference.
 
 Count one conversation or independently supplied sample as one observation per pattern. Short messages can establish word choices; infer sentence or passage habits from substantial prose. Use text known to be user-authored; exclude quotations and drafts supplied only for humanization.
 
