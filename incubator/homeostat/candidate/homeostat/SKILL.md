@@ -1,6 +1,7 @@
 ---
 name: homeostat
 description: Set up, diagnose or improve how a project guides and checks agents, meaning its AGENTS.md or CLAUDE.md, rules, glossary, lint, format, type and test checks, commit and push hooks, guardrails for risky commands, context warnings and lessons. Use setup when the user wants a project ready for agents, wants to add a check, hook, rule or guardrail, or project conditions change; doctor when the user asks whether these parts work (read-only); retro when the user asks to turn lessons from past work into prevention or prune these parts.
+license: MIT
 compatibility: Needs project file and terminal access. Setup may need network access to install approved tools.
 metadata:
   internal: true

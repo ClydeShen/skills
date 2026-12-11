@@ -1,6 +1,7 @@
 ---
 name: intent-modeling
 description: Reason with a project's INTENT to predict what a request really needs, which limits still hold, what comes next and what a change will affect; build INTENT from the user's decisions and keep it current. Use in a project that keeps INTENT, even when nobody names it, for any question about its goals, scope, priority, risk, impact, trade-offs or when work is done; before acting on a requirement, epic, story, plan or ticket; or to say a user's intent back in your own words.
+license: MIT
 compatibility: Works from the conversation. Work with a project INTENT needs file access and Node.js for its check script.
 metadata:
   internal: true

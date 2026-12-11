@@ -14,6 +14,7 @@ Make intent-modeling deliver its purpose: an agent reasoning with INTENT predict
 ## State
 
 - PR #78 merged to `main` (squash `ea79bfd`) on 2026-12-11: the owner installs intent-modeling from `main` in durable-jev and rebuilds its INTENT. Nothing pushed on this branch yet.
+- Done 2026-12-11: the owner's durable-jev trial passed (INTENT rebuilt from scratch, consulted and reasoned from in live discussion; no problem reported), recorded in `evaluation.md`.
 - Done 2026-12-10: ablation rounds 1 and 2 and the verify run, recorded in `evaluation.md` (offer-lessons and stall-review kept; the code-behavior sentence dropped; the three round-2 fixes reverted, no evidence; verify regression not shown, 65% within the 67–74% spread). `ABLATIONS` is empty; the `with` field reverts a passage to its earlier wording.
 - Open weaknesses: extra questions beside a proposal or after a passing remark (two placements and three wordings over rounds 2–3 showed no evidence; near noise on this model); false defects on clean verify requirements; metamorphic invariance must be read over repeated runs. Done 2026-12-11: the verify-label grading defect fixed; the derivation weak families were a question wording, now 18/18 and 12/12; relation meanings kept with evidence (16 vs 4). The consult check (simulated, GLM) replaced the unprompted-without-skill run: the installed `AGENTS.md` line or the listed skill alone gives 12/12, neither 3/12. The owner runs real agents in live trials; evals stay harness-neutral.
 - Done 2026-12-11 with the owner's approval: the 6 no-signal cases retired (49 cases, 6 of them metamorphic variants); `p-after-agent-mistake` sets `question_allowed`.
@@ -30,9 +31,8 @@ Make intent-modeling deliver its purpose: an agent reasoning with INTENT predict
 
 ## Next steps, in order
 
-1. Wait for the owner's durable-jev trial feedback (setup from scratch with the skill from `main`); analyze it by the tuning loop: classify each problem as skill text, case or noise; fix by evidence.
-2. History-replay prediction; homeostat items (repeat `complexity-suite.mjs`, fenced JSON in the shared grader); promote the eval principles to `knowledge/` after this loop proves them.
-3. Open a PR when the owner asks; delete this handoff when no work remains.
+1. Release intent-modeling and homeostat (owner decision 2026-12-11) by the release sequence in `docs/REPOSITORY-STRUCTURE.md`. Step 1 is settled: real-project use replaces `eval:scenario`/`eval:trigger` (recorded in each `evaluation.md` under Release record); step 2 is done (package README and MIT LICENSE in each candidate). Next: merge this PR (step 3), stage snapshots from the merge commit with `npm run skill:publication`, and ask the owner to approve each commit and digest (step 4; confirm the MIT license then); place them in `skills/`, add root README cards, install from GitHub with `NODE_USE_ENV_PROXY=1` and verify the pinned `skills@1.10.1`, then record the skills.sh audits.
+2. History-replay prediction; homeostat items (repeat `complexity-suite.mjs`, fenced JSON in the shared grader); promote the eval principles to `knowledge/`.
 
 ## Working mode
 
