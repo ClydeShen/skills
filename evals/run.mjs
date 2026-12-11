@@ -188,7 +188,13 @@ async function main() {
           writeLatestResults: false,
           sharing: false,
         },
-        { cache: useCache, maxConcurrency: 1, repeat: 1 },
+        // A suite of agent runs sets a wall-clock limit per unit; a hung session then ends as a retryable timeout.
+        {
+          cache: useCache,
+          maxConcurrency: 1,
+          repeat: 1,
+          ...(suite.unitTimeoutMs ? { timeoutMs: suite.unitTimeoutMs } : {}),
+        },
       );
       const summary = await record.toEvaluateSummary();
       const [raw] = summary.results;

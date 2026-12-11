@@ -736,3 +736,11 @@ test('formatPromptSummary and formatStatus summarize per-prompt outcomes and non
   const withResults = formatStatus(manifest, { isAlive: () => false, results: multiPrompt });
   assert.equal(withResults, `${withoutResults}\n${formatPromptSummary(multiPrompt)}`);
 });
+
+test('a unit that hit the evaluation timeout is a retryable timeout, and an assertion failure stays failed', () => {
+  const base = { vars: { case_id: 'C1' }, prompt: { label: 'p', raw: 'r' }, success: false, score: 0 };
+  const timedOut = { ...base, error: 'Evaluation timed out after 3000ms: Error', failureReason: 2 };
+  assert.equal(normalizeResult(timedOut, digest).outcome, 'timeout');
+  const asserted = { ...base, error: 'Expected output to contain X', failureReason: 1, response: { output: 'Y' } };
+  assert.equal(normalizeResult(asserted, digest).outcome, 'failed');
+});

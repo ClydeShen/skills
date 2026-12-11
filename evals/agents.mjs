@@ -43,6 +43,8 @@ export function agentProvider(agent, { skill, directory, label, env, access = 'r
         ...(access === 'write' ? { permission_mode: 'acceptEdits' } : {}),
         max_turns: level.turns,
         persist_session: false,
+        // A timed-out command stops instead of moving to the background; the SDK would wait up to 30 minutes for it.
+        env: { CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1' },
         // Without an API key the SDK uses the existing Claude Code login.
         apiKeyRequired: Boolean(env.ANTHROPIC_API_KEY),
         ...(env.EVAL_CLAUDE_MODEL ? { model: env.EVAL_CLAUDE_MODEL } : {}),

@@ -6,6 +6,8 @@ import { packages } from '../harness/skill-quality.mjs';
 import { agentProvider, installSkill } from './agents.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+// One agent run plus its review takes up to about 15 minutes; a longer unit is hung.
+const SCENARIO_UNIT_TIMEOUT_MS = 30 * 60_000;
 
 // A scenario case gives a skill one source and an unchanged prompt; a context-free reviewer scores the result.
 export function readScenarios(skill) {
@@ -97,7 +99,7 @@ function scenarioProvider({ item, config, agent, env, base }) {
   return {
     id: () => `scenario-${agent}`,
     label: `${agent}-current`,
-    async callApi(prompt, context) {
+    async callApi(prompt, context, options) {
       const run = path.join(base, `${context.vars.case_id}-${++count}`);
       const workspace = installSkill(item, undefined, path.join(run, 'work'));
       writeFileSync(path.join(workspace, config.input_file), context.vars.input);
@@ -106,14 +108,14 @@ function scenarioProvider({ item, config, agent, env, base }) {
           agentProvider(agent, { skill: item.name, directory: workspace, label: 'generate', env, access: 'write' }),
         ),
       );
-      const generated = await generator.callApi(prompt);
+      const generated = await generator.callApi(prompt, undefined, options);
       const after = runAfter(config.after ?? [], workspace, item.name);
       const reviewDirectory = path.join(run, 'review');
       const shown = prepareReview(workspace, config.review.files, reviewDirectory);
       const reviewer = await loadApiProvider(
         ...providerArgs(agentProvider(agent, { directory: reviewDirectory, label: 'review', env })),
       );
-      const review = await reviewer.callApi(config.reviewPrompt);
+      const review = await reviewer.callApi(config.reviewPrompt, undefined, options);
       const details = {
         run,
         generation_error: generated.error ? 'Generation failed.' : undefined,
@@ -195,6 +197,7 @@ export async function createSuite({ mode, env = {}, options = {} }) {
       providers: [async () => ({ output: 'Synthetic review.\nSCORE: 7' })],
       tests,
       summary,
+      unitTimeoutMs: SCENARIO_UNIT_TIMEOUT_MS,
     };
   }
   mkdirSync(path.join(root, 'evals/.local'), { recursive: true });
@@ -205,5 +208,6 @@ export async function createSuite({ mode, env = {}, options = {} }) {
     providers: [scenarioProvider({ item, config, agent, env, base })],
     tests,
     summary,
+    unitTimeoutMs: SCENARIO_UNIT_TIMEOUT_MS,
   };
 }

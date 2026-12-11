@@ -220,7 +220,8 @@ export async function readResultsJsonl(resultsPath, { onWarning = (message) => c
 }
 
 export function normalizeResult(r, digestFn) {
-  const rawError = r.response?.error;
+  // Promptfoo records a unit that hit its evaluation timeout as a top-level error (failureReason 2), not a response error.
+  const rawError = r.response?.error ?? (r.failureReason === 2 ? r.error : undefined);
   const isTimeout = Boolean(rawError) && timeoutPattern.test(String(rawError));
   const sanitizedError = rawError
     ? isTimeout
