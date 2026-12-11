@@ -54,6 +54,38 @@ npx --yes skills@1.7.4 add ClydeShen/skills --skill architecture-diagram
 
 [See the examples, what it checks and how to start →](./skills/architecture-diagram/README.md)
 
+## Intent Modeling
+
+Your agent builds what you asked for. Intent Modeling makes it build what you meant: it remembers your decisions, checks work against them and tells you what a change will break.
+
+```sh
+npx --yes skills@1.10.1 add ClydeShen/skills --skill intent-modeling
+```
+
+**Use it to**
+
+- **Ask what a change will break** before the work starts, with every affected decision named.
+- **Check a story or epic** against your goals, limits and rejected directions, with the smallest fix.
+- **Keep decisions across sessions**, so last month's "no" does not come back.
+
+[See how it reasons and how to start →](./skills/intent-modeling/README.md)
+
+## Homeostat
+
+Stop telling your agents the same thing twice. Homeostat turns each repeated correction into a check that runs by itself, and keeps your project's agent setup working as the project grows.
+
+```sh
+npx --yes skills@1.10.1 add ClydeShen/skills --skill homeostat
+```
+
+**Use it to**
+
+- **Set up** `AGENTS.md`, checks and hooks for agent work, each proved to catch a bad example.
+- **Diagnose** whether your hooks and checks still run, without changing a file.
+- **Turn lessons into prevention**, and prune rules that stopped paying.
+
+[See the loop and how to start →](./skills/homeostat/README.md)
+
 More skills are in testing. They appear here when they are released.
 
 ## About the releases
