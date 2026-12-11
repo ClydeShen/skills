@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600" role="img" aria-labelledby="t d">
   <title id="t">Intent Modeling</title>
-  <desc id="d">Poster for the Intent Modeling agent skill: Build what you meant, and know what a change will break.</desc>
+  <desc id="d">Poster for the Intent Modeling agent skill: An ontology of what you want, so your agent derives, not guesses.</desc>
   <defs>
     <radialGradient id="spot-intent" cx="72%" cy="-10%" r="85%">
       <stop offset="0" stop-color="#A78BFA" stop-opacity="0.55"/>
@@ -38,12 +38,11 @@
     <circle r="26" fill="#A78BFA" filter="url(#glow-intent)"/>
     <circle r="10" fill="#F5F3FF"/></g>
   <g font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
-    <text x="72" y="120" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="18" letter-spacing="4" fill="#A78BFA">KEEPS YOUR DECISIONS</text>
+    <text x="72" y="120" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="18" letter-spacing="4" fill="#A78BFA">PREDICTS YOUR INTENT</text>
     <text x="72" y="208" font-size="68" font-weight="700" fill="#F8FAFC">Intent Modeling</text>
     <rect x="72" y="236" width="88" height="5" rx="2.5" fill="url(#ink-intent)"/>
-    <text x="72" y="300" font-size="28" fill="#E2E8F0">Build what you meant,</text>
-    <text x="72" y="342" font-size="28" fill="#E2E8F0">and know what a change will break.</text>
-    <text x="72" y="520" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="18" fill="#94A3B8">npx skills add ClydeShen/skills --skill intent-modeling</text>
+    <text x="72" y="300" font-size="28" fill="#E2E8F0">An ontology of what you want,</text>
+    <text x="72" y="342" font-size="28" fill="#E2E8F0">so your agent derives, not guesses.</text>
   </g>
   <rect x="0.5" y="0.5" width="1199" height="599" rx="24" fill="none" stroke="#FFFFFF" stroke-opacity="0.08"/>
 </svg>

@@ -22,7 +22,7 @@ Each works on its own: install the one that fits your problem.
 
 <a href="./skills/intent-modeling/README.md"><img src="./incubator/intent-modeling/poster.svg" alt="Intent Modeling poster: a constellation of linked decisions around one that changes" width="900"></a>
 
-**Keeps your decisions.** Your agent builds what you asked for. Intent Modeling makes it build what you meant: it remembers your decisions, checks work against them and tells you what a change will break.
+**Predicts your intent, not just records it.** An ontology-based model of your goals, limits and bets lets your agent derive what you want instead of guessing, and tell you what a change will break.
 
 ```sh
 npx --yes skills@1.10.1 add ClydeShen/skills --skill intent-modeling
@@ -40,7 +40,7 @@ npx --yes skills@1.10.1 add ClydeShen/skills --skill intent-modeling
 
 <a href="./skills/homeostat/README.md"><img src="./incubator/homeostat/poster.svg" alt="Homeostat poster: a loop through setup, doctor and retro around a needle held in balance" width="900"></a>
 
-**Keeps your corrections.** Stop telling your agents the same thing twice. Homeostat turns each repeated correction into a check that runs by itself, and keeps your project's agent setup working as the project grows.
+**Sets up a harness that keeps itself in shape.** Repeated corrections become checks, the harness explains and limits itself, and the loop is verified with TLA+.
 
 ```sh
 npx --yes skills@1.10.1 add ClydeShen/skills --skill homeostat

@@ -4,7 +4,7 @@
 
 # Homeostat
 
-**Stop telling your agents the same thing twice. Homeostat turns each repeated correction into a check that runs by itself, and keeps your project's agent setup working as the project grows.**
+**Set up your project's harness for AI agents (instructions, checks, hooks and lessons) and keep it working. Repeated corrections become checks that run by themselves, the harness explains and limits itself, and the loop is verified with TLA+.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](./LICENSE)
 [![Node.js 22.20+](https://img.shields.io/badge/node-22.20%2B-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
@@ -50,7 +50,19 @@ Agents forget. A correction you give today is gone in the next session, so you g
 
 ## How it works
 
-Three commands close the loop. Corrections become lessons, recurring lessons become checks, and doctor confirms that the checks still bite.
+Three commands close the loop. Corrections become lessons, recurring lessons become checks, and doctor confirms that the checks still bite. **Verified, not just described.** The loop is modeled as one state machine in which daily work, setup, doctor and retro can start in any order, at any time. The TLA+ model checker verified its safety and liveness properties over every order in which people enter the loop, and each fix in the skill's text is shown to be needed by a model run that fails without it.
+
+## A harness that explains itself
+
+As a harness grows, an agent can drown in its own instructions. Homeostat adapts [Interpretable Context Methodology](https://arxiv.org/abs/2603.16021) (ICM) so the harness explains and limits itself:
+
+- **Self-explaining.** Each layer has a router, `AGENTS.md`, whose rows say when to read which file and when that is enough. An agent with no memory of the project can tell what to read and what to skip from paths, names and routers alone, before it opens a file.
+- **Self-limiting.** Each rule lives in one file and is linked elsewhere. Doctor reports a router or entry file that repeats another file, points nowhere or grows too heavy.
+- **Scoped.** However large the harness becomes, the agent reads only what the task in front of it needs.
+
+## Why the name
+
+The name is borrowed from W. Ross Ashby's homeostat, a cybernetics machine from 1948 that sensed drift and adjusted itself to stay within bounds. Homeostat does the same for your project's harness: it notices drift, such as a repeated correction, a dead rule or a skipped check, and corrects it.
 
 ```mermaid
 flowchart LR
@@ -136,13 +148,6 @@ No. It reuses the linters, formatters, test runners and hook tools your project 
 <summary><strong>Does my project have to use every part?</strong></summary>
 
 No. A checklist suggests parts that could help; it never decides what your project must have. Doctor checks only the parts you use and never reports an unused part as a problem.
-
-</details>
-
-<details>
-<summary><strong>Why the name?</strong></summary>
-
-W. Ross Ashby's homeostat was a machine that sensed drift and adjusted itself to stay within bounds. This skill does the same for your project's agent rules and checks.
 
 </details>
 
