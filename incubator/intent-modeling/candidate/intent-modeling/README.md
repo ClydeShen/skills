@@ -4,7 +4,7 @@
 
 # Intent Modeling
 
-**Your agent builds what you asked for. Intent Modeling makes it build what you meant: it remembers your decisions, checks work against them and tells you what a change will break.**
+**Intent is not a record of the past: it can be reasoned over and predicted. Intent Modeling gives your agent an ontology-based model of what you want, so it derives your intent instead of guessing it.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](./LICENSE)
 [![Node.js 22.20+](https://img.shields.io/badge/node-22.20%2B-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
@@ -50,6 +50,16 @@ Intent Modeling keeps what the agent cannot work out alone in one small file tha
 | **Last month's "no" comes back**                   | Rejected directions, trade-offs and risky assumptions are recorded with their reasons, so a new session does not revive them.         |
 | **Old code is read as what you want**              | Code and old docs count as current behavior. An unexplained rule is marked unknown and asked about, not kept or deleted.              |
 | **The agent saves its own guess as your decision** | An inferred change waits until you confirm the exact edit, and every entry says whether you stated it or agreed to the agent's words. |
+
+## How it predicts
+
+Most memory for agents is a log: it records what was said and can only be read back. Intent Modeling treats intent as something to reason over. `INTENT.json` is a small **ontology** of what you want:
+
+- **Typed entries.** Each entry is one kind of thing: a goal, the problem it addresses, a constraint, an assumption you are betting on, or a direction you ruled out.
+- **Typed relations.** Entries are linked by relations with a fixed meaning: a goal _contributes to_ another, _addresses_ a problem and _rests on_ assumptions; a rule is _derived from_ another and _applies to_ certain goals.
+- **Relation rules.** Five short rules say what follows from the links: a goal's purpose, the risks it rests on, the blast radius of a changed rule, and what conflicts with what.
+
+So the agent derives your intent instead of guessing it. Given a request, it can tell which goal the request serves, which untested bet it relies on, which decision it would contradict and what else changes with it, and it can show the chain of entries behind each answer. Every entry also records whether you said it or agreed to the agent's wording, so a guess never passes as your decision.
 
 ## See it work
 

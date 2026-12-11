@@ -47,7 +47,6 @@
     <rect x="72" y="236" width="88" height="5" rx="2.5" fill="url(#ink-arch)"/>
     <text x="72" y="300" font-size="28" fill="#E2E8F0">Describe your system in words.</text>
     <text x="72" y="342" font-size="28" fill="#E2E8F0">Get a diagram you can edit.</text>
-    <text x="72" y="520" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="18" fill="#94A3B8">npx skills add ClydeShen/skills --skill architecture-diagram</text>
   </g>
   <rect x="0.5" y="0.5" width="1199" height="599" rx="24" fill="none" stroke="#FFFFFF" stroke-opacity="0.08"/>
 </svg>

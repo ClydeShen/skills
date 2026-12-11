@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600" role="img" aria-labelledby="t d">
   <title id="t">Homeostat</title>
-  <desc id="d">Poster for the Homeostat agent skill: Say it once. It becomes a check that keeps your agents on track.</desc>
+  <desc id="d">Poster for the Homeostat agent skill: A harness that explains itself, kept in shape by a TLA+-verified loop.</desc>
   <defs>
     <radialGradient id="spot-homeo" cx="72%" cy="-10%" r="85%">
       <stop offset="0" stop-color="#4ADE80" stop-opacity="0.55"/>
@@ -42,12 +42,11 @@
       <text x="147" y="91" text-anchor="middle" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="15" fill="#DCFCE7">retro</text><circle cx="-147" cy="85" r="34" fill="#0F172A" stroke="#4ADE80" stroke-width="3"/>
       <text x="-147" y="91" text-anchor="middle" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="15" fill="#DCFCE7">doctor</text></g>
   <g font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
-    <text x="72" y="120" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="18" letter-spacing="4" fill="#4ADE80">KEEPS YOUR CORRECTIONS</text>
+    <text x="72" y="120" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="18" letter-spacing="4" fill="#4ADE80">SETS UP YOUR HARNESS</text>
     <text x="72" y="208" font-size="68" font-weight="700" fill="#F8FAFC">Homeostat</text>
     <rect x="72" y="236" width="88" height="5" rx="2.5" fill="url(#ink-homeo)"/>
-    <text x="72" y="300" font-size="28" fill="#E2E8F0">Say it once. It becomes a check</text>
-    <text x="72" y="342" font-size="28" fill="#E2E8F0">that keeps your agents on track.</text>
-    <text x="72" y="520" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="18" fill="#94A3B8">npx skills add ClydeShen/skills --skill homeostat</text>
+    <text x="72" y="300" font-size="28" fill="#E2E8F0">A harness that explains itself,</text>
+    <text x="72" y="342" font-size="28" fill="#E2E8F0">kept in shape by a TLA+-verified loop.</text>
   </g>
   <rect x="0.5" y="0.5" width="1199" height="599" rx="24" fill="none" stroke="#FFFFFF" stroke-opacity="0.08"/>
 </svg>
