@@ -1,6 +1,6 @@
 # Structure and Weight
 
-Use these steps for prose. Keep reference pages and lists of parallel entries flat: do not split, merge, or reword entries for weight. In a list of changes or steps, still put first an entry the reader must act on, such as a breaking change. Do not use these steps for text with no AI marker. For code comments, see [K1](ai-markers.md#k1-over-commented-trivial-code).
+Use these steps for prose. Keep reference pages and lists of parallel entries flat: do not split, merge, or reword entries for weight. The row form in SKILL.md Rewrite step 6 still applies to them. In a list of changes or steps, still put first an entry the reader must act on, such as a breaking change. Do not use these steps for text with no AI marker. For code comments, see [K1](ai-markers.md#k1-over-commented-trivial-code).
 
 Use three weight levels. The main point is what the reader must do, decide, or remember. A working sentence carries a step, a condition, or a fact the reader uses. Background is the reason, history, or context the reader can skip.
 
@@ -11,14 +11,6 @@ Read the whole text before you edit a sentence.
 1. Find what would change whether or how the reader uses the rest: the thing is retired, a deadline, a breaking change, a decision they must make. Make it the first sentence under the title or greeting, before any definition or description, and make it the only bold text in a document.
 2. Then put what the text is about and who it is for, then what to do, then how it works and why.
 3. Count the sentences under each heading. Where there are only one or two, move them into the section they serve and delete the heading.
-4. Rewrite list rows that repeat a label or chain symbols, also in a status list or a mapping. Keep the number and every value:
-
-   > - Task 1 — Setup: accounts — Done
-   > - Small = old Basic plan = new Free plan
-
-   > 1. Setup: accounts. Done.
-   >
-   > - Small: Basic on the old plan, Free on the new plan.
 
 ## Set the weight
 
