@@ -307,7 +307,7 @@ test('suite builds identical inputs for both conditions; only the candidate sees
 const skillRoot = new URL('../candidate/intent-modeling/', import.meta.url);
 
 test('every ablation passage occurs exactly once in its file', () => {
-  assert.deepEqual(Object.keys(ABLATIONS), ['cut-links']);
+  assert.deepEqual(Object.keys(ABLATIONS), ['cut-links', 'cut-question-test']);
   for (const [label, cuts] of Object.entries(ABLATIONS)) {
     assert.match(label, /^cut-[a-z-]+$/);
     assert.ok(cuts.length > 0, label);

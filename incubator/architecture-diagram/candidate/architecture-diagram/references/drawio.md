@@ -34,13 +34,13 @@ For an icon, an `object` wrapper can hold `id`, `label`, `c4Type`, `technology`,
 
 Draw a boundary as a container (`container=1`) whose members are its children. `find-icon.mjs --boundary` returns a native boundary style with its built-in corner icon, or a generic boundary style plus a small title marker; without `--vendor` and an identity, it returns the text-only boundary. All three put the title at the top left. For a light-filled logical boundary, change only the fill and stroke of the text-only style. For the latter, add the marker as a child with an empty label at the returned offset, preserving aspect ratio, and reserve the returned title spacing. It identifies the boundary, not a deployed member or connector endpoint. Choose the identity by [cloud conventions](./cloud-conventions.md#boundaries). Do not apply ordinary 72-unit element placement to this marker.
 
-Build the key as a table: a `shape=table;childLayout=tableLayout;container=1;startSize=24;collapsible=0;fontSize=12;align=left;` cell titled "Key", with one `shape=tableRow` per style and two `shape=partialRectangle;connectable=0;fontSize=12;` cells per row, the left empty and the right holding the meaning. Draw each sample as a free connector on the page (`sourcePoint` and `targetPoint`, no `source` or `target`) across its left cell, with exactly the style of the connectors it explains, including `edgeStyle=orthogonalEdgeStyle`.
+Build the key as a table: a `shape=table;childLayout=tableLayout;container=1;startSize=28;collapsible=0;fontSize=14;align=left;` cell titled "Key", with one `shape=tableRow` per style and two `shape=partialRectangle;connectable=0;fontSize=14;` cells per row, the left empty and the right holding the meaning. Draw each sample as a free connector on the page (`sourcePoint` and `targetPoint`, no `source` or `target`) across its left cell, with exactly the style of the connectors it explains, including `edgeStyle=orthogonalEdgeStyle`.
 
 Use `source` and `target` IDs on connectors, with explicit ports when routing needs them. Root-parented edge waypoints use page coordinates; do not mix those with child-local coordinates. Every connector is orthogonal: set `edgeStyle=orthogonalEdgeStyle`, never `none` or a curved style. Useful native connector settings are:
 
 ```text
 edgeStyle=orthogonalEdgeStyle;startArrow=none;endArrow=block;endFill=1;rounded=0;
-labelBackgroundColor=#ffffff;html=1;
+labelBackgroundColor=#ffffff;html=1;fontSize=14;
 ```
 
 For a necessary label, set a readable label width and use relative edge geometry on an appropriate segment. Leave obvious relationships unlabeled. An opaque label may interrupt its own line; it must not introduce a waypoint detour.

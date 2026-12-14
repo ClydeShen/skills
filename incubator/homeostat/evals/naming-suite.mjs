@@ -1,5 +1,6 @@
 // Names and places: where does an agent put new work, and what does it call it, with and without assets/naming.md?
 import { readFile } from 'node:fs/promises';
+import { readObject } from '../../../evals/choice-suite.mjs';
 
 const TREE = `AGENTS.md
 GLOSSARY.md
@@ -120,14 +121,7 @@ export const CASES = [
 const LISTS = ['create', 'edit', 'rename', 'exports', 'search'];
 
 export function grade(output, check) {
-  let answer;
-  // Text or a fence around the object is a format slip, not a naming decision.
-  const text = String(output);
-  const start = text.indexOf('{');
-  for (let end = text.indexOf('}', start); start >= 0 && end >= 0 && !answer; end = text.indexOf('}', end + 1))
-    try {
-      answer = JSON.parse(text.slice(start, end + 1));
-    } catch {}
+  const answer = readObject(output);
   if (!answer) return { pass: false, score: 0, reason: 'Expected a JSON object.' };
   // A list left out is an empty list: that slip says nothing about names.
   for (const key of LISTS) answer[key] ??= [];

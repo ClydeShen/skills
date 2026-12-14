@@ -84,6 +84,7 @@ Report in the user's language.
 
 - **Done:** each change and its evidence
 - **Not done:** each gap, failure and check that did not run
-- **Your action:** each decision or step that needs the user. A transition notice follows [capture](assets/capture.md#tell-people).
+- **Your action:** each decision or step that needs the user
+- **Last line, only when one is due:** the notice from [capture](assets/capture.md#tell-people), alone, with nothing after it
 
 If the action is incomplete and the work will continue in another session, write a handoff document for another agent. Use at most five points: where the work stands, each open thread with one state, the problems that keep returning, the next step, and links to tickets, decisions, commits and diffs instead of copies. Leave out secrets and personal data. Exclude the handoff from version control. For another person or device, put it in the shared tracker.
