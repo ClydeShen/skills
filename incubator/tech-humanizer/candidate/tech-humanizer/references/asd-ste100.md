@@ -14,11 +14,11 @@ For an ASD-STE100-inspired rewrite:
 
 - Use words consistently in meaning and part of speech.
 - Write short, direct sentences.
-- Put one instruction in each procedural sentence.
+- Write a procedure as numbered steps in the order the reader does them, with one instruction in each sentence: "Loosen the screws. Remove the cover.", not "Loosen the screws and remove the cover." Add no step, check or warning. Keep a minimum or a limit as one, such as "at least".
 - Use active voice in procedures and put conditions before dependent actions.
 - Keep warnings explicit and preserve project technical nouns and verbs.
 - Follow project conventions for units, abbreviations, numbering, and typography.
 
-Describe output as compliant only after checking the full applicable rules, dictionary, and project terminology. Otherwise identify it as `ASD-STE100-inspired`.
+Describe output as compliant only after checking the full applicable rules, dictionary, and project terminology. Otherwise identify it as `ASD-STE100-inspired` in one line above the text.
 
 Sources: [official overview](https://www.asd-ste100.org/about_STE.html), [official FAQ](https://www.asd-ste100.org/STE_faq.html).
