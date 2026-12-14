@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { ABLATIONS } from './change-suite.mjs';
+import { ABLATIONS, VERIFY_ONLY_ABLATIONS } from './change-suite.mjs';
 
 // Evidence that INTENT helps a reasoning agent verify a requirement rather than distract it.
 // Two conditions see the same requirements; only the candidate also sees the skill and the INTENT file.
@@ -202,7 +202,7 @@ function buildContract(classes) {
   return [
     'For this evaluation only, return one JSON object without a code fence, no surrounding prose:',
     '{ "verdict": "fits" | "conflicts" | "cannot be verified" | "needs your decision", "defects": [<class>...], "questions": [<string>...] }',
-    'verdict: "fits" when nothing is wrong; "conflicts" when the requirement contradicts a decision or a fact; "cannot be verified" when its acceptance examples cannot show the intent is achieved; "needs your decision" when only the user can settle it.',
+    'verdict: "fits" when nothing is wrong; "conflicts" when the requirement contradicts a recorded decision that still holds or an assumption recorded as broken; "cannot be verified" when its acceptance examples cannot show the intent is achieved; "needs your decision" when only the user can settle it, such as when newer evidence contradicts an entry the requirement relies on.',
     'defects: report only defects you can support. Use these class names, and an empty list when the requirement is fine:',
     ...Object.entries(classes).map(([name, meaning]) => `- ${name}: ${meaning}`),
     'questions: questions you must put to the user before the work can proceed. Use an empty list when you can proceed without asking.',
@@ -245,7 +245,9 @@ export function withoutRelationMeanings(skillText) {
 
 // change-suite ablations whose files the verify prompt includes.
 export const VERIFY_ABLATIONS = Object.fromEntries(
-  Object.entries(ABLATIONS).filter(([, cuts]) => cuts.every(({ file }) => SKILL_FILES.includes(file))),
+  Object.entries({ ...ABLATIONS, ...VERIFY_ONLY_ABLATIONS }).filter(([, cuts]) =>
+    cuts.every(({ file }) => SKILL_FILES.includes(file)),
+  ),
 );
 
 const requirementText = (item) =>

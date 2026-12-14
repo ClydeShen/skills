@@ -39,7 +39,7 @@ Use each term with this meaning only.
 - **Approval level, take effect:** each change is **allow**, **review** or **ask**, as the [approval table](assets/approval.md) defines. A review change takes effect when the user keeps it in the **diff review**; until then it is a proposal that Git can undo.
 - **Origin, Derived from:** where a rule natively comes from (a lesson, a decision, a component or an outside party), and the rules it follows from. Follow `Derived from` to find a rule's root and what changes with it. Defined in the [registry format](assets/registry.md) and the [INTENT format](references/intent-format.md).
 - **Signal, lesson, state, rung:** defined in [capture](assets/capture.md), the [lesson loop](assets/lesson-loop.md) and the [decision order](assets/maintain.md#decision-order).
-- **Interpretable context:** an agent tells what to skip from the path, the file name or a router, before it opens a file. Read [interpretable context](references/interpretable-context.md) when you write or check a router.
+- **Interpretable context:** an agent tells what to skip from the path, the file name or a router, before it opens a file. Read [interpretable context](references/interpretable-context.md) when you write or check a router, or judge names and places.
 - **Registry:** `harness/registry.md`. It has one entry per rule, check and policy, for people who later change or remove it. It records; it does not state rule text.
 
 ## Rules for every action
@@ -84,6 +84,7 @@ Report in the user's language.
 
 - **Done:** each change and its evidence
 - **Not done:** each gap, failure and check that did not run
-- **Your action:** each decision or step that needs the user. A transition notice follows [capture](assets/capture.md#tell-people).
+- **Your action:** each decision or step that needs the user
+- **Last line, only when one is due:** the notice from [capture](assets/capture.md#tell-people), alone, with nothing after it
 
 If the action is incomplete and the work will continue in another session, write a handoff document for another agent. Use at most five points: where the work stands, each open thread with one state, the problems that keep returning, the next step, and links to tickets, decisions, commits and diffs instead of copies. Leave out secrets and personal data. Exclude the handoff from version control. For another person or device, put it in the shared tracker.

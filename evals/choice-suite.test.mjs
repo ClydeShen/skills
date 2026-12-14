@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkCases, gradeChoices } from './choice-suite.mjs';
+import { checkCases, gradeChoices, readObject } from './choice-suite.mjs';
 
 const fields = { action: { stop: 'stop', go: 'continue' }, files: { none: 'no change', some: 'a change' } };
 const grade = (result, expected) => gradeChoices(JSON.stringify(result), fields, expected).pass;
@@ -11,6 +11,11 @@ test('choices must match, and fields without an expected value must still be val
   assert.equal(grade({ action: 'go', files: 'some', explanation: 'A reason.' }, expected), false);
   assert.equal(grade({ action: 'stop', files: 'other', explanation: 'A reason.' }, expected), false);
   assert.equal(grade({ action: 'stop', files: 'some', explanation: ' ' }, expected), false);
+});
+
+test('text or a fence around the object does not change the grade', () => {
+  assert.deepEqual(readObject('I chose {this}.\n```json\n{"a": {"b": 1}}\n```\nDone.'), { a: { b: 1 } });
+  assert.equal(readObject('no object'), undefined);
 });
 
 test('invalid output is rejected', () => {

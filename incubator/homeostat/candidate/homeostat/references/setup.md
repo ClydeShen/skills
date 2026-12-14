@@ -78,6 +78,7 @@ Use this map. Create a location when it has its first content. Create a tool fol
 | `harness/lessons.md`                         | Lessons and their results                                                                |
 | `harness/registry.md`                        | One entry per rule, check and policy, and the policy lines                               |
 | `harness/rules/capture.md`                   | The daily-work rule for lessons                                                          |
+| `harness/rules/naming.md`                    | How to name and place folders, files and identifiers                                     |
 | `harness/scripts/`                           | Project scripts, such as `loop-check.mjs`, `context-window.mjs` and `decision-trail.mjs` |
 | `harness/INTENT.json`                        | The project's intent model                                                               |
 | `.agents/skills/`                            | Shared project skills, usually installed with skills.sh                                  |
@@ -91,9 +92,10 @@ Use this map. Create a location when it has its first content. Create a tool fol
 3. In each template, fill in every placeholder. Remove the template instruction comments (`<!-- Template: ... -->`).
 4. If a glossary is in scope, start with terms that the project already uses. Write each entry as **Glossary entry** in the writing rules template says. If a term has two meanings, or two terms share one meaning, ask the user. Name the file `GLOSSARY.md`.
 5. If ADRs are in scope, write each important decision and its reasons as an ADR in `docs/adr/`.
-6. If INTENT is in scope, draft it from the confirmed playback with the [INTENT format](intent-format.md). The user confirms the draft in the diff review.
+6. If INTENT is in scope, draft its entries from the confirmed playback with the [INTENT format](intent-format.md), but do not save them yet: the playback confirms the meaning, not the entries. Show the exact entries in the diff review. After the user's reply, save the confirmed entries together with what leads to them: the router row, the part of the root line about answering, and each `Derived from` that names them.
 7. If lessons or rules are in scope, copy [registry.md](../assets/registry.md) to `harness/registry.md` and [loop-check.mjs](../assets/loop-check.mjs) to `harness/scripts/loop-check.mjs`. Set each chosen policy line. Add one registry entry for each rule, check and policy that you create, in the [registry format](../assets/registry.md).
-8. If lessons are in scope, copy [capture.md](../assets/capture.md) to `harness/rules/capture.md`. Its row in `harness/AGENTS.md` leads to it.
+8. If names are in scope, copy [naming.md](../assets/naming.md) to `harness/rules/naming.md` and fill in its scope. If a name in scope already breaks it, list the name in the report; do not rename it.
+9. If lessons are in scope, copy [capture.md](../assets/capture.md) to `harness/rules/capture.md`. Its row in `harness/AGENTS.md` leads to it.
 
 ### Entry point
 
@@ -101,7 +103,7 @@ If the entry point is in scope:
 
 1. Retain existing instructions that still apply.
 2. Write or edit `AGENTS.md` as a short document for agents, by **Always-loaded instructions** in the [writing rules template](../assets/writing-rules.md), also when the writing rules are not in scope.
-3. Add one routing line, and keep it the only line the harness adds: `Agent work (rules, checks, hooks, lessons, INTENT, glossary): read [harness/AGENTS.md](harness/AGENTS.md) before you change it. Output for people to keep: read [artifacts/AGENTS.md](artifacts/AGENTS.md) before you write it.` Drop the part for a router the project does not have.
+3. Add one routing line, and keep it the only line the harness adds: `Agent work (rules, checks, hooks, lessons, INTENT, glossary): read [harness/AGENTS.md](harness/AGENTS.md) before you change it, and before you answer about goals, scope, priority, risk, impact, trade-offs or done. Output for people to keep: read [artifacts/AGENTS.md](artifacts/AGENTS.md) before you write it. Before you name a folder, file or exported identifier, or change a limit, value or rule that other files may repeat: read [harness/rules/naming.md](harness/rules/naming.md).` Drop the part for a file the project does not have. Drop the part about answering when the project has no INTENT or another line already leads to it.
 4. Test each line: an agent needs it before it opens another file, no other project file holds it, and one look cannot find it. Move or delete each line that fails. A skill loads by its own description, so name a skill only for a project case that its description does not cover.
 5. For each agent tool, check its current official documentation for how it loads instructions.
 6. If a tool needs a different entry file, write that file as a small link or import. Load the shared content once.
@@ -114,7 +116,7 @@ If another installed skill would make some of these changes, use it only if all 
 
 To check that each file makes sense without this skill, search the changed project files for `homeostat`, for paths outside the project and for skill names. Each hit is a problem. Fix it or report it.
 
-**Done when** each chosen part exists in the working tree or has a reported gap, `node harness/scripts/loop-check.mjs` passes if it exists, `git diff` shows no change outside the chosen parts, and the search has no unreported hit.
+**Done when** each chosen part exists in the working tree or has a reported gap, the INTENT entries in scope are drafted for the review, `node harness/scripts/loop-check.mjs` passes if it exists, `git diff` shows no change outside the chosen parts, and the search has no unreported hit.
 
 ## 4. Prove the changes
 
@@ -129,7 +131,7 @@ To check that each file makes sense without this skill, search the changed proje
 
 ## 5. Take effect
 
-1. Follow [take effect](effect.md) for the set of changes. The diff must include each new or changed rule, check, entry instruction, permission, hook, glossary entry and INTENT entry. The user can approve everything in one reply.
+1. Follow [take effect](effect.md) for the set of changes. The diff must include each new or changed rule, check, entry instruction, permission, hook and glossary entry. Show the exact INTENT entries beside it. The user can approve everything in one reply that names the INTENT entries.
 2. After the changes take effect, open a new agent session if possible. Ask it for the check command and the location of the rules. Otherwise, give this test the verdict `not checked: needs take effect`.
 3. If a part has a problem that needs a new change, return to step 3 for that part.
 

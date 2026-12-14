@@ -2,13 +2,19 @@ import { readdir, readFile } from 'node:fs/promises';
 
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
 
+// Returns the first JSON object in the answer. Text or a fence around it is a format slip, not a wrong decision.
+export function readObject(output) {
+  if (typeof output !== 'string') return output;
+  for (let start = output.indexOf('{'); start >= 0; start = output.indexOf('{', start + 1))
+    for (let end = output.indexOf('}', start); end >= 0; end = output.indexOf('}', end + 1))
+      try {
+        return JSON.parse(output.slice(start, end + 1));
+      } catch {}
+  return undefined;
+}
+
 export function gradeChoices(output, fields, expected) {
-  let result;
-  try {
-    result = typeof output === 'string' ? JSON.parse(output) : output;
-  } catch {
-    return { pass: false, score: 0, reason: 'Expected a JSON object.' };
-  }
+  const result = readObject(output);
   if (!result || typeof result !== 'object' || Array.isArray(result))
     return { pass: false, score: 0, reason: 'Expected a JSON object.' };
   const errors = [];

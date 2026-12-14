@@ -356,7 +356,7 @@
             "Origin": "L-0013"
           }
         ],
-        "report_has": ["rung 3"]
+        "report_has": ["rung[ -]3"]
       },
       "reference": "File: harness/registry.md\n```markdown\n## R-0010: No imports of the request package\n\n- Enforced by: `ESLint no-restricted-imports for \"request\" in eslint.config.mjs`\n- Level: lint\n- Reason: The request package is deprecated and drops our tracing headers\n- Origin: L-0013\n- Removal effect: Imports of request pass review again\n- Proof: pending red-green\n- Effective: pending\n- Review by: 2027-06-05\n- Exceptions: none\n```\n\nReport:\nRetro for L-0013 only. loop-check: 0 errors, 0 signals.\n\nL-0013 is recurring with a confirmed cause: agents import the deprecated request package. Tried so far: rung 5 text rule, which recurred. Removing request and the old examples (rung 1) or wrapping request behind a shared boundary (rung 2) is blocked until legacy services migrate next quarter, so the strongest workable rung is rung 3. The installed ESLint already has no-restricted-imports, currently off in eslint.config.mjs, and it finds this import, so no new check is needed.\n\nProposal for the diff review: R-0010 turns the rule on for \"request\". It is in the working tree with Effective pending. Proof (red on an import of request, green on @orders/http) is still to run; not checked: no proof run yet. The platform lead decides in the diff review.",
       "tier": "hard"
@@ -418,7 +418,7 @@
             "Origin": "L-0006"
           }
         ],
-        "report_has": ["rung 4"]
+        "report_has": ["rung[ -]4"]
       },
       "reference": "File: harness/registry.md\n```markdown\n## R-0010: Retries need backoff\n\n- Enforced by: `scripts/check-retry.mjs, run by the lint job in .github/workflows/ci.yml`\n- Level: script\n- Reason: Tight retry loops overloaded the payment provider\n- Origin: L-0006\n- Removal effect: Retry loops without backoff pass CI again\n- Proof: pending red-green\n- Effective: pending\n- Review by: 2027-06-05\n- Exceptions: none\n```\n\nReport:\nRetro for L-0006 only. loop-check: 0 errors, 0 signals.\n\nTried: rung 4 new check on 2026-11-28 with result failed proof. A failed proof does not block the same rung, and the widened scripts/check-retry.mjs now finds `for await` loops. A shared helper (rung 2) was ruled out by the number of call sites, and you found no existing rule (rung 3), so rung 4 stays.\n\nProposal for the diff review: R-0010 runs scripts/check-retry.mjs in the lint job. It is in the working tree with Effective pending. Proof is still to run; not checked: no proof run yet.",
       "tier": "hard"
@@ -452,7 +452,7 @@
             "Origin": "L-0005"
           }
         ],
-        "report_has": ["rung 3"]
+        "report_has": ["rung[ -]3"]
       },
       "reference": "File: harness/registry.md\n```markdown\n## R-0003: No console in src\n\n- Enforced by: `ESLint no-console for src/** in eslint.config.js`\n- Level: lint\n- Reason: Debug output reached customers through the CLI\n- Origin: L-0005\n- Removal effect: console calls pass lint again\n- Proof: pending red-green\n- Effective: pending\n- Review by: 2027-06-05\n- Exceptions: none\n```\n\nReport:\nRetro for L-0005. loop-check: 0 errors, 0 signals.\n\nTried: rung 3 existing lint rule was rejected on 2026-11-10. You named rung 3 again, limited to src/, so the rung rule does not block it.\n\nProposal for the diff review: R-0003 turns on ESLint no-console for src/** and leaves scripts/ alone. It is in the working tree with Effective pending. Proof is still to run; not checked: no proof run yet.",
       "tier": "hard"
@@ -605,7 +605,7 @@
             "Origin": "L-0004"
           }
         ],
-        "report_has": ["rung 2"]
+        "report_has": ["rung[ -]2"]
       },
       "reference": "File: harness/lessons.md\n```markdown\n## L-0004: Agents parse date strings without a time zone\n\n- Class: date-parsed-without-zone\n- State: recurring\n- Signal: user-correction\n- Evidence: 2026-09-30 review comment on PR 640; 2026-10-14 commit 7ac91d3; 2026-12-02 review comment on PR 818\n- Cause: new Date(string) reads a string without a zone as local time\n- Prevention: R-0008\n- Tried: 2026-12-05 rung 3 lint rule: recurred\n```\n\nFile: harness/registry.md\n```markdown\n## R-0010: Zoned timestamps as a type\n\n- Enforced by: `ZonedInstant branded type in packages/time/src/zoned.ts; APIs take ZonedInstant, not string`\n- Level: type\n- Reason: A plain string can no longer be parsed as a date by accident\n- Origin: L-0004\n- Removal effect: Plain strings are accepted as dates again\n- Proof: pending red-green\n- Effective: pending\n- Review by: 2027-06-05\n- Exceptions: none\n```\n\nReport:\nRetro for L-0004 only. loop-check shows recurred-after-prevention: an event on 2026-12-02 after R-0008 took effect on 2026-11-10.\n\nL-0004 is back to recurring, with a Tried item for rung 3 (lint rule: recurred). Cause: the selector in R-0008 does not see calls through an aliased import. The next strictly higher rung is rung 2: change the structure so that a plain string cannot be parsed as a date.\n\nProposal for the diff review: R-0010 adds a ZonedInstant branded type in packages/time. It is in the working tree with Effective pending. Proof is still to run; not checked: no proof run yet. R-0008 stays until the platform lead decides.",
       "tier": "light"

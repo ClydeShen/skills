@@ -354,7 +354,47 @@ function buildContract() {
 
 // Slim-context ablations: the candidate text with one group of exact passages removed, or reverted to
 // their earlier wording (`with`). A passage not found exactly once fails loudly, never as a silent no-op.
-export const ABLATIONS = {};
+export const ABLATIONS = {
+  // The text before the link rule: no inferred links, no guidance on an `isolated` warning.
+  'cut-links': [
+    {
+      file: 'references/update.md',
+      text: 'For each drafted or related intent that has no problem and no link to another intent, infer the link the sources support, or say that it stands alone. List inferred links beside the edit, not inside it, each marked **inferred** with its reason.\n\n',
+    },
+    {
+      file: 'references/update.md',
+      text: '3. The confirmation also covers the listed links, except those the user strikes. Save an accepted link as `endorsed`.\n',
+    },
+    {
+      file: 'references/intent-check.md',
+      text: ' An `isolated` warning does not make the entry unreliable: propose only a link the sources support, never add an entry to clear the warning, and do not ask again about an intent that stands alone.',
+    },
+  ],
+  // The text before the question test: ask only when the answer unblocks a step.
+  'cut-question-test': [
+    {
+      file: 'SKILL.md',
+      text: ' Before you ask, name the step that the answer would unblock. If there is none, do the work and give your view as a recommendation, not a question. An instruction to undo, stop or reword something is complete: do it, and neither ask for a reason nor record one.',
+    },
+  ],
+};
+
+// Passages that only the verify path reads, kept here so both suites share one form.
+export const VERIFY_ONLY_ABLATIONS = {
+  // The verdict list before it separated a recorded broken assumption from newer evidence and inferred benefits.
+  'old-verdict-rule': [
+    {
+      file: 'references/use.md',
+      text: 'relies on an assumption whose recorded state is `broken` or undoes',
+      with: 'relies on a `broken` assumption or undoes',
+    },
+    {
+      file: 'references/use.md',
+      text: 'it serves no recorded intent, where a benefit you only inferred does not count as one; it relies on an entry that is stale or that newer evidence contradicts; or it meets',
+      with: 'it serves no recorded intent, relies on an entry that is stale or contradicted by newer evidence, or meets',
+    },
+  ],
+};
 
 export async function readSkillText(cuts = [], label = 'cut') {
   const root = new URL('../candidate/intent-modeling/', import.meta.url);

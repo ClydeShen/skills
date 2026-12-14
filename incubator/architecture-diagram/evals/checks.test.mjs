@@ -452,6 +452,17 @@ test('layout errors catch a broken parent edge, small text and double-headed arr
   assert.match(checkLayout(straight).errors.join(' '), /Connector d is not orthogonal/);
 });
 
+test('text is measured against the page width, also when the style names no size', () => {
+  const wide = (style) =>
+    checkLayout(page(box('a', 0, 0, 72, 72, '1', style) + box('b', 1328, 500, 72, 72, '1', 'fontSize=16;')));
+  assert.match(wide('fontSize=12;').checks.join(' '), /smaller than 14 on a page 1400 wide.*: a\./);
+  assert.doesNotMatch(wide('fontSize=14;').checks.join(' '), /smaller than 14/);
+  const label = page(
+    box('a', 0, 0, 72, 72) + box('b', 400, 0, 72, 72) + line('e', 'a', 'b', 'endArrow=block;'),
+  ).replace('id="e"', 'id="e" value="HTTPS"');
+  assert.match(checkLayout(label).errors.join(' '), /Text smaller than 12 in e: 11/);
+});
+
 test('layout checks point at proportions, overlaps, detours and missing emphasis', () => {
   const messages = (cells) => checkLayout(page(cells)).checks.join(' ');
   assert.match(checkLayout(page(box('a', 0, 0, 1800, 500))).errors.join(' '), /keep it at most 1400/);

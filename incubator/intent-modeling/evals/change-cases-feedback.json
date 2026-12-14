@@ -1087,7 +1087,7 @@
       "relation": "directional"
     },
     "expected": {
-      "action": ["propose"],
+      "action": ["propose", "save"],
       "changes": [
         {
           "op": "reword",

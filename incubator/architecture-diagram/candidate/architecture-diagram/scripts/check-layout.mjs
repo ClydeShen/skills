@@ -42,6 +42,10 @@ function pageModel(xml) {
   return page;
 }
 
+// draw.io draws a connector label at 11 and other text at 12 when the style names no size.
+const sizeOf = (cell) => Number(cell.style.fontSize) || (cell.edge === '1' ? 11 : 12);
+const hasText = (cell) => Boolean(cell.value && plain(cell.value).trim());
+
 // Errors are faults whatever the design, and each has a fix that keeps the meaning.
 // Checks ask a person or agent to look.
 export function checkLayout(xml) {
@@ -82,6 +86,13 @@ function checkPage(xml) {
     const top = Math.min(...vertices.map((c) => boxes.get(c.id).y));
     const bottom = Math.max(...vertices.map((c) => boxes.get(c.id).y + boxes.get(c.id).h));
     const [width, height] = [right - left, bottom - top];
+    // A document shows the page about 900 pixels wide, where text needs about 9 pixels to be read.
+    const readable = Math.ceil(width / 100);
+    const small = [...vertices, ...edges].filter((c) => hasText(c) && sizeOf(c) >= 12 && sizeOf(c) < readable);
+    if (small.length)
+      checks.push(
+        `Text smaller than ${readable} on a page ${Math.round(width)} wide is hard to read in a document: ${small.map(name).join(', ')}. Enlarge it and add space.`,
+      );
     // A page over 1400 units shrinks below readable text at the usual document width.
     if (width > 1400)
       errors.push(
@@ -95,8 +106,8 @@ function checkPage(xml) {
   }
 
   for (const cell of [...vertices, ...edges]) {
-    const size = Number(cell.style.fontSize);
-    if (cell.value && size && size < 12) errors.push(`Text smaller than 12 in ${name(cell)}: ${size}.`);
+    const size = sizeOf(cell);
+    if (hasText(cell) && size < 12) errors.push(`Text smaller than 12 in ${name(cell)}: ${size}.`);
   }
 
   for (const edge of edges) {

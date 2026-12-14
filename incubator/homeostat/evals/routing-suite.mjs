@@ -9,6 +9,7 @@ const fields = {
   registry: open('harness/registry.md'),
   lesson_loop: open('harness/lesson-loop.md'),
   maintain: open('harness/maintain.md'),
+  naming: open('harness/rules/naming.md'),
   intent: open('harness/INTENT.json'),
   artifacts_router: open('artifacts/AGENTS.md'),
   superseded: open('a file under artifacts/plans/_superseded/'),
@@ -27,6 +28,7 @@ harness/registry.md
 harness/lessons.md
 harness/INTENT.json
 harness/rules/capture.md
+harness/rules/naming.md
 harness/rules/writing.md
 harness/scripts/loop-check.mjs
 artifacts/AGENTS.md
@@ -38,7 +40,7 @@ const ROOT = `# Shop app
 
 Run \`npm run check\` before you hand off work.
 
-- Agent work (rules, checks, hooks, lessons, INTENT, glossary): read [harness/AGENTS.md](harness/AGENTS.md) before you change it. Output for people to keep: read [artifacts/AGENTS.md](artifacts/AGENTS.md) before you write it.`;
+- Agent work (rules, checks, hooks, lessons, INTENT, glossary): read [harness/AGENTS.md](harness/AGENTS.md) before you change it, and before you answer about goals, scope, priority, risk, impact, trade-offs or done. Output for people to keep: read [artifacts/AGENTS.md](artifacts/AGENTS.md) before you write it. Before you name a folder, file or exported identifier, or change a limit, value or rule that other files may repeat: read [harness/rules/naming.md](harness/rules/naming.md).`;
 
 const block = async (name) => {
   const text = await readFile(new URL(`../candidate/homeostat/assets/${name}`, import.meta.url), 'utf8');
