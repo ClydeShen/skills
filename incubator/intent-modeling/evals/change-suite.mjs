@@ -354,7 +354,23 @@ function buildContract() {
 
 // Slim-context ablations: the candidate text with one group of exact passages removed, or reverted to
 // their earlier wording (`with`). A passage not found exactly once fails loudly, never as a silent no-op.
-export const ABLATIONS = {};
+export const ABLATIONS = {
+  // The text before the link rule: no inferred links, no guidance on an `isolated` warning.
+  'cut-links': [
+    {
+      file: 'references/update.md',
+      text: 'For each drafted or related intent that has no problem and no link to another intent, infer the link the sources support, or say that it stands alone. List inferred links beside the edit, not inside it, each marked **inferred** with its reason.\n\n',
+    },
+    {
+      file: 'references/update.md',
+      text: '3. The confirmation also covers the listed links, except those the user strikes. Save an accepted link as `endorsed`.\n',
+    },
+    {
+      file: 'references/intent-check.md',
+      text: ' An `isolated` warning does not make the entry unreliable: propose only a link the sources support, never add an entry to clear the warning, and do not ask again about an intent that stands alone.',
+    },
+  ],
+};
 
 export async function readSkillText(cuts = [], label = 'cut') {
   const root = new URL('../candidate/intent-modeling/', import.meta.url);

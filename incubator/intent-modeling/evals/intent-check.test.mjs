@@ -409,6 +409,27 @@ test('warnings', () => {
   warnsWith(example, /exceed the budget of 3/, '--budget', '3');
 });
 
+test('an intent without a problem or a contribution link is isolated', () => {
+  const isolated = (fn) =>
+    check(mutate(fn))
+      .warnings.filter((line) => /^isolated:/.test(line[2]))
+      .map((line) => line[1]);
+  assert.deepEqual(
+    isolated(() => {}),
+    [],
+  );
+  // The linked goal loses its problem but stays exempt, because another intent contributes to it.
+  assert.deepEqual(
+    isolated((d) => delete d.intents[0].addresses),
+    [],
+  );
+  assert.deepEqual(
+    isolated((d) => delete d.intents[1].contributesTo),
+    ['intents/intent-customers-self-check'],
+  );
+  assert.equal(check(mutate((d) => delete d.intents[1].contributesTo)).status, 0);
+});
+
 const query = (...terms) => {
   const result = run('query', write(example), ...terms);
   assert.equal(result.status, 0, result.stderr);

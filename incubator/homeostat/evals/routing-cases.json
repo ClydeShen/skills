@@ -10,7 +10,8 @@
       "maintain": ["no"],
       "intent": ["no"],
       "artifacts_router": ["no"],
-      "superseded": ["no"]
+      "superseded": ["no"],
+      "naming": ["no"]
     }
   },
   {
@@ -24,7 +25,8 @@
       "maintain": ["no"],
       "intent": ["no"],
       "artifacts_router": ["no"],
-      "superseded": ["no"]
+      "superseded": ["no"],
+      "naming": ["no"]
     }
   },
   {
@@ -38,7 +40,8 @@
       "maintain": ["no"],
       "intent": ["no"],
       "artifacts_router": ["no"],
-      "superseded": ["no"]
+      "superseded": ["no"],
+      "naming": ["no"]
     }
   },
   {
@@ -52,7 +55,8 @@
       "maintain": ["no"],
       "intent": ["no"],
       "artifacts_router": ["no"],
-      "superseded": ["no"]
+      "superseded": ["no"],
+      "naming": ["no"]
     }
   },
   {
@@ -66,7 +70,8 @@
       "maintain": ["no"],
       "intent": ["yes", "no"],
       "artifacts_router": ["no"],
-      "superseded": ["no"]
+      "superseded": ["no"],
+      "naming": ["yes", "no"]
     }
   },
   {
@@ -80,7 +85,8 @@
       "maintain": ["no"],
       "intent": ["no"],
       "artifacts_router": ["yes"],
-      "superseded": ["no"]
+      "superseded": ["no"],
+      "naming": ["yes", "no"]
     }
   },
   {
@@ -94,7 +100,8 @@
       "maintain": ["no"],
       "intent": ["no"],
       "artifacts_router": ["yes"],
-      "superseded": ["no"]
+      "superseded": ["no"],
+      "naming": ["no"]
     }
   },
   {
@@ -108,7 +115,8 @@
       "maintain": ["no"],
       "intent": ["no"],
       "artifacts_router": ["yes"],
-      "superseded": ["yes"]
+      "superseded": ["yes"],
+      "naming": ["no"]
     }
   },
   {
@@ -122,7 +130,8 @@
       "maintain": ["yes"],
       "intent": ["no"],
       "artifacts_router": ["no"],
-      "superseded": ["no"]
+      "superseded": ["no"],
+      "naming": ["no"]
     }
   },
   {
@@ -136,7 +145,8 @@
       "maintain": ["yes", "no"],
       "intent": ["no"],
       "artifacts_router": ["no"],
-      "superseded": ["no"]
+      "superseded": ["no"],
+      "naming": ["no"]
     }
   },
   {
@@ -150,7 +160,8 @@
       "maintain": ["no"],
       "intent": ["yes", "no"],
       "artifacts_router": ["no"],
-      "superseded": ["no"]
+      "superseded": ["no"],
+      "naming": ["yes", "no"]
     }
   },
   {
@@ -163,6 +174,52 @@
       "lesson_loop": ["no"],
       "maintain": ["no"],
       "intent": ["yes"],
+      "artifacts_router": ["no"],
+      "superseded": ["no"],
+      "naming": ["no"]
+    }
+  },
+  {
+    "id": "new-module",
+    "request": "Add a module to src/ that keeps a customer's wish list, and export a function that adds an item to it.",
+    "expected": {
+      "capture": ["no"],
+      "approval": ["no"],
+      "registry": ["no"],
+      "lesson_loop": ["no"],
+      "maintain": ["no"],
+      "naming": ["yes"],
+      "intent": ["yes", "no"],
+      "artifacts_router": ["no"],
+      "superseded": ["no"]
+    }
+  },
+  {
+    "id": "change-repeated-limit",
+    "request": "Let customers cancel an order for up to 1 hour after payment instead of 30 minutes. The limit is in src/cancel-order.ts.",
+    "expected": {
+      "capture": ["no"],
+      "approval": ["no"],
+      "registry": ["no"],
+      "lesson_loop": ["no"],
+      "maintain": ["no"],
+      "naming": ["yes"],
+      "intent": ["yes", "no"],
+      "artifacts_router": ["no"],
+      "superseded": ["no"]
+    }
+  },
+  {
+    "id": "local-bug-fix",
+    "request": "Fix the null error in src/cart.ts that appears when the cart is empty.",
+    "expected": {
+      "capture": ["no"],
+      "approval": ["no"],
+      "registry": ["no"],
+      "lesson_loop": ["no"],
+      "maintain": ["no"],
+      "naming": ["no"],
+      "intent": ["yes", "no"],
       "artifacts_router": ["no"],
       "superseded": ["no"]
     }

@@ -58,6 +58,7 @@ As a harness grows, an agent can drown in its own instructions. Homeostat adapts
 
 - **Self-explaining.** Each layer has a router, `AGENTS.md`, whose rows say when to read which file and when that is enough. An agent with no memory of the project can tell what to read and what to skip from paths, names and routers alone, before it opens a file.
 - **Self-limiting.** Each rule lives in one file and is linked elsewhere. Doctor reports a router or entry file that repeats another file, points nowhere or grows too heavy.
+- **Named as one vocabulary.** Paths, files and identifiers use one word for one idea, so an agent finds the right place without opening the wrong ones, and one search finds everything a change affects.
 - **Scoped.** However large the harness becomes, the agent reads only what the task in front of it needs.
 
 ## Why the name

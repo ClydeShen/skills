@@ -84,6 +84,18 @@ The unprompted scenarios pasted INTENT into the prompt, so they never tested whe
 
 Report `model-2026-12-10T19-48-44-462Z`, with file lists of 28–35 entries. A first run with 7–9 files (`…T19-45-39-324Z`) hit a ceiling: without either, 10/12, since a file named `INTENT.json` stands out in a short list. Either the installed line or the listed skill alone makes the agent consult INTENT; the line is the cheaper of the two and works without the skill.
 
+### Linked intents (2026-12-14)
+
+Plan [0015](../../research/harness/agent-driven-delivery/0015-intent-modeling-and-homeostat-need-linked-intents-and-one-confirmation-rule.md), part A. `check` now warns about an `isolated` intent, and three short passages say what to do with it: infer only a link the sources support, list it beside the edit marked **inferred**, and never add an entry to clear the warning. All runs used `z-ai/glm-5.3-flash` with `--cache off`.
+
+- **The warning finds the links.** [flat-suite.mjs](./evals/flat-suite.mjs) shows an existing INTENT without links, anonymized from the trial project, and asks whether it is in good shape. With the warning, 10 of 10 answers proposed the links; without it, 5 of 10 (`model-2026-12-14T05-07-10-468Z`). The warning alone made 4 of 5 answers add a problem that no source names.
+- **The text keeps the links honest.** A pass needs the link, the mark **inferred** and no invented problem. The final text passed 9/10 and 7/10, the old text with the same warning 3/10 and 1/10 (`…T05-18-16-820Z`, `…T05-29-55-237Z`). The first run was scored again after the mark became part of the pass; the second was fresh, with the keep rule set before it.
+- **Wordings dropped:** the first, longer text (6/10) and the sentence in `intent-check.md` alone (5/10 against 3/10, `…T05-24-12-413Z`).
+- **No effect on a rebuild from sources:** the longer text proposed 14 of 15 right links, the old text 13 of 15, counted by the author (`…T05-00-38-263Z`). That comparison cannot tell the texts apart, so it was not kept. The plan's keep rule named this comparison; the flat model replaced it because it is the failure the trial showed.
+- **Change suite:** no regression shown. The final text passed 31 of 49 cases and the old text 29 (12 against 10 discordant cases; `…T05-38-18-745Z`); false-edit rate 16% against 22%, extra-question rate 12% against 16%. Answers that broke the question bound were 11 against 7, above the 4 to 9 of earlier runs: watch it in the next round.
+- **Case count stays flat:** with the owner's approval, the flat model replaces the change case `p-angry-user-demands-agreement`, which passed 16/20 without the skill and 21/25 with it. The change suite now has 48 cases; its earlier scores are out of 49.
+- Limits: one model, one project, single-turn answers. Real agents are the owner's trial.
+
 ### Regression checks after the use path (2026-12-10)
 
 - **Trigger** (`npm run eval:trigger -- --skill intent-modeling --agent claude`): the new description first scored 9/10; it pulled in the `grill-plan` near miss (`…T05-52-47-296Z`). With "in a project that keeps INTENT" moved before the list of question kinds, 10/10 (`…T05-55-08-617Z`). Earlier runs showed this near miss is flaky (6 of 8 stayed off).

@@ -11,12 +11,14 @@ Written 2026-12-14. Reply to the owner in Chinese; repository content stays in E
 
 Not scheduled: `to-epic` (draft) and `meta-thinking` (internal, its effect against no skill is not measured). The assistant proposed to do them last, `to-epic` first; the owner has not decided.
 
-## 1. Plan 0015: start here
+## 1. Plan 0015 and names: implemented, in a PR
 
-- The owner answered both questions of the plan; the answers are in its "Owner answers" section. Do not ask them again.
-- Branch: `work/linked-intents`, already checked out, on `origin/main` at `e690001` (PR #84, the shared evaluation code). It holds only this file and the plan.
-- First step: draft the exact wording of A1, A2 and B1 to B4, and show it to the owner. **The owner decides** before any skill file changes.
-- Read first: the plan, `incubator/intent-modeling/evaluation.md` (ablation round 3), memory `intent-model-purpose-is-prediction`, `skill-owns-its-trigger-timing`, `eval-size-stays-flat`, `review-before-commit`.
+- Branch `work/linked-intents`, on `origin/main` at `e690001`. The plan's section "Result, 2026-12-14" says what was built and where it differs from the proposal. The evidence is in the two `evaluation.md` files.
+- The owner approved the commit and the PR on 2026-12-14, and the swap of the change case `p-angry-user-demands-agreement` for the flat-model case, which is done. **The owner decides** the merge.
+- **The owner runs** the Claude Code and Codex trials, in the three modes of the plan: homeostat alone, intent-modeling alone, both in either order.
+- Do not tune the link wording again without a new failure: five runs settled it.
+- **Also on this branch: names and places in homeostat** (owner, 2026-12-14). Folders, paths, files and identifiers are designed as one vocabulary: down to find the place, across to find each reference. The rules are in `assets/naming.md`; the result and what was dropped are in homeostat's `evaluation.md`. The owner's trial should check that an agent really searches for and updates every reference.
+- Before the release, rerun homeostat's work suite and intent-modeling's change and verify suites with a no-skill condition: their latest scores are below earlier ones (work 60/66 to 44–48/66) and the cause is unknown. The owner agreed (2026-12-14).
 
 ## 2. architecture-diagram
 
@@ -83,11 +85,11 @@ Tools in the ignored `evals/.local/case-design/`: `table.mjs <run> table`, `tabl
 
 ## Git state
 
-- `work/linked-intents` is the current branch: `e690001` plus the commit that holds this file. Not pushed. The working tree is clean.
+- `work/linked-intents` is the current branch: `e690001`, `91d0f27` and the commit that holds this file, plan 0015 and the naming rules. Pushed, with an open PR to `main`. The working tree is clean after that commit.
 - `work/tech-humanizer-rework` (`f6c6b1a`) holds all tech-humanizer work, merged with `origin/main`. Nothing is uncommitted. Its commit `e2206fd` is a checkpoint of the skill rewrite (round 6 text), the redesigned cases and the calibration: **the owner has not approved the skill text yet**. It is **local only**; `origin/work/tech-humanizer-rework` is an old copy from before a rebase. Switch to this branch for item 4. This file replaces the older `HANDOFF.md` there.
 - Merged branches and the extra worktree are removed. No stash.
 - Local only, not in Git: run results and tools in `evals/.local/`, and the status line hook in `.claude/settings.local.json`, which runs `evals/.local/eval-slot.mjs`.
 
 ## Working mode
 
-Opus plans and verifies. Use subagents only when the owner asks. Report briefly. During a long run, set a timer that reports progress, and do not edit case, suite or skill files.
+Opus plans and verifies. Use subagents only when the owner asks. Report briefly. During a long run, set a timer that reports progress in one line, and do not edit case, suite or skill files.

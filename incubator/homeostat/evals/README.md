@@ -8,6 +8,7 @@ The cases for the skill. The shared runner and [choice grader](../../../evals/ch
 | `cases.json`              | Ten cases about choosing an action, when changes take effect, parts in use, read-only checks, proof and work outside the skill                                                                                                                                                                                   |
 | `trigger.json`            | Cases that check when the skill starts, for `npm run eval:trigger`                                                                                                                                                                                                                                               |
 | `router-suite.mjs`        | Compares an agent's review of a draft router with and without `references/interpretable-context.md`, read at run time. Cases are in `router-cases.json`                                                                                                                                                          |
+| `naming-suite.mjs`        | Checks where an agent puts new work, what it calls it and what it searches for, without and with `assets/naming.md`, and with each section removed. `naming-suite.test.mjs` tests the grader                                                                                                                     |
 | `weight-suite.mjs`        | Compares an agent's judgment of bloated agent-facing context with and without the three references (`interpretable-context.md`, `doctor.md`, `retro.md`), read at run time. Cases are in `weight-cases.json`                                                                                                     |
 | `complexity-suite.mjs`    | Compares an agent's choices on code size and complexity (fitting limits, splitting by responsibility, baselines) with and without `references/parts.md` and `references/checklist.md`, read at run time. Cases are in `complexity-cases.json`                                                                    |
 | `loop-suite.mjs`          | Checks the lesson loop decisions: transitions, guards and notices. It also gives the model the project templates in `assets/`                                                                                                                                                                                    |
@@ -29,6 +30,7 @@ Run the synthetic replay:
 npm run eval -- --suite incubator/homeostat/evals/suite.mjs
 npm run eval -- --suite incubator/homeostat/evals/loop-suite.mjs
 npm run eval -- --suite incubator/homeostat/evals/router-suite.mjs
+npm run eval -- --suite incubator/homeostat/evals/naming-suite.mjs
 npm run eval -- --suite incubator/homeostat/evals/weight-suite.mjs
 npm run eval -- --suite incubator/homeostat/evals/complexity-suite.mjs
 npm run eval -- --suite incubator/homeostat/evals/work-suite.mjs

@@ -1,6 +1,6 @@
 # Plan: give intent-modeling linked intents, and give it and homeostat one confirmation rule
 
-Date: 2026-12-14. Status: **plan, not started**. Authority: the owner approved the direction on 2026-12-14 and first asked to start after the `tech-humanizer` rework; the same day they moved this plan ahead of the rest of that rework. The exact wording below is a proposal; show it to the owner before editing. Inspection baseline: `d84a50f` for the skills and `ec9872a` for the INTENT file of the trial project, durable-jev.
+Date: 2026-12-14. Status: **implemented in the incubator packages, not released; real-agent trials open**. Authority: the owner approved the direction on 2026-12-14 and first asked to start after the `tech-humanizer` rework; the same day they moved this plan ahead of the rest of that rework. The wording below is the proposal; the packages hold the final text, and the section Result says where it differs. Inspection baseline: `d84a50f` for the skills and `ec9872a` for the INTENT file of the trial project, durable-jev.
 
 Conclusion: the two skills are consistent in concept but not at three points where they meet, and the model that intent-modeling builds can be too flat to predict from. Part A lets the agent propose missing links between intents. Part B removes the contradictions between the skills. Both parts ship together.
 
@@ -67,6 +67,14 @@ Line numbers refer to `incubator/homeostat/candidate/homeostat/` at the baseline
 6. **Real agents.** The owner runs the Claude Code and Codex trials.
 
 Change only the incubator packages. The published snapshots change through the release sequence. Show the owner the diff and results before the PR.
+
+## Result, 2026-12-14
+
+- **A1** is implemented as proposed. It is the part that makes the agent propose the missing links.
+- **A2** is three short passages instead of the proposed text. The longer text did not raise right links on a rebuild from sources (14 of 15 against 13 of 15), so the owner asked to keep only what works. On an existing flat model, the short text keeps the links marked **inferred** and free of invented problems ([evaluation](../../../incubator/intent-modeling/evaluation.md#linked-intents-2026-12-14)).
+- **B1** keeps setup at two decisions: the diff review shows the exact INTENT entries, and they are saved after the reply, together with the router row and the links that name them.
+- **B2, B3 and B4** are implemented as proposed ([evaluation](../../../incubator/homeostat/evaluation.md)).
+- **Open:** the real-agent trials (Verify, item 6), and the low-value change case that the flat-model case replaces.
 
 ## Considered and not planned
 
