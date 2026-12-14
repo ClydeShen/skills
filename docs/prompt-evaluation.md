@@ -46,6 +46,12 @@ npm run eval:model -- --resume <run-id-or-manifest> --retry-errors
 
 In a hosted workspace, prepare Node.js 24 and the network allowlist first; see [cloud environment setup](./HARNESS.md#cloud-environment-setup).
 
+### Per-skill evaluation configuration
+
+Every incubator skill sets its NVIDIA models in `incubator/<skill>/evals/eval-config.json`, checked against [`evals/eval-config.schema.json`](../evals/eval-config.schema.json). `nvidia.generation` holds the model, `reasoning_effort`, `max_tokens`, `temperature` and `top_p`; `nvidia.judge` holds the same for a skill whose suite grades with a model; `unit_timeout_ms` limits one unit; `notes` records why the choice fits and when it was verified. An omitted `reasoning_effort` sends none, so the model default applies. The runner takes the skill from `--skill`, else from the suite path, and prints the models it uses. Model mode on NVIDIA fails when a skill has no file. A different model or file refuses `--resume`. One shared judge provider (`evals/judge-provider.mjs`) serves every suite, so only the configuration differs between skills. It asks again when the judge gives no usable verdict, up to three times; a unit that still has none is recorded as an error, which the retry options run again, and not as a failure. The measured reason: a judge model suited to image checks hung for minutes as a text judge, while another answered in seconds with reasoning off.
+
+`NVIDIA_MODEL`, `NVIDIA_REASONING_EFFORT`, `NVIDIA_MAX_TOKENS` and `NVIDIA_JUDGE_MODEL` apply only to suites outside a skill. Credentials, `NVIDIA_RPM` and the generic endpoint stay in `.env.evaluation`.
+
 ### NVIDIA trial endpoint
 
 Configure `NVIDIA_API_KEY` in the cloud or local environment, then run:
@@ -106,7 +112,7 @@ Clean scenario evaluation is agent-neutral: isolate the selected client's settin
 
 ## Image judge
 
-For skills whose deliverable is an image, [`evals/vision-judge.mjs`](../evals/vision-judge.mjs) provides a Promptfoo provider that reads one image and checks a list of claims against what is visible. It uses `NVIDIA_JUDGE_MODEL`, which defaults to `mistralai/mistral-large-4-1t-a52b`, so the judge differs from the generation model and never inherits its reasoning or token settings.
+For skills whose deliverable is an image, [`evals/vision-judge.mjs`](../evals/vision-judge.mjs) provides a Promptfoo provider that reads one image and checks a list of claims against what is visible. It uses the skill's `nvidia.judge` (through `createConfiguredVisionJudge`), else `NVIDIA_JUDGE_MODEL`, which defaults to `mistralai/mistral-large-4-1t-a52b`, so the judge differs from the generation model and never inherits its reasoning or token settings.
 
 A suite supplies `image_path` and `claims` as test vars. Each claim is `{ id, text, critical?, expect? }`. The judge never sees `critical` or `expect`. A `not_drawn` claim is a planted false claim: a strict majority of runs confirming it fails the case, and a lone confirmation is reported as a flag. A critical claim needs a strict majority of runs to confirm it. Give the judge neutral claim ids in shuffled order; an id such as `x-...` that reveals a planted claim inflates its accuracy. Add planted false claims for each kind of error the skill can make, such as reversed direction, wrong boundary, wrong count and wrong responsibility, so a judge that agrees with everything is caught.
 

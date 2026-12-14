@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { judgeConfig } from './lib.mjs';
 import { retryDelayMs } from './rate-limit.mjs';
 
 // Image judge: reads one image and checks a list of claims against what is visible.
@@ -239,4 +240,9 @@ export function createVisionJudgeProvider({
       return { output: JSON.stringify({ ...aggregate, model }), tokenUsage: { total: tokens } };
     },
   };
+}
+
+// The image judge with a skill's nvidia.judge settings (eval-config.json); without them the environment defaults apply.
+export function createConfiguredVisionJudge({ env = process.env, evalConfig, ...overrides } = {}) {
+  return createVisionJudgeProvider({ ...judgeConfig(env, evalConfig?.nvidia?.judge), ...overrides });
 }

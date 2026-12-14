@@ -46,6 +46,17 @@ export function groupResults(rows, labelA, labelB) {
   return cases;
 }
 
+/** A warning when either label holds cached answers: they repeat one earlier draw, not a new sample. */
+export function cacheWarning(rows, labelA, labelB) {
+  const counts = [labelA, labelB].map((label) => {
+    const own = rows.filter((row) => row.prompt_label === label);
+    return { label, cached: own.filter((row) => row.cached === true).length, runs: own.length };
+  });
+  if (counts.every(({ cached }) => cached === 0)) return null;
+  const detail = counts.map(({ label, cached, runs }) => `${label} ${cached}/${runs}`).join(', ');
+  return `WARNING: cached answers (${detail}). They repeat an earlier draw, so this is not a fair comparison; rerun with --cache off.`;
+}
+
 /** 'pass' | 'fail' | 'tie' from pass rate against 0.5. */
 export function majority({ passes, runs }) {
   if (runs === 0) return 'tie';
@@ -158,6 +169,8 @@ function main() {
   const rows = args.files.flatMap(readRows);
   const cases = groupResults(rows, args.a, args.b);
   const summary = summarize(cases, args.a, args.b, args.alpha);
+  const warning = cacheWarning(rows, args.a, args.b);
+  if (warning) console.log(`${warning}\n`);
   console.log(formatReport(summary, cases));
 }
 

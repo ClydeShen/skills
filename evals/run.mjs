@@ -3,6 +3,13 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
+  configParameters,
+  describeModels,
+  loadEvalConfig,
+  missingConfigMessage,
+  resolveSkill,
+} from './eval-config.mjs';
+import {
   armSummary,
   digest,
   evaluationCache,
@@ -11,6 +18,7 @@ import {
   parseArgs,
   parseList,
   selectByKey,
+  usesNvidia,
 } from './lib.mjs';
 import {
   aggregateStats,
@@ -65,18 +73,28 @@ async function main() {
   process.env.PROMPTFOO_DISABLE_TELEMETRY = '1';
   process.env.PROMPTFOO_DISABLE_UPDATE = '1';
   process.env.PROMPTFOO_CONFIG_DIR = resolve(local, 'promptfoo');
+  // One evaluation configuration per skill sets the NVIDIA models and parameters; the environment keeps credentials.
+  const configSkill = resolveSkill({ skill, suite: suitePath }, root);
+  const loaded = await loadEvalConfig(configSkill, root);
+  if (loaded) console.log(describeModels(loaded));
   const { createSuite } = await import(pathToFileURL(resolve(root, suitePath)).href);
   // A suite may add a summary of its results, printed after the run; Promptfoo does not receive it.
   const { summary: summarize, ...suite } = await createSuite({
     mode,
     env: process.env,
     options: { skill, agent, baseline, case: caseId, tier },
+    evalConfig: loaded?.config,
   });
   // A suite that supplies its own providers, such as the image judge or a real agent, keeps them in model mode.
   const suiteProviders = Boolean(suite.providers?.length);
   const useCache = evaluationCache({ mode, repeat, cache, suiteProviders });
   process.env.PROMPTFOO_CACHE_ENABLED = String(useCache);
-  const provider = mode === 'model' && !suiteProviders ? modelProvider(process.env, selection) : null;
+  if (mode === 'model' && !suiteProviders && configSkill && !loaded && usesNvidia(process.env, selection))
+    throw new Error(missingConfigMessage(configSkill));
+  const provider =
+    mode === 'model' && !suiteProviders
+      ? modelProvider(process.env, selection, loaded?.config.nvidia.generation)
+      : null;
   if (caseIds.length) suite.tests = selectByKey(suite.tests, (test) => test.vars?.case_id, caseIds, 'test for case ID');
   if (tier) {
     suite.tests = suite.tests.filter((test) => test.vars?.tier === tier);
@@ -123,6 +141,7 @@ async function main() {
           max_tokens: provider.config.max_tokens,
           reasoning_effort: provider.config.passthrough?.reasoning_effort,
           requests_per_minute: nvidia ? requestsPerMinute(process.env) : undefined,
+          ...(nvidia && loaded ? configParameters(loaded) : {}),
         }
       : null;
   const fingerprint = buildFingerprint({
@@ -169,6 +188,7 @@ async function main() {
   process.on('SIGINT', onSignal);
   process.on('SIGTERM', onSignal);
 
+  const unitTimeoutMs = suite.unitTimeoutMs ?? loaded?.config.unit_timeout_ms;
   const executionConfig = {
     units,
     session,
@@ -193,7 +213,7 @@ async function main() {
           cache: useCache,
           maxConcurrency: 1,
           repeat: 1,
-          ...(suite.unitTimeoutMs ? { timeoutMs: suite.unitTimeoutMs } : {}),
+          ...(unitTimeoutMs ? { timeoutMs: unitTimeoutMs } : {}),
         },
       );
       const summary = await record.toEvaluateSummary();
@@ -256,6 +276,7 @@ async function main() {
     model,
     suite_providers: suiteProviderIds,
     parameters,
+    eval_config: loaded ? { path: loaded.path, sha256: loaded.sha256 } : undefined,
     stats,
     results,
   };

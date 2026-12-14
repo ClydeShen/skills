@@ -42,13 +42,13 @@ knowledge/<topic>/<subject>.md
 incubator/README.md                  # short skill and test guide; each initiative README owns its stage
 incubator/<initiative>/README.md
 incubator/<initiative>/candidate/<skill-name>/SKILL.md
-incubator/<initiative>/evals/{README.md,suite.mjs,cases.json,trigger.json,scenarios.json}
+incubator/<initiative>/evals/{README.md,suite.mjs,eval-config.json,cases.json,trigger.json,scenarios.json}
 incubator/<initiative>/evals/{scenarios,baseline,fixtures}/
 incubator/<initiative>/evaluation.md
 incubator/<initiative>/examples/<name>/{scenario.md,diagram.drawio,diagram.png,diagram.svg,agent-report.md}
 incubator/<initiative>/poster.svg       # root README poster of a released skill
 skills/<skill-name>/SKILL.md             # generated, verified publication snapshot; formatters ignore it
-evals/{run.mjs,lib.mjs,...}
+evals/{run.mjs,lib.mjs,eval-config.schema.json,...}
 evals/.local/                         # ignored run artifacts
 harness/                             # shared repository checks and their tests
 docs/{HARNESS.md,REPOSITORY-STRUCTURE.md,DOCUMENT-FORMATS.md,...}

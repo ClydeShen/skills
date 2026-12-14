@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../evals/eval-config.schema.json",
+  "nvidia": {
+    "generation": {
+      "model": "z-ai/glm-5.3-flash",
+      "reasoning_effort": "low",
+      "max_tokens": 16384,
+      "temperature": 1,
+      "top_p": 0.95
+    },
+    "judge": {
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "reasoning_effort": "low",
+      "temperature": 0.6,
+      "max_tokens": 8192
+    }
+  },
+  "unit_timeout_ms": 300000,
+  "notes": "Generation on z-ai/glm-5.3-flash with low reasoning and a 16384-token limit: the fast regression setup used for every skill until 2026-12-12. Text rubric judge from a different family than the generator, verified 2026-12-12 on two cases: answers in seconds with reasoning_effort none, whereas mistral-large-4 hung 5-15 minutes per request. A hung request ends as a retryable timeout after 300000 ms. 2026-12-12: judge reasoning_effort none -> low and max_tokens 2048 -> 8192. With none the judge passed all four known-bad outputs in judge-suite.mjs (it described the candidate from memory); with low and the quote-each-requirement rubric it rejects 8/8 known-bad and passes 7/8 known-good, about 30 s per request."
+}

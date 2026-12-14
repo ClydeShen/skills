@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../evals/eval-config.schema.json",
+  "nvidia": {
+    "generation": {
+      "model": "z-ai/glm-5.3-flash",
+      "reasoning_effort": "low",
+      "max_tokens": 16384,
+      "temperature": 1,
+      "top_p": 0.95
+    }
+  },
+  "notes": "Generation on z-ai/glm-5.3-flash with low reasoning and a 16384-token limit: the fast regression setup used for every skill until 2026-12-12. No model judge in its suites."
+}

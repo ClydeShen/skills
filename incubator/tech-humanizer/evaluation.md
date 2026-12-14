@@ -5,8 +5,7 @@ Date: 2026-10-28. Status: deterministic checks run on a synthetic replay; no beh
 ## Entry points
 
 - Repository gate: `npm run eval -- --suite incubator/tech-humanizer/evals/suite.mjs` replays 20 cases from [cases.json](./evals/cases.json) through the shared runner. It checks the assertions and the prompt assembly. It does not evaluate a model.
-- Model run: `npm run eval -- --mode model --suite incubator/tech-humanizer/evals/suite.mjs` applies the same deterministic assertions to a configured model. See [local prompt evaluation](../../docs/prompt-evaluation.md).
-- Rubric-graded quality: `npm run eval` inside [evals/](./evals/README.md) adds an `llm-rubric` grader for meaning, terms, and voice. The shared runner does not run it.
+- Model run: `npm run eval:nvidia -- --suite incubator/tech-humanizer/evals/suite.mjs` applies the same deterministic assertions and a model-graded rubric for meaning, terms and voice, on the models in [eval-config.json](./evals/eval-config.json). See [prompt evaluation](../../docs/prompt-evaluation.md).
 
 ## Open before release
 
