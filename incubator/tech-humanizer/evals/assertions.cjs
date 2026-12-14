@@ -1,5 +1,27 @@
+const isEnvelope = (value) => value && typeof value === 'object' && !Array.isArray(value) && 'text' in value;
+
+// Format slips are not skill behavior: accept the envelope inside a code fence or surrounded by prose.
+function extractEnvelope(output) {
+  const text = output.trim();
+  try {
+    return JSON.parse(text);
+  } catch {
+    // Fall through to the embedded object.
+  }
+  const end = text.lastIndexOf('}');
+  for (let start = text.indexOf('{'); start !== -1 && start < end; start = text.indexOf('{', start + 1)) {
+    try {
+      const value = JSON.parse(text.slice(start, end + 1));
+      if (isEnvelope(value)) return value;
+    } catch {
+      // Try the next opening brace.
+    }
+  }
+  throw new Error('Expected a JSON object with text, user_profile, and project_profile fields');
+}
+
 function parseOutput(output) {
-  const value = typeof output === 'string' ? JSON.parse(output) : output;
+  const value = typeof output === 'string' ? extractEnvelope(output) : output;
   if (
     !value ||
     typeof value.text !== 'string' ||

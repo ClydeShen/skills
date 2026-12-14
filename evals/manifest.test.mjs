@@ -744,3 +744,20 @@ test('a unit that hit the evaluation timeout is a retryable timeout, and an asse
   const asserted = { ...base, error: 'Expected output to contain X', failureReason: 1, response: { output: 'Y' } };
   assert.equal(normalizeResult(asserted, digest).outcome, 'failed');
 });
+
+test('a unit the judge could not grade is an error to retry, not a failure', () => {
+  const graded = (metadata) =>
+    normalizeResult(
+      {
+        vars: { case_id: 'C1' },
+        prompt: { label: 'p', raw: 'r' },
+        success: false,
+        score: 0,
+        response: { output: 'ok' },
+        gradingResult: { pass: false, componentResults: [{ pass: true }, { pass: false, metadata }] },
+      },
+      digest,
+    );
+  assert.equal(graded({ graderError: true }).outcome, 'error');
+  assert.equal(graded({ judge_model: 'm' }).outcome, 'failed');
+});

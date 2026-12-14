@@ -156,31 +156,52 @@ function tokenLimit(env, name, fallback) {
   return maxTokens;
 }
 
-export function modelProvider(env, selection = 'auto') {
+// Whether a model-mode run with this selection and environment goes to the NVIDIA endpoint.
+export function usesNvidia(env, selection = 'auto') {
   if (!['auto', 'generic', 'nvidia'].includes(selection)) throw new Error('Unknown provider selection.');
-  const useNvidia =
-    selection === 'nvidia' || (selection === 'auto' && env.NVIDIA_API_KEY && !env.EVAL_API_BASE_URL && !env.EVAL_MODEL);
-  if (useNvidia) {
+  return (
+    selection === 'nvidia' || (selection === 'auto' && env.NVIDIA_API_KEY && !env.EVAL_API_BASE_URL && !env.EVAL_MODEL)
+  );
+}
+
+function nvidiaProvider(env, { model, effort, maxTokens, temperature = 1, topP }) {
+  return {
+    id: `openai:chat:${model}`,
+    config: {
+      apiBaseUrl: nvidiaApiBaseUrl,
+      apiKey: env.NVIDIA_API_KEY,
+      useDefaultApiKey: false,
+      temperature,
+      ...(topP === undefined ? {} : { top_p: topP }),
+      max_tokens: maxTokens,
+      // Grade only the final content: promptfoo otherwise prefixes the reasoning as "Thinking: ...".
+      showThinking: false,
+      passthrough: { stream: false, ...(effort ? { reasoning_effort: effort } : {}) },
+    },
+  };
+}
+
+// With a skill's generation settings (eval-config.json) the NVIDIA_MODEL, NVIDIA_REASONING_EFFORT and NVIDIA_MAX_TOKENS
+// environment values do not apply; credentials stay in the environment.
+export function modelProvider(env, selection = 'auto', generation) {
+  if (usesNvidia(env, selection)) {
     if (!env.NVIDIA_API_KEY) throw new Error('NVIDIA evaluation requires NVIDIA_API_KEY.');
+    if (generation) {
+      const effort = generation.reasoning_effort;
+      return nvidiaProvider(env, {
+        model: generation.model,
+        effort,
+        maxTokens: generation.max_tokens ?? (effort && effort !== 'none' ? 16384 : 4096),
+        temperature: generation.temperature ?? 1,
+        topP: generation.top_p ?? 0.95,
+      });
+    }
     const model = env.NVIDIA_MODEL || nvidiaDefaultModel;
     const effort = env.NVIDIA_REASONING_EFFORT || (model === nvidiaDefaultModel ? 'none' : undefined);
     if (effort && !['none', 'low', 'high'].includes(effort))
       throw new Error('NVIDIA_REASONING_EFFORT must be none, low, or high.');
     const maxTokens = tokenLimit(env, 'NVIDIA_MAX_TOKENS', effort && effort !== 'none' ? 16384 : 4096);
-    return {
-      id: `openai:chat:${model}`,
-      config: {
-        apiBaseUrl: nvidiaApiBaseUrl,
-        apiKey: env.NVIDIA_API_KEY,
-        useDefaultApiKey: false,
-        temperature: 1,
-        top_p: 0.95,
-        max_tokens: maxTokens,
-        // Grade only the final content: promptfoo otherwise prefixes the reasoning as "Thinking: ...".
-        showThinking: false,
-        passthrough: { stream: false, ...(effort ? { reasoning_effort: effort } : {}) },
-      },
-    };
+    return nvidiaProvider(env, { model, effort, maxTokens, topP: 0.95 });
   }
   if (!env.EVAL_MODEL || !env.EVAL_API_BASE_URL)
     throw new Error('Model mode requires EVAL_MODEL and EVAL_API_BASE_URL in .env.evaluation or the environment.');
@@ -211,23 +232,33 @@ export function modelProvider(env, selection = 'auto') {
 
 export const judgeDefaultModel = 'mistralai/mistral-large-4-1t-a52b';
 
-// Image judge settings. The judge model is separate from the generation model; it never inherits its reasoning or token settings.
-export function judgeConfig(env) {
-  const provider = modelProvider(
-    {
-      ...env,
-      NVIDIA_MODEL: env.NVIDIA_JUDGE_MODEL || judgeDefaultModel,
-      NVIDIA_REASONING_EFFORT: '',
-      NVIDIA_MAX_TOKENS: '',
-    },
-    'nvidia',
-  );
+// Judge settings. The judge model is separate from the generation model; it never inherits its reasoning or token settings.
+// `judge` is a skill's nvidia.judge from eval-config.json; without it NVIDIA_JUDGE_MODEL or the default model applies.
+// An omitted reasoning_effort sends none, so the model default applies.
+export function judgeConfig(env, judge) {
+  if (!env.NVIDIA_API_KEY) throw new Error('NVIDIA evaluation requires NVIDIA_API_KEY.');
+  const provider = judge
+    ? nvidiaProvider(env, {
+        model: judge.model,
+        effort: judge.reasoning_effort,
+        maxTokens: judge.max_tokens ?? 4096,
+        temperature: judge.temperature ?? 0.6,
+      })
+    : modelProvider(
+        {
+          ...env,
+          NVIDIA_MODEL: env.NVIDIA_JUDGE_MODEL || judgeDefaultModel,
+          NVIDIA_REASONING_EFFORT: '',
+          NVIDIA_MAX_TOKENS: '',
+        },
+        'nvidia',
+      );
   const { apiBaseUrl, apiKey, max_tokens: maxTokens, passthrough } = provider.config;
   return {
     model: provider.id.replace(/^openai:chat:/, ''),
     apiBaseUrl,
     apiKey,
-    temperature: 0.6,
+    temperature: judge?.temperature ?? 0.6,
     maxTokens,
     extraBody: passthrough,
     limiter: sharedNvidiaLimiter(env),

@@ -12,6 +12,12 @@ const allowedParameterKeys = [
   'max_tokens',
   'reasoning_effort',
   'requests_per_minute',
+  'eval_config',
+  'eval_config_sha256',
+  'judge_model',
+  'judge_reasoning_effort',
+  'judge_temperature',
+  'judge_max_tokens',
 ];
 
 const resultFields = [
@@ -222,13 +228,17 @@ export async function readResultsJsonl(resultsPath, { onWarning = (message) => c
 export function normalizeResult(r, digestFn) {
   // Promptfoo records a unit that hit its evaluation timeout as a top-level error (failureReason 2), not a response error.
   const rawError = r.response?.error ?? (r.failureReason === 2 ? r.error : undefined);
+  // Without a verdict the output is ungraded, not failed: an error is retried, a failure would count against the prompt.
+  const noVerdict = Boolean(r.gradingResult?.componentResults?.some((part) => part?.metadata?.graderError === true));
   const isTimeout = Boolean(rawError) && timeoutPattern.test(String(rawError));
   const sanitizedError = rawError
     ? isTimeout
       ? 'Provider request timed out.'
       : 'Provider request failed. Check endpoint configuration.'
-    : undefined;
-  const outcome = rawError ? (isTimeout ? 'timeout' : 'error') : r.success ? 'passed' : 'failed';
+    : noVerdict
+      ? 'The judge returned no usable verdict.'
+      : undefined;
+  const outcome = rawError ? (isTimeout ? 'timeout' : 'error') : noVerdict ? 'error' : r.success ? 'passed' : 'failed';
   return {
     case_id: r.vars?.case_id,
     provider_label: r.provider?.label,

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { groupResults, majority, pair, parseArgs, signTestP, verdict } from './compare.mjs';
+import { cacheWarning, groupResults, majority, pair, parseArgs, signTestP, verdict } from './compare.mjs';
 
 const row = (case_id, prompt_label, success) => ({ case_id, prompt_label, success });
 
@@ -59,4 +59,11 @@ test('parseArgs validates labels and alpha', () => {
   assert.deepEqual(args, { alpha: 0.05, files: ['r.json'], a: 'x', b: 'y' });
   assert.throws(() => parseArgs(['--a', 'x', 'r.json']));
   assert.throws(() => parseArgs(['--a', 'x', '--b', 'x', 'r.json']));
+});
+
+test('cached answers in either label raise a warning with their counts', () => {
+  const fresh = [row('x', 'a', true), row('x', 'b', false)];
+  assert.equal(cacheWarning(fresh, 'a', 'b'), null);
+  const reused = [row('x', 'a', true), { ...row('x', 'b', true), cached: true }];
+  assert.match(cacheWarning(reused, 'a', 'b'), /a 0\/1, b 1\/1/);
 });
