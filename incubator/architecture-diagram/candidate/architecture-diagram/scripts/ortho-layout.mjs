@@ -930,30 +930,86 @@ export function layoutDiagram(spec, hierarchy, g) {
     return a.lane === 'upper' && Math.abs(a.col - bCol) >= 3;
   });
 
-  const placeLaneStacks = (laneNodes, startIconY, extraRowTraffic = null) => {
-    const byStack = new Map();
-    for (const n of laneNodes) {
-      const slotTag = n.hSlotCount > 1 ? `|h${n.hSlot}` : '';
-      const key = `${n.boundary ?? '__root__'}|${n.col}${slotTag}`;
-      if (!byStack.has(key)) byStack.set(key, []);
-      byStack.get(key).push(n);
+  const boundaryOrder = new Map(boundaries.map((b, idx) => [b.id, idx]));
+  const boundaryDepth = new Map();
+  for (const b of boundaries) {
+    let d = 1;
+    let cur = b;
+    while (cur?.parent) {
+      d++;
+      cur = boundaryMap.get(cur.parent);
     }
-    const maxRowCount = Math.max(0, ...[...byStack.values()].map((arr) => arr.length));
-    for (const arr of byStack.values()) arr.sort((a, b) => a.stackOrder - b.stackOrder);
+    boundaryDepth.set(b.id, d);
+  }
 
+  const placeLaneStacks = (laneNodes, startIconY, extraRowTraffic = null) => {
+    if (!laneNodes.length) return startIconY;
+    const laneName = laneNodes[0]?.lane || 'spine';
+    const byCol = new Map();
+    for (const n of laneNodes) {
+      if (!byCol.has(n.col)) byCol.set(n.col, new Map());
+      const colMap = byCol.get(n.col);
+      const bKey = n.boundary ?? '__root__';
+      if (!colMap.has(bKey)) colMap.set(bKey, new Map());
+      const bMap = colMap.get(bKey);
+      const slot = n.hSlotCount > 1 ? n.hSlot : 0;
+      if (!bMap.has(slot)) bMap.set(slot, []);
+      bMap.get(slot).push(n);
+    }
+
+    const bRank = (bKey) => {
+      if (bKey === '__root__') {
+        return laneName === 'upper' ? [-1, 0] : [999, 0];
+      }
+      const depth = boundaryDepth.get(bKey) || 1;
+      const order = boundaryOrder.get(bKey) ?? 0;
+      if (laneName === 'upper') return [depth, order];
+      if (laneName === 'lower') return [-depth, order];
+      return [order, -depth];
+    };
+
+    const byStack = new Map();
+    const rows = [];
+    for (const [colVal, colMap] of byCol) {
+      const sortedBounds = [...colMap.keys()].sort((a, b) => {
+        const ra = bRank(a);
+        const rb = bRank(b);
+        return ra[0] - rb[0] || ra[1] - rb[1];
+      });
+      let rowOffset = 0;
+      for (const bKey of sortedBounds) {
+        const slotMap = colMap.get(bKey);
+        let maxLen = 0;
+        for (const [slot, arr] of slotMap) {
+          arr.sort((a, b) => a.stackOrder - b.stackOrder);
+          maxLen = Math.max(maxLen, arr.length);
+          const stackKey = `${bKey}|${colVal}${arr.some((x) => x.hSlotCount > 1) ? `|h${slot}` : ''}`;
+          byStack.set(stackKey, { arr, rowOffset });
+          arr.forEach((n, idx) => {
+            const r = rowOffset + idx;
+            while (rows.length <= r) rows.push([]);
+            rows[r].push(n);
+          });
+        }
+        rowOffset += maxLen;
+      }
+    }
+
+    const maxRowCount = rows.length;
     let curTop = startIconY;
     for (let row = 0; row < maxRowCount; row++) {
-      const rowNodes = [...byStack.values()].map((arr) => arr[row]).filter(Boolean);
+      const rowNodes = rows[row];
       const maxIconH = Math.max(...rowNodes.map((n) => n.iconH), 72);
       const centerY = curTop + maxIconH / 2;
       let maxBot = curTop + 72;
       for (const n of rowNodes) {
         n.absY = g.snap(centerY - n.iconH / 2);
         // Only let nodes whose stack continues below (or share column with next row) push the next row down.
-        const stackKey = `${n.boundary ?? '__root__'}|${n.col}`;
-        const hasMoreInStack = (byStack.get(stackKey)?.length || 0) > row + 1;
+        const slotTag = n.hSlotCount > 1 ? `|h${n.hSlot}` : '';
+        const stackEntry = byStack.get(`${n.boundary ?? '__root__'}|${n.col}${slotTag}`);
+        const hasMoreInStack = stackEntry ? stackEntry.rowOffset + stackEntry.arr.length > row + 1 : false;
         const hasNeighborColMore = [...byStack.values()].some(
-          (arr) => arr.length > row + 1 && Math.abs(arr[0].col - n.col) <= 1,
+          (entry) => entry.rowOffset + entry.arr.length > row + 1 && Math.abs(entry.arr[0].col - n.col) <= 1,
         );
         if (hasMoreInStack || hasNeighborColMore || row === maxRowCount - 1) {
           maxBot = Math.max(maxBot, n.absY + n.totalH);
@@ -1032,8 +1088,14 @@ export function layoutDiagram(spec, hierarchy, g) {
 
   const shiftStackFrom = (colVal, skipNode, minTop) => {
     const colArr = spineNodes
-      .filter((n) => n.col === colVal && n.id !== skipNode.id && n.stackOrder > skipNode.stackOrder)
-      .sort((a, b) => a.stackOrder - b.stackOrder);
+      .filter(
+        (n) =>
+          n.col === colVal &&
+          n.id !== skipNode.id &&
+          ((n.boundary === skipNode.boundary && n.stackOrder > skipNode.stackOrder) ||
+            (n.boundary !== skipNode.boundary && n.absY >= skipNode.absY)),
+      )
+      .sort((a, b) => a.absY - b.absY || a.stackOrder - b.stackOrder);
     let cursor = minTop;
     for (const m of colArr) {
       if (m.absY < cursor) {
@@ -1368,10 +1430,14 @@ export function layoutDiagram(spec, hierarchy, g) {
     if (idxR === idxL + 1) {
       const sameBand = a.lane === b.lane;
       const sameRow = sameBand && Math.abs(a.absY - b.absY) < 28;
+      const aPushedLeft =
+        !a.boundary && a.col === cols[0] && a.lane !== 'lower' && rootBoundaries.some((rb) => rb.minCol === cols[0]);
+      const bPushedLeft =
+        !b.boundary && b.col === cols[0] && b.lane !== 'lower' && rootBoundaries.some((rb) => rb.minCol === cols[0]);
       if (sameRow) {
-        const minClear = Math.max(lw + 24, e.kind === 'support' ? 76 : 48);
+        const minClear = Math.max(lw + 24, e.kind === 'support' && !aPushedLeft && !bPushedLeft ? 76 : 48);
         labelSpanNeed[idxL] = Math.max(labelSpanNeed[idxL], minClear);
-        if (e.kind === 'support') {
+        if (e.kind === 'support' && !aPushedLeft && !bPushedLeft) {
           seamHasDashed[idxL] = true;
           dashMinCenterDist[idxL] = Math.max(dashMinCenterDist[idxL], a.iconW / 2 + b.iconW / 2 + 76);
         }
@@ -1506,6 +1572,7 @@ export function layoutDiagram(spec, hierarchy, g) {
 
   function computeBoundaryBoxes(colCenters, padSideVal, siblingGapVal, rootGapVal, subGrid = null) {
     const bGrid = subGrid ? makeGrid(subGrid) : g;
+    for (const n of nodes) n.absY = n._baseAbsY;
     const { extraRight: sameColExtraRight, extraLeft: sameColExtraLeft, outerWrapperLeft } = computeSameColExtra(bGrid);
 
     const hGroups = new Map();
@@ -1581,8 +1648,199 @@ export function layoutDiagram(spec, hierarchy, g) {
       }
     };
 
+    const translateBoundarySubtree = (bnd, dx, dy) => {
+      if (!dx && !dy) return;
+      bnd.absX += dx;
+      bnd.absY += dy;
+      for (const n of bnd.childNodes) {
+        n.absX += dx;
+        n.absRight += dx;
+        n.extLeft += dx;
+        n.extRight += dx;
+        n.absY += dy;
+      }
+      for (const c of bnd.childBoundaries) translateBoundarySubtree(c, dx, dy);
+    };
+
+    const collectSubtreeNodes = (bnd, out = []) => {
+      out.push(...bnd.childNodes);
+      for (const c of bnd.childBoundaries) collectSubtreeNodes(c, out);
+      return out;
+    };
+
+    const recomputeSubtreeYBoxes = (bnd) => {
+      for (const c of bnd.childBoundaries) recomputeSubtreeYBoxes(c);
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (const n of bnd.childNodes) {
+        minY = Math.min(minY, n.absY);
+        maxY = Math.max(maxY, n.absY + n.totalH);
+      }
+      for (const c of bnd.childBoundaries) {
+        minY = Math.min(minY, c.absY);
+        maxY = Math.max(maxY, c.absY + c.absH);
+      }
+      if (Number.isFinite(minY)) {
+        bnd.absY = g.floor(minY - bnd.padTop);
+        bnd.absH = g.ceil(maxY + PAD_BOT - bnd.absY);
+      }
+    };
+
+    const compactTranslatedSubtree = (bnd) => {
+      const subNodes = collectSubtreeNodes(bnd);
+      if (!subNodes.length) return;
+      const byLane = { upper: [], spine: [], lower: [] };
+      for (const n of subNodes) (byLane[n.lane] || byLane.spine).push(n);
+      const canCollapseAcross = (topMaxY, botMinY) =>
+        !bnd.childBoundaries.some((cb) => cb.absY > topMaxY && cb.absY + cb.absH < botMinY) &&
+        !bnd.childBoundaries.some(
+          (cb) =>
+            (cb.absY <= topMaxY && cb.absY + cb.absH > topMaxY && cb.absY + cb.absH < botMinY) ||
+            (cb.absY > topMaxY && cb.absY < botMinY && cb.absY + cb.absH >= botMinY),
+        );
+      if (byLane.upper.length && byLane.spine.length) {
+        const upBot = Math.max(...byLane.upper.map((n) => n.absY + n.totalH));
+        const spTop = Math.min(...byLane.spine.map((n) => n.absY));
+        const excess = spTop - (upBot + 56);
+        if (excess > 32 && canCollapseAcross(upBot, spTop)) {
+          const shift = g.floor(excess);
+          for (const n of [...byLane.spine, ...byLane.lower]) n.absY -= shift;
+        }
+      }
+      if (byLane.spine.length && byLane.lower.length) {
+        const spBot = Math.max(...byLane.spine.map((n) => n.absY + n.totalH));
+        const loTop = Math.min(...byLane.lower.map((n) => n.absY));
+        const excess = loTop - (spBot + 56);
+        if (excess > 32 && canCollapseAcross(spBot, loTop)) {
+          const shift = g.floor(excess);
+          for (const n of byLane.lower) n.absY -= shift;
+        }
+      }
+      const prevTop = bnd.absY;
+      recomputeSubtreeYBoxes(bnd);
+      const topDrift = prevTop - bnd.absY;
+      if (topDrift !== 0) translateBoundarySubtree(bnd, 0, topDrift);
+    };
+
+    const separateSiblingBoundaries = (siblings, gapX, gapY, allowRight) => {
+      if (siblings.length <= 1) return;
+      const ordered = [...siblings].sort(
+        (a, c) =>
+          a.minCol - c.minCol ||
+          a.spineMinCol - c.spineMinCol ||
+          (boundaryOrder.get(a.id) ?? 0) - (boundaryOrder.get(c.id) ?? 0),
+      );
+      const maxPasses = ordered.length * ordered.length;
+      for (let pass = 0; pass < maxPasses; pass++) {
+        let moved = false;
+        for (let i = 0; i < ordered.length; i++) {
+          for (let j = i + 1; j < ordered.length; j++) {
+            const [a, c] = [ordered[i], ordered[j]];
+            const vOverlap = a.absY < c.absY + c.absH + gapY && c.absY < a.absY + a.absH + gapY;
+            const hOverlap = a.absX < c.absX + c.absW + gapX && c.absX < a.absX + a.absW + gapX;
+            if (!vOverlap || !hOverlap) continue;
+            if (a.maxCol < c.minCol || c.maxCol < a.minCol) continue;
+
+            if (allowRight) {
+              const dx = bGrid.ceil(a.absX + a.absW + gapX - c.absX);
+              const allNodesLeft = Math.min(
+                ...nodes.map((n) => n.extLeft),
+                ...boundaries.filter((b) => Number.isFinite(b.absX)).map((b) => b.absX),
+              );
+              const curMaxRight = Math.max(...nodes.map((n) => n.extRight), ...siblings.map((s) => s.absX + s.absW));
+              const candRight = c.absX + dx + c.absW;
+              const noOtherOverlap =
+                c.maxCol >= cols.at(-1) &&
+                !siblings.some(
+                  (s) =>
+                    s.id !== c.id &&
+                    s.absX < candRight + gapX &&
+                    c.absX + dx < s.absX + s.absW + gapX &&
+                    s.absY < c.absY + c.absH + gapY &&
+                    c.absY < s.absY + s.absH + gapY,
+                );
+              if (noOtherOverlap && Math.max(curMaxRight, candRight) - allNodesLeft <= SPACING.maxPageWidth - 32) {
+                translateBoundarySubtree(c, dx, 0);
+                moved = true;
+                continue;
+              }
+            }
+
+            const dy = g.ceil(a.absY + a.absH + gapY - c.absY);
+            if (dy > 0) {
+              translateBoundarySubtree(c, 0, dy);
+              compactTranslatedSubtree(c);
+              moved = true;
+            }
+          }
+        }
+        if (!moved) break;
+      }
+    };
+
+    const separateChildNodesFromBoundaries = (childNodes, childBnds) => {
+      if (!childNodes.length || !childBnds.length) return;
+      const byColLane = new Map();
+      for (const n of childNodes) {
+        const k = `${n.lane}|${n.col}`;
+        if (!byColLane.has(k)) byColLane.set(k, []);
+        byColLane.get(k).push(n);
+      }
+      for (const arr of byColLane.values()) arr.sort((a, b) => a.absY - b.absY || a.stackOrder - b.stackOrder);
+      const marginY = 16;
+      const marginX = 20;
+      for (let pass = 0; pass < childBnds.length * 2; pass++) {
+        let moved = false;
+        for (const c of childBnds) {
+          for (const arr of byColLane.values()) {
+            const colVal = arr[0].col;
+            if (colVal < c.minCol || colVal > c.maxCol) continue;
+            const lane = arr[0].lane;
+            const overlapsC = (n) =>
+              n.absY < c.absY + c.absH + marginY &&
+              c.absY < n.absY + n.totalH + marginY &&
+              n.extLeft < c.absX + c.absW + marginX &&
+              c.absX < n.extRight + marginX;
+            if (lane === 'lower') {
+              const firstIdx = arr.findIndex(overlapsC);
+              if (firstIdx >= 0) {
+                const dy = g.ceil(c.absY + c.absH + marginY - arr[firstIdx].absY);
+                if (dy > 0) {
+                  for (let idx = firstIdx; idx < arr.length; idx++) arr[idx].absY += dy;
+                  moved = true;
+                }
+              }
+            } else {
+              let lastIdx = -1;
+              for (let idx = arr.length - 1; idx >= 0; idx--) {
+                if (overlapsC(arr[idx])) {
+                  lastIdx = idx;
+                  break;
+                }
+              }
+              if (lastIdx >= 0) {
+                const dy = g.floor(c.absY - marginY - (arr[lastIdx].absY + arr[lastIdx].totalH));
+                if (dy < 0) {
+                  for (let idx = 0; idx <= lastIdx; idx++) arr[idx].absY += dy;
+                  moved = true;
+                }
+              }
+            }
+          }
+        }
+        if (!moved) break;
+      }
+    };
+
     for (const b of postOrder) {
-      if (b.childBoundaries.length > 1) alignLeftRailGroup(b.childBoundaries);
+      const sibVGap = Math.max(16, Math.min(24, siblingGapVal));
+      if (b.childBoundaries.length > 1) {
+        separateSiblingBoundaries(b.childBoundaries, siblingGapVal, sibVGap, true);
+        alignLeftRailGroup(b.childBoundaries);
+      }
+      if (b.childNodes.length && b.childBoundaries.length) {
+        separateChildNodesFromBoundaries(b.childNodes, b.childBoundaries);
+      }
       let minX = Infinity;
       let maxX = -Infinity;
       let minY = Infinity;
@@ -1637,33 +1895,43 @@ export function layoutDiagram(spec, hierarchy, g) {
       }
 
       // Align sibling leaf zones in the same horizontal band onto shared top/bottom rails,
-      // without stretching an isolated small root boundary into huge empty space.
+      // without stretching an isolated small root boundary or a stacked lower-row boundary into empty space.
       let by = g.floor(minY - b.padTop);
       let bBot = g.ceil(maxY + PAD_BOT);
       if (b.childBoundaries.length === 0) {
         const naturalH = bBot - by;
         if (b.band === 'upper') {
-          by = upperBoxTop;
-          bBot = upperBandBottom;
+          if (by <= upperBoxTop + 48) {
+            by = upperBoxTop;
+            bBot = upperBandBottom;
+          }
         } else if (b.band === 'spine' && !b.hasUpper && !b.hasLower) {
-          const isolatedShifted = !b.parent && by > spineBoxTop + 48;
+          const isolatedShifted = by > spineBoxTop + 48;
           if (!isolatedShifted) {
             by = Math.min(by, spineBoxTop);
             const bandH = spineBandBottom - by;
             bBot = b.parent || bandH - naturalH <= 220 ? spineBandBottom : g.ceil(by + naturalH);
           }
         } else if (b.band === 'spine' && b.hasUpper && !b.hasLower) {
-          by = upperBoxTop;
-          bBot = spineBandBottom;
+          if (by <= upperBoxTop + 48) {
+            by = upperBoxTop;
+            bBot = spineBandBottom;
+          }
         } else if (b.band === 'spine' && b.hasLower && !b.hasUpper) {
-          by = spineBoxTop;
-          bBot = lowerBandBottom;
+          if (by <= spineBoxTop + 48) {
+            by = spineBoxTop;
+            bBot = lowerBandBottom;
+          }
         } else if (b.band === 'spine' && b.hasUpper && b.hasLower) {
-          by = upperBoxTop;
-          bBot = lowerBandBottom;
+          if (by <= upperBoxTop + 48) {
+            by = upperBoxTop;
+            bBot = lowerBandBottom;
+          }
         } else if (b.band === 'lower') {
-          by = lowerBoxTop;
-          bBot = lowerBandBottom;
+          if (by <= lowerBoxTop + 48) {
+            by = lowerBoxTop;
+            bBot = lowerBandBottom;
+          }
         }
       }
 
@@ -1712,6 +1980,10 @@ export function layoutDiagram(spec, hierarchy, g) {
     }
     for (const group of majorByBand.values()) {
       if (group.length <= 1) continue;
+      const colsDisjoint = group.every((a, i) =>
+        group.every((c, j) => i >= j || a.maxCol < c.minCol || c.maxCol < a.minCol),
+      );
+      if (!colsDisjoint) continue;
       const globalTop = g.floor(Math.min(...group.map((b) => b.absY)));
       const globalBot = g.ceil(Math.max(...group.map((b) => b.absY + b.absH)));
       for (const b of group) {
@@ -1721,6 +1993,7 @@ export function layoutDiagram(spec, hierarchy, g) {
     }
     if (rootBoundaries.length > 1) alignLeftRailGroup(rootBoundaries);
 
+    const rootVGap = Math.max(24, rootGapVal);
     for (let i = 0; i < rootBoundaries.length; i++) {
       for (let j = i + 1; j < rootBoundaries.length; j++) {
         const [a, c] = [rootBoundaries[i], rootBoundaries[j]];
@@ -1737,27 +2010,170 @@ export function layoutDiagram(spec, hierarchy, g) {
                 ? a.spineMinCol < c.spineMinCol
                 : a.minCol !== c.minCol
                   ? a.minCol < c.minCol
-                  : a.absX <= c.absX;
+                  : (boundaryOrder.get(a.id) ?? 0) <= (boundaryOrder.get(c.id) ?? 0);
             const [leftB, rightB] = aLeft ? [a, c] : [c, a];
             const delta = bGrid.ceil(leftB.absX + leftB.absW + rootGapVal - rightB.absX);
-            if (delta > 0) rootShiftNeeded.push({ rootId: rightB.id, minCol: rightB.minCol, delta });
+            const sceneMinLeft = Math.min(...rootBoundaries.map((rb) => rb.absX), ...rootNodes.map((n) => n.extLeft));
+            const sceneMaxRight = Math.max(
+              ...rootBoundaries.map((rb) => rb.absX + rb.absW),
+              ...rootNodes.map((n) => n.extRight),
+            );
+            const estWidthAfterShift = Math.max(sceneMaxRight, rightB.absX + delta + rightB.absW) - sceneMinLeft;
+            if (delta > 0 && estWidthAfterShift <= SPACING.maxPageWidth - 24) {
+              rootShiftNeeded.push({ rootId: rightB.id, minCol: rightB.minCol, delta });
+            } else {
+              const dy = g.ceil(leftB.absY + leftB.absH + rootVGap - rightB.absY);
+              if (dy > 0) {
+                translateBoundarySubtree(rightB, 0, dy);
+                compactTranslatedSubtree(rightB);
+              }
+            }
           }
         }
       }
     }
 
+    const ROOT_NODE_MARGIN = 24;
+    const shiftNodeX = (n, dx) => {
+      n.absX += dx;
+      n.absRight += dx;
+      n.extLeft += dx;
+      n.extRight += dx;
+    };
+    const rootNodeOverlapsRb = (n, rb) =>
+      n.absY < rb.absY + rb.absH + ROOT_NODE_MARGIN &&
+      rb.absY < n.absY + n.totalH + ROOT_NODE_MARGIN &&
+      n.extLeft < rb.absX + rb.absW + ROOT_NODE_MARGIN &&
+      rb.absX < n.extRight + ROOT_NODE_MARGIN;
+
+    // 1. Handle rootNodes strictly outside boundary col spans via gapBumps, and edge-column nodes horizontally.
+    const leftEdgeNodes = [];
+    const rightEdgeNodes = [];
     for (const n of rootNodes) {
+      let pushedEdge = false;
       for (const rb of rootBoundaries) {
-        const vOverlap = n.absY < rb.absY + rb.absH + 12 && rb.absY < n.absY + n.totalH + 12;
-        const hOverlap = n.extLeft < rb.absX + rb.absW + MIN_GUTTER && rb.absX < n.extRight + MIN_GUTTER;
-        if (vOverlap && hOverlap) {
-          if (n.col < rb.minCol) {
-            gapBumps.push({ splitCol: rb.minCol, delta: bGrid.ceil(n.extRight + MIN_GUTTER - rb.absX) });
-          } else if (n.col > rb.maxCol) {
-            gapBumps.push({ splitCol: n.col, delta: bGrid.ceil(rb.absX + rb.absW + MIN_GUTTER - n.extLeft) });
+        if (!rootNodeOverlapsRb(n, rb)) continue;
+        if (n.col < rb.minCol) {
+          gapBumps.push({ splitCol: rb.minCol, delta: bGrid.ceil(n.extRight + ROOT_NODE_MARGIN - rb.absX) });
+          pushedEdge = true;
+        } else if (n.col > rb.maxCol) {
+          gapBumps.push({ splitCol: n.col, delta: bGrid.ceil(rb.absX + rb.absW + ROOT_NODE_MARGIN - n.extLeft) });
+          pushedEdge = true;
+        } else if (n.col === rb.minCol && n.col === cols[0] && n.lane !== 'lower') {
+          leftEdgeNodes.push({ n, rb });
+          pushedEdge = true;
+        } else if (n.col === rb.maxCol && n.col === cols.at(-1)) {
+          rightEdgeNodes.push({ n, rb });
+          pushedEdge = true;
+        }
+      }
+      void pushedEdge;
+    }
+
+    if (leftEdgeNodes.length) {
+      const targetRight = bGrid.floor(Math.min(...leftEdgeNodes.map(({ rb }) => rb.absX)) - ROOT_NODE_MARGIN);
+      const maxRightOff = Math.max(...leftEdgeNodes.map(({ n }) => n.extRight - (n.absX + n.iconW / 2)));
+      const targetCx = bGrid.floor(targetRight - maxRightOff);
+      for (const { n } of leftEdgeNodes) {
+        const curCx = n.absX + n.iconW / 2;
+        shiftNodeX(n, bGrid.snap(targetCx - curCx));
+      }
+    }
+    if (rightEdgeNodes.length) {
+      const targetLeft = bGrid.ceil(Math.max(...rightEdgeNodes.map(({ rb }) => rb.absX + rb.absW)) + ROOT_NODE_MARGIN);
+      const maxLeftOff = Math.max(...rightEdgeNodes.map(({ n }) => n.absX + n.iconW / 2 - n.extLeft));
+      const targetCx = bGrid.ceil(targetLeft + maxLeftOff);
+      const curMinLeft = Math.min(...rootBoundaries.map((rb) => rb.absX), ...rootNodes.map((n) => n.extLeft));
+      const maxRightExtent = Math.max(
+        ...rightEdgeNodes.map(({ n }) => targetCx + (n.extRight - (n.absX + n.iconW / 2))),
+      );
+      const canPlaceRight = subGrid !== 2 || maxRightExtent - curMinLeft <= SPACING.maxPageWidth - 16;
+      if (canPlaceRight) {
+        for (const { n } of rightEdgeNodes) {
+          const curCx = n.absX + n.iconW / 2;
+          shiftNodeX(n, bGrid.snap(targetCx - curCx));
+        }
+      }
+    }
+
+    // 2. Push any remaining rootNodes overlapping rootBoundaries vertically outside (>= 24px margin),
+    //    grouped by column so nodes sharing a column stay stacked cleanly without colliding.
+    const rootByCol = new Map();
+    for (const n of rootNodes) {
+      if (!rootByCol.has(n.col)) rootByCol.set(n.col, []);
+      rootByCol.get(n.col).push(n);
+    }
+    const laneRank = (lane) => (lane === 'upper' ? 0 : lane === 'spine' ? 1 : 2);
+    for (const arr of rootByCol.values()) {
+      arr.sort((a, b) => laneRank(a.lane) - laneRank(b.lane) || a.absY - b.absY || a.stackOrder - b.stackOrder);
+    }
+    for (let pass = 0; pass < Math.max(2, rootBoundaries.length * 3); pass++) {
+      let moved = false;
+      for (const rb of rootBoundaries) {
+        for (const arr of rootByCol.values()) {
+          const upperGroup = arr.filter((n) => n.lane !== 'lower');
+          const lowerGroup = arr.filter((n) => n.lane === 'lower');
+          if (lowerGroup.length) {
+            const firstIdx = lowerGroup.findIndex((n) => rootNodeOverlapsRb(n, rb));
+            if (firstIdx >= 0) {
+              const dy = g.ceil(rb.absY + rb.absH + ROOT_NODE_MARGIN - lowerGroup[firstIdx].absY);
+              if (dy > 0) {
+                for (let idx = firstIdx; idx < lowerGroup.length; idx++) lowerGroup[idx].absY += dy;
+                moved = true;
+              }
+            }
+          }
+          if (upperGroup.length) {
+            let lastIdx = -1;
+            for (let idx = upperGroup.length - 1; idx >= 0; idx--) {
+              if (rootNodeOverlapsRb(upperGroup[idx], rb)) {
+                lastIdx = idx;
+                break;
+              }
+            }
+            if (lastIdx >= 0) {
+              // Ensure items 0..lastIdx are non-overlapping before shifting upward together.
+              for (let idx = lastIdx - 1; idx >= 0; idx--) {
+                const maxBot = upperGroup[idx + 1].absY - 16;
+                if (upperGroup[idx].absY + upperGroup[idx].totalH > maxBot) {
+                  upperGroup[idx].absY = g.floor(maxBot - upperGroup[idx].totalH);
+                }
+              }
+              const dy = g.floor(rb.absY - ROOT_NODE_MARGIN - (upperGroup[lastIdx].absY + upperGroup[lastIdx].totalH));
+              if (dy < 0) {
+                for (let idx = 0; idx <= lastIdx; idx++) upperGroup[idx].absY += dy;
+                moved = true;
+              }
+            }
           }
         }
       }
+      // 3. Ensure no two rootNodes overlap each other after boundary avoidance (never push into a rootBoundary).
+      const sortedRootNodes = [...rootNodes].sort((a, b) => a.absY - b.absY || a.absX - b.absX);
+      for (let i = 0; i < sortedRootNodes.length; i++) {
+        for (let j = i + 1; j < sortedRootNodes.length; j++) {
+          const [a, c] = [sortedRootNodes[i], sortedRootNodes[j]];
+          const hOv = a.extLeft < c.extRight + 16 && c.extLeft < a.extRight + 16;
+          const vOv = a.absY < c.absY + c.totalH + 16 && c.absY < a.absY + a.totalH + 16;
+          if (hOv && vOv) {
+            const newC = g.ceil(a.absY + a.totalH + 16);
+            const cWouldHitRb = rootBoundaries.some(
+              (rb) =>
+                c.extLeft < rb.absX + rb.absW + ROOT_NODE_MARGIN &&
+                rb.absX < c.extRight + ROOT_NODE_MARGIN &&
+                newC < rb.absY + rb.absH + ROOT_NODE_MARGIN &&
+                rb.absY < newC + c.totalH + ROOT_NODE_MARGIN,
+            );
+            if (cWouldHitRb || (c.lane === 'upper' && a.lane === 'upper')) {
+              a.absY = g.floor(c.absY - 16 - a.totalH);
+            } else {
+              c.absY = newC;
+            }
+            moved = true;
+          }
+        }
+      }
+      if (!moved) break;
     }
 
     const isAncestorBoundary = (ancId, descId) => {
@@ -1863,6 +2279,8 @@ export function layoutDiagram(spec, hierarchy, g) {
     const maxX = allTopBoxes.length ? Math.max(...allTopBoxes.map((b) => b.x + b.w)) : 600;
     return { gapBumps, rootShiftNeeded, wallPadChanges, width: maxX - minX };
   }
+
+  for (const n of nodes) n._baseAbsY = n.absY;
 
   for (let attempt = 0; attempt < 140; attempt++) {
     const centers = buildColCenters(compactSubGrid ? makeGrid(compactSubGrid) : g);
@@ -2019,11 +2437,57 @@ export function layoutDiagram(spec, hierarchy, g) {
 
   runTrimPass();
 
-  const postTrimCenters = buildColCenters(compactSubGrid ? makeGrid(compactSubGrid) : g);
-  const postTrimRes = computeBoundaryBoxes(postTrimCenters, curPadSide, siblingBoxGap, interRootGap, compactSubGrid);
+  let postTrimCenters = buildColCenters(compactSubGrid ? makeGrid(compactSubGrid) : g);
+  let postTrimRes = computeBoundaryBoxes(postTrimCenters, curPadSide, siblingBoxGap, interRootGap, compactSubGrid);
   if (postTrimRes.width > SPACING.maxPageWidth && interRootGap > 16) {
     interRootGap = Math.max(16, interRootGap - 8);
     runTrimPass();
+    postTrimCenters = buildColCenters(compactSubGrid ? makeGrid(compactSubGrid) : g);
+    postTrimRes = computeBoundaryBoxes(postTrimCenters, curPadSide, siblingBoxGap, interRootGap, compactSubGrid);
+  }
+  if (postTrimRes.width > SPACING.maxPageWidth) {
+    const activeSub = compactSubGrid || 2;
+    const nodeGrid = makeGrid(activeSub);
+    for (let emergency = 0; emergency < 40; emergency++) {
+      const centers = buildColCenters(nodeGrid);
+      const res = computeBoundaryBoxes(centers, curPadSide, siblingBoxGap, interRootGap, activeSub);
+      if (res.width <= SPACING.maxPageWidth) break;
+      let bestIdx = -1;
+      let bestScore = -Infinity;
+      for (let i = 0; i < colGaps.length; i++) {
+        const floorGap = Math.max(
+          colRightIcon.get(cols[i]) + colLeftIcon.get(cols[i + 1]) + 24,
+          colRightExt.get(cols[i]) + colLeftExt.get(cols[i + 1]) + 4,
+          dashMinCenterDist[i],
+        );
+        const slack = colGaps[i] - floorGap;
+        if (slack < activeSub) continue;
+        const saved = colGaps[i];
+        colGaps[i] -= activeSub;
+        const testRes = computeBoundaryBoxes(
+          buildColCenters(nodeGrid),
+          curPadSide,
+          siblingBoxGap,
+          interRootGap,
+          activeSub,
+        );
+        colGaps[i] = saved;
+        if (!testRes.gapBumps.length && !testRes.rootShiftNeeded.length) {
+          const wallPenalty = (testRes.wallPadChanges.length - res.wallPadChanges.length) * 100;
+          const sc = slack - wallPenalty;
+          if (sc > bestScore) {
+            bestScore = sc;
+            bestIdx = i;
+          }
+        }
+      }
+      if (bestIdx >= 0) {
+        compactSubGrid = activeSub;
+        colGaps[bestIdx] -= activeSub;
+      } else {
+        break;
+      }
+    }
   }
 
   const finalCenters = buildColCenters(compactSubGrid ? makeGrid(compactSubGrid) : g);

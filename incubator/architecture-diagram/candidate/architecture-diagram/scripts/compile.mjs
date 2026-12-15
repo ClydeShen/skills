@@ -135,6 +135,8 @@ const VERB_PREFIX_RE = /^(Forward|Route|Send|Call|Query|Invoke|Push|Pull|Sync|In
 const ROUTE_NOUN_PREFIX_RE = /^Route\s+(?:53|Tables?|Filters?|Servers?|Reflectors?)\b/i;
 const FORBIDDEN_TEXT_RE = /[·→←↔⇒•●]|<-+>?|-+>/;
 const FLATTENED_BOUNDARY_RE = /\b(VPC|VNet|Subnet|Account|Region)\b/i;
+const ACTOR_NODE_RE =
+  /\b(Customer|Customers|User|Users|Employee|Employees|Shopper|Shoppers|Staff|Developer|Developers|Admin|Admins)\b/i;
 const BOUNDARY_ENTRY_TITLES = new Set([
   'Microsoft Azure',
   'Google Cloud',
@@ -417,6 +419,17 @@ export function validateSpec(spec, entries) {
     return null;
   };
 
+  const isInsideDeploymentBoundary = (boundaryId) => {
+    const seen = new Set();
+    let cur = boundaryId ? boundaryMap.get(boundaryId) : null;
+    while (cur && !seen.has(cur.id)) {
+      if (['cloud', 'account', 'network'].includes(cur.kind)) return true;
+      seen.add(cur.id);
+      cur = cur.parent ? boundaryMap.get(cur.parent) : null;
+    }
+    return false;
+  };
+
   for (const n of nodes) {
     if (n.boundary != null && !boundaryIds.has(n.boundary)) {
       errors.push({
@@ -424,6 +437,15 @@ export function validateSpec(spec, entries) {
         id: n.id,
         boundary: n.boundary,
         message: `Node "${n.id}" references missing boundary "${n.boundary}".`,
+      });
+    }
+    if (n.label && ACTOR_NODE_RE.test(n.label) && n.boundary && isInsideDeploymentBoundary(n.boundary)) {
+      warnings.push({
+        code: 'ACTOR_INSIDE_BOUNDARY',
+        id: n.id,
+        label: n.label,
+        boundary: n.boundary,
+        message: `Actor/person node "${n.id}" ("${n.label}") is placed inside deployment boundary "${n.boundary}". Keep people outside cloud/deployment boundaries (set boundary: null).`,
       });
     }
     if (n.label && FLATTENED_BOUNDARY_RE.test(n.label)) {
