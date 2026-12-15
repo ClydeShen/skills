@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { contrastRatio } from '../candidate/architecture-diagram/scripts/check-colors.mjs';
+import { STYLE_PRESETS, TYPE } from '../candidate/architecture-diagram/scripts/design-tokens.mjs';
 import {
   artwork,
   boundaryPlacement,
@@ -204,7 +205,12 @@ test('placement gives every source the same size and caption standard', () => {
   for (const entry of [lambda, byId('fabric-fabric_48_color'), byId('fabric-lakehouse_64_item')]) {
     const p = iconPlacement(entry);
     assert.equal(Math.max(p.width, p.height), ICON_SIZE);
-    assert.match(p.style, /verticalLabelPosition=bottom;align=center;verticalAlign=top;fontSize=16;labelWidth=\d+;$/);
+    assert.match(
+      p.style,
+      new RegExp(
+        `verticalLabelPosition=bottom;align=center;verticalAlign=top;fontSize=${TYPE.body.size};fontColor=${TYPE.body.color};labelWidth=\\d+;$`,
+      ),
+    );
     assert.equal(p.style.match(/fontSize=/g).length, 1);
   }
   const mule = iconPlacement(byId('thesvg-mulesoft'));
@@ -215,6 +221,26 @@ test('placement gives every source the same size and caption standard', () => {
   assert.match(iconPlacement(byId('fabric-fabric_48_color')).style, /vendorIcon=fabric-fabric_48_color;/);
   assert.doesNotMatch(iconPlacement(byId('fabric-fabric_48_color')).style, /image=/);
   assert.equal(FALLBACK.height, ICON_SIZE);
+  assert.ok(PLAIN_BOUNDARY.style.includes(`fontSize=${TYPE.h2.size};`));
+  assert.ok(TYPE.h1.size > TYPE.h2.size && TYPE.h2.size > TYPE.body.size);
+  const presetsCli = spawnSync(
+    process.execPath,
+    [fileURLToPath(new URL('../candidate/architecture-diagram/scripts/find-icon.mjs', import.meta.url)), '--presets'],
+    { encoding: 'utf8' },
+  );
+  assert.equal(presetsCli.status, 0, presetsCli.stderr);
+  assert.deepEqual(JSON.parse(presetsCli.stdout).STYLE_PRESETS, STYLE_PRESETS);
+  const presetCli = spawnSync(
+    process.execPath,
+    [
+      fileURLToPath(new URL('../candidate/architecture-diagram/scripts/find-icon.mjs', import.meta.url)),
+      '--preset',
+      'connectorSolid',
+    ],
+    { encoding: 'utf8' },
+  );
+  assert.equal(presetCli.status, 0, presetCli.stderr);
+  assert.equal(presetCli.stdout.trim(), STYLE_PRESETS.connectorSolid);
 });
 
 test('embedding writes the exact artwork and checks reject missing, altered or unknown images', () => {
