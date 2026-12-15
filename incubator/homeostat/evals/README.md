@@ -36,4 +36,6 @@ npm run eval -- --suite incubator/homeostat/evals/complexity-suite.mjs
 npm run eval -- --suite incubator/homeostat/evals/work-suite.mjs
 ```
 
+`work-suite.mjs` also takes `--baseline <git ref>`, which adds an `old-text` condition from that ref.
+
 The replay tests the runner and grader, not the skill. To use a real model, replace `npm run eval` with `npm run eval:model` (or `npm run eval:nvidia` for the NVIDIA provider). The cases do not test loading the right reference, installing tools, running hooks or changing a project. The [evaluation record](../evaluation.md) holds the current result. Run output goes to the ignored `evals/.local/`.

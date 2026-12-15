@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { ABLATIONS, VERIFY_ONLY_ABLATIONS } from './change-suite.mjs';
+import { ABLATIONS } from './change-suite.mjs';
 
 // Evidence that INTENT helps a reasoning agent verify a requirement rather than distract it.
 // Two conditions see the same requirements; only the candidate also sees the skill and the INTENT file.
@@ -245,9 +245,7 @@ export function withoutRelationMeanings(skillText) {
 
 // change-suite ablations whose files the verify prompt includes.
 export const VERIFY_ABLATIONS = Object.fromEntries(
-  Object.entries({ ...ABLATIONS, ...VERIFY_ONLY_ABLATIONS }).filter(([, cuts]) =>
-    cuts.every(({ file }) => SKILL_FILES.includes(file)),
-  ),
+  Object.entries(ABLATIONS).filter(([, cuts]) => cuts.every(({ file }) => SKILL_FILES.includes(file))),
 );
 
 const requirementText = (item) =>

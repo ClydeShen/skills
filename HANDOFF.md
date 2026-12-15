@@ -1,15 +1,20 @@
-# Handoff: intent-modeling and homeostat, architecture-diagram, release, then tech-humanizer
+# Handoff: tune four skills, then release them
 
-Written 2026-12-14. Reply to the owner in Chinese; repository content stays in English. Resume with `carryon`. The long history of the tech-humanizer rounds is in `git show 26e56b3:HANDOFF.md`.
+Written 2026-12-14, plan updated 2026-12-15. Reply to the owner in Chinese; repository content stays in English. Resume with `carryon`. The long history of the tech-humanizer rounds is in `git show 26e56b3:HANDOFF.md`.
 
-## Order of work (owner, 2026-12-14)
+## Goal and order of work (owner, 2026-12-15)
 
-1. `intent-modeling` and `homeostat`: [plan 0015](research/harness/agent-driven-delivery/0015-intent-modeling-and-homeostat-need-linked-intents-and-one-confirmation-rule.md), linked intents and one confirmation rule.
-2. `architecture-diagram`: evaluation on NVIDIA and tuning.
-3. Release `intent-modeling`, `homeostat` and `architecture-diagram` together.
-4. `tech-humanizer`: continue from the step 2 results below.
+**Goal: tune `homeostat`, `intent-modeling`, `tech-humanizer` and `architecture-diagram`, then release all four.** Do the stages in order; each ends at its **done when**.
 
-Not scheduled: `to-epic` (draft) and `meta-thinking` (internal, its effect against no skill is not measured). The assistant proposed to do them last, `to-epic` first; the owner has not decided.
+| Stage | Work                                                                                                                                 | Done when                                                                                        |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| A     | `homeostat` and `intent-modeling`: finish the paired runs, fix what the failed answers show, run the changed cases again (section 1) | No stable case is lost against the old text, and the results are in both `evaluation.md` files   |
+| B     | `tech-humanizer`: bring the final text and cases to a clean branch (section 4)                                                       | The owner has decided on the fixed-phrase checks, and one full run of the final text is recorded |
+| C     | `architecture-diagram`: remove conflicts and repeats, build the NVIDIA runner, then run the ablations (section 2)                    | No scenario is below its line, each cut has a verdict, and the owner has reviewed the images     |
+| D     | Real trials by the owner, with the trial branches, while A to C run                                                                  | The owner reports no blocking problem for each skill                                             |
+| E     | Release the four skills (section 3)                                                                                                  | Four verified snapshots are in `skills/`, installed once from GitHub, with the audits recorded   |
+
+Not in this goal: `to-epic` (draft) and `meta-thinking` (internal, its effect against no skill is not measured).
 
 ## 1. Plan 0015 and names: implemented, in a PR
 
@@ -18,24 +23,30 @@ Not scheduled: `to-epic` (draft) and `meta-thinking` (internal, its effect again
 - **The owner runs** the Claude Code and Codex trials, in the three modes of the plan: homeostat alone, intent-modeling alone, both in either order.
 - Do not tune the link wording again without a new failure: five runs settled it.
 - **Also on this branch: names and places in homeostat** (owner, 2026-12-14). Folders, paths, files and identifiers are designed as one vocabulary: down to find the place, across to find each reference. The rules are in `assets/naming.md`; the result and what was dropped are in homeostat's `evaluation.md`. The owner's trial should check that an agent really searches for and updates every reference.
-- **Fixes before the joint evaluation** (owner, 2026-12-14: fix each clear problem first, then run all evaluations together and tune the prompts). Homeostat: the notice is the last line alone, the rung is named, a gap in a proposal is not a new event, a structural prevention gets its own pending entry, a narrower lesson-loop router row. intent-modeling: the question test, the verdict rule for newer evidence and inferred benefits, the `requests` link. Evals: graders accept text around the JSON object and `rung-3`, the verify contract matches the skill, one case accepts `save`. Conditions for the paired runs: `cut-question-test`, `old-verdict-rule`. architecture-diagram: the layout check measures text against the page width and catches labels without a size; the key and connector labels are 14 points. None of these fixes has a model run yet.
-- The earlier note that homeostat's work scores fell from 60/66 to 44–48/66 was wrong: the first run held only the light cases. On light cases it is 54/60 against 37–38/44.
+- **Stage A is measured** (2026-12-15). Homeostat's work suite: 82/99 against 67/99 for the old text; routing 37/45. intent-modeling: change suite 71/96 (no skill 28/96) with fewer questions; verify suite 36/46 (no skill 7/46). Details are in both `evaluation.md` files.
 
 ## 2. architecture-diagram
 
-Work on a new branch from `origin/main`. Earlier details: `git show b587504:HANDOFF.md`.
+The review of 2026-12-11 and its tuning plan stopped for tech-humanizer. Only the text size is fixed so far. Use the standing loop: fix with writing-for-agents, measure with slim-context `cut-*` conditions, judge paired. The owner calls this the mutation test.
 
-1. Add `--agent nvidia` to `evals/scenario-suite.mjs`: a minimal tool loop on the skill's configured generation model, with the reviewer on its configured judge. Check the loop on one case.
-2. Verify the image judge `mistral-large-4` on one case. As a text judge it hung for 5 to 15 minutes; choose another in the skill's own configuration if it hangs.
-3. Run 4 scenarios × 2. **The owner sets** the NVIDIA baseline; the Claude baseline (`f7b7537`) is not comparable with it.
-4. First tuning round: the meaning of dashed lines in `references/notation.md`. A person reviews the images.
-5. Update `incubator/architecture-diagram/HANDOFF.md`, which is dated 2026-11-11.
+Last Claude run (2026-12-11, Sonnet, 4 scenarios × 2): 7.5, 6.75, 6.5, 6.25. **Azure is below its line of 7.0**; two others are on their line.
 
-Open: the Azure and Google Cloud icon grants and the Jenkins attribution, listed in `incubator/architecture-diagram/evaluation.md`.
+1. **Remove conflicts.** No model run is needed to start.
+   - Standby region: `notation.md` says to draw an identical structure once, labeled "Standby: same stack"; `relationships.md` says to draw the same icons in their own boundary with a dashed line between them. Reviewers found incomplete standby regions.
+   - Dashed lines stand for secrets, telemetry, deployment and DNS, while the key has one row, "supporting flow". An AWS Region outline is dashed too.
+   - The key does not say what an arrowhead or a step number means.
+2. **Remove repeats.** The check and inspect parts of `SKILL.md` overlap `composition.md` and `notation.md`, and rules that `check-layout.mjs` decides are also in the text. Keep one full text for each.
+3. **Build the runner:** `--agent nvidia` in `evals/scenario-suite.mjs`, a minimal tool loop on the skill's configured generation model, with its configured image judge. It must install a different package text for each condition. Check the loop and the judge `mistral-large-4` on one case; as a text judge it hung for 5 to 15 minutes.
+4. **Set the baseline:** 4 scenarios × 2 on the published text. **The owner sets** it; the Claude baseline (`f7b7537`) is not comparable.
+5. **Ablate by large section, not by sentence.** Four scenarios with about one point of noise show large effects only, so also compare script counts: layout errors, small text, crossings, missing steps. A cut without evidence of harm is recorded as "unproven harmless".
+6. **The owner reviews the images** for each change of notation.
+7. Update `incubator/architecture-diagram/HANDOFF.md`, which is dated 2026-11-11.
 
-## 3. Release the three skills
+Open before the release: the Azure and Google Cloud icon grants and the Jenkins attribution, listed in `incubator/architecture-diagram/evaluation.md`. Not in this round unless the owner asks: the consumer icon libraries of PR #45.
 
-After items 1 and 2, by `docs/REPOSITORY-STRUCTURE.md#release-sequence`. **The owner approves** each commit and digest. Today the published snapshots differ from their candidates only in README text and the internal marker, so nothing is urgent.
+## 3. Release the four skills
+
+After stages A to D, by `docs/REPOSITORY-STRUCTURE.md#release-sequence`. `homeostat`, `intent-modeling` and `architecture-diagram` are new versions of released skills; `tech-humanizer` is a first release and needs its first-use README, license and security review. **The owner approves** each source commit and digest.
 
 ## 4. tech-humanizer
 

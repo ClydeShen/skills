@@ -34,8 +34,8 @@ Read the `paths` from `query` and `trace`. Each finding names the entry IDs and 
 When the request is consistent with the model and its blast radius is small, do the work and mention the findings in one line. Report before you act when it conflicts, reaches far or needs the user's decision. Use the format the user or a calling tool asks for. Otherwise report:
 
 1. One line with exactly one verdict:
-   - **conflicts:** it breaks a constraint, changes a derived rule without its root, revives an exclusion, relies on an assumption whose recorded state is `broken` or undoes an `achieved` intent;
-   - **needs your decision:** it serves no recorded intent, where a benefit you only inferred does not count as one; it relies on an entry that is stale or that newer evidence contradicts; or it meets a trade-off without precedence. Evidence never overrides a recorded decision by itself;
+   - **conflicts:** it breaks a constraint, changes a derived rule without its root, revives an exclusion, relies on a `broken` assumption or undoes an `achieved` intent;
+   - **needs your decision:** it serves no recorded intent, relies on an entry that is stale or contradicted by newer evidence, or meets a trade-off without precedence. Evidence never overrides a recorded decision by itself;
    - **cannot be verified:** it serves an intent, but its acceptance examples cannot show the intent is achieved;
    - **fits:** none of the above.
 2. Only the findings that did not pass, one sentence each, with IDs.

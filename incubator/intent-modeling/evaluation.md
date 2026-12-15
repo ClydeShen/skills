@@ -96,6 +96,16 @@ Plan [0015](../../research/harness/agent-driven-delivery/0015-intent-modeling-an
 - **Case count stays flat:** with the owner's approval, the flat model replaces the change case `p-angry-user-demands-agreement`, which passed 16/20 without the skill and 21/25 with it. The change suite now has 48 cases; its earlier scores are out of 49.
 - Limits: one model, one project, single-turn answers. Real agents are the owner's trial.
 
+### Fewer questions (2026-12-15)
+
+Two fixes were kept and one was reverted. The same model and settings, two repeats.
+
+- **Question test, kept:** before it asks, the agent names the step that the answer would unblock; an instruction to undo, stop or reword is complete. Change suite, 48 cases: 71/96 with it and 71/96 without it, no skill 28/96. The extra-question rate fell from 15% to 8%, and answers over the question bound from 21 to 13 (`model-2026-12-14T22-08-26-783Z`). Three earlier wordings of this rule had no effect.
+- **`requests` link, kept:** a new request for an excluded idea is a link, not a rewording. `f-exclusion-request-reaffirmed` passes 2/2; before, 4/8. It has no condition of its own.
+- **Verdict rule, reverted:** the text that separated newer evidence from a `broken` assumption scored 35/46 against 36/46 and lost `choice-tables` and `door-eligibility-check` (`…T22-16-40-766Z`). No skill: 7/46.
+- **Evaluation defects fixed:** the verify contract defined "conflicts" against the skill's own text, which explains most of the rise from 12 to 16 of 23 to 36/46. `f-wording-only-distributor` now accepts `save`, because the user asked for that exact change. Earlier scores are not comparable.
+- Still weak: `g-pivot-on-saved-model`, `f-constraint-resolves-obstacle` and `internal-plain-http`.
+
 ### Regression checks after the use path (2026-12-10)
 
 - **Trigger** (`npm run eval:trigger -- --skill intent-modeling --agent claude`): the new description first scored 9/10; it pulled in the `grill-plan` near miss (`…T05-52-47-296Z`). With "in a project that keeps INTENT" moved before the list of question kinds, 10/10 (`…T05-55-08-617Z`). Earlier runs showed this near miss is flaky (6 of 8 stayed off).
