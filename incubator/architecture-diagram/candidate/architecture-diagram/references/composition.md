@@ -112,5 +112,5 @@ Draw a connector from the element that acts. Attach a connector to a boundary on
 
 The PNG usually appears about 900 pixels wide in a wiki.
 
-- Keep the page near 16:9 to 3:2, at most 1400 units wide, with 16-point text, and 14 for connector labels and the key: at that width, 12-point text on a 1400-unit page is under 8 pixels high. When the page is wider, split the view; do not shrink the text.
+- Keep the page near 16:9 to 3:2, at most 1400 units wide, with 16-point text. When the page is wider, split the view; do not shrink the text.
 - Give the view a descriptive title, and add nothing else above it. Name the view type only when it helps the audience. Scope belongs in the companion account, not in a subtitle.

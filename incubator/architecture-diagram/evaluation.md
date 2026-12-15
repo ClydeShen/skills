@@ -78,6 +78,17 @@ Status for the first revision: **all three partners pass, with no adverse findin
 - **Binding to the snapshot is inferred, not recorded by the provider.** An audit entry has a timestamp and no revision or digest, and the install report names only the repository and skill. The audits ran after the last commit to `skills/architecture-diagram/` (`651266e`, 2026-11-11 02:42 UTC), so they cover the current folder if skills.sh read the default branch when it audited. Socket's page shows a package hash (`4ddcd775ccd2fc91cca690347c24be9ebf5f188a9927befd45e7b4c4a30deac3`) that the CLI's folder-hash algorithm does not reproduce for this folder under any of 55 variants tried, so it is not used as evidence.
 - The legacy endpoint `https://www.skills.sh/tele/audit?source=clydeshen%2Fskills&skills=architecture-diagram` returned only the Snyk entry. It is not a complete record: read the skill page or the partner pages.
 
+### Tuning round of 2026-12-15, reverted
+
+The owner reverted the package to `e690001`, including the text-size change of 2026-12-14 (#85), after judging the images.
+
+- Changes tried: text sizes by page width and 14-point labels; a layout check for small text, collapse buttons and text in key rows; conflicts resolved between notation, relationships and composition; a shorter `SKILL.md`; a key row sample.
+- Method, an owner exception outside `npm run eval:*`: Codex `gpt-6.1-terra` drew the four baseline scenarios in clean folders, one run each, and a context-free Codex review scored them. The scores are not evidence.
+- Three versions: the old text, the new text with the shorter `SKILL.md` and two rows reverted, and the old text with only the new `check-layout.mjs`. Codex review: 20, 20 and 22 of 40. **The owner: 80, 65 and 40 of 100**, the opposite order.
+- The owner's reasons: the old version has a clear layout, few bends, every logo, clear boundaries and no tangled lines. The others have unclear boundary outlines, crowded lines, many crossings and labels piled on each other; with only the new check, lines and text tangle so that the diagram can hardly be read. New layout errors made the agent move elements to clear them, at the cost of the layout.
+- Free NVIDIA models did not draw at a comparable quality: `z-ai/glm-5.3-flash` spent its output on thinking and wrote no diagram; `nvidia/nemotron-3-ultra-550b-a55b` drew a cluttered diagram and timed out.
+- Next time: change one thing at a time and show the owner the old and new images side by side before any merge. Keep the owner's points as the review list.
+
 ## Remaining work
 
 1. Close the open artwork grants and output attribution, or authorize a further exclusion.
