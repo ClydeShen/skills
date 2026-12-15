@@ -1,15 +1,15 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { COLOR, SPACING, TYPE } from './design-tokens.mjs';
 
 // One display standard for every icon source.
-export const ICON_SIZE = 72;
-export const WIDE_HEIGHT = 40;
-export const WIDE_MAX_WIDTH = 200;
+export const ICON_SIZE = SPACING.iconSize;
+export const WIDE_HEIGHT = SPACING.wideHeight;
+export const WIDE_MAX_WIDTH = SPACING.wideMaxWidth;
 // Captions get a fixed width, so they wrap to at most a few lines and their footprint is predictable.
-export const CAPTION_WIDTH = 160;
-const WIDE_RATIO = 1.6;
-const LABEL =
-  'html=1;whiteSpace=wrap;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;fontSize=16;';
+export const CAPTION_WIDTH = SPACING.captionWidth;
+const WIDE_RATIO = SPACING.wideRatio;
+const LABEL = `html=1;whiteSpace=wrap;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;fontSize=${TYPE.body.size};fontColor=${TYPE.body.color};`;
 const LABEL_KEYS = new Set([
   'html',
   'whiteSpace',
@@ -19,14 +19,14 @@ const LABEL_KEYS = new Set([
   'align',
   'verticalAlign',
   'fontSize',
+  'fontColor',
   'labelWidth',
 ]);
 export const FALLBACK = {
   kind: 'fallback',
   width: 144,
   height: 72,
-  style:
-    'rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#64748B;align=center;verticalAlign=middle;fontSize=16;',
+  style: `rounded=0;whiteSpace=wrap;html=1;fillColor=${COLOR.canvas};strokeColor=${COLOR.borderNetwork};align=center;verticalAlign=middle;fontSize=${TYPE.body.size};fontColor=${TYPE.body.color};`,
 };
 
 export const sha256 = (data) => createHash('sha256').update(data).digest('hex');
@@ -85,7 +85,7 @@ const styleAttributes = /\bstyle="([^"]*)"/g;
 // A title marker identifies its parent boundary; it is not another deployed resource.
 // A boundary without an identity keeps the same outline and title place as a marked one, without the marker.
 const boundaryStyle = (spacingLeft) =>
-  `rounded=0;container=1;collapsible=0;html=1;fillColor=none;strokeColor=#64748B;strokeWidth=1;verticalAlign=top;align=left;spacingLeft=${spacingLeft};fontSize=14;fontColor=#1F2937;`;
+  `rounded=0;container=1;collapsible=0;html=1;fillColor=none;strokeColor=${COLOR.borderNetwork};strokeWidth=1;verticalAlign=top;align=left;spacingLeft=${spacingLeft};fontSize=${TYPE.h2.size};fontStyle=1;fontColor=${TYPE.h2.color};`;
 export const PLAIN_BOUNDARY = { kind: 'plain-boundary', style: boundaryStyle(8), marker: null };
 
 export function boundaryPlacement(entry) {
