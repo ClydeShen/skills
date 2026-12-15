@@ -34,7 +34,7 @@ Formats: the [lesson loop](../assets/lesson-loop.md), the lesson format and sign
 
 For each repeated or serious problem, choose the rung by the [decision order](../assets/maintain.md#decision-order). Move each lesson by the [lesson loop](../assets/lesson-loop.md). Name the registry ID in `Prevention` when the lesson becomes `strong`. Write a `Tried` item as that table says.
 
-For removing the cause or changing the structure, propose the product change and its acceptance condition. Change the product only if the user also requested that work. Either way, add its own new registry entry with `Level: structure` or `type` and `Effective: pending`, and leave the entry of the prevention that failed as it is. The lesson stays `recurring` until the result is confirmed and the user approves.
+For removing the cause or changing the structure, propose the product change and its acceptance condition. Change the product only if the user also requested that work. Either way, add its own new registry entry with `Level: structure` or `type` and `Effective: pending`, and change the entry of the prevention that failed only when the user approves that change or its removal. The lesson stays `recurring` until the result is confirmed and the user approves.
 
 For a new check:
 

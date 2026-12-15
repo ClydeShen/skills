@@ -379,23 +379,6 @@ export const ABLATIONS = {
   ],
 };
 
-// Passages that only the verify path reads, kept here so both suites share one form.
-export const VERIFY_ONLY_ABLATIONS = {
-  // The verdict list before it separated a recorded broken assumption from newer evidence and inferred benefits.
-  'old-verdict-rule': [
-    {
-      file: 'references/use.md',
-      text: 'relies on an assumption whose recorded state is `broken` or undoes',
-      with: 'relies on a `broken` assumption or undoes',
-    },
-    {
-      file: 'references/use.md',
-      text: 'it serves no recorded intent, where a benefit you only inferred does not count as one; it relies on an entry that is stale or that newer evidence contradicts; or it meets',
-      with: 'it serves no recorded intent, relies on an entry that is stale or contradicted by newer evidence, or meets',
-    },
-  ],
-};
-
 export async function readSkillText(cuts = [], label = 'cut') {
   const root = new URL('../candidate/intent-modeling/', import.meta.url);
   const files = new Map([['SKILL.md', await readFile(new URL('SKILL.md', root), 'utf8')]]);

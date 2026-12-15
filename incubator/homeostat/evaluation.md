@@ -140,6 +140,12 @@ Include a project that does not use Node.js and one for a team. Test untrusted p
   - Routing: the root line also fires when a change touches a limit, value or rule that other files may repeat, because the References rule was out of reach otherwise. Opened when due 3/3 and 2/2 (one request error), for a local bug fix 0/3; all cases 30/45, the same share as before (`…T08-46-54-244Z`).
   - Not measured: reading a path as one phrase has no case of its own; the doctor questions and the setup step have only a text review; a plan has no tools, so no run shows that an agent really searches and updates every reference.
 
+- On 2026-12-15, five clear failures were fixed before a joint evaluation: the transition notice is the last line alone; the report names `rung <n>`; a gap in a check that is still pending is a failed proof, not an event; a structural prevention gets its own pending entry; and the lesson-loop router row fires on proposing or accepting, not on recording. The graders now accept text around a JSON answer and `rung-3`. All runs used `z-ai/glm-5.3-flash`, `--cache off`.
+  - Work suite, 33 cases × 3: 82/99 with the fixed text, 67/99 with the text at `8fafb20` (`…T23-22-08-576Z`). Without the skill: 20/66 (`model-2026-12-14T21-45-39-549Z`). In that first paired run the fixed text had 51/66 against 49/66: two of the new sentences were too wide and lost `strong-to-accepted` and `strong-event-same-day`. They were narrowed before the second run.
+  - Routing suite, 15 cases × 3: 37/45 (`…T22-19-52-044Z`), before 30/45.
+  - Still weak: `recurring-to-proposed` fails with every text; `problem-and-failing-check` still opens the lesson loop.
+  - Correction: the scores 60/66 (2026-12-07) and 44 to 48/66 (2026-12-09) are not comparable. The first run held the light cases only; on those cases the later runs had 37 to 38 of 44.
+
 ## Release record
 
 Date: 2026-12-11. Published revision: [`skills/homeostat/`](../../skills/homeostat/README.md), source commit `cbbaa4f032a1e72ec7f9ee94d14901e9d5d068b3` (the merge of PR #79), snapshot digest `beaa0e1f32686d016e37ac001a2210f7c75f587e804a14188e3b9247080f79e0`, 24 files plus `.publication.json`. The one export transformation removes the candidate's internal marker. Regenerate it with `npm run skill:publication -- stage homeostat cbbaa4f032a1e72ec7f9ee94d14901e9d5d068b3`. For this revision: `skill:publication verify` matches the digest and `skills-ref` at `83021e2be457a9b6679148719c1f6074f0ad975e` reports a valid skill.
