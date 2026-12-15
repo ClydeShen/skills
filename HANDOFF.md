@@ -10,7 +10,7 @@ Written 2026-12-14, plan updated 2026-12-15. Reply to the owner in Chinese; repo
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
 | A     | `homeostat` and `intent-modeling`: finish the paired runs, fix what the failed answers show, run the changed cases again (section 1) | No stable case is lost against the old text, and the results are in both `evaluation.md` files   |
 | B     | `tech-humanizer`: bring the final text and cases to a clean branch (section 4)                                                       | The owner has decided on the fixed-phrase checks, and one full run of the final text is recorded |
-| C     | `architecture-diagram`: remove conflicts and repeats, build the NVIDIA runner, then run the ablations (section 2)                    | No scenario is below its line, each cut has a verdict, and the owner has reviewed the images     |
+| C     | `architecture-diagram`: one change at a time, each judged by the owner on side-by-side images (section 2)                            | The owner accepts the images of the released text, or of each change                             |
 | D     | Real trials by the owner, with the trial branches, while A to C run                                                                  | The owner reports no blocking problem for each skill                                             |
 | E     | Release the four skills (section 3)                                                                                                  | Four verified snapshots are in `skills/`, installed once from GitHub, with the audits recorded   |
 
@@ -27,22 +27,12 @@ Not in this goal: `to-epic` (draft) and `meta-thinking` (internal, its effect ag
 
 ## 2. architecture-diagram
 
-The review of 2026-12-11 and its tuning plan stopped for tech-humanizer. Only the text size is fixed so far. Use the standing loop: fix with writing-for-agents, measure with slim-context `cut-*` conditions, judge paired. The owner calls this the mutation test.
+The tuning round of 2026-12-15 was reverted; the package is `e690001` again. Read its "Tuning round of 2026-12-15" in `incubator/architecture-diagram/evaluation.md` first.
 
-Last Claude run (2026-12-11, Sonnet, 4 scenarios × 2): 7.5, 6.75, 6.5, 6.25. **Azure is below its line of 7.0**; two others are on their line.
-
-1. **Remove conflicts.** No model run is needed to start.
-   - Standby region: `notation.md` says to draw an identical structure once, labeled "Standby: same stack"; `relationships.md` says to draw the same icons in their own boundary with a dashed line between them. Reviewers found incomplete standby regions.
-   - Dashed lines stand for secrets, telemetry, deployment and DNS, while the key has one row, "supporting flow". An AWS Region outline is dashed too.
-   - The key does not say what an arrowhead or a step number means.
-2. **Remove repeats.** The check and inspect parts of `SKILL.md` overlap `composition.md` and `notation.md`, and rules that `check-layout.mjs` decides are also in the text. Keep one full text for each.
-3. **Build the runner:** `--agent nvidia` in `evals/scenario-suite.mjs`, a minimal tool loop on the skill's configured generation model, with its configured image judge. It must install a different package text for each condition. Check the loop and the judge `mistral-large-4` on one case; as a text judge it hung for 5 to 15 minutes.
-4. **Set the baseline:** 4 scenarios × 2 on the published text. **The owner sets** it; the Claude baseline (`f7b7537`) is not comparable.
-5. **Ablate by large section, not by sentence.** Four scenarios with about one point of noise show large effects only, so also compare script counts: layout errors, small text, crossings, missing steps. A cut without evidence of harm is recorded as "unproven harmless".
-6. **The owner reviews the images** for each change of notation.
-7. Update `incubator/architecture-diagram/HANDOFF.md`, which is dated 2026-11-11.
-
-Open before the release: the Azure and Google Cloud icon grants and the Jenkins attribution, listed in `incubator/architecture-diagram/evaluation.md`. Not in this round unless the owner asks: the consumer icon libraries of PR #45.
+- **The owner's view of the images is the gate.** Model review scores ranked three versions opposite to the owner. Change one thing at a time, and show the owner the old and new images side by side before a merge.
+- Drawing: free NVIDIA models cannot draw at a comparable quality. Codex `gpt-6.1-terra` through the Codex CLI 0.177 (the SDK's bundled 0.156 cannot use it) draws usable diagrams; it was run directly in clean folders by owner exception.
+- A local branch `work/nvidia-scenario-runner` in the clone holds an NVIDIA tool-loop runner, `--baseline` and section ablations for `eval:scenario`. Not merged; use it only if a capable model is available.
+- Open before the release: the Azure and Google Cloud icon grants and the Jenkins attribution.
 
 ## 3. Release the four skills
 
