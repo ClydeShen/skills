@@ -36,6 +36,7 @@ Read first: [the root-cause research note](research/diagrams/architecture-diagra
 - **Prune rule** (approved): delete a passage when, with it cut, none of the four scenes gets worse over 3 runs each, on the geometry metrics and the blind side-by-side judge.
 - Relations or a constraint solver in the spec: only if clearly better than cells; otherwise do not add them (save tokens and time). Cells won so far.
 - No new dependency in the skill package. Eval tooling bump approved: promptfoo 0.128.0, `@openai/codex-sdk` 0.172.0 (promptfoo 0.128 accepts `>=0.156.1 <0.173.0`; 0.156.1's CLI cannot call `gpt-6.1-terra` on this ChatGPT account).
+- **Do not use Claude** for generation or review runs (owner, 2026-12-16). Run conditions with Codex `gpt-6.1-terra` only, and wait for the Codex quota when it runs out.
 
 ### Findings
 
