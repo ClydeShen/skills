@@ -1,8 +1,8 @@
 # Handoff: tune four skills, then release them
 
-Written 2026-12-14, updated 2026-12-16 (third session, worktree `../skills-architecture-diagram` on `work/architecture-diagram-placement`). Reply to the owner in Chinese; repository content stays in English. Resume with `carryon`. The long history of the tech-humanizer rounds is in `git show 26e56b3:HANDOFF.md`.
+Written 2026-12-14, updated 2026-12-16 (third session, stopped by the owner). Reply to the owner in Chinese; repository content stays in English. Resume with `carryon`. The long history of the tech-humanizer rounds is in `git show 26e56b3:HANDOFF.md`.
 
-**Owner focus now (2026-12-16): improve `architecture-diagram` until its output reaches the baseline images in `incubator/architecture-diagram/evals/baseline/{a,b,02,c}/diagram.png`.** tech-humanizer may run in parallel but is not this session's work; do not change other skills now.
+**Owner focus (2026-12-16): keep tuning `architecture-diagram` until its output reaches the baseline images in `incubator/architecture-diagram/evals/baseline/{a,b,02,c}/diagram.png`.** The next session continues with the swing tuning in section 2. tech-humanizer is not this work; do not change other skills now.
 
 ## Goal and order of work (owner, 2026-12-15)
 
@@ -46,21 +46,27 @@ Read first: [the root-cause research note](research/diagrams/architecture-diagra
 - Compaction on oracle cells: C 2272 → 1792 tall, B 1280 → 1040, A 1152 → 1056, all 0 crossings. The C oracle stays 1792 wide only because converting baseline coordinates to cells made 12 columns.
 - First Codex eval through `npm run eval:scenario` on the old lane package: A scored 7 (baseline 7); B, 02 and C hit the Codex usage limit.
 
-### State of the branch (uncommitted on top of `bf177f3`)
+### State on `main` (merged from `work/architecture-diagram-placement`)
 
-- `scripts/cell-layout.mjs` (new): cells → geometry with content-sized gaps (rows 24, columns 16; labelled links get label room; dashed links ≥ 96 incl. links ending on a boundary outline).
-- `scripts/ortho-layout.mjs`: `layoutDiagram` and the lane logic in `buildHierarchy` deleted; nodes carry `c`/`r` from `cell`. `scripts/optimize-placement.mjs` and `--no-optimize` deleted.
-- `scripts/compile.mjs`: schema `cell: [col, row]`; `--validate` adds `INVALID_CELL`, `DUPLICATE_CELL`, `EMPTY_BOUNDARY`, `BOUNDARY_NOT_RECTANGLE`, `BOUNDARY_OVERLAP`; compiling validates first; `process.exit()` removed from the CLI (piped `--schema` output was cut at 512 bytes). `find-icon.mjs` `--presets`/`--preset` still exit early (short output; not fixed).
-- `SKILL.md` and `references/composition.md` (**Place cells**): cell contract and the probe's composition guidance plus "wider than tall".
-- Tests updated in `incubator/architecture-diagram/evals/candidate.test.mjs`. `npm run check` passed: 442/442 tests, 42/42 synthetic.
-- Not done: fan-out connectors from one node onto several sides (C's Storefront `e5` bends twice).
+- The agent places every node in `cell: [col, row]`; `scripts/cell-layout.mjs` turns cells into geometry with content-sized gaps (rows 24, columns 16, one grid step of headroom where a boundary edge falls; labelled links get label room; dashed links ≥ 96 incl. links ending on a boundary outline; a boundary title wider than its columns pushes the next columns right).
+- The lane grid (`layoutDiagram`, lane logic in `buildHierarchy`) and the placement search (`optimize-placement.mjs`, `--no-optimize`) are gone.
+- `compile.mjs`: schema `cell`; `--validate` adds `INVALID_CELL`, `DUPLICATE_CELL`, `EMPTY_BOUNDARY`, `BOUNDARY_NOT_RECTANGLE`, `BOUNDARY_OVERLAP`; compiling validates first; the CLI no longer cuts piped output at 512 bytes. `find-icon.mjs --presets`/`--preset` still exit early (short output; not fixed).
+- `SKILL.md` and `references/composition.md` (**Place cells**) carry the cell contract and the composition guidance of the Terra probe. This is **condition A** (5,593 tokens with references).
+- A reviewer found two spacing regressions (touching sibling outlines; a wide title over the next column); both are fixed with tests. Known and not fixed: no label room on a labelled link that ends on a boundary; a dashed link between diagonal neighbours can be short; fan-out connectors from one node stay on one side (C's Storefront `e5` bends twice).
+- Eval tooling: promptfoo 0.128.0, `@openai/codex-sdk` 0.172.0; `npm run eval:scenario -- --agent codex` with `EVAL_CODEX_MODEL=gpt-6.1-terra` works.
+
+### Blockers met on 2026-12-16
+
+- The Codex ChatGPT quota ran out after one scenario (reset 17:52 local that day). Condition A and B therefore have no scores yet.
+- omp `task` subagents on `github-copilot/gpt-6.1-terra` (and earlier on the default model) return HTTP 403 from Copilot: the plan or organization policy denies the model. `scout` and `reviewer` subagents ran, but they cannot write files. The owner adjusts the omp model; a probe task (`Reply ok`) shows whether it works before launching runs.
+- If subagents run conditions instead of `eval:scenario`, record it as an owner exception: the scores are not evidence under the repository rule. `evals/.local/swing-prepare.mjs <out> <repeats> A=<worktree> B=<worktree>` builds isolated run folders (package copy + `scenario.md` per run, review folder with `scenario.md`); the generation prompt and review prompt come from `scenarios.json` and `baseline/review-prompt.md`; `evals/.local/swing-measure.mjs <dir>...` reads scores and geometry.
 
 ### Next steps
 
-1. Run **condition A** in this worktree (`52e8a25`): `EVAL_CODEX_MODEL=gpt-6.1-terra npm run eval:scenario -- --skill architecture-diagram --agent codex --repeat 3`; record scores, geometry (`evals/.local/prototype-growth/metrics.mjs` on each run's `work/diagram.drawio`), tokens; build side-by-side images against the baseline. The Codex quota may need several windows; accumulate runs per condition.
-2. Run **condition B** the same way in worktree `../skills-arch-swing-b` (branch `work/architecture-diagram-swing-b`, commit `e986a96`: round 1 enforce and prune, 4,798 tokens). Apply the prune rule; fill the table in `incubator/architecture-diagram/evaluation.md`. If B holds, rebase it onto this branch; if not, revert the cuts that caused the loss.
-3. Swing rounds 2+: ablate one judgment passage at a time (J1…J10 in the inventory); no effect → `reword-*` once → delete if still no effect.
-4. Fan-out ports, then the owner judges the final images; PR only when the owner asks.
+1. Run **condition A** on `main`: `EVAL_CODEX_MODEL=gpt-6.1-terra npm run eval:scenario -- --skill architecture-diagram --agent codex --repeat 3` (accumulate runs across quota windows); measure with `node evals/.local/swing-measure.mjs evals/.local/scenario-architecture-diagram-*`; build side-by-side images against the baseline.
+2. Run **condition B** the same way from branch `work/architecture-diagram-swing-b` (pushed; round 1 enforce and prune, 4,798 tokens). Apply the prune rule and fill the table in `incubator/architecture-diagram/evaluation.md` (on that branch). If B holds, open its PR; if not, revert the cuts that caused the loss.
+3. Swing rounds 2+: ablate one judgment passage at a time (J1…J10 in the inventory); no effect → `reword-*` once → delete if still no effect. One commit per condition.
+4. Fan-out ports and the two known spacing gaps, then the owner judges the final images.
 
 ### Context inventory (2026-12-16)
 
@@ -139,7 +145,8 @@ Tools in the ignored `evals/.local/case-design/`: `table.mjs <run> table`, `tabl
 
 ## Git state
 
-- `origin/main` at `fa44b14` (#89 handoff). This session's work: worktree `../skills-architecture-diagram`, branch `work/architecture-diagram-placement` (`bf177f3` placement search, `52e8a25` cell cutover with tooling bump, research note and handoff; not pushed). Worktree `../skills-arch-swing-b`, branch `work/architecture-diagram-swing-b` at `e986a96` (condition B, from `52e8a25`; own `node_modules` from `npm ci`).
+- This session's work lands on `main` as one squash merge of `work/architecture-diagram-placement` (cell placement, tooling bump, research note, this handoff). Condition B is on the pushed branch `work/architecture-diagram-swing-b`, rebased onto that merge; it is not merged because it has no scores yet.
+- Git-ignored aids are in `evals/.local/` of both `skills/` and `../skills-architecture-diagram/`: `swing-prepare.mjs`, `swing-measure.mjs`, `prototype-growth/` (prototype, oracle and Terra cells, geometry scripts, comparison images). Worktrees `../skills-architecture-diagram` and `../skills-arch-swing-b` can be removed after the merge.
 - Original checkout `skills/` is on a clean `main` at `origin/main`. `confluence/` and `research/harness/formal-verification/` exist there only locally; `.git/info/exclude` ignores both (owner, 2026-12-16: never commit them). The research note links to the local Confluence copies.
 - The empty tech-humanizer worktree and branch were removed. Finding kept for stage B: remote `work/tech-humanizer-trial` (`5f4b8bb`) holds only the 12-path package delta (valid under `skills-ref`); final cases/suite and the 60/93 run are not recoverable without the stash, which this environment does not have.
 - Local branch `work/diagram-professional-layout` predates this session; it was not inspected or changed.
