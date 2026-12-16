@@ -56,6 +56,13 @@ export function segments(route) {
   return route.slice(1).map((q, i) => [route[i], q]);
 }
 
+// Three visible dash periods, plus clearance for the arrowhead.
+export function minimumDashLength(style) {
+  const scale = style.fixDash === '1' ? 1 : Number(style.strokeWidth) || 1;
+  const period = (style.dashPattern || '3 3').split(' ').reduce((sum, n) => sum + (Number(n) || 0), 0) * scale;
+  return 3 * period + 10;
+}
+
 // draw.io places an edge label at x in [-1, 1] along the whole path, then shifts it by the offset.
 export function edgeLabelBox(edge, route) {
   const text = plain(edge.value);
@@ -87,37 +94,6 @@ export const crosses = ([p, q], b) =>
 
 export const sideOf = (x, y) =>
   Number(x) === 0 ? 'left' : Number(x) === 1 ? 'right' : Number(y) === 0 ? 'top' : 'bottom';
-
-// Connectors that cross or share a segment make the reader guess which line continues where.
-// Two leaving the same side of one element and crossing each other only need their ports swapped.
-// Whether two orthogonal routes cross, and how long they run on top of each other.
-export function routeContact(first, second) {
-  const vertical = ([p, q]) => p.x === q.x;
-  let crossed = false;
-  let shared = 0;
-  for (const s of segments(first))
-    for (const t of segments(second)) {
-      if (vertical(s) !== vertical(t)) {
-        const [v, h] = vertical(s) ? [s, t] : [t, s];
-        const [x, y] = [v[0].x, h[0].y];
-        if (
-          x > Math.min(h[0].x, h[1].x) + 1 &&
-          x < Math.max(h[0].x, h[1].x) - 1 &&
-          y > Math.min(v[0].y, v[1].y) + 1 &&
-          y < Math.max(v[0].y, v[1].y) - 1
-        )
-          crossed = true;
-      } else {
-        const axis = vertical(s) ? 'x' : 'y';
-        const along = vertical(s) ? 'y' : 'x';
-        if (Math.abs(s[0][axis] - t[0][axis]) > 1) continue;
-        const lo = Math.max(Math.min(s[0][along], s[1][along]), Math.min(t[0][along], t[1][along]));
-        const hi = Math.min(Math.max(s[0][along], s[1][along]), Math.max(t[0][along], t[1][along]));
-        shared += Math.max(0, hi - lo);
-      }
-    }
-  return { crossed, shared };
-}
 
 export const PORTS = [0.25, 0.5, 0.75];
 export function directRoutes(s, t) {

@@ -11,6 +11,16 @@ metadata:
 
 Deliver `<diagram>.drawio`, `<diagram>.png` (per page), and `agent-report.md`. Most readers see only the PNG: communicate via alignment, nested boundaries, exact vendor icons, and short labels.
 
+You decide what the diagram says; the scripts decide where it goes. Do your part fully and leave theirs to them.
+
+| You decide (in `spec.json`)                                                                                                                | Scripts decide                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| Facts, assumptions and open questions; what to ask the user                                                                                | —                                                                 |
+| Every element, boundary, nesting and relationship, its direction and whether it is main or support                                         | —                                                                 |
+| Each element's identity, from `find-icon.mjs`; a plain box when none fits                                                                  | Icon artwork, size and embedding                                  |
+| Where each node sits: its `cell` `[col, row]`, by the rules in [composition.md](references/composition.md#place-cells); labels and the key | Coordinates, spacing, routing, label positions                    |
+| Fixes to what `--validate` and `check-layout.mjs` report in your spec; the image review and report                                         | Layout and geometry checks; never edit XML geometry to clear them |
+
 ## 1. Establish the architecture
 
 1. Extract instances, roles, boundaries, interactions, and conditions before asking; ask which scenario if multiple.
@@ -22,12 +32,12 @@ Deliver `<diagram>.drawio`, `<diagram>.png` (per page), and `agent-report.md`. M
 
 Run scripts from the package directory; **never read `.mjs` source or catalog JSON**.
 
-1. Resolve ALL services and ALL boundaries in ONE batch call each (add `--vendor <v>` to scope):
+1. Batch lookup every service and boundary by its source name, before shortening the display caption. Group known providers with `--vendor <v>`:
    ```text
    node scripts/find-icon.mjs --batch "Service1,Service2,..."
    node scripts/find-icon.mjs --boundary --batch "Boundary1,Boundary2,..."
    ```
-   Use exact returned `iconTitle` (or plain-box fallback); never borrow a similar icon.
+   Copy `match.vendor` to `vendor` and `match.title` to `iconTitle`. If an identity stays unresolved, use a plain box; a suggestion is not an icon match.
 2. Inspect the schema once: `node scripts/compile.mjs --schema`.
 
 ## 3. Compose via `spec.json` (default)
@@ -45,18 +55,20 @@ References (read when needed):
 
 Core invariants:
 
-- **Blur Test & rails**: main spine left-to-right (`lane: "spine"`, `col: 0..N`), depth top-to-bottom (`upper`/`spine`/`lower`), 16-unit rails, no prose on canvas.
+- **Blur Test & cells**: place every node in a `cell` so the flows read at a glance ([Place cells](references/composition.md#place-cells)); no prose on canvas.
 - **Nested boundaries**: model every Cloud, Account, Region, VPC, VNet, Subnet, and Cluster as nested `boundaries[]` (`parent` chain). NEVER flatten boundary names into node captions or use `·`, `→`, `->`, `•` inside labels.
 - **Direction & path fidelity**: calls → callee; reads/pulls/polls/syncs from a store (queue, secret, config, repo, registry) → reader (`store -> reader`). No double-headed arrows. Connect supporting flows (e.g., DNS) traversing shared network hops (Firewall, VPN Gateway, Site-to-Site VPN, Transit Gateway) as parallel `support` edges through those hops — never shortcut past them.
 - **Repeated & standby**: draw identical repeated stacks once (`×3: dev, test, prod`; `Standby: same stack`); never draw a lonely single-DB standby box without its active counterpart and boundary context.
 - **Resource & label fidelity**: separate named endpoints/resources; attach rules to resources/notes, not hop boxes. Nouns on nodes; verbs on edges.
 
-Write `spec.json` (no coordinates, XML, or styles). Fix **every `--validate` error AND warning** before compiling:
+Write `spec.json` (cells, never pixel coordinates, XML, or styles). Fix **every `--validate` error AND warning** before compiling:
 
 ```text
 node scripts/compile.mjs --validate spec.json
 node scripts/compile.mjs spec.json diagram.drawio
 ```
+
+`--validate` reports cells that share a cell or break a boundary rectangle; compiling runs the same check first. After compiling, fix crossings and page shape that `check-layout.mjs` reports by moving cells.
 
 ## Check the file
 
@@ -67,10 +79,10 @@ After every edit, run from the package directory:
 3. `node scripts/check-layout.mjs <diagram.drawio>`
 4. `node scripts/check-steps.mjs <source> <diagram.drawio>` (if source numbers steps)
 
-Fix every `Error` via `spec.json` (`lane`, `col`, `stackOrder`, boundaries)—never by deleting, relabelling, or moving nodes out of boundaries. Record unavoidable `Check` items in `agent-report.md`.
+Fix every `Error` via `spec.json` (cells, boundaries)—never by deleting, relabelling, or moving nodes out of boundaries. Record unavoidable `Check` items in `agent-report.md`.
 
 ## 5. Inspect and deliver
 
 Run `node scripts/render.mjs <diagram.drawio>` and inspect every PNG at overview and readable scale after every fix (exit 3: deliver `.drawio`, pass on the browser link, note visual check skipped).
 
-Verify spine clarity, path traceability, branch vs broadcast clarity, and pruned labels. Record scope/splits, facts vs assumptions/unconfirmed claims/risks/deviations, and checks + render status in `agent-report.md`.
+Verify flow clarity, path traceability, branch vs broadcast clarity, and pruned labels. Record scope/splits, facts vs assumptions/unconfirmed claims/risks/deviations, and checks + render status in `agent-report.md`.

@@ -1,6 +1,8 @@
 # Handoff: tune four skills, then release them
 
-Written 2026-12-14, updated 2026-12-16 after PR #88 (`e7cb3f7`). Reply to the owner in Chinese; repository content stays in English. Resume with `carryon`. The long history of the tech-humanizer rounds is in `git show 26e56b3:HANDOFF.md`.
+Written 2026-12-14, updated 2026-12-16 (third session, stopped by the owner). Reply to the owner in Chinese; repository content stays in English. Resume with `carryon`. The long history of the tech-humanizer rounds is in `git show 26e56b3:HANDOFF.md`.
+
+**Owner focus (2026-12-16): keep tuning `architecture-diagram` until its output reaches the baseline images in `incubator/architecture-diagram/evals/baseline/{a,b,02,c}/diagram.png`.** The next session continues with the swing tuning in section 2. tech-humanizer is not this work; do not change other skills now.
 
 ## Goal and order of work (owner, 2026-12-15)
 
@@ -25,36 +27,60 @@ Not in this goal: `to-epic` (draft) and `meta-thinking` (internal, its effect ag
 
 ## 2. architecture-diagram
 
-**Landed on `main` at `e7cb3f7` (PR #88, 2026-12-16):**
+Read first: [the root-cause research note](research/diagrams/architecture-diagram/layout-root-cause-and-approaches-2026-12-16.md) and the context inventory below.
 
-- Unified Draw.io Diagram Design System (`scripts/design-tokens.mjs`, `references/design-system.md`): 16px spatial grid, `h1`–`caption` type scale, WCAG 2.2 AA palette, fixed 8px corners on logical groups, Blur Test + invisible alignment rails, prose-on-canvas anti-pattern.
-- 100% zero-dependency 2D orthogonal layout & visibility-grid A* compiler (`scripts/compile.mjs`, `scripts/ortho-layout.mjs`): Sugiyama Barycenter crossing minimization, Brandes–Köpf L2 hub centering, `>= 16px` perpendicular arrow stubs, fallback box auto-sizing, and recursive AABB boundary/node collision separation.
-- Agent-Aware Seams: `find-icon.mjs --batch` (prefix/plural normalization), `compile.mjs --schema` and `--validate` (`did_you_mean`, `MISSING_SERVICE_ICON`, `REDUNDANT_VERB_IN_NODE`, `FLATTENED_BOUNDARY`, `ACTOR_INSIDE_BOUNDARY`).
-- Slimmed `SKILL.md` + 6 `references/*.md` from `10,937` to **`5,142` tokens (-53%)**. `npm run check` PASS (438/438 tests, 42/42 synthetic replay, 0 dependency violations).
-- Autonomous `gpt-6-luna` blind-judge baseline (`gpt-6.2-sol` side-by-side vs Claude Baseline `88.5`): mean **`70.8`** (`a: 76 vs 94`, `b: 74 vs 86`, `02: 72 vs 88`, `c: 61 vs 86`), up from ~20–30 unusable before the compiler.
+### Owner decisions (2026-12-16)
 
-**Diagnosed root causes & standard algorithms (keep context; do not regress to ad-hoc patches):**
+- Work order **1 → 2 → 3**: (1) spacing compaction, (2) the agent writes grid cells, (3) swing tuning of the agent-facing text. Step 1 images were shown; the owner judged the oracle comparison acceptable.
+- **Swing tuning** (the owner's term): alternate `slim-context` ablation (cut a passage; keep the record so it can be reverted) with `writing-for-agents` rewording. A passage whose presence or absence changes nothing is either useless or badly worded: reword it once as a `reword-*` condition before deleting. Improve quality and tokens together.
+- **Prune rule** (approved): delete a passage when, with it cut, none of the four scenes gets worse over 3 runs each, on the geometry metrics and the blind side-by-side judge.
+- Relations or a constraint solver in the spec: only if clearly better than cells; otherwise do not add them (save tokens and time). Cells won so far.
+- No new dependency in the skill package. Eval tooling bump approved: promptfoo 0.128.0, `@openai/codex-sdk` 0.172.0 (promptfoo 0.128 accepts `>=0.156.1 <0.173.0`; 0.156.1's CLI cannot call `gpt-6.1-terra` on this ChatGPT account).
+- **Do not use Claude** for generation or review runs (owner, 2026-12-16). Run conditions with Codex `gpt-6.1-terra` only, and wait for the Codex quota when it runs out.
 
-- **Abstraction boundary (why hand-written XML failed):** LLMs are poor 2D pixel/routing calculators; adding stricter `check-layout.mjs` errors caused whack-a-mole XML edits that destroyed layouts (#87: owner `80 -> 40`). Solved by decoupling declarative `spec.json` (LLM) from deterministic `compile.mjs` + `ortho-layout.mjs` (code) + self-describing Agent-Aware Seams (`--schema`, `--validate` with `did_you_mean`, `find-icon.mjs --batch`).
-- **Algorithms already in `ortho-layout.mjs` (`e7cb3f7`):**
-  - _Sugiyama Barycenter + adjacent-exchange_ (vertical ordering within columns; eliminated 4 EKS crossings in `c`).
-  - _Brandes–Köpf L2 quadratic hub centering_ (minimizes variance $\sum \Delta y^2$ rather than L1 mean distance so fan-out hubs center symmetrically).
-  - _Simplified `libavoid` orthogonal visibility-grid A\* router_ (bend/crossing/border-graze weighted cost, track reservation, `>= 16px` perpendicular entry/exit stubs eliminating folded arrowheads).
-  - _Game-engine AABB rigid-body collision separation_ (recursive sibling boundary separation, cross-boundary node non-overlap, `boundary: null` push-out, auto-sized fallback boxes, fixed `8px` logical corners via `absoluteArcSize=1;arcSize=8`).
-- **Remaining layout/crossing root causes & algorithms to finish next:**
-  - _Suboptimal LLM `col`/`lane` slots & naive AABB push-out_ (autonomous Luna `b` had `19 checks` because `Azure DevOps` pushed top-right and slashed through 8 edges while `Conversation store` sat stranded at col 3; `c` stretched tall and skinny): solve with **`optimizeLayout2D`** (horizontal + vertical Barycenter & crossing-aware **2-Opt node swap** minimizing `crossings * 1000 + L2_squared_distance`), **global iterative L2 variance centering**, **proximity- & aspect-ratio-aware AABB external placement**, plus **VLSI Pin Assignment** (side selection + monotonic port ordering) and **Rip-up & Reroute** for residual crossings.
-  - _Small-model semantic omissions_ (the `-17.7` gap vs Baseline: dropped `Staff`/EKS/Subnets, `Subscription` inside `Region`, reversed `ECR`/`SQS` pull arrows): solve via `--validate` checks and a source-entity completeness step, not by bloating prose.
-  - _Future high-value algorithms (optional)_: orthogonal bus/Steiner fan-out routing; aspect-ratio-aware row/col/`2×2` packing; `--orientation portrait|landscape`.
-  - _Judge discipline_: single-image LLM scoring lacked anchor and inverted #87; use **blind side-by-side `gpt-6.2-sol` Judge** + `check-layout.mjs` as autonomous pre-screen before asking the owner to inspect.
+### Findings
 
-**Owner's North Star & Next Steps (in order):**
+- Root cause: the baseline composes by flows and roles (facing flows in B, egress back to Stripe in C, stores beside their users); crossings, straight edges and compactness follow from that. The lane grid could not express it, and no graph algorithm infers it.
+- Oracle (baseline cells through our pixel stage and router): C 0 crossings and 17/27 straight edges. Placement is most of the gap; spacing was the rest.
+- Terra writing cells (probe via `codex exec`, not an eval score): C 0 errors, 0 crossings, the baseline's composition; A 0/0; 02 0 crossings but 784 × 2400 (guidance then lacked "wider than tall"); B 5 crossings (Key Vault and Application Insights put on the bottom row).
+- Compaction on oracle cells: C 2272 → 1792 tall, B 1280 → 1040, A 1152 → 1056, all 0 crossings. The C oracle stays 1792 wide only because converting baseline coordinates to cells made 12 columns.
+- First Codex eval through `npm run eval:scenario` on the old lane package: A scored 7 (baseline 7); B, 02 and C hit the Codex usage limit.
 
-1. **Finish 2D layout crossing/balance upgrade in `ortho-layout.mjs`** (in progress in `D:\Repos\skills-arch-tuning` on `scripts/ortho-layout.mjs`): `optimizeLayout2D` (horizontal + vertical Barycenter & 2-Opt node swap), full iterative L2 hub centering, proximity-aware AABB external placement, and (if crossings remain) Pin Assignment / Rip-up & Reroute. Self-verify autonomously with `check-layout.mjs` + `gpt-6.2-sol` blind Judge before presenting to the owner, then PR + squash-merge to `main`.
-2. **Close small-model semantic gaps**: add `--validate` cloud-hierarchy inversion check (e.g., `Subscription` inside `Region`), extend pull/poll reverse-arrow check to `ECR`/`SQS`, and add source-entity completeness verification so lightweight models stop dropping actors/endpoints/boundaries.
-3. **NVIDIA-as-New-Baseline**: test free NVIDIA models (`z-ai/glm-5.3-flash`, `nemotron-3-ultra`) via `npm run eval:*` (using `work/nvidia-scenario-runner`, sharing `evals/.local/nvidia-rate.json`) generating `spec.json` -> `compile.mjs` -> PNG, aiming to match Claude Baseline and establish a new reproducible baseline without the Codex exception.
-4. **Release snapshot**: after final `main` merge, stage `skills/architecture-diagram/` via `npm run skill:publication -- stage architecture-diagram <main-commit>` per `docs/REPOSITORY-STRUCTURE.md#release-sequence` (owner approves exact commit + SHA-256 digest). Open before release: Azure and Google Cloud icon grants and Jenkins attribution.
+### State on `main` (merged from `work/architecture-diagram-placement`)
 
-**Constraints (keep):** 100% zero external npm dependencies in the skill package; stay open-world (no rigid `depth 1/2/3` platform lock-in); **the owner's view of side-by-side images remains the final gate** (with `gpt-6.2-sol` blind side-by-side Judge as autonomous pre-screen).
+- The agent places every node in `cell: [col, row]`; `scripts/cell-layout.mjs` turns cells into geometry with content-sized gaps (rows 24, columns 16, one grid step of headroom where a boundary edge falls; labelled links get label room; dashed links ≥ 96 incl. links ending on a boundary outline; a boundary title wider than its columns pushes the next columns right).
+- The lane grid (`layoutDiagram`, lane logic in `buildHierarchy`) and the placement search (`optimize-placement.mjs`, `--no-optimize`) are gone.
+- `compile.mjs`: schema `cell`; `--validate` adds `INVALID_CELL`, `DUPLICATE_CELL`, `EMPTY_BOUNDARY`, `BOUNDARY_NOT_RECTANGLE`, `BOUNDARY_OVERLAP`; compiling validates first; the CLI no longer cuts piped output at 512 bytes. `find-icon.mjs --presets`/`--preset` still exit early (short output; not fixed).
+- `SKILL.md` and `references/composition.md` (**Place cells**) carry the cell contract and the composition guidance of the Terra probe. This is **condition A** (5,593 tokens with references).
+- A reviewer found two spacing regressions (touching sibling outlines; a wide title over the next column); both are fixed with tests. Known and not fixed: no label room on a labelled link that ends on a boundary; a dashed link between diagonal neighbours can be short; fan-out connectors from one node stay on one side (C's Storefront `e5` bends twice).
+- Eval tooling: promptfoo 0.128.0, `@openai/codex-sdk` 0.172.0; `npm run eval:scenario -- --agent codex` with `EVAL_CODEX_MODEL=gpt-6.1-terra` works.
+
+### Blockers met on 2026-12-16
+
+- The Codex ChatGPT quota ran out after one scenario (reset 17:52 local that day). Condition A and B therefore have no scores yet.
+- omp `task` subagents on `github-copilot/gpt-6.1-terra` (and earlier on the default model) return HTTP 403 from Copilot: the plan or organization policy denies the model. `scout` and `reviewer` subagents ran, but they cannot write files. The owner adjusts the omp model; a probe task (`Reply ok`) shows whether it works before launching runs.
+- If subagents run conditions instead of `eval:scenario`, record it as an owner exception: the scores are not evidence under the repository rule. `evals/.local/swing-prepare.mjs <out> <repeats> A=<worktree> B=<worktree>` builds isolated run folders (package copy + `scenario.md` per run, review folder with `scenario.md`); the generation prompt and review prompt come from `scenarios.json` and `baseline/review-prompt.md`; `evals/.local/swing-measure.mjs <dir>...` reads scores and geometry.
+
+### Next steps
+
+1. Run **condition A** on `main`: `EVAL_CODEX_MODEL=gpt-6.1-terra npm run eval:scenario -- --skill architecture-diagram --agent codex --repeat 3` (accumulate runs across quota windows); measure with `node evals/.local/swing-measure.mjs evals/.local/scenario-architecture-diagram-*`; build side-by-side images against the baseline.
+2. Run **condition B** the same way from branch `work/architecture-diagram-swing-b` (pushed; round 1 enforce and prune, 4,798 tokens). Apply the prune rule and fill the table in `incubator/architecture-diagram/evaluation.md` (on that branch). If B holds, open its PR; if not, revert the cuts that caused the loss.
+3. Swing rounds 2+: ablate one judgment passage at a time (J1…J10 in the inventory); no effect → `reword-*` once → delete if still no effect. One commit per condition.
+4. Fan-out ports and the two known spacing gaps, then the owner judges the final images.
+
+### Context inventory (2026-12-16)
+
+Agent-facing text: `SKILL.md` 7,428 bytes plus references (composition 3,994, cloud-conventions 3,909, relationships 3,497, notation 3,120, drawio 2,229, design-system 1,419); `skill:check` 1,395 / 5,593 tokens.
+
+- Cache (delete): notation stroke/arrowhead and Key placement; design-system hex palette, Z-depth and 16-unit snap; drawio icon sizing and embedding; composition's "compile handles".
+- Already enforced (delete prose after confirming a failing test): forbidden symbols, flattened boundary names, actors in boundaries, verbs in captions, store → reader (partial), width ≤ 1400, cell rules.
+- Duplicates (merge to one source): nested boundaries ×3, repeated/standby ×4, network path through hops ×3, find-icon usage ×4, never read `.mjs` ×2, page shape ×2, 3×3 role grid vs Place cells bands vs Blur Test axes.
+- Judgment to ablate: J1 Place cells bullets, J2 role grid, J3 Blur Test, J4 facts/inferences, J5 per-cloud hierarchies, J6 fold levels, J7 engineering review, J8 relationship tables, J9 label rules, J10 split the view.
+- Load-bearing (remove only on evidence): the responsibility table; never read `.mjs`/catalog; fix errors via spec, never by deleting or moving nodes out of boundaries (#87); never invent exposure; render and inspect every PNG; corner markers and WCAG (owner standards 2026-11-06).
+
+**Aids (git-ignored, `evals/.local/prototype-growth/`):** `grow2.mjs` (prototype with `ORACLE=<cells.json>`), `fit2.sh`, `metrics.mjs` / `layers.mjs` / `pitch.mjs` (geometry), `agent-cells-prompt.md` (the Terra probe), `*.oracle-cells.json`, `*.agent-cells.json`, comparison PNGs. Rendering: `node scripts/render.mjs` works here (pinned viewer in `~/.cache/architecture-diagram/`). Image composites: `/tmp/pilvenv` Pillow venv (recreate with `python3 -m venv` + `pip install pillow`).
+
+**Constraints (keep):** zero npm dependencies in the skill package; open-world; the owner's view of side-by-side images is the final gate.
 
 ## 3. Release the four skills
 
@@ -119,14 +145,13 @@ Tools in the ignored `evals/.local/case-design/`: `table.mjs <run> table`, `tabl
 
 ## Git state
 
-- `origin/main` at `e7cb3f7` (#88, `architecture-diagram` design system + ortho compiler + agent-aware seams).
-- Main worktree `D:\Repos\skills` is on `work/handoff-stage-b` (parent `16a44ce`) with updated `HANDOFF.md` uncommitted; rebase/pull `origin/main` (`e7cb3f7`) before committing `HANDOFF.md`.
-- Worktree `D:\Repos\skills-arch-tuning` (`work/architecture-diagram-tuning`, merged as `e7cb3f7`) has in-progress `ortho-layout.mjs` 2D layout optimization edits from `2D Global Layout Optimizer` (`pro`); rebase onto `origin/main` (`e7cb3f7`) before opening the next PR.
-- Detached worktree `D:\Repos\skills-th-eval` (`work/tech-humanizer-rework` + `stash@{0}`, junctions for `node_modules` and `evals/.local`): used for the completed `model-2026-12-15T04-24-13-642Z.json` NVIDIA run; remove junctions (not targets!) before removing this worktree.
-- Local only: `work/tech-humanizer-rework` (`f6c6b1a`) with `stash@{0}` ("tech-humanizer final text after the 2026-12-15 evaluation"); for stage B make a new branch from `origin/main`, bring over the package, cases and suite, and check for removed emails before pushing.
-- Remote `work/tech-humanizer-trial`: package only, for trials; delete it after stage B lands.
-- Local only, not in Git: run results and prototypes in `evals/.local/` (`arch-gen-luna/`, `arch-gen-test/`, `arch-r2-luna-s02/`, `model-2026-12-15T04-24-13-642Z.json`), and `.claude/settings.local.json`.
+- This session's work lands on `main` as one squash merge of `work/architecture-diagram-placement` (cell placement, tooling bump, research note, this handoff). Condition B is on the pushed branch `work/architecture-diagram-swing-b`, rebased onto that merge; it is not merged because it has no scores yet.
+- Git-ignored aids are in `evals/.local/` of both `skills/` and `../skills-architecture-diagram/`: `swing-prepare.mjs`, `swing-measure.mjs`, `prototype-growth/` (prototype, oracle and Terra cells, geometry scripts, comparison images). Worktrees `../skills-architecture-diagram` and `../skills-arch-swing-b` can be removed after the merge.
+- Original checkout `skills/` is on a clean `main` at `origin/main`. `confluence/` and `research/harness/formal-verification/` exist there only locally; `.git/info/exclude` ignores both (owner, 2026-12-16: never commit them). The research note links to the local Confluence copies.
+- The empty tech-humanizer worktree and branch were removed. Finding kept for stage B: remote `work/tech-humanizer-trial` (`5f4b8bb`) holds only the 12-path package delta (valid under `skills-ref`); final cases/suite and the 60/93 run are not recoverable without the stash, which this environment does not have.
+- Local branch `work/diagram-professional-layout` predates this session; it was not inspected or changed.
+- NVIDIA reachable here (`npm run eval:nvidia`, key in `skills/.env.evaluation`).
 
 ## Working mode
 
-The assistant orchestrates and verifies; default subagent executor is `flash` (Hydrogen), with `pro` for deep architecture/algorithm work. For Codex tasks on Herdr, ALWAYS open a **visible foreground interactive pane** via `herdr-app do pane.split` (never hidden background jobs): `gpt-6.2-sol` = Orchestrator/Verifier/Judge, `gpt-6-luna` = Executor. Model calls share one NVIDIA schedule (`evals/.local/nvidia-rate.json`). Integrate each verified step into `main` (PR -> CI -> squash merge) and keep `HANDOFF.md` ready at all times.
+The assistant orchestrates and verifies; use `reviewer` subagents for independent review of non-trivial diffs (`task`-agent models may be denied by the Copilot plan; `scout` and `reviewer` worked). The owner wants complete results: fix what checks and images reveal yourself, then show final side-by-side images; no zips or extra packaging. Herdr is not available in this environment (`HERDR_ENV` unset). Codex runs use the ChatGPT account quota, which hit its limit on 2026-12-16 (reset 17:52 local). Model calls share one NVIDIA schedule (`evals/.local/nvidia-rate.json`). Integrate verified work through PR -> CI -> squash merge only when the owner asks.

@@ -2,6 +2,7 @@ import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { upstreamVersion } from './catalog.mjs';
+import { layoutCells } from './cell-layout.mjs';
 import { COLOR, SPACING, STYLE_PRESETS } from './design-tokens.mjs';
 import { finalize } from './finalize.mjs';
 import {
@@ -17,7 +18,6 @@ import {
   buildHierarchy,
   escapeXml,
   formatLabel,
-  layoutDiagram,
   layoutTables,
   makeGrid,
   routeEdges,
@@ -46,9 +46,7 @@ export function getSchemaDoc() {
           boundary: 'string | null (boundary id)',
           vendor: 'string? ("AWS" | "Azure" | ...)',
           iconTitle: 'string? (exact title from find-icon.mjs --batch)',
-          lane: '"upper" | "spine" | "lower" (default "spine")',
-          col: 'integer 0..N (left-to-right column)',
-          stackOrder: 'integer? 0..K (vertical stack within same col+boundary)',
+          cell: '[col, row] (integers; one node per cell; columns grow right, rows grow down)',
         },
       ],
       edges: [
@@ -94,8 +92,7 @@ export function getSchemaDoc() {
           boundary: 'aws',
           vendor: 'AWS',
           iconTitle: 'API Gateway',
-          lane: 'spine',
-          col: 0,
+          cell: [0, 0],
         },
         {
           id: 'fn',
@@ -103,8 +100,7 @@ export function getSchemaDoc() {
           boundary: 'vpc',
           vendor: 'AWS',
           iconTitle: 'Lambda',
-          lane: 'spine',
-          col: 1,
+          cell: [1, 0],
         },
       ],
       edges: [
@@ -553,6 +549,89 @@ export function validateSpec(spec, entries) {
     }
   }
 
+  // Cells: one node per cell, and each boundary's members fill a rectangle that holds no other node.
+  const cellOf = new Map();
+  for (const n of nodes) {
+    if (!n?.id) continue;
+    const ok = Array.isArray(n.cell) && n.cell.length === 2 && n.cell.every(Number.isInteger);
+    if (!ok) {
+      errors.push({
+        code: 'INVALID_CELL',
+        id: n.id,
+        message: `Node "${n.id}" needs "cell": [col, row] with two integers.`,
+      });
+      continue;
+    }
+    const key = n.cell.join(',');
+    const other = [...cellOf].find(([, c]) => c.join(',') === key)?.[0];
+    if (other)
+      errors.push({
+        code: 'DUPLICATE_CELL',
+        id: n.id,
+        other,
+        cell: n.cell,
+        message: `Nodes "${other}" and "${n.id}" share cell [${n.cell}]. Give each node its own cell.`,
+      });
+    cellOf.set(n.id, n.cell);
+  }
+  const lineage = (bid) => {
+    const out = [];
+    for (let b = boundaryMap.get(bid); b && !out.includes(b.id); b = b.parent ? boundaryMap.get(b.parent) : null)
+      out.push(b.id);
+    return out;
+  };
+  const boxOf = new Map();
+  for (const n of nodes) {
+    if (!cellOf.has(n?.id)) continue;
+    const [c, r] = cellOf.get(n.id);
+    for (const bid of lineage(n.boundary)) {
+      const box = boxOf.get(bid) ?? { c0: c, c1: c, r0: r, r1: r };
+      boxOf.set(bid, {
+        c0: Math.min(box.c0, c),
+        c1: Math.max(box.c1, c),
+        r0: Math.min(box.r0, r),
+        r1: Math.max(box.r1, r),
+      });
+    }
+  }
+  const inBox = (box, [c, r]) => c >= box.c0 && c <= box.c1 && r >= box.r0 && r <= box.r1;
+  const boxText = (box) => `columns ${box.c0}..${box.c1}, rows ${box.r0}..${box.r1}`;
+  for (const b of boundaries) {
+    if (!b?.id) continue;
+    const box = boxOf.get(b.id);
+    if (!box) {
+      errors.push({
+        code: 'EMPTY_BOUNDARY',
+        id: b.id,
+        message: `Boundary "${b.id}" holds no node. Put its members in it, or remove it.`,
+      });
+      continue;
+    }
+    for (const n of nodes) {
+      if (!cellOf.has(n?.id) || lineage(n.boundary).includes(b.id) || !inBox(box, cellOf.get(n.id))) continue;
+      errors.push({
+        code: 'BOUNDARY_NOT_RECTANGLE',
+        id: b.id,
+        node: n.id,
+        message: `Node "${n.id}" at [${cellOf.get(n.id)}] is inside the rectangle of boundary "${b.id}" (${boxText(box)}) but not its member. Move it out of that rectangle, or move the boundary's members.`,
+      });
+    }
+  }
+  const placed = boundaries.filter((b) => boxOf.has(b?.id));
+  for (let i = 0; i < placed.length; i++)
+    for (let j = i + 1; j < placed.length; j++) {
+      const [a, b] = [placed[i], placed[j]];
+      if (lineage(a.id).includes(b.id) || lineage(b.id).includes(a.id)) continue;
+      const [p, q] = [boxOf.get(a.id), boxOf.get(b.id)];
+      if (p.c0 <= q.c1 && q.c0 <= p.c1 && p.r0 <= q.r1 && q.r0 <= p.r1)
+        errors.push({
+          code: 'BOUNDARY_OVERLAP',
+          id: a.id,
+          other: b.id,
+          message: `Boundaries "${a.id}" (${boxText(p)}) and "${b.id}" (${boxText(q)}) overlap. Give sibling boundaries separate rectangles.`,
+        });
+    }
+
   return { ok: errors.length === 0, errors, warnings };
 }
 
@@ -688,7 +767,7 @@ export function compileSpine(spec, { grid = SPACING.grid } = {}) {
   const g = makeGrid(grid);
   const { entries, vendorIcons } = loadEntries();
   const hierarchy = buildHierarchy(spec, entries, g);
-  const layout = layoutDiagram(spec, hierarchy, g);
+  const layout = layoutCells(spec, hierarchy, g);
   const tables = layoutTables(spec, layout, hierarchy.hasBorderNetworkSibling, g);
   const edges = routeEdges(spec, layout, tables, g);
   adjustTablesAndPageAfterRouting(tables, edges, layout, g);
@@ -725,47 +804,50 @@ function parseCliArgs(argv) {
   return { specPath: positional[0], outPath: positional[1], grid, schema, validate };
 }
 
+// Set exitCode and return instead of process.exit(): exiting at once truncates output written to a pipe.
+function main(argv) {
+  const { specPath, outPath, grid, schema, validate } = parseCliArgs(argv);
+  if (schema) {
+    console.log(JSON.stringify(getSchemaDoc(), null, 2));
+    return;
+  }
+  if (validate) {
+    let parsed;
+    try {
+      parsed = JSON.parse(readFileSync(resolve(validate), 'utf8'));
+    } catch (err) {
+      console.log(
+        JSON.stringify({ ok: false, errors: [{ code: 'INVALID_JSON', message: err.message }], warnings: [] }, null, 2),
+      );
+      process.exitCode = 1;
+      return;
+    }
+    const report = validateSpec(parsed, loadEntries().entries);
+    console.log(JSON.stringify(report, null, 2));
+    if (!report.ok) process.exitCode = 1;
+    return;
+  }
+  if (!specPath || !outPath) throw new Error(USAGE);
+  const t0 = performance.now();
+  const spec = JSON.parse(readFileSync(resolve(specPath), 'utf8'));
+  const report = validateSpec(spec, loadEntries().entries);
+  if (!report.ok) {
+    console.log(JSON.stringify(report, null, 2));
+    throw new Error(`Spec has ${report.errors.length} error(s); fix them, then compile again.`);
+  }
+  const { xml, count } = compileSpine(spec, { grid });
+  writeFileSync(resolve(outPath), xml, 'utf8');
+  const ms = (performance.now() - t0).toFixed(1);
+  console.log(`Compiled ${outPath} (grid=${grid}px, embedded ${count} vendor icon(s), ${ms} ms).`);
+}
+
 if (
   process.argv[1] &&
   existsSync(process.argv[1]) &&
   realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
 ) {
   try {
-    const { specPath, outPath, grid, schema, validate } = parseCliArgs(process.argv.slice(2));
-    if (schema) {
-      console.log(JSON.stringify(getSchemaDoc(), null, 2));
-      process.exit();
-    }
-    if (validate) {
-      let parsed;
-      try {
-        parsed = JSON.parse(readFileSync(resolve(validate), 'utf8'));
-      } catch (err) {
-        console.log(
-          JSON.stringify(
-            { ok: false, errors: [{ code: 'INVALID_JSON', message: err.message }], warnings: [] },
-            null,
-            2,
-          ),
-        );
-        process.exitCode = 1;
-        process.exit();
-      }
-      const { entries } = loadEntries();
-      const report = validateSpec(parsed, entries);
-      console.log(JSON.stringify(report, null, 2));
-      if (!report.ok) process.exitCode = 1;
-      process.exit();
-    }
-    if (!specPath || !outPath) {
-      throw new Error(USAGE);
-    }
-    const t0 = performance.now();
-    const spec = JSON.parse(readFileSync(resolve(specPath), 'utf8'));
-    const { xml, count } = compileSpine(spec, { grid });
-    writeFileSync(resolve(outPath), xml, 'utf8');
-    const ms = (performance.now() - t0).toFixed(1);
-    console.log(`Compiled ${outPath} (grid=${grid}px, embedded ${count} vendor icon(s), ${ms} ms).`);
+    main(process.argv.slice(2));
   } catch (err) {
     console.error(err.message);
     process.exitCode = 1;

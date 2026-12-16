@@ -70,7 +70,22 @@ Activation is a design choice. State when the skill is useful, then check adjace
 
 Persistent project conventions may belong in host-supported standing instructions or a small index; specialized workflows suit on-demand loading. Consider model context cost alongside human discovery, selection and maintenance costs. Choose activation controls for the target client and confirmed interaction needs; one host's mechanism is not a cross-platform guarantee.
 
-## 7. Let artifacts and feedback guide improvement
+## 7. Make the split between the agent and the scripts visible
+
+A user works with an agent, and the agent works with the skill's scripts. For each part of the task, decide who owns it, and let each side see that boundary without reading script source. This is **agent awareness**.
+
+- **The agent** owns judgment that needs the user's intent, context or meaning: it understands the request, decides what the result must say, asks when an open choice changes the result, reviews the result and reports assumptions.
+- **The scripts** own work with one correct answer: computation, layout, formatting, validation and lookups against bundled data.
+
+Show the boundary in three places:
+
+1. **`SKILL.md`** names what the agent decides, what it gives the scripts and what the scripts decide. A short table is enough.
+2. **The script interface** describes inputs and guarantees through `--help` or `--schema`. Each error says which side fixes it: the agent changes its input, or the script reports a limit that the agent passes on. Results return the fields the agent copies, so it does not guess them.
+3. **The code**, for agents that maintain the skill: one module per responsibility, named for it; one definition of each rule that every caller uses; and a test that holds each module's contract. A maintainer finds the place to change from file names and exports, and the tests show what the change must keep.
+
+When the agent cannot see the boundary, it does the scripts' work or leaves its own work to them. In the architecture-diagram skill, an agent edited geometry by hand to clear layout checks and made the diagram worse (#87); another left out icon identities, so the compiler drew plain boxes. When a maintainer cannot see the boundary, a fix lands in the wrong layer and breaks another case. A skill without scripts still states what the agent decides and what it leaves to the user.
+
+## 8. Let artifacts and feedback guide improvement
 
 Evaluate the change the user cares about. Inspect usefulness, critical constraints and effective or wasted actions; verify required processes where the task demands them. Keywords, promises and self-reported success do not substitute for results. [A][O][H]
 
@@ -80,7 +95,7 @@ People identify meaningful failures in actual samples. Agents can organize patte
 
 Match verification depth to change, risk and budget. Targeted checks may suffice for small edits; complex workflows may warrant isolated execution, independent runs or blind review. When budget is insufficient, record effectiveness as unknown. Synthetic replay is not model or host verification. Follow the [evaluation semantics](../../docs/DOCUMENT-FORMATS.md#evaluation-result-semantics).
 
-## 8. Prune continuously and allow retirement
+## 9. Prune continuously and allow retirement
 
 Every new rule should address a need, real failure or important boundary. Every deletion should consider behavioral damage. Check duplication, stale content, irrelevant branches and instructions the current model already follows reliably. Remove related small groups and compare behavior; do not use a universal word target. [M][A][O]
 
@@ -123,3 +138,4 @@ The synthesis and trade-offs are project judgments. Cross-author agreement is no
 - 2026-10-25: Established and adopted the initial guidance under the owner's authorization. The owner endorsed Matt's direction; the agent researched, synthesized and connected authoring entry points. That adoption did not itself rewrite candidate runtime behavior.
 - 2026-10-25: Translated the guidance into English under the owner's repository-language requirement. Runtime application is recorded in the Meta Thinking initiative.
 - 2026-12-08: Codified first-draft authoring and safe-pruning lessons from the [homeostat evaluation](../../incubator/homeostat/evaluation.md) (Wave 1 wording disambiguation and setup isolation; Wave 2a script `--help` and deterministic validation replacing `references/loop.md` without regression; Wave 2b showing an ~157-token removal of inline `Take effect` and mutation cues caused a drop to 17/22 (5 misses) and was reverted).
+- 2026-12-16: The owner directed that every skill applies agent awareness according to its function and responsibilities (section 7), after the architecture-diagram tuning showed that missing icons and layout regressions came from an unclear split between the agent and the compiler.

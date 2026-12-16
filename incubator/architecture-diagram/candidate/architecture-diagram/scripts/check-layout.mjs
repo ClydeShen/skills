@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { routeContact, sharesPortSide } from './crossings.mjs';
 import {
   absolute,
   ancestorIds,
@@ -22,7 +23,7 @@ import {
   directRoutes,
   edgeLabelBox,
   edgeRoute,
-  routeContact,
+  minimumDashLength,
   segments,
   sideAt,
   sideOf,
@@ -43,10 +44,11 @@ function pageModel(xml) {
 }
 
 // Errors are faults whatever the design, and each has a fix that keeps the meaning.
-// Checks ask a person or agent to look.
+// Checks ask a person or agent to look. Crossings lists each crossing connector pair, for tools.
 export function checkLayout(xml) {
   const errors = [];
   const checks = [];
+  const crossingPairs = [];
   if (!isFormatted(xml))
     errors.push(
       "The file is not in draw.io's own layout, which importers such as Lucidchart require. Run finalize.mjs.",
@@ -57,16 +59,18 @@ export function checkLayout(xml) {
       const found = checkPage(page.xml);
       errors.push(...found.errors.map((e) => `Page "${page.name}": ${e}`));
       checks.push(...found.checks.map((c) => `Page "${page.name}": ${c}`));
+      crossingPairs.push(...found.crossings.map((c) => ({ ...c, page: page.name })));
     }
   else {
     const found = checkPage(xml);
     errors.push(...found.errors);
     checks.push(...found.checks);
+    crossingPairs.push(...found.crossings);
   }
   errors.push(...keyAcrossPages(xml));
   errors.push(...pageLinks(xml));
   checks.push(...iconsAcrossPages(xml));
-  return { errors: [...new Set(errors)], checks: [...new Set(checks)] };
+  return { errors: [...new Set(errors)], checks: [...new Set(checks)], crossings: crossingPairs };
 }
 
 function checkPage(xml) {
@@ -190,7 +194,7 @@ function checkPage(xml) {
   checks.push(...key.checks);
   checks.push(...simplerRoutes(page));
   checks.push(...boundaryMembers(page));
-  return { errors, checks };
+  return { errors, checks, crossings: crossed.pairs };
 }
 
 // A dashed line too short for three dashes reads as solid, so its kind and key row are lost.
@@ -202,11 +206,10 @@ function shortDashes({ edges, boxes }) {
     const route = edgeRoute(edge, boxes);
     if (!route) continue;
     const length = route.slice(1).reduce((sum, q, i) => sum + Math.hypot(q.x - route[i].x, q.y - route[i].y), 0);
-    const scale = edge.style.fixDash === '1' ? 1 : Number(edge.style.strokeWidth) || 1;
-    const period = (edge.style.dashPattern || '3 3').split(' ').reduce((sum, n) => sum + (Number(n) || 0), 0) * scale;
-    if (length < 3 * period + 10)
+    const minimum = minimumDashLength(edge.style);
+    if (length < minimum)
       found.push(
-        `Dashed connector ${edge.id} is about ${Math.round(length)} long, too short to show its dashes, so it reads as solid. Move its ends at least ${Math.ceil(3 * period + 10)} apart.`,
+        `Dashed connector ${edge.id} is about ${Math.round(length)} long, too short to show its dashes, so it reads as solid. Move its ends at least ${Math.ceil(minimum)} apart.`,
       );
   }
   return found;
@@ -482,19 +485,28 @@ export function keyAcrossPages(xml) {
   return found;
 }
 
+const portEnds = (edge) => ({
+  from: edge.source,
+  to: edge.target,
+  exitSide: sideOf(edge.style.exitX, edge.style.exitY),
+  entrySide: sideOf(edge.style.entryX, edge.style.entryY),
+});
+
 function crossings({ edges, boxes }) {
   const errors = [];
   const checks = [];
+  const pairs = [];
   const routed = edges.map((edge) => ({ edge, route: edgeRoute(edge, boxes) })).filter((r) => r.route);
   for (let i = 0; i < routed.length; i++)
     for (let j = i + 1; j < routed.length; j++) {
       const [a, b] = [routed[i], routed[j]];
       const { crossed, shared } = routeContact(a.route, b.route);
       const [e, f] = [a.edge, b.edge];
+      // Only fixed ports can be swapped; without them draw.io chooses the sides.
       const sameSide =
-        (e.source === f.source && sideOf(e.style.exitX, e.style.exitY) === sideOf(f.style.exitX, f.style.exitY)) ||
-        (e.target === f.target && sideOf(e.style.entryX, e.style.entryY) === sideOf(f.style.entryX, f.style.entryY));
-      if (crossed && sameSide && e.style.exitX !== undefined && f.style.exitX !== undefined)
+        e.style.exitX !== undefined && f.style.exitX !== undefined && sharesPortSide(portEnds(e), portEnds(f));
+      if (crossed) pairs.push({ edges: [e.id, f.id], sameSide });
+      if (crossed && sameSide)
         errors.push(`Connectors ${e.id} and ${f.id} share a side of one element and cross. Swap their ports.`);
       else if (crossed)
         checks.push(
@@ -505,7 +517,7 @@ function crossings({ edges, boxes }) {
           `Connectors ${e.id} and ${f.id} share a ${Math.round(shared)}-unit segment. That reads as one relationship; keep it only if they are one.`,
         );
     }
-  return { errors, checks };
+  return { errors, checks, pairs };
 }
 
 // Every boundary title sits in the same place, so a reader finds each scope's name the same way.

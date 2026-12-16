@@ -7,9 +7,11 @@ import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { checkLayout } from '../candidate/architecture-diagram/scripts/check-layout.mjs';
 import { compileSpine, validateSpec } from '../candidate/architecture-diagram/scripts/compile.mjs';
+import { routeContact } from '../candidate/architecture-diagram/scripts/crossings.mjs';
 import { absolute, overlaps, readDiagram } from '../candidate/architecture-diagram/scripts/diagram.mjs';
-import { findIcons } from '../candidate/architecture-diagram/scripts/find-icon.mjs';
+import { batchResolveIcons, findIcons } from '../candidate/architecture-diagram/scripts/find-icon.mjs';
 import { iconEntries, loadVendorIcons } from '../candidate/architecture-diagram/scripts/icons.mjs';
+import { makeGrid, routeEdges } from '../candidate/architecture-diagram/scripts/ortho-layout.mjs';
 import { createSuite } from './suite.mjs';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -59,6 +61,59 @@ test('candidate helpers work from an isolated relocated package with exact, vend
   }
 });
 
+test('batch lookup resolves provider aliases without borrowing artwork across providers', () => {
+  const [scoped, ambiguous, brand, unavailable] = [
+    batchResolveIcons(usableEntries, ['Azure OpenAI'])[0],
+    batchResolveIcons(usableEntries, ['OpenAI'])[0],
+    batchResolveIcons(usableEntries, ['OpenAI'], { vendor: 'OpenAI' })[0],
+    batchResolveIcons(usableEntries, ['Azure OpenAI'], { vendor: 'AWS' })[0],
+  ];
+  assert.equal(scoped.match.vendor, 'Azure');
+  assert.equal(scoped.match.title, 'OpenAI');
+  assert.equal(ambiguous.match, null);
+  assert.equal(brand.match.vendor, 'OpenAI');
+  assert.equal(unavailable.match, null);
+  assert.ok(!unavailable.did_you_mean.includes('OpenAI'));
+  const [fabric] = batchResolveIcons(usableEntries, ['Microsoft Fabric']);
+  assert.equal(fabric.match.vendor, 'Microsoft Fabric');
+  const [azure] = batchResolveIcons(usableEntries, ['Azure'], { boundary: true });
+  assert.equal(azure.match.title, 'Microsoft Azure');
+
+  const [queue] = batchResolveIcons(usableEntries, ['Amazon SQS'], { vendor: 'AWS' });
+  const node = { id: 'queue', label: 'Orders', vendor: queue.match.vendor, iconTitle: queue.match.title, cell: [0, 0] };
+  const { xml } = compileSpine({ title: 'Orders', nodes: [node], edges: [] });
+  const box = readDiagram(xml).find(({ id }) => id === 'queue');
+  assert.equal(box.value, 'Orders');
+  assert.equal(box.style.shape, 'mxgraph.aws4.resourceIcon');
+  assert.equal(box.style.resIcon, 'mxgraph.aws4.sqs');
+});
+
+test('a committed connector can be rerouted to avoid an intersection with a later connector', () => {
+  const absBox = new Map(
+    [10, 2, 1, 3, 7, 9].map((slot, i) => [
+      `n${i}`,
+      { x: 40 + (slot % 4) * 156, y: 56 + Math.floor(slot / 4) * 112, w: 80, h: 56 },
+    ]),
+  );
+  const nodes = [...absBox.keys()].map((id) => ({ id, capH: 0 }));
+  const edges = [
+    { id: 'e0', from: 'n0', to: 'n5', kind: 'main' },
+    { id: 'e1', from: 'n2', to: 'n3', kind: 'main' },
+    { id: 'e2', from: 'n5', to: 'n0', kind: 'main' },
+    { id: 'e3', from: 'n2', to: 'n4', kind: 'main' },
+    { id: 'e4', from: 'n0', to: 'n2', kind: 'main' },
+  ];
+  const routes = routeEdges({ edges }, { absBox, nodes, boundaries: [] }, {}, makeGrid(16));
+  assert.deepEqual(
+    routes.flatMap((a, i) => routes.slice(i + 1).filter((b) => routeContact(a.route, b.route).crossed)),
+    [],
+  );
+  assert.deepEqual(
+    new Map(routes.map(({ id, from, to }) => [id, [from, to]])),
+    new Map(edges.map(({ id, from, to }) => [id, [from, to]])),
+  );
+});
+
 test('clarification evaluation loads the active standard package and its notation', async () => {
   const suite = await createSuite({ mode: 'fixture' });
   const messages = JSON.parse(suite.prompts[0].function({ vars: suite.tests[0].vars }));
@@ -92,10 +147,10 @@ test('validateSpec warns with ACTOR_INSIDE_BOUNDARY when actor nodes sit inside 
       { id: 'aks', label: 'AKS', parent: 'sub', kind: 'logical', level: 'minor' },
     ],
     nodes: [
-      { id: 'staff', label: 'Employees', boundary: 'sub', lane: 'spine', col: 0 },
-      { id: 'dev', label: 'Developers', boundary: 'aks', lane: 'upper', col: 1 },
-      { id: 'ext', label: 'Customers', boundary: null, lane: 'spine', col: 0 },
-      { id: 'app', label: 'Web App', boundary: 'sub', lane: 'spine', col: 1 },
+      { id: 'staff', label: 'Employees', boundary: 'sub', cell: [0, 1] },
+      { id: 'dev', label: 'Developers', boundary: 'aks', cell: [1, 0] },
+      { id: 'ext', label: 'Customers', boundary: null, cell: [-1, 1] },
+      { id: 'app', label: 'Web App', boundary: 'sub', cell: [1, 1] },
     ],
     edges: [{ id: 'e1', from: 'staff', to: 'app', kind: 'main', label: 'uses' }],
   };
@@ -112,7 +167,7 @@ test('validateSpec warns with ACTOR_INSIDE_BOUNDARY when actor nodes sit inside 
   );
 });
 
-test('compileSpine separates overlapping sibling boundaries, cross-boundary same-col nodes, and root actors', () => {
+test('compileSpine keeps sibling boundaries, nested members and root actors apart', () => {
   const spec = {
     title: 'Overlapping columns test',
     boundaries: [
@@ -163,47 +218,43 @@ test('compileSpine separates overlapping sibling boundaries, cross-boundary same
       },
     ],
     nodes: [
-      { id: 'shopper', label: 'Shopper', boundary: null, lane: 'spine', col: 0 },
+      { id: 'shopper', label: 'Shopper', boundary: null, cell: [0, 1] },
       {
         id: 'github',
         label: 'GitHub Actions',
         boundary: null,
         vendor: 'GitHub',
         iconTitle: 'GitHub Actions',
-        lane: 'upper',
-        col: 0,
+        cell: [0, 0],
       },
-      { id: 'r53', label: 'Route 53', boundary: 'aws', vendor: 'AWS', iconTitle: 'Route 53', lane: 'upper', col: 0 },
-      { id: 'cf', label: 'CloudFront', boundary: 'aws', vendor: 'AWS', iconTitle: 'CloudFront', lane: 'spine', col: 1 },
+      { id: 'r53', label: 'Route 53', boundary: 'aws', vendor: 'AWS', iconTitle: 'Route 53', cell: [1, 0] },
+      { id: 'cf', label: 'CloudFront', boundary: 'aws', vendor: 'AWS', iconTitle: 'CloudFront', cell: [1, 1] },
       {
         id: 'alb1',
         label: 'ALB Primary',
         boundary: 'primary-vpc',
         vendor: 'AWS',
         iconTitle: 'Application Load Balancer',
-        lane: 'spine',
-        col: 2,
+        cell: [2, 1],
       },
-      { id: 'app1', label: 'Storefront', boundary: 'primary-vpc', lane: 'spine', col: 3 },
+      { id: 'app1', label: 'Storefront', boundary: 'primary-vpc', cell: [3, 1] },
       {
         id: 'alb2',
         label: 'ALB Standby',
         boundary: 'standby-vpc',
         vendor: 'AWS',
         iconTitle: 'Application Load Balancer',
-        lane: 'spine',
-        col: 2,
+        cell: [2, 4],
       },
-      { id: 'app2', label: 'Standby Stack', boundary: 'standby-vpc', lane: 'spine', col: 3 },
-      { id: 'worker', label: 'Fulfilment worker', boundary: 'primary-vpc', lane: 'lower', col: 3 },
+      { id: 'app2', label: 'Standby Stack', boundary: 'standby-vpc', cell: [3, 4] },
+      { id: 'worker', label: 'Fulfilment worker', boundary: 'primary-vpc', cell: [3, 2] },
       {
         id: 'eb',
         label: 'EventBridge',
         boundary: 'aws',
         vendor: 'AWS',
         iconTitle: 'EventBridge',
-        lane: 'lower',
-        col: 3,
+        cell: [4, 2],
       },
     ],
     edges: [
@@ -232,4 +283,112 @@ test('compileSpine separates overlapping sibling boundaries, cross-boundary same
   assert.equal(overlaps(boxes.get('eb'), boxes.get('primary-vpc')), false);
   assert.equal(overlaps(boxes.get('shopper'), boxes.get('aws')), false);
   assert.equal(overlaps(boxes.get('github'), boxes.get('aws')), false);
+});
+
+test('validateSpec names cells that break the grid contract', () => {
+  const spec = {
+    title: 'Cells',
+    boundaries: [
+      { id: 'a', label: 'Network A', parent: null, kind: 'logical', level: 'major' },
+      { id: 'b', label: 'Network B', parent: null, kind: 'logical', level: 'major' },
+      { id: 'empty', label: 'Empty', parent: null, kind: 'logical', level: 'major' },
+    ],
+    nodes: [
+      { id: 'a1', label: 'A one', boundary: 'a', cell: [0, 0] },
+      { id: 'a2', label: 'A two', boundary: 'a', cell: [2, 0] },
+      { id: 'out', label: 'Outside', boundary: null, cell: [1, 0] },
+      { id: 'b1', label: 'B one', boundary: 'b', cell: [1, 1] },
+      { id: 'b2', label: 'B two', boundary: 'b', cell: [1, -1] },
+      { id: 'twin', label: 'Twin', boundary: null, cell: [1, 0] },
+      { id: 'nocell', label: 'No cell', boundary: null },
+    ],
+    edges: [],
+  };
+  const codes = validateSpec(spec, usableEntries).errors.map(({ code, id, node, other }) => [code, id, node ?? other]);
+  assert.deepEqual(
+    codes.filter(([code]) => /CELL|BOUNDARY_(NOT|OVERLAP)|EMPTY/.test(code)),
+    [
+      ['DUPLICATE_CELL', 'twin', 'out'],
+      ['INVALID_CELL', 'nocell', undefined],
+      ['BOUNDARY_NOT_RECTANGLE', 'a', 'out'],
+      ['BOUNDARY_NOT_RECTANGLE', 'a', 'twin'],
+      ['BOUNDARY_NOT_RECTANGLE', 'b', 'out'],
+      ['BOUNDARY_NOT_RECTANGLE', 'b', 'twin'],
+      ['EMPTY_BOUNDARY', 'empty', undefined],
+      ['BOUNDARY_OVERLAP', 'a', 'b'],
+    ],
+  );
+});
+
+test('compact spacing keeps every dashed connector long enough to show its dashes', () => {
+  const spec = {
+    title: 'Dashed links next to a boundary',
+    boundaries: [{ id: 'region', label: 'Region', parent: null, kind: 'logical', level: 'major' }],
+    nodes: [
+      { id: 'tool', label: 'Provisioning tool with a long caption', boundary: null, cell: [0, 1] },
+      { id: 'api', label: 'API', boundary: 'region', cell: [1, 1] },
+      { id: 'db', label: 'Database', boundary: 'region', cell: [2, 1] },
+      { id: 'metrics', label: 'Metrics', boundary: null, cell: [1, 2] },
+      { id: 'logs', label: 'Logs', boundary: 'region', cell: [2, 0] },
+    ],
+    edges: [
+      { id: 'manage', from: 'tool', to: 'region', kind: 'support', label: 'manage' },
+      { id: 'query', from: 'api', to: 'db', kind: 'main', label: 'query' },
+      { id: 'scrape', from: 'region', to: 'metrics', kind: 'support', label: 'metrics' },
+      { id: 'ship', from: 'db', to: 'logs', kind: 'support' },
+    ],
+    key: [
+      { kind: 'main', label: 'Solid: request' },
+      { kind: 'support', label: 'Dashed: operations' },
+    ],
+  };
+  const { errors, checks } = checkLayout(compileSpine(spec).xml);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(
+    checks.filter((check) => check.startsWith('Dashed connector')),
+    [],
+  );
+});
+
+test('compact spacing keeps outlines apart and wide titles off the next column', () => {
+  const gap = (a, b) => b.x - (a.x + a.w);
+  const siblings = absolute(
+    readDiagram(
+      compileSpine({
+        title: 'Siblings',
+        boundaries: [
+          { id: 'r', label: 'R', parent: null, kind: 'logical', level: 'major' },
+          { id: 's', label: 'S', parent: null, kind: 'logical', level: 'major' },
+        ],
+        nodes: [
+          { id: 'a', label: 'A', boundary: 'r', cell: [0, 0] },
+          { id: 'b', label: 'B', boundary: 's', cell: [1, 0] },
+        ],
+        edges: [],
+      }).xml,
+    ),
+  ).boxes;
+  assert.ok(gap(siblings.get('r'), siblings.get('s')) >= 16);
+
+  const titled = compileSpine({
+    title: 'Wide title',
+    boundaries: [
+      {
+        id: 'acct',
+        label: 'Production account for the payments platform team',
+        parent: null,
+        kind: 'logical',
+        level: 'major',
+      },
+    ],
+    nodes: [
+      { id: 'a', label: 'A', boundary: 'acct', cell: [0, 0] },
+      { id: 'b', label: 'B', boundary: 'acct', cell: [1, 0] },
+      { id: 'c', label: 'C', boundary: null, cell: [2, 0] },
+    ],
+    edges: [{ id: 'e', from: 'b', to: 'c', kind: 'main' }],
+  }).xml;
+  const boxes = absolute(readDiagram(titled)).boxes;
+  assert.ok(gap(boxes.get('acct'), boxes.get('c')) >= 16);
+  assert.deepEqual(checkLayout(titled).errors, []);
 });
