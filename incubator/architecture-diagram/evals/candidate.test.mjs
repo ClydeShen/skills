@@ -11,7 +11,6 @@ import { routeContact } from '../candidate/architecture-diagram/scripts/crossing
 import { absolute, overlaps, readDiagram } from '../candidate/architecture-diagram/scripts/diagram.mjs';
 import { batchResolveIcons, findIcons } from '../candidate/architecture-diagram/scripts/find-icon.mjs';
 import { iconEntries, loadVendorIcons } from '../candidate/architecture-diagram/scripts/icons.mjs';
-import { optimizePlacement } from '../candidate/architecture-diagram/scripts/optimize-placement.mjs';
 import { makeGrid, routeEdges } from '../candidate/architecture-diagram/scripts/ortho-layout.mjs';
 import { createSuite } from './suite.mjs';
 
@@ -81,50 +80,12 @@ test('batch lookup resolves provider aliases without borrowing artwork across pr
   assert.equal(azure.match.title, 'Microsoft Azure');
 
   const [queue] = batchResolveIcons(usableEntries, ['Amazon SQS'], { vendor: 'AWS' });
-  const node = { id: 'queue', label: 'Orders', vendor: queue.match.vendor, iconTitle: queue.match.title };
+  const node = { id: 'queue', label: 'Orders', vendor: queue.match.vendor, iconTitle: queue.match.title, cell: [0, 0] };
   const { xml } = compileSpine({ title: 'Orders', nodes: [node], edges: [] });
   const box = readDiagram(xml).find(({ id }) => id === 'queue');
   assert.equal(box.value, 'Orders');
   assert.equal(box.style.shape, 'mxgraph.aws4.resourceIcon');
   assert.equal(box.style.resIcon, 'mxgraph.aws4.sqs');
-});
-
-test('placement search moves supporting nodes to clear crossings and keeps the main flow in place', () => {
-  const placed = [
-    ['m0', 'spine', 0],
-    ['m1', 'spine', 1],
-    ['m2', 'spine', 2],
-    ['m3', 'spine', 3],
-    ['s0', 'lower', 0],
-    ['s1', 'upper', 0],
-    ['s2', 'upper', 1],
-  ];
-  const links = ['m0-m1', 'm1-m2', 'm2-m3', 's0-m1', 's1-m0', 's1-m2', 's2-m3', 's2-m0'];
-  const spec = {
-    title: 'Placement',
-    nodes: placed.map(([id, lane, col]) => ({ id, label: id, boundary: null, lane, col })),
-    edges: links.map((link) => {
-      const [from, to] = link.split('-');
-      return { id: link, from, to, kind: from.startsWith('m') ? 'main' : 'support' };
-    }),
-    key: [
-      { kind: 'main', label: 'Solid: request' },
-      { kind: 'support', label: 'Dashed: support' },
-    ],
-  };
-  const result = optimizePlacement(spec, compileSpine, { trials: 12 });
-  assert.ok(result.before.crossings >= 1);
-  assert.equal(result.after.crossings, 0);
-  assert.ok(result.after.collisions <= result.before.collisions);
-  assert.ok(result.after.errors <= result.before.errors);
-  assert.ok(result.after.area <= result.before.area * 1.1);
-  const fixed = ({ nodes, ...rest }) => ({
-    ...rest,
-    nodes: nodes.map(({ id, lane, col, ...node }) =>
-      id.startsWith('m') ? { id, lane, col, ...node } : { id, ...node },
-    ),
-  });
-  assert.deepEqual(fixed(result.spec), fixed(spec));
 });
 
 test('a committed connector can be rerouted to avoid an intersection with a later connector', () => {
@@ -186,10 +147,10 @@ test('validateSpec warns with ACTOR_INSIDE_BOUNDARY when actor nodes sit inside 
       { id: 'aks', label: 'AKS', parent: 'sub', kind: 'logical', level: 'minor' },
     ],
     nodes: [
-      { id: 'staff', label: 'Employees', boundary: 'sub', lane: 'spine', col: 0 },
-      { id: 'dev', label: 'Developers', boundary: 'aks', lane: 'upper', col: 1 },
-      { id: 'ext', label: 'Customers', boundary: null, lane: 'spine', col: 0 },
-      { id: 'app', label: 'Web App', boundary: 'sub', lane: 'spine', col: 1 },
+      { id: 'staff', label: 'Employees', boundary: 'sub', cell: [0, 1] },
+      { id: 'dev', label: 'Developers', boundary: 'aks', cell: [1, 0] },
+      { id: 'ext', label: 'Customers', boundary: null, cell: [-1, 1] },
+      { id: 'app', label: 'Web App', boundary: 'sub', cell: [1, 1] },
     ],
     edges: [{ id: 'e1', from: 'staff', to: 'app', kind: 'main', label: 'uses' }],
   };
@@ -206,7 +167,7 @@ test('validateSpec warns with ACTOR_INSIDE_BOUNDARY when actor nodes sit inside 
   );
 });
 
-test('compileSpine separates overlapping sibling boundaries, cross-boundary same-col nodes, and root actors', () => {
+test('compileSpine keeps sibling boundaries, nested members and root actors apart', () => {
   const spec = {
     title: 'Overlapping columns test',
     boundaries: [
@@ -257,47 +218,43 @@ test('compileSpine separates overlapping sibling boundaries, cross-boundary same
       },
     ],
     nodes: [
-      { id: 'shopper', label: 'Shopper', boundary: null, lane: 'spine', col: 0 },
+      { id: 'shopper', label: 'Shopper', boundary: null, cell: [0, 1] },
       {
         id: 'github',
         label: 'GitHub Actions',
         boundary: null,
         vendor: 'GitHub',
         iconTitle: 'GitHub Actions',
-        lane: 'upper',
-        col: 0,
+        cell: [0, 0],
       },
-      { id: 'r53', label: 'Route 53', boundary: 'aws', vendor: 'AWS', iconTitle: 'Route 53', lane: 'upper', col: 0 },
-      { id: 'cf', label: 'CloudFront', boundary: 'aws', vendor: 'AWS', iconTitle: 'CloudFront', lane: 'spine', col: 1 },
+      { id: 'r53', label: 'Route 53', boundary: 'aws', vendor: 'AWS', iconTitle: 'Route 53', cell: [1, 0] },
+      { id: 'cf', label: 'CloudFront', boundary: 'aws', vendor: 'AWS', iconTitle: 'CloudFront', cell: [1, 1] },
       {
         id: 'alb1',
         label: 'ALB Primary',
         boundary: 'primary-vpc',
         vendor: 'AWS',
         iconTitle: 'Application Load Balancer',
-        lane: 'spine',
-        col: 2,
+        cell: [2, 1],
       },
-      { id: 'app1', label: 'Storefront', boundary: 'primary-vpc', lane: 'spine', col: 3 },
+      { id: 'app1', label: 'Storefront', boundary: 'primary-vpc', cell: [3, 1] },
       {
         id: 'alb2',
         label: 'ALB Standby',
         boundary: 'standby-vpc',
         vendor: 'AWS',
         iconTitle: 'Application Load Balancer',
-        lane: 'spine',
-        col: 2,
+        cell: [2, 4],
       },
-      { id: 'app2', label: 'Standby Stack', boundary: 'standby-vpc', lane: 'spine', col: 3 },
-      { id: 'worker', label: 'Fulfilment worker', boundary: 'primary-vpc', lane: 'lower', col: 3 },
+      { id: 'app2', label: 'Standby Stack', boundary: 'standby-vpc', cell: [3, 4] },
+      { id: 'worker', label: 'Fulfilment worker', boundary: 'primary-vpc', cell: [3, 2] },
       {
         id: 'eb',
         label: 'EventBridge',
         boundary: 'aws',
         vendor: 'AWS',
         iconTitle: 'EventBridge',
-        lane: 'lower',
-        col: 3,
+        cell: [4, 2],
       },
     ],
     edges: [
@@ -328,88 +285,110 @@ test('compileSpine separates overlapping sibling boundaries, cross-boundary same
   assert.equal(overlaps(boxes.get('github'), boxes.get('aws')), false);
 });
 
-test('an external service connected below the spine does not cross the primary flow', () => {
+test('validateSpec names cells that break the grid contract', () => {
   const spec = {
-    title: 'Order processing and alert delivery',
-    boundaries: [{ id: 'platform', label: 'Order platform', kind: 'logical', level: 'major', parent: null }],
+    title: 'Cells',
+    boundaries: [
+      { id: 'a', label: 'Network A', parent: null, kind: 'logical', level: 'major' },
+      { id: 'b', label: 'Network B', parent: null, kind: 'logical', level: 'major' },
+      { id: 'empty', label: 'Empty', parent: null, kind: 'logical', level: 'major' },
+    ],
     nodes: [
-      { id: 'intake', label: 'Order intake', boundary: 'platform', lane: 'spine', col: 0 },
-      { id: 'dispatch', label: 'Order dispatcher', boundary: 'platform', lane: 'spine', col: 1 },
-      { id: 'store', label: 'Order store', boundary: 'platform', lane: 'spine', col: 2 },
-      { id: 'audit', label: 'Audit policy', boundary: 'platform', lane: 'upper', col: 1 },
-      { id: 'alerts', label: 'Alert publisher', boundary: 'platform', lane: 'lower', col: 1 },
-      { id: 'vendor', label: 'Notification provider', boundary: null, lane: 'spine', col: 1 },
+      { id: 'a1', label: 'A one', boundary: 'a', cell: [0, 0] },
+      { id: 'a2', label: 'A two', boundary: 'a', cell: [2, 0] },
+      { id: 'out', label: 'Outside', boundary: null, cell: [1, 0] },
+      { id: 'b1', label: 'B one', boundary: 'b', cell: [1, 1] },
+      { id: 'b2', label: 'B two', boundary: 'b', cell: [1, -1] },
+      { id: 'twin', label: 'Twin', boundary: null, cell: [1, 0] },
+      { id: 'nocell', label: 'No cell', boundary: null },
     ],
-    edges: [
-      { id: 'submit', from: 'intake', to: 'dispatch', kind: 'main', label: 'Submit' },
-      { id: 'save', from: 'dispatch', to: 'store', kind: 'main', label: 'Save' },
-      { id: 'policy', from: 'audit', to: 'dispatch', kind: 'support', label: 'Policy' },
-      { id: 'publish', from: 'dispatch', to: 'alerts', kind: 'support', label: 'Publish' },
-      { id: 'deliver', from: 'alerts', to: 'vendor', kind: 'support', label: 'Deliver' },
-    ],
-    key: [
-      { kind: 'main', label: 'Solid: order flow' },
-      { kind: 'support', label: 'Dashed: policy and alerts' },
-    ],
+    edges: [],
   };
-  const { xml } = compileSpine(spec);
-  const { errors, checks } = checkLayout(xml);
-  assert.deepEqual(errors, []);
+  const codes = validateSpec(spec, usableEntries).errors.map(({ code, id, node, other }) => [code, id, node ?? other]);
   assert.deepEqual(
-    checks.filter((check) => /\bdeliver\b.*\bcross\b/.test(check)),
-    [],
-  );
-  assert.ok(!checks.some((check) => check.startsWith('Dashed connector deliver ')));
-  const { boxes } = absolute(readDiagram(xml));
-  const platform = boxes.get('platform');
-  assert.ok(boxes.get('vendor').y > platform.y + platform.h);
-
-  // The upper lane must not move a primary flow below the boundary.
-  const primary = compileSpine({
-    ...spec,
-    nodes: spec.nodes.filter((node) => node.id !== 'alerts'),
-    edges: [
-      ...spec.edges.filter((edge) => edge.from !== 'alerts' && edge.to !== 'alerts'),
-      { id: 'notification-request', from: 'vendor', to: 'dispatch', kind: 'main' },
+    codes.filter(([code]) => /CELL|BOUNDARY_(NOT|OVERLAP)|EMPTY/.test(code)),
+    [
+      ['DUPLICATE_CELL', 'twin', 'out'],
+      ['INVALID_CELL', 'nocell', undefined],
+      ['BOUNDARY_NOT_RECTANGLE', 'a', 'out'],
+      ['BOUNDARY_NOT_RECTANGLE', 'a', 'twin'],
+      ['BOUNDARY_NOT_RECTANGLE', 'b', 'out'],
+      ['BOUNDARY_NOT_RECTANGLE', 'b', 'twin'],
+      ['EMPTY_BOUNDARY', 'empty', undefined],
+      ['BOUNDARY_OVERLAP', 'a', 'b'],
     ],
-  });
-  const primaryBoxes = absolute(readDiagram(primary.xml)).boxes;
-  assert.ok(primaryBoxes.get('vendor').y < primaryBoxes.get('platform').y);
+  );
 });
 
-test('spine ordering avoids crossings between short and long column spans', () => {
+test('compact spacing keeps every dashed connector long enough to show its dashes', () => {
   const spec = {
-    title: 'Layered order paths',
+    title: 'Dashed links next to a boundary',
+    boundaries: [{ id: 'region', label: 'Region', parent: null, kind: 'logical', level: 'major' }],
     nodes: [
-      { id: 'n0', label: 'Intake', boundary: null, lane: 'spine', col: 0 },
-      { id: 'n1', label: 'Gateway', boundary: null, lane: 'spine', col: 0 },
-      { id: 'n2', label: 'Client', boundary: null, lane: 'spine', col: 0 },
-      { id: 'n3', label: 'Cache', boundary: null, lane: 'spine', col: 1 },
-      { id: 'n4', label: 'Worker', boundary: null, lane: 'spine', col: 1 },
-      { id: 'n5', label: 'Queue', boundary: null, lane: 'spine', col: 2 },
-      { id: 'n6', label: 'Ledger', boundary: null, lane: 'spine', col: 2 },
-      { id: 'n7', label: 'Archive', boundary: null, lane: 'spine', col: 3 },
+      { id: 'tool', label: 'Provisioning tool with a long caption', boundary: null, cell: [0, 1] },
+      { id: 'api', label: 'API', boundary: 'region', cell: [1, 1] },
+      { id: 'db', label: 'Database', boundary: 'region', cell: [2, 1] },
+      { id: 'metrics', label: 'Metrics', boundary: null, cell: [1, 2] },
+      { id: 'logs', label: 'Logs', boundary: 'region', cell: [2, 0] },
     ],
     edges: [
-      { id: 'e0', from: 'n4', to: 'n5', kind: 'main' },
-      { id: 'e1', from: 'n1', to: 'n6', kind: 'main' },
-      { id: 'e2', from: 'n3', to: 'n5', kind: 'main' },
-      { id: 'e3', from: 'n1', to: 'n7', kind: 'main' },
-      { id: 'e4', from: 'n1', to: 'n4', kind: 'main' },
-      { id: 'e5', from: 'n6', to: 'n7', kind: 'main' },
+      { id: 'manage', from: 'tool', to: 'region', kind: 'support', label: 'manage' },
+      { id: 'query', from: 'api', to: 'db', kind: 'main', label: 'query' },
+      { id: 'scrape', from: 'region', to: 'metrics', kind: 'support', label: 'metrics' },
+      { id: 'ship', from: 'db', to: 'logs', kind: 'support' },
+    ],
+    key: [
+      { kind: 'main', label: 'Solid: request' },
+      { kind: 'support', label: 'Dashed: operations' },
     ],
   };
-  for (const columns of [
-    [0, 1, 2, 3],
-    [0, 3, 4, 5],
-  ]) {
-    const nodes = spec.nodes.map((node) => ({ ...node, col: columns[node.col] }));
-    const { xml } = compileSpine({ ...spec, nodes });
-    const { errors, checks } = checkLayout(xml);
-    assert.deepEqual(errors, []);
-    assert.deepEqual(
-      checks.filter((check) => /^Connectors .* cross\./.test(check)),
-      [],
-    );
-  }
+  const { errors, checks } = checkLayout(compileSpine(spec).xml);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(
+    checks.filter((check) => check.startsWith('Dashed connector')),
+    [],
+  );
+});
+
+test('compact spacing keeps outlines apart and wide titles off the next column', () => {
+  const gap = (a, b) => b.x - (a.x + a.w);
+  const siblings = absolute(
+    readDiagram(
+      compileSpine({
+        title: 'Siblings',
+        boundaries: [
+          { id: 'r', label: 'R', parent: null, kind: 'logical', level: 'major' },
+          { id: 's', label: 'S', parent: null, kind: 'logical', level: 'major' },
+        ],
+        nodes: [
+          { id: 'a', label: 'A', boundary: 'r', cell: [0, 0] },
+          { id: 'b', label: 'B', boundary: 's', cell: [1, 0] },
+        ],
+        edges: [],
+      }).xml,
+    ),
+  ).boxes;
+  assert.ok(gap(siblings.get('r'), siblings.get('s')) >= 16);
+
+  const titled = compileSpine({
+    title: 'Wide title',
+    boundaries: [
+      {
+        id: 'acct',
+        label: 'Production account for the payments platform team',
+        parent: null,
+        kind: 'logical',
+        level: 'major',
+      },
+    ],
+    nodes: [
+      { id: 'a', label: 'A', boundary: 'acct', cell: [0, 0] },
+      { id: 'b', label: 'B', boundary: 'acct', cell: [1, 0] },
+      { id: 'c', label: 'C', boundary: null, cell: [2, 0] },
+    ],
+    edges: [{ id: 'e', from: 'b', to: 'c', kind: 'main' }],
+  }).xml;
+  const boxes = absolute(readDiagram(titled)).boxes;
+  assert.ok(gap(boxes.get('acct'), boxes.get('c')) >= 16);
+  assert.deepEqual(checkLayout(titled).errors, []);
 });
