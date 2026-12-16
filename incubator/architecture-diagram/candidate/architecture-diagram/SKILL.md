@@ -11,6 +11,16 @@ metadata:
 
 Deliver `<diagram>.drawio`, `<diagram>.png` (per page), and `agent-report.md`. Most readers see only the PNG: communicate via alignment, nested boundaries, exact vendor icons, and short labels.
 
+You decide what the diagram says; the scripts decide where it goes. Do your part fully and leave theirs to them.
+
+| You decide (in `spec.json`)                                                                        | Scripts decide                                                         |
+| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Facts, assumptions and open questions; what to ask the user                                        | —                                                                      |
+| Every element, boundary, nesting and relationship, its direction and whether it is main or support | —                                                                      |
+| Each element's identity, from `find-icon.mjs`; a plain box when none fits                          | Icon artwork, size and embedding                                       |
+| The flow: `lane` and `col` for main-flow nodes, labels and the key                                 | Coordinates, spacing, routing, label positions, moves of support nodes |
+| Fixes to what `--validate` and `check-layout.mjs` report in your spec; the image review and report | Layout and geometry checks; never edit XML geometry to clear them      |
+
 ## 1. Establish the architecture
 
 1. Extract instances, roles, boundaries, interactions, and conditions before asking; ask which scenario if multiple.
@@ -22,12 +32,12 @@ Deliver `<diagram>.drawio`, `<diagram>.png` (per page), and `agent-report.md`. M
 
 Run scripts from the package directory; **never read `.mjs` source or catalog JSON**.
 
-1. Resolve ALL services and ALL boundaries in ONE batch call each (add `--vendor <v>` to scope):
+1. Batch lookup every service and boundary by its source name, before shortening the display caption. Group known providers with `--vendor <v>`:
    ```text
    node scripts/find-icon.mjs --batch "Service1,Service2,..."
    node scripts/find-icon.mjs --boundary --batch "Boundary1,Boundary2,..."
    ```
-   Use exact returned `iconTitle` (or plain-box fallback); never borrow a similar icon.
+   Copy `match.vendor` to `vendor` and `match.title` to `iconTitle`. If an identity stays unresolved, use a plain box; a suggestion is not an icon match.
 2. Inspect the schema once: `node scripts/compile.mjs --schema`.
 
 ## 3. Compose via `spec.json` (default)
@@ -57,6 +67,8 @@ Write `spec.json` (no coordinates, XML, or styles). Fix **every `--validate` err
 node scripts/compile.mjs --validate spec.json
 node scripts/compile.mjs spec.json diagram.drawio
 ```
+
+`compile.mjs` then moves supporting nodes (those with only `support` connectors) to other lanes or columns when that clears crossings or overlapping text without adding either; main-flow nodes keep their place. A crossing that remains between main-flow connectors is yours to fix through `lane`, `col` or `stackOrder`. `--no-optimize` turns the search off.
 
 ## Check the file
 

@@ -12,6 +12,7 @@ import {
   tokenizeNormalized,
 } from './find-icon.mjs';
 import { boundaryPlacement, iconEntries, loadVendorIcons } from './icons.mjs';
+import { optimizePlacement } from './optimize-placement.mjs';
 import {
   adjustTablesAndPageAfterRouting,
   buildHierarchy,
@@ -697,12 +698,13 @@ export function compileSpine(spec, { grid = SPACING.grid } = {}) {
 }
 
 const USAGE =
-  'Usage:\n  node scripts/compile.mjs --schema\n  node scripts/compile.mjs --validate <spec.json>\n  node scripts/compile.mjs <spec.json> <out.drawio> [--grid <N>]';
+  'Usage:\n  node scripts/compile.mjs --schema\n  node scripts/compile.mjs --validate <spec.json>\n  node scripts/compile.mjs <spec.json> <out.drawio> [--grid <N>] [--no-optimize]';
 
 function parseCliArgs(argv) {
   const positional = [];
   let grid = SPACING.grid;
   let schema = false;
+  let optimize = true;
   let validate = null;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -711,6 +713,8 @@ function parseCliArgs(argv) {
     } else if (a === '--validate') {
       if (i + 1 >= argv.length) throw new Error('Missing file path after --validate');
       validate = argv[++i];
+    } else if (a === '--no-optimize') {
+      optimize = false;
     } else if (a === '--grid') {
       if (i + 1 >= argv.length) throw new Error('Missing value after --grid');
       grid = Number(argv[++i]);
@@ -722,7 +726,7 @@ function parseCliArgs(argv) {
       positional.push(a);
     }
   }
-  return { specPath: positional[0], outPath: positional[1], grid, schema, validate };
+  return { specPath: positional[0], outPath: positional[1], grid, schema, validate, optimize };
 }
 
 if (
@@ -731,7 +735,7 @@ if (
   realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
 ) {
   try {
-    const { specPath, outPath, grid, schema, validate } = parseCliArgs(process.argv.slice(2));
+    const { specPath, outPath, grid, schema, validate, optimize } = parseCliArgs(process.argv.slice(2));
     if (schema) {
       console.log(JSON.stringify(getSchemaDoc(), null, 2));
       process.exit();
@@ -762,10 +766,16 @@ if (
     }
     const t0 = performance.now();
     const spec = JSON.parse(readFileSync(resolve(specPath), 'utf8'));
-    const { xml, count } = compileSpine(spec, { grid });
+    const compile = (s) => compileSpine(s, { grid });
+    const placed = optimize ? optimizePlacement(spec, compile) : null;
+    const { xml, count } = compile(placed?.spec ?? spec);
     writeFileSync(resolve(outPath), xml, 'utf8');
     const ms = (performance.now() - t0).toFixed(1);
     console.log(`Compiled ${outPath} (grid=${grid}px, embedded ${count} vendor icon(s), ${ms} ms).`);
+    if (placed && placed.after.cost < placed.before.cost)
+      console.log(
+        `Placement search (${placed.trials} trials): connector crossings ${placed.before.crossings} -> ${placed.after.crossings}; lane and column changed only.`,
+      );
   } catch (err) {
     console.error(err.message);
     process.exitCode = 1;

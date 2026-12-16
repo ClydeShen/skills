@@ -1,6 +1,8 @@
 # Handoff: tune four skills, then release them
 
-Written 2026-12-14, updated 2026-12-16 after PR #88 (`e7cb3f7`). Reply to the owner in Chinese; repository content stays in English. Resume with `carryon`. The long history of the tech-humanizer rounds is in `git show 26e56b3:HANDOFF.md`.
+Written 2026-12-14, updated 2026-12-16 (second session, worktree `../skills-architecture-diagram` on `work/architecture-diagram-placement`). Reply to the owner in Chinese; repository content stays in English. Resume with `carryon`. The long history of the tech-humanizer rounds is in `git show 26e56b3:HANDOFF.md`.
+
+**Owner focus now (2026-12-16): improve `architecture-diagram` until its output reaches the baseline images in `incubator/architecture-diagram/evals/baseline/{a,b,02,c}/diagram.png`.** tech-humanizer may run in parallel but is not this session's work; do not change other skills now.
 
 ## Goal and order of work (owner, 2026-12-15)
 
@@ -24,6 +26,32 @@ Not in this goal: `to-epic` (draft) and `meta-thinking` (internal, its effect ag
 - **The owner runs** the Claude Code and Codex trials (stage D): homeostat alone, intent-modeling alone, both in either order. Check that an agent searches for and updates every reference of a change, and that INTENT is confirmed once.
 
 ## 2. architecture-diagram
+
+### Current session state (2026-12-16, committed in `../skills-architecture-diagram`, branch `work/architecture-diagram-placement` from `fa44b14`, not pushed)
+
+`npm run check` passed at 443/443 tests and 42/42 synthetic checks after the last package change. The work is one local commit on the branch; push or open a PR only when the owner asks. Package changes in that commit:
+
+- `scripts/crossings.mjs` (new): the one definition of a crossing (`runsCross`, `routeContact`, `stepArrivesAtCrossing`, `sharesPortSide`). Router, repair search and `check-layout.mjs` use it; `checkLayout()` now also returns `crossings` pairs as data.
+- `scripts/optimize-placement.mjs` (new) wired into the `compile.mjs` CLI (`--no-optimize` turns it off): moves only support-only nodes to other lanes/cols; a move may not add an error, crossing or text collision or grow page area past 110%; trial count depends only on spec size (deterministic).
+- `ortho-layout.mjs`: bounded post-routing repair pass; lazy memoized A* grid costs (identical output, ~10x faster); caption-aware table placement; support node below boundary with dash clearance; crossing order measured at common column span by occupied-column rank.
+- `find-icon.mjs --batch`: provider-scoped exact match first, short same-service alias table (`BATCH_ALIASES`), refuses an unscoped name that several providers share. Known gap: unscoped `Grafana` still returns Azure Managed Grafana (only one exact title exists); agents should scope by vendor.
+- `SKILL.md`: agent/scripts responsibility table at the top; copy `match.vendor`/`match.title`; note on placement search. `references/drawio.md`, `evaluation.md` updated.
+- Repository rule written by owner direction: `knowledge/skill-design/skill-design-principles.md` section 7 (agent awareness), `GLOSSARY.md` term **Agent awareness**.
+
+**Key finding (owner agreed):** the biggest lever is the spec contract plus placement. Today's spec makes the agent give `lane`/`col` (geometry), which breaks the agent/scripts split. The agreed direction: **a semantic spec** (main `flow` order, nodes with identity from `find-icon`, boundaries, edges with `main`/`support`; no `lane`/`col`) and **growth placement** (place the flow, grow each node next to what it connects to; VLSI cluster-growth style), then the existing router. Earlier comparisons in this session used NVIDIA one-shot specs that skipped `find-icon`, so they understated icons and overstated boundaries; judge against the baseline images with specs written the way the skill tells an agent to.
+
+**Prototype (throwaway, git-ignored):** `../skills-architecture-diagram/evals/.local/prototype-growth/`
+
+- `*.semantic.json`: hand-written semantic specs for all four baseline scenarios (icons resolved with `find-icon.mjs`).
+- `grow.mjs` + `fit.sh`: flat growth placement on a cell grid, then pixels with per-gap spacing (icon extents, boundary edges opening/closing, label widths, dash clearance), two-line titles for one-column boundaries, flow tail turning down at page width; uses the package's hierarchy, router, tables and XML writer unchanged. Run `bash fit.sh <scenario>.semantic.json <scenario>.grow.drawio`.
+- Results (images `*-three-way.png`: baseline / current lane grid / prototype): support assistant 0 errors 0 checks and close to baseline; Azure Q&A 0 errors, close to baseline; cross-cloud and online store fit the page with 0 errors but read worse than baseline (DNS VNet far from spokes, AWS side folds down; store splits public subnets and has 8 crossings in EKS).
+- Diagnosed cause for the two weak scenes: flat placement ignores boundary-level layout. **Next step agreed with owner: boundary-first hierarchical layout** (each boundary lays out its members, the parent places it as a rigid block, flow items on one row at every level), then show the owner three-way comparisons for cross-cloud and online store.
+- First attempt is `grow2.mjs` (= `grow.mjs` lines 1-39 + `hier-stage.mjs.part` + `grow.mjs` lines 193-298). It runs but is wrong: **bug in `occupied()`** — the `gap` arithmetic lets two node items share a cell (captions overlap, dashed connectors 0 long); it also lacks the flow turn, so cross-cloud is 1824 wide. Fix the overlap test (blocks must not share cells; keep a free cell around boundary blocks), add the turn/fit, then render.
+- After the owner accepts the images: move growth/hierarchical placement into the package as the placement module, change the spec contract (`flow` + relations instead of `lane`/`col`), update `SKILL.md` table and `compile.mjs --schema`, delete the lane grid path (clean cutover), then run `npm run eval:scenario -- --skill architecture-diagram --agent claude --repeat 2` (owner's Claude quota; ask first).
+
+**Verification aids (git-ignored):** `evals/.local/refactor-identity.mjs record|compare` hashes 10 frozen inputs (byte-identity guard for refactors); `evals/.local/four-scenes-catalogued/` frozen specs and comparisons; rendering three-way images used a local Bun server with the pinned draw.io viewer at `~/.cache/architecture-diagram/drawio-84487b4891cbc0f32d7e30f34cf878c87cb1f414` (headless Chrome via `render.mjs` timed out in this environment; draw.io Desktop export hit a sandbox error).
+
+### Earlier state (before this session)
 
 **Landed on `main` at `e7cb3f7` (PR #88, 2026-12-16):**
 
@@ -119,14 +147,12 @@ Tools in the ignored `evals/.local/case-design/`: `table.mjs <run> table`, `tabl
 
 ## Git state
 
-- `origin/main` at `e7cb3f7` (#88, `architecture-diagram` design system + ortho compiler + agent-aware seams).
-- Main worktree `D:\Repos\skills` is on `work/handoff-stage-b` (parent `16a44ce`) with updated `HANDOFF.md` uncommitted; rebase/pull `origin/main` (`e7cb3f7`) before committing `HANDOFF.md`.
-- Worktree `D:\Repos\skills-arch-tuning` (`work/architecture-diagram-tuning`, merged as `e7cb3f7`) has in-progress `ortho-layout.mjs` 2D layout optimization edits from `2D Global Layout Optimizer` (`pro`); rebase onto `origin/main` (`e7cb3f7`) before opening the next PR.
-- Detached worktree `D:\Repos\skills-th-eval` (`work/tech-humanizer-rework` + `stash@{0}`, junctions for `node_modules` and `evals/.local`): used for the completed `model-2026-12-15T04-24-13-642Z.json` NVIDIA run; remove junctions (not targets!) before removing this worktree.
-- Local only: `work/tech-humanizer-rework` (`f6c6b1a`) with `stash@{0}` ("tech-humanizer final text after the 2026-12-15 evaluation"); for stage B make a new branch from `origin/main`, bring over the package, cases and suite, and check for removed emails before pushing.
-- Remote `work/tech-humanizer-trial`: package only, for trials; delete it after stage B lands.
-- Local only, not in Git: run results and prototypes in `evals/.local/` (`arch-gen-luna/`, `arch-gen-test/`, `arch-r2-luna-s02/`, `model-2026-12-15T04-24-13-642Z.json`), and `.claude/settings.local.json`.
+- `origin/main` at `fa44b14` (#89 handoff). This session's work: worktree `../skills-architecture-diagram`, branch `work/architecture-diagram-placement`, one local commit, not pushed (see section 2).
+- Original checkout `skills/` is on a clean `main` at `origin/main`. `confluence/` and `research/harness/formal-verification/` exist there only locally; `.git/info/exclude` ignores both (owner, 2026-12-16: never commit them). The research note links to the local Confluence copies.
+- The empty tech-humanizer worktree and branch were removed. Finding kept for stage B: remote `work/tech-humanizer-trial` (`5f4b8bb`) holds only the 12-path package delta (valid under `skills-ref`); final cases/suite and the 60/93 run are not recoverable without the stash, which this environment does not have.
+- Local branch `work/diagram-professional-layout` predates this session; it was not inspected or changed.
+- NVIDIA reachable here (`npm run eval:nvidia`, key in `skills/.env.evaluation`).
 
 ## Working mode
 
-The assistant orchestrates and verifies; default subagent executor is `flash` (Hydrogen), with `pro` for deep architecture/algorithm work. For Codex tasks on Herdr, ALWAYS open a **visible foreground interactive pane** via `herdr-app do pane.split` (never hidden background jobs): `gpt-6.2-sol` = Orchestrator/Verifier/Judge, `gpt-6-luna` = Executor. Model calls share one NVIDIA schedule (`evals/.local/nvidia-rate.json`). Integrate each verified step into `main` (PR -> CI -> squash merge) and keep `HANDOFF.md` ready at all times.
+The assistant orchestrates and verifies; use `reviewer` subagents for independent review of non-trivial diffs. The owner wants complete results: fix what checks and images reveal yourself, then show final side-by-side images; no zips or extra packaging. Herdr is not available in this environment (`HERDR_ENV` unset). Model calls share one NVIDIA schedule (`evals/.local/nvidia-rate.json`). Integrate verified work through PR -> CI -> squash merge only when the owner asks.

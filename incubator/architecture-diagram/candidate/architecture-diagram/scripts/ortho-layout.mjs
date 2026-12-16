@@ -1,8 +1,9 @@
+import { routeContact, runsCross, sharesPortSide, stepArrivesAtCrossing } from './crossings.mjs';
 import { COLOR, SPACING, STYLE_PRESETS, TYPE } from './design-tokens.mjs';
 import { centreOf, containsPoint, inside, overlaps, textSize } from './diagram.mjs';
 import { findBestEntry } from './find-icon.mjs';
 import { boundaryPlacement, CAPTION_WIDTH, FALLBACK, iconPlacement, PLAIN_BOUNDARY } from './icons.mjs';
-import { crosses, edgeLabelBox, edgeRoute, routeContact, segments, sideOf } from './routes.mjs';
+import { crosses, edgeLabelBox, edgeRoute, minimumDashLength, segments, sideOf } from './routes.mjs';
 
 export function makeGrid(gridSize) {
   const g = Number(gridSize) || SPACING.grid;
@@ -688,13 +689,17 @@ export function buildHierarchy(spec, entries, g) {
   const sameColSpineEdges = [];
   const spineUpperLinks = new Map();
   const spineLowerLinks = new Map();
+  const columnRanks = new Map(
+    [...new Set(nodes.map((n) => n.col))].sort((a, b) => a - b).map((col, rank) => [col, rank]),
+  );
   for (const e of edges) {
     const a = nodeMap.get(e.from);
     const b = nodeMap.get(e.to);
     if (!a || !b) continue;
     if (a.lane === 'spine' && b.lane === 'spine' && a.id !== b.id) {
       if (a.col !== b.col) {
-        crossColSpineEdges.push({ left: a.col < b.col ? a : b, right: a.col < b.col ? b : a });
+        const [left, right] = a.col < b.col ? [a, b] : [b, a];
+        crossColSpineEdges.push({ left, right, start: columnRanks.get(left.col), end: columnRanks.get(right.col) });
       } else if (a.boundary === b.boundary) {
         sameColSpineEdges.push({ from: a, to: b });
       }
@@ -708,32 +713,29 @@ export function buildHierarchy(spec, entries, g) {
   }
   const crossLaneBias = (n) => (spineLowerLinks.get(n.id) || 0) - (spineUpperLinks.get(n.id) || 0);
 
+  const rowAtColumn = ({ left, right, start, end }, col) => {
+    if (col === start) return left.stackOrder;
+    if (col === end) return right.stackOrder;
+    return left.stackOrder + ((right.stackOrder - left.stackOrder) * (col - start)) / (end - start);
+  };
+
   const countEdgeCrossings = (edgeList) => {
     let cross = 0;
     for (let i = 0; i < edgeList.length; i++) {
       const e1 = edgeList[i];
       for (let j = i + 1; j < edgeList.length; j++) {
         const e2 = edgeList[j];
-        const cA = Math.max(e1.left.col, e2.left.col);
-        const cB = Math.min(e1.right.col, e2.right.col);
+        const cA = Math.max(e1.start, e2.start);
+        const cB = Math.min(e1.end, e2.end);
         if (cA >= cB) continue;
-        if (e1.left.col === e2.left.col) {
-          const du = e1.left.stackOrder - e2.left.stackOrder;
-          const dv = e1.right.stackOrder - e2.right.stackOrder;
-          if (du * dv < 0) cross++;
-        } else {
-          const y1A =
-            e1.left.stackOrder +
-            ((e1.right.stackOrder - e1.left.stackOrder) * (cA - e1.left.col)) / (e1.right.col - e1.left.col);
-          const y2A =
-            e2.left.stackOrder +
-            ((e2.right.stackOrder - e2.left.stackOrder) * (cA - e2.left.col)) / (e2.right.col - e2.left.col);
-          const dA = y1A - y2A;
-          if (Math.abs(dA) > 1e-6) {
-            const dB = e1.right.stackOrder - e2.right.stackOrder;
-            if (dA * dB < -1e-6) cross++;
-          }
+        if (e1.start === e2.start && e1.end === e2.end) {
+          if ((e1.left.stackOrder - e2.left.stackOrder) * (e1.right.stackOrder - e2.right.stackOrder) < 0) cross++;
+          continue;
         }
+        // Compare both links at the same columns, not at their own (possibly different) ends.
+        const dA = rowAtColumn(e1, cA) - rowAtColumn(e2, cA);
+        const dB = rowAtColumn(e1, cB) - rowAtColumn(e2, cB);
+        if (dA * dB < -1e-6) cross++;
       }
     }
     return cross;
@@ -858,6 +860,25 @@ export function layoutDiagram(spec, hierarchy, g) {
 
   const edges = spec.edges ?? [];
   const nodeById = new Map(nodes.map((n) => [n.id, n]));
+  const lowerSupportNeighbors = new Map();
+  const fixedSide = new Set();
+  const recordSupportNeighbor = (outside, inside, kind) => {
+    if (!outside || outside.boundary || outside.lane !== 'spine' || fixedSide.has(outside.id)) return;
+    if (kind !== 'support' || !inside?.boundary || inside.lane !== 'lower') {
+      fixedSide.add(outside.id);
+      lowerSupportNeighbors.delete(outside.id);
+      return;
+    }
+    if (!lowerSupportNeighbors.has(outside.id)) lowerSupportNeighbors.set(outside.id, new Set());
+    lowerSupportNeighbors.get(outside.id).add(inside);
+  };
+  for (const { from, to, kind } of edges) {
+    const a = nodeById.get(from);
+    const b = nodeById.get(to);
+    recordSupportNeighbor(a, b, kind);
+    recordSupportNeighbor(b, a, kind);
+  }
+  const dashClearance = lowerSupportNeighbors.size ? minimumDashLength(getStyleMap(STYLE_PRESETS.connectorDashed)) : 0;
   const PAD_BOT = g.ceil(16);
 
   // Measure vertical corridor demand between spine rows and across bands.
@@ -2040,9 +2061,9 @@ export function layoutDiagram(spec, hierarchy, g) {
       n.extLeft += dx;
       n.extRight += dx;
     };
-    const rootNodeOverlapsRb = (n, rb) =>
-      n.absY < rb.absY + rb.absH + ROOT_NODE_MARGIN &&
-      rb.absY < n.absY + n.totalH + ROOT_NODE_MARGIN &&
+    const rootNodeOverlapsRb = (n, rb, y = n.absY) =>
+      y < rb.absY + rb.absH + ROOT_NODE_MARGIN &&
+      rb.absY < y + n.totalH + ROOT_NODE_MARGIN &&
       n.extLeft < rb.absX + rb.absW + ROOT_NODE_MARGIN &&
       rb.absX < n.extRight + ROOT_NODE_MARGIN;
 
@@ -2104,8 +2125,47 @@ export function layoutDiagram(spec, hierarchy, g) {
       rootByCol.get(n.col).push(n);
     }
     const laneRank = (lane) => (lane === 'upper' ? 0 : lane === 'spine' ? 1 : 2);
+    let ascendingTops;
+    let descendingBottoms;
     for (const arr of rootByCol.values()) {
       arr.sort((a, b) => laneRank(a.lane) - laneRank(b.lane) || a.absY - b.absY || a.stackOrder - b.stackOrder);
+      // Explicit upper/lower lanes and stacks keep their existing side and ordering.
+      if (arr.length !== 1) continue;
+      const [n] = arr;
+      const neighbors = lowerSupportNeighbors.get(n.id);
+      if (!neighbors || !rootBoundaries.some((rb) => rootNodeOverlapsRb(n, rb))) continue;
+
+      // Scan each direction once. A grid step past one boundary can enter the next.
+      ascendingTops ??= [...rootBoundaries].sort((a, b) => a.absY - b.absY);
+      descendingBottoms ??= [...rootBoundaries].sort((a, b) => b.absY + b.absH - a.absY - a.absH);
+      let above = n.absY;
+      for (const rb of descendingBottoms) {
+        if (above >= rb.absY + rb.absH + ROOT_NODE_MARGIN) break;
+        if (rootNodeOverlapsRb(n, rb, above)) above = g.floor(rb.absY - ROOT_NODE_MARGIN - n.totalH);
+      }
+      let below = n.absY;
+      for (const neighbor of neighbors) below = Math.max(below, g.ceil(neighbor.absY + neighbor.iconH + dashClearance));
+      for (const rb of ascendingTops) {
+        if (below + n.totalH + ROOT_NODE_MARGIN <= rb.absY) break;
+        if (rootNodeOverlapsRb(n, rb, below)) below = g.ceil(rb.absY + rb.absH + ROOT_NODE_MARGIN);
+      }
+      let neighborY = 0;
+      for (const neighbor of neighbors) neighborY += neighbor.absY + neighbor.iconH / 2;
+      const meanY = neighborY / neighbors.size;
+      const distance = (y) => Math.abs(y + n.iconH / 2 - meanY);
+      if (
+        distance(below) < distance(above) &&
+        !rootNodes.some(
+          (other) =>
+            other !== n &&
+            n.extLeft < other.extRight + 16 &&
+            other.extLeft < n.extRight + 16 &&
+            below < other.absY + other.totalH + 16 &&
+            other.absY < below + n.totalH + 16,
+        )
+      ) {
+        n.absY = below;
+      }
     }
     for (let pass = 0; pass < Math.max(2, rootBoundaries.length * 3); pass++) {
       let moved = false;
@@ -2535,9 +2595,12 @@ export function layoutDiagram(spec, hierarchy, g) {
 
 export function layoutTables(spec, layout, hasBorderNetworkSibling, g) {
   const { absBox, rootBoundaries, nodes } = layout;
+  // A root node's caption hangs below its icon; tables placed below must clear the caption too.
   const topBoxes = [
     ...rootBoundaries.map((b) => absBox.get(b.id)),
-    ...nodes.filter((n) => !n.boundary).map((n) => absBox.get(n.id)),
+    ...nodes
+      .filter((n) => !n.boundary)
+      .map((n) => ({ x: n.extLeft, y: n.absY, w: n.extRight - n.extLeft, h: n.totalH })),
   ];
   const diagramLeft = topBoxes.length ? Math.min(...topBoxes.map((b) => b.x)) : 16;
   const diagramRight = topBoxes.length ? Math.max(...topBoxes.map((b) => b.x + b.w)) : 1340;
@@ -3235,6 +3298,15 @@ export function routeEdges(spec, layout, tables, g) {
     return list.some((p) => Math.abs(p.coord - coord) < minGap);
   };
 
+  const ends = (r) => ({
+    from: r.from,
+    to: r.to,
+    exitSide: sideOf(r.exitX, r.exitY),
+    entrySide: sideOf(r.entryX, r.entryY),
+  });
+  const sharesSideWith = (edge, exitSide, entrySide, other) =>
+    sharesPortSide({ from: edge.from, to: edge.to, exitSide, entrySide }, ends(other));
+
   const countExtraBoundaryCrossings = (route, fromId, toId) => {
     const samples = [];
     for (const [p, q] of segments(route)) {
@@ -3507,12 +3579,7 @@ export function routeEdges(spec, layout, tables, g) {
         score += sameMeaning ? 35000 : 150000;
       }
       if (contact.crossed) score += 3500;
-      const sameSide =
-        (prev.from === e.from && sideOf(prev.exitX, prev.exitY) === exitSide) ||
-        (prev.to === e.to && sideOf(prev.entryX, prev.entryY) === entrySide) ||
-        (prev.from === e.to && sideOf(prev.exitX, prev.exitY) === entrySide) ||
-        (prev.to === e.from && sideOf(prev.entryX, prev.entryY) === exitSide);
-      if (contact.crossed && sameSide) score += 500000;
+      if (contact.crossed && sharesSideWith(e, exitSide, entrySide, prev)) score += 500000;
 
       // Parallel proximity check (avoid visually fused lines within 1..6px and tight crowding within 16px)
       for (const s1 of segs) {
@@ -3655,7 +3722,7 @@ export function routeEdges(spec, layout, tables, g) {
   }
 
   // Run Visibility-Grid A* for an edge with exact directed boundary crossing costs.
-  const runVisibilityAStar = (e, startPorts, endPorts, myNormLabel, minStub = MIN_STUB) => {
+  const runVisibilityAStar = (e, startPorts, endPorts, myNormLabel, minStub = MIN_STUB, repair = false) => {
     const fromId = e.from;
     const toId = e.to;
     const sBox = absBox.get(fromId);
@@ -3670,6 +3737,10 @@ export function routeEdges(spec, layout, tables, g) {
       if (id === fromId || id === toId) continue;
       bndRules.push({ id, box, sIn: containsPoint(box, sc), tIn: containsPoint(box, tc) });
     }
+    const occupiedSegments = chosenRoutes.map((prev) => ({
+      segments: segments(prev.route),
+      sameMeaning: myNormLabel !== '' && myNormLabel === prev.normLabel && e.kind === prev.kind,
+    }));
 
     const dynamicUndirectedCost = (p, q, skipStatic = false) => {
       const seg = [p, q];
@@ -3691,9 +3762,9 @@ export function routeEdges(spec, layout, tables, g) {
       const segMinY = Math.min(p.y, q.y) - 18;
       const segMaxY = Math.max(p.y, q.y) + 18;
 
-      for (const prev of chosenRoutes) {
-        const sameMeaning = myNormLabel !== '' && myNormLabel === prev.normLabel && e.kind === prev.kind;
-        for (const [a, b] of segments(prev.route)) {
+      for (const prev of occupiedSegments) {
+        const { sameMeaning } = prev;
+        for (const [a, b] of prev.segments) {
           if (
             Math.max(a.x, b.x) < segMinX ||
             Math.min(a.x, b.x) > segMaxX ||
@@ -3716,18 +3787,13 @@ export function routeEdges(spec, layout, tables, g) {
               else if (dist <= 16 && ov > 60) cost += 600;
             }
           } else {
-            const vSeg = isVert ? seg : [a, b];
-            const hSeg = isVert ? [a, b] : seg;
-            const vx = vSeg[0].x;
-            const hy = hSeg[0].y;
-            if (
-              vx > Math.min(hSeg[0].x, hSeg[1].x) + 1 &&
-              vx < Math.max(hSeg[0].x, hSeg[1].x) - 1 &&
-              hy > Math.min(vSeg[0].y, vSeg[1].y) + 1 &&
-              hy < Math.max(vSeg[0].y, vSeg[1].y) - 1
-            ) {
-              cost += 3500;
-            }
+            const step = [p, q];
+            const crossing = repair
+              ? stepArrivesAtCrossing(step, [a, b], isVert)
+              : isVert
+                ? runsCross(step, [a, b])
+                : runsCross([a, b], step);
+            if (crossing) cost += 3500;
           }
         }
       }
@@ -3761,30 +3827,36 @@ export function routeEdges(spec, layout, tables, g) {
 
     const stubSegmentCost = (p, q) => dynamicUndirectedCost(p, q, true) + dirBoundaryCost(p, q);
 
-    const hRightCost = new Float64Array(Ny * Math.max(1, Nx - 1));
-    const hLeftCost = new Float64Array(Ny * Math.max(1, Nx - 1));
-    for (let iy = 0; iy < Ny; iy++) {
-      for (let ix = 0; ix < Nx - 1; ix++) {
-        const idx = iy * (Nx - 1) + ix;
+    // Grid step costs are computed on first use: A* visits a small part of the grid, and each
+    // cost scans every obstacle and committed route. The cached values equal the eager ones.
+    const hBase = new Float64Array(Ny * Math.max(1, Nx - 1)).fill(Number.NaN);
+    const hRightCost = new Float64Array(hBase.length).fill(Number.NaN);
+    const hLeftCost = new Float64Array(hBase.length).fill(Number.NaN);
+    const vBase = new Float64Array(Math.max(1, Ny - 1) * Nx).fill(Number.NaN);
+    const vDownCost = new Float64Array(vBase.length).fill(Number.NaN);
+    const vUpCost = new Float64Array(vBase.length).fill(Number.NaN);
+    const horizontalCost = (iy, ix, right) => {
+      const idx = iy * (Nx - 1) + ix;
+      const cache = right ? hRightCost : hLeftCost;
+      if (Number.isNaN(cache[idx])) {
         const p = { x: xs[ix], y: ys[iy] };
         const q = { x: xs[ix + 1], y: ys[iy] };
-        const base = staticHBase[idx] + dynamicUndirectedCost(p, q, false);
-        hRightCost[idx] = base + dirBoundaryCost(p, q);
-        hLeftCost[idx] = base + dirBoundaryCost(q, p);
+        if (Number.isNaN(hBase[idx])) hBase[idx] = staticHBase[idx] + dynamicUndirectedCost(p, q, false);
+        cache[idx] = hBase[idx] + (right ? dirBoundaryCost(p, q) : dirBoundaryCost(q, p));
       }
-    }
-    const vDownCost = new Float64Array(Math.max(1, Ny - 1) * Nx);
-    const vUpCost = new Float64Array(Math.max(1, Ny - 1) * Nx);
-    for (let iy = 0; iy < Ny - 1; iy++) {
-      for (let ix = 0; ix < Nx; ix++) {
-        const idx = iy * Nx + ix;
+      return cache[idx];
+    };
+    const verticalCost = (iy, ix, down) => {
+      const idx = iy * Nx + ix;
+      const cache = down ? vDownCost : vUpCost;
+      if (Number.isNaN(cache[idx])) {
         const p = { x: xs[ix], y: ys[iy] };
         const q = { x: xs[ix], y: ys[iy + 1] };
-        const base = staticVBase[idx] + dynamicUndirectedCost(p, q, false);
-        vDownCost[idx] = base + dirBoundaryCost(p, q);
-        vUpCost[idx] = base + dirBoundaryCost(q, p);
+        if (Number.isNaN(vBase[idx])) vBase[idx] = staticVBase[idx] + dynamicUndirectedCost(p, q, false);
+        cache[idx] = vBase[idx] + (down ? dirBoundaryCost(p, q) : dirBoundaryCost(q, p));
       }
-    }
+      return cache[idx];
+    };
 
     const totalGridStates = 2 * Nx * Ny;
     const gCost = new Float64Array(totalGridStates).fill(Infinity);
@@ -3909,7 +3981,7 @@ export function routeEdges(spec, layout, tables, g) {
         const nDir = 0;
         const nState = (iy * Nx + (ix + 1)) * 2 + nDir;
         if (!closed[nState]) {
-          const nextG = curG + hRightCost[iy * (Nx - 1) + ix] + (dir !== nDir ? BEND_PENALTY : 0);
+          const nextG = curG + horizontalCost(iy, ix, true) + (dir !== nDir ? BEND_PENALTY : 0);
           if (nextG < gCost[nState]) {
             gCost[nState] = nextG;
             parent[nState] = state;
@@ -3921,7 +3993,7 @@ export function routeEdges(spec, layout, tables, g) {
         const nDir = 0;
         const nState = (iy * Nx + (ix - 1)) * 2 + nDir;
         if (!closed[nState]) {
-          const nextG = curG + hLeftCost[iy * (Nx - 1) + (ix - 1)] + (dir !== nDir ? BEND_PENALTY : 0);
+          const nextG = curG + horizontalCost(iy, ix - 1, false) + (dir !== nDir ? BEND_PENALTY : 0);
           if (nextG < gCost[nState]) {
             gCost[nState] = nextG;
             parent[nState] = state;
@@ -3933,7 +4005,7 @@ export function routeEdges(spec, layout, tables, g) {
         const nDir = 1;
         const nState = ((iy + 1) * Nx + ix) * 2 + nDir;
         if (!closed[nState]) {
-          const nextG = curG + vDownCost[iy * Nx + ix] + (dir !== nDir ? BEND_PENALTY : 0);
+          const nextG = curG + verticalCost(iy, ix, true) + (dir !== nDir ? BEND_PENALTY : 0);
           if (nextG < gCost[nState]) {
             gCost[nState] = nextG;
             parent[nState] = state;
@@ -3945,7 +4017,7 @@ export function routeEdges(spec, layout, tables, g) {
         const nDir = 1;
         const nState = ((iy - 1) * Nx + ix) * 2 + nDir;
         if (!closed[nState]) {
-          const nextG = curG + vUpCost[(iy - 1) * Nx + ix] + (dir !== nDir ? BEND_PENALTY : 0);
+          const nextG = curG + verticalCost(iy - 1, ix, false) + (dir !== nDir ? BEND_PENALTY : 0);
           if (nextG < gCost[nState]) {
             gCost[nState] = nextG;
             parent[nState] = state;
@@ -4272,6 +4344,129 @@ export function routeEdges(spec, layout, tables, g) {
       geomX: bestGeomX,
       labelBox: bestLabelBox,
     });
+  }
+
+  // Revisit conflicted connectors against all committed routes, without letting a
+  // lower crossing count buy new detours, boundary violations or same-side crossings.
+  const conflictCounts = new Map();
+  for (let i = 0; i < chosenRoutes.length; i++) {
+    const a = chosenRoutes[i];
+    for (let j = i + 1; j < chosenRoutes.length; j++) {
+      const b = chosenRoutes[j];
+      if (!routeContact(a.route, b.route).crossed) continue;
+      conflictCounts.set(a, (conflictCounts.get(a) ?? 0) + 1);
+      conflictCounts.set(b, (conflictCounts.get(b) ?? 0) + 1);
+    }
+  }
+  const queue = [...conflictCounts.keys()].sort((a, b) => conflictCounts.get(b) - conflictCounts.get(a));
+  const routeLength = (route) => segments(route).reduce((len, [p, q]) => len + Math.hypot(p.x - q.x, p.y - q.y), 0);
+  const portKey = (r, source) => {
+    const side = source ? sideOf(r.exitX, r.exitY) : sideOf(r.entryX, r.entryY);
+    return `${source ? r.from : r.to}|${side}`;
+  };
+  const releasePort = (r, source) => {
+    const ports = usedSidePorts.get(portKey(r, source));
+    const idx = ports?.findIndex((port) => port.edgeId === r.id) ?? -1;
+    return idx === -1 ? null : ports.splice(idx, 1)[0];
+  };
+  const reservePort = (r, source, previous) => {
+    const key = portKey(r, source);
+    const side = source ? sideOf(r.exitX, r.exitY) : sideOf(r.entryX, r.entryY);
+    const point = source ? r.route[0] : r.route.at(-1);
+    const coord = side === 'left' || side === 'right' ? point.y : point.x;
+    if (!usedSidePorts.has(key)) usedSidePorts.set(key, []);
+    usedSidePorts.get(key).push(previous ?? { coord, edgeId: r.id });
+  };
+  for (const r of queue.slice(0, 8)) {
+    const index = chosenRoutes.indexOf(r);
+    const earlier = new Map();
+    let crossings = 0;
+    for (const other of chosenRoutes) {
+      if (other === r) continue;
+      const contact = routeContact(r.route, other.route);
+      earlier.set(other, contact);
+      if (contact.crossed) crossings++;
+    }
+    if (!crossings) continue;
+
+    const e = r.edge;
+    const labelIndex = placedLabels.indexOf(r.labelBox);
+    if (labelIndex !== -1) placedLabels.splice(labelIndex, 1);
+    chosenRoutes.splice(index, 1);
+    const priorSource = releasePort(r, true);
+    const priorTarget = releasePort(r, false);
+    const track = trackInfo.get(r.id);
+    const start = buildPortCandidates(r.from, r.to, true, outSideSlot.get(r.id), track);
+    const end = buildPortCandidates(r.to, r.from, false, inSideSlot.get(r.id), track);
+    const alternate = runVisibilityAStar(e, start, end, r.normLabel, MIN_STUB, true);
+    const proposal = alternate
+      ? evaluateCandidateRoute(
+          e,
+          alternate.startPort.pt,
+          alternate.endPort.pt,
+          alternate.points,
+          r.styleBase,
+          r.label,
+          r.normLabel,
+        )
+      : null;
+    let accepted = false;
+    if (proposal) {
+      const { route, points } = proposal;
+      const length = routeLength(route);
+      const oldLength = routeLength(r.route);
+      const [p, q] = [route[0], route.at(-1)];
+      const dx = Math.abs(p.x - q.x);
+      const dy = Math.abs(p.y - q.y);
+      const oldSegments = segments(r.route);
+      const nextSegments = segments(route);
+      let nextCrossings = 0;
+      let newConflict = false;
+      for (const other of chosenRoutes) {
+        const { crossed, shared } = routeContact(route, other.route);
+        const prev = earlier.get(other);
+        if (crossed) nextCrossings++;
+        if (
+          shared > Math.max(10, prev.shared) ||
+          (crossed && sharesSideWith(r, proposal.exitSide, proposal.entrySide, other))
+        )
+          newConflict = true;
+      }
+      if (
+        !newConflict &&
+        nextCrossings < crossings &&
+        points.length <= Math.max(3, r.points.length) &&
+        length <= oldLength + 80 &&
+        (length <= dx + dy + 80 || (route.length <= 4 && Math.min(dx, dy) >= 10)) &&
+        hasCleanStubs(p, q, proposal.exitSide, proposal.entrySide, points) &&
+        !hasShortJog(route) &&
+        !hasRouteObstacleHit(route, r.from, r.to) &&
+        countExtraBoundaryCrossings(route, r.from, r.to) === 0 &&
+        countBorderGrazes(route) <= countBorderGrazes(r.route) &&
+        (r.kind !== 'support' || length >= Math.min(oldLength, minimumDashLength(getStyleMap(r.styleBase)))) &&
+        !placedLabels.some(
+          (box) => nextSegments.some((seg) => crosses(seg, box)) && !oldSegments.some((seg) => crosses(seg, box)),
+        )
+      ) {
+        const label = scoreLabelOnRoute(e, route, r.styleBase, r.label, chosenRoutes, placedLabels);
+        const current = scoreLabelOnRoute(e, r.route, r.styleBase, r.label, chosenRoutes, placedLabels);
+        if (label.bestLabelScore < Math.max(20000, current.bestLabelScore + 1)) {
+          r.exitX = proposal.exitX;
+          r.exitY = proposal.exitY;
+          r.entryX = proposal.entryX;
+          r.entryY = proposal.entryY;
+          r.points = points;
+          r.route = route;
+          r.geomX = label.bestGeomX;
+          r.labelBox = label.labelBox;
+          accepted = true;
+        }
+      }
+    }
+    reservePort(r, true, accepted ? null : priorSource);
+    reservePort(r, false, accepted ? null : priorTarget);
+    if (r.labelBox) placedLabels.splice(Math.max(0, labelIndex), 0, r.labelBox);
+    chosenRoutes.splice(index, 0, r);
   }
 
   // Pass 2: Global post-routing label refinement across ALL final routes.

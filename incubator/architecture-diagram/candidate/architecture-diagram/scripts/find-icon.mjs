@@ -224,15 +224,66 @@ export function suggestTitles(entries, query, { vendor = null, limit = 3 } = {})
     .map((x) => x.title);
 }
 
+// Provider-qualified service names that differ from the catalog's stencil titles.
+// Suggestions remain advisory; an alias must name the same service, not a related resource.
+const BATCH_ALIASES = {
+  aws: {
+    ecr: 'Elastic Container Registry',
+    eks: 'Elastic Kubernetes Service',
+    sqs: 'Simple Queue Service',
+    'aws waf': 'WAF',
+    'aurora postgresql': 'Aurora',
+    opensearch: 'OpenSearch Service',
+  },
+  azure: {
+    'app service plan': 'App Service Plans',
+    azure: 'Microsoft Azure',
+    'azure ai search': 'Cognitive Search',
+    'azure cosmos db': 'Cosmos DB',
+    'azure devops': 'DevOps',
+    'azure firewall': 'Firewalls',
+    'azure openai': 'OpenAI',
+    'azure vpn gateway': 'Virtual Network Gateways',
+    'function app': 'Function Apps',
+    'key vault': 'Key Vaults',
+    'microsoft entra id': 'Entra Identity',
+  },
+};
+
 export function batchResolveIcons(entries, queries, { vendor = null, boundary = false } = {}) {
   return queries.map((query) => {
-    const best = findBestEntry(entries, vendor, query, boundary);
+    const name = query.trim();
+    const normalized = name.toLowerCase().replace(/\s+/g, ' ');
+    const inferred = inferVendorFromPrefix(name) ?? (normalized === 'azure' && boundary ? 'Azure' : null);
+    const scope = vendor ?? inferred;
+    const exact = findBestEntry(entries, vendor, name, boundary);
+    const ambiguous =
+      !vendor &&
+      exact &&
+      entries.some(
+        (entry) => entry.usable !== false && entry.vendor !== exact.vendor && entry.title?.toLowerCase() === normalized,
+      );
+    const aliases =
+      scope && Object.hasOwn(BATCH_ALIASES, scope.toLowerCase()) ? BATCH_ALIASES[scope.toLowerCase()] : null;
+    const localName = inferred && inferred.toLowerCase() === scope?.toLowerCase() ? stripVendorPrefix(name) : name;
+    const localKey = localName.toLowerCase().replace(/\s+/g, ' ');
+    const title = [normalized, localKey].find((key) => aliases && Object.hasOwn(aliases, key));
+    const scoped = scope && (ambiguous || !exact) ? findBestEntry(entries, scope, name, boundary) : null;
+    const best =
+      (ambiguous ? null : exact) ??
+      scoped ??
+      (title ? findBestEntry(entries, scope, aliases[title], boundary) : null) ??
+      (scope && localName !== name ? findBestEntry(entries, scope, localName, boundary) : null);
     if (!best) {
       return {
         query,
         match: null,
         placement: null,
-        did_you_mean: suggestTitles(entries, query, { vendor, limit: 3 }),
+        did_you_mean: suggestTitles(
+          scope ? entries.filter((entry) => entry.vendor?.toLowerCase() === scope.toLowerCase()) : entries,
+          query,
+          { vendor: scope, limit: 3 },
+        ),
       };
     }
     const { svg, png, ...cleanEntry } = best;

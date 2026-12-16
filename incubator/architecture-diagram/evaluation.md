@@ -89,6 +89,23 @@ The owner reverted the package to `e690001`, including the text-size change of 2
 - Free NVIDIA models did not draw at a comparable quality: `z-ai/glm-5.3-flash` spent its output on thinking and wrote no diagram; `nvidia/nemotron-3-ultra-550b-a55b` drew a cluttered diagram and timed out.
 - Next time: change one thing at a time and show the owner the old and new images side by side before any merge. Keep the owner's points as the review list.
 
+### Fixed-input layout tuning on 2026-12-16
+
+The owner approved tuning compiler placement and ordering separately from scenario generation, semantic validation and routing. Compare the two fixed inputs in [the candidate tests](./evals/candidate.test.mjs) against `fa44b14`.
+
+- **Order processing and alert delivery:** place a lone external spine node below the boundary when its links are all support links to lower-lane nodes and that side is closer and clear. The delivery link no longer crosses the primary flow and retains visible dashes. The page grew from 768 × 864 to 768 × 880 for dash clearance; both layouts have zero errors, and advisory checks fell from three to two.
+- **Layered order paths:** measure candidate crossings at the ends of the links' common span in occupied columns. The prior ordering compared endpoint rows even when the endpoints were in different columns. The checker went from one crossing to zero, with no layout errors in either output; the regression also covers sparse column numbers.
+
+These are compiler geometry results, not model-quality scores. The fixed inputs isolate the layout changes; the owner still judges the diagrams, and the four-scenario baseline above is unchanged.
+
+Root-cause round on 2026-12-16, on frozen specs of the four baseline scenarios (one NVIDIA generation each, then held fixed):
+
+- **Missing icons came from the specs, not the renderer.** Most nodes had no `iconTitle` or an inexact one. Batch lookup now scopes to the provider, resolves a short list of same-service aliases, and refuses an unscoped name that several providers share.
+- **Crossings came mostly from placement.** The router cannot move a node, so `compile.mjs` now searches lanes and columns for supporting nodes and keeps a move only when it adds no error, crossing or text collision and keeps the page within 10% of its area. An earlier version that could also move main-flow nodes reached zero crossings on the support scenario but almost doubled the page height; the guards exist because the checker counts could not see that.
+- **Results, old compiler on the original spec against the candidate on the spec with resolved icons:** crossings 7 → 2, 10 → 1, 0 → 0 and 7 → 5; advisory checks 9 → 5, 12 → 2, 4 → 2 and 11 → 8. Lazy grid costs make the router about ten times faster with identical output.
+- **One definition of a crossing.** `scripts/crossings.mjs` now holds when two connectors cross and when they share a port side; the router, its repair search and `check-layout.mjs` use it, and the checker returns crossing pairs as data for the placement search. Moving the definitions left all 30 compared outputs byte-identical. Unifying the same-side rule (the checker had compared two of the four end pairings) added no error in any scenario; reading pairs as data instead of message text let the search clear three more Azure crossings.
+- **Open:** a few connector labels still cover other text; two scenarios exceed the page width, which needs a split view; a fresh full skill run is not yet measured.
+
 ## Remaining work
 
 1. Close the open artwork grants and output attribution, or authorize a further exclusion.
