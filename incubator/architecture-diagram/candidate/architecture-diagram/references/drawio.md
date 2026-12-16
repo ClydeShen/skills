@@ -4,16 +4,11 @@ Target draw.io **v32.6.1** (upstream `84487b4891cbc0f32d7e30f34cf878c87cb1f414`)
 
 ## Exact icon lookup
 
-Bundled catalogs: [catalog.json](../assets/catalog.json) and [vendor-icons.json](../assets/vendor-icons.json). **Never read JSON catalogs or `.mjs` scripts into context**; query ALL services and ALL boundaries in one batch call each:
-
-```text
-node scripts/find-icon.mjs --batch "API Gateway,Lambda,S3"
-node scripts/find-icon.mjs --boundary --batch "AWS Cloud,VPC,Subnet"
-```
+Bundled catalogs: [catalog.json](../assets/catalog.json) and [vendor-icons.json](../assets/vendor-icons.json). Look icons up as `SKILL.md` step 2 says.
 
 - **Third-party notices**: check [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md). Keep required attribution on every displayed page; for **Jenkins**, show visible Jenkins-project credit and license links on each page displaying the mark, or use a plain labelled box if a standalone PNG cannot retain credit.
-- **Exact match & fallback**: batch lookup resolves known provider aliases to canonical titles. Copy `match.vendor` and `match.title` into the spec. Verify any suggestion before using it; never borrow an icon from another provider or a related service.
-- **Placement & embedding**: `compile.mjs` handles `72×72` / `40h` sizing, `labelWidth`, and `finalize.mjs` embedding automatically. Manual XML requires `node scripts/finalize.mjs <diagram.drawio>` after every edit for offline draw.io/Lucidchart compatibility.
+- **Suggestions**: verify any suggestion before using it; never borrow an icon from another provider or a related service.
+- **Manual XML** requires `node scripts/finalize.mjs <diagram.drawio>` after every edit for offline draw.io/Lucidchart compatibility.
 
 ## Manual XML fallback
 

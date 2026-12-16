@@ -392,3 +392,29 @@ test('compact spacing keeps outlines apart and wide titles off the next column',
   assert.ok(gap(boxes.get('acct'), boxes.get('c')) >= 16);
   assert.deepEqual(checkLayout(titled).errors, []);
 });
+
+test('validateSpec reports the label and direction rules the skill text no longer repeats', () => {
+  const report = validateSpec(
+    {
+      title: 'Rules',
+      nodes: [
+        { id: 'proxy', label: 'Forward proxy', boundary: null, cell: [0, 0] },
+        { id: 'worker', label: 'App VPC worker', boundary: null, cell: [1, 0] },
+        { id: 'queue', label: 'Orders queue', boundary: null, cell: [2, 0] },
+      ],
+      edges: [
+        { id: 'e1', from: 'proxy', to: 'worker', kind: 'main', label: 'proxy -> worker' },
+        { id: 'e2', from: 'worker', to: 'queue', kind: 'main', label: 'reads' },
+      ],
+    },
+    usableEntries,
+  );
+  const codes = new Set([...report.errors, ...report.warnings].map(({ code }) => code));
+  for (const code of [
+    'FORBIDDEN_TEXT_SYMBOL',
+    'REDUNDANT_VERB_IN_NODE',
+    'FLATTENED_BOUNDARY',
+    'BACKWARDS_STORE_READER_ARROW',
+  ])
+    assert.ok(codes.has(code), code);
+});

@@ -1,6 +1,6 @@
 # Composition
 
-Plan on a 3×3 grid; real boundary membership overrides grid placement on conflict. You place nodes in cells; `compile.mjs` handles spacing, padding, `Key` placement, and orthogonal routing.
+Plan on a 3×3 grid; real boundary membership overrides grid placement on conflict.
 
 ## Split the view
 
@@ -28,7 +28,7 @@ Start from the initiator (note inferred hops in `agent-report.md`). Lay out by r
 
 ## Boundaries
 
-Model every Cloud, Account, Region, VPC, VNet, Subnet, and Cluster as nested `boundaries[]` (`parent` chain); never flatten boundaries into node captions. Order: (1) user intent, (2) vendor practice (note inference), (3) outside if unsettled. Deployment contains logical, never reverse. Attach edges to acting elements (to a boundary only when all members act).
+Placement order: (1) user intent, (2) vendor practice (note inference), (3) outside if unsettled. Deployment contains logical, never reverse. Attach edges to acting elements (to a boundary only when all members act).
 
 ## Place cells
 
@@ -41,7 +41,6 @@ Give every node `cell: [col, row]` (integers; columns grow right, rows grow down
 - **Straight lines**: put a connector's two ends in one row or column when the rules allow.
 - **Page**: at most 7 columns, wider than tall, at most 1400 wide.
 
-## Network path fidelity
+## Fit
 
-- **Real network path fidelity**: when a supporting flow (e.g., DNS) traverses shared network hops (Firewall, VPN Gateway, Site-to-Site VPN, Transit Gateway), connect parallel `support` edges through those hops — never shortcut past them.
-- **Fit**: keep distinct edge meanings unmerged; mirror parallel zones; target ~16:9–3:2 (`<=1400` wide).
+Keep distinct edge meanings unmerged; mirror parallel zones.

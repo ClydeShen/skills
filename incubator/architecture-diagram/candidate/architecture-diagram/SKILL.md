@@ -56,7 +56,7 @@ References (read when needed):
 Core invariants:
 
 - **Blur Test & cells**: place every node in a `cell` so the flows read at a glance ([Place cells](references/composition.md#place-cells)); no prose on canvas.
-- **Nested boundaries**: model every Cloud, Account, Region, VPC, VNet, Subnet, and Cluster as nested `boundaries[]` (`parent` chain). NEVER flatten boundary names into node captions or use `·`, `→`, `->`, `•` inside labels.
+- **Nested boundaries**: model every Cloud, Account, Region, VPC, VNet, Subnet, and Cluster as nested `boundaries[]` (`parent` chain). NEVER flatten boundary names into node captions.
 - **Direction & path fidelity**: calls → callee; reads/pulls/polls/syncs from a store (queue, secret, config, repo, registry) → reader (`store -> reader`). No double-headed arrows. Connect supporting flows (e.g., DNS) traversing shared network hops (Firewall, VPN Gateway, Site-to-Site VPN, Transit Gateway) as parallel `support` edges through those hops — never shortcut past them.
 - **Repeated & standby**: draw identical repeated stacks once (`×3: dev, test, prod`; `Standby: same stack`); never draw a lonely single-DB standby box without its active counterpart and boundary context.
 - **Resource & label fidelity**: separate named endpoints/resources; attach rules to resources/notes, not hop boxes. Nouns on nodes; verbs on edges.

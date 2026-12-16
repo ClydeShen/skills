@@ -106,6 +106,19 @@ Root-cause round on 2026-12-16, on frozen specs of the four baseline scenarios (
 - **One definition of a crossing.** `scripts/crossings.mjs` now holds when two connectors cross and when they share a port side; the router, its repair search and `check-layout.mjs` use it, and the checker returns crossing pairs as data for the placement search. Moving the definitions left all 30 compared outputs byte-identical. Unifying the same-side rule (the checker had compared two of the four end pairings) added no error in any scenario; reading pairs as data instead of message text let the search clear three more Azure crossings.
 - **Open:** a few connector labels still cover other text; two scenarios exceed the page width, which needs a split view; a fresh full skill run is not yet measured.
 
+### Cell placement and swing tuning, 2026-12-16
+
+`52e8a25` replaced the lane grid and the placement search above with agent-written cells (`cell: [col, row]`) and content-sized spacing. The [root-cause note](../../research/diagrams/architecture-diagram/layout-root-cause-and-approaches-2026-12-16.md) gives the evidence: fed the baseline's own cells, the router reached zero crossings, so placement, not routing, was the gap.
+
+Swing tuning (owner, 2026-12-16) alternates a cut of agent-facing text with a rewording of it, one condition at a time. Prune rule, written before any run: cut a passage when no scenario gets worse with it cut, over three runs each, on the scenario score and the geometry (`check-layout.mjs` errors, crossings, straight edges, page size). A cut that changes nothing is reworded once before it is deleted. Each condition is one commit, so any cut can be reverted.
+
+| Condition | Commit    | Change                                                                                                                                                                                                                                                                                                                                                           | Tokens (with references) | Result      |
+| --------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ----------- |
+| A         | `52e8a25` | Cell contract and the placement guidance of the Terra probe                                                                                                                                                                                                                                                                                                      | 5,593                    | Not yet run |
+| B         | this      | Round 1, enforce and prune: deleted restated script behaviour (stroke styles, Key placement, palette hex codes, icon sizing, 16-unit snapping, "compile handles"), prose the checks fully decide (forbidden symbols, the 1400 width), and duplicates (nested boundaries, store → reader, network hops, repeated stacks, icon lookup, page shape, Blur Test axes) | 4,798                    | Not yet run |
+
+Rules that `--validate` decides only in part (flattened boundary names, verbs in captions, store → reader) keep one sentence in `SKILL.md`; a candidate test shows that each check still fires.
+
 ## Remaining work
 
 1. Close the open artwork grants and output attribution, or authorize a further exclusion.
