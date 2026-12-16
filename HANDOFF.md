@@ -56,8 +56,8 @@ Read first: [the root-cause research note](research/diagrams/architecture-diagra
 
 ### Next steps
 
-1. Run **condition A**: `EVAL_CODEX_MODEL=gpt-6.1-terra npm run eval:scenario -- --skill architecture-diagram --agent codex --repeat 3`; record scores, geometry (`evals/.local/prototype-growth/metrics.mjs`), tokens; build side-by-side images against the baseline.
-2. Swing round 1, enforce and prune: delete the cache and already-enforced claims from the inventory as one condition B against A, then merge duplicates. Record each cut in `incubator/architecture-diagram/evaluation.md` with its commit.
+1. Run **condition A** in this worktree (`52e8a25`): `EVAL_CODEX_MODEL=gpt-6.1-terra npm run eval:scenario -- --skill architecture-diagram --agent codex --repeat 3`; record scores, geometry (`evals/.local/prototype-growth/metrics.mjs` on each run's `work/diagram.drawio`), tokens; build side-by-side images against the baseline. The Codex quota may need several windows; accumulate runs per condition.
+2. Run **condition B** the same way in worktree `../skills-arch-swing-b` (branch `work/architecture-diagram-swing-b`, commit `e986a96`: round 1 enforce and prune, 4,798 tokens). Apply the prune rule; fill the table in `incubator/architecture-diagram/evaluation.md`. If B holds, rebase it onto this branch; if not, revert the cuts that caused the loss.
 3. Swing rounds 2+: ablate one judgment passage at a time (J1…J10 in the inventory); no effect → `reword-*` once → delete if still no effect.
 4. Fan-out ports, then the owner judges the final images; PR only when the owner asks.
 
@@ -138,7 +138,7 @@ Tools in the ignored `evals/.local/case-design/`: `table.mjs <run> table`, `tabl
 
 ## Git state
 
-- `origin/main` at `fa44b14` (#89 handoff). This session's work: worktree `../skills-architecture-diagram`, branch `work/architecture-diagram-placement` (`bf177f3`, not pushed), plus the cell cutover, the tooling bump, the research note and this handoff in one commit on top of it (see section 2).
+- `origin/main` at `fa44b14` (#89 handoff). This session's work: worktree `../skills-architecture-diagram`, branch `work/architecture-diagram-placement` (`bf177f3` placement search, `52e8a25` cell cutover with tooling bump, research note and handoff; not pushed). Worktree `../skills-arch-swing-b`, branch `work/architecture-diagram-swing-b` at `e986a96` (condition B, from `52e8a25`; own `node_modules` from `npm ci`).
 - Original checkout `skills/` is on a clean `main` at `origin/main`. `confluence/` and `research/harness/formal-verification/` exist there only locally; `.git/info/exclude` ignores both (owner, 2026-12-16: never commit them). The research note links to the local Confluence copies.
 - The empty tech-humanizer worktree and branch were removed. Finding kept for stage B: remote `work/tech-humanizer-trial` (`5f4b8bb`) holds only the 12-path package delta (valid under `skills-ref`); final cases/suite and the 60/93 run are not recoverable without the stash, which this environment does not have.
 - Local branch `work/diagram-professional-layout` predates this session; it was not inspected or changed.
