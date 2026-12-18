@@ -58,6 +58,7 @@ Try your own scenario before reading the examples. In [Issue #7](https://github.
 ## Development
 
 - [Handoff](./HANDOFF.md): latest outputs, accepted direction, verification limits and next steps.
+- [Semantic seed decision](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) defines the intended inputs, independent verification and acceptance examples for the next revision.
 - [Active package](./candidate/architecture-diagram/SKILL.md): installed instructions and runtime resources.
 - [Evaluation](./evaluation.md) and the [baseline](./evals/baseline/README.md): the quality boundary every change is checked against, and how to check it.
 - [Authoring tools](./tools/README.md): local checks and rendering setup.

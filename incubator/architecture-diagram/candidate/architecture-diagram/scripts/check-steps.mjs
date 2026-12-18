@@ -38,14 +38,24 @@ export function diagramSteps(xml) {
 }
 
 export function checkSteps(source, xml) {
+  return compareSteps(source, diagramSteps(xml));
+}
+
+export function compareSteps(source, drawn) {
   const stated = sourceSteps(source);
   if (!stated.length) return [];
-  const drawn = diagramSteps(xml);
   const missing = stated.filter((n) => !drawn.has(n));
-  if (!missing.length) return [];
-  return [
-    `The source orders steps ${stated.join(', ')}; no connector label carries ${missing.join(', ')}. Number each stated step on its connector by execution order, with a short action, or name in the companion account why a step is not drawn.`,
-  ];
+  const extra = [...drawn].filter((n) => !stated.includes(n));
+  const issues = [];
+  if (missing.length)
+    issues.push(
+      `The source orders steps ${stated.join(', ')}; no connector label carries ${missing.join(', ')}. Number each stated step on its connector by execution order, with a short action, or name in the companion account why a step is not drawn.`,
+    );
+  if (extra.length)
+    issues.push(
+      `The source numbers only ${stated.join(', ')}. Remove invented step numbers ${extra.join(', ')} and attach each source number to its stated interaction. Keep unnumbered hops.`,
+    );
+  return issues;
 }
 
 if (

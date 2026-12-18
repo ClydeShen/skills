@@ -28,6 +28,7 @@ import {
   sideAt,
   sideOf,
 } from './routes.mjs';
+import { routeZones, samePath } from './zones.mjs';
 
 // An element wider than two icons and taller than one, drawn behind others, is a boundary to the reader.
 const ICON_SPAN = 120;
@@ -40,12 +41,16 @@ function pageModel(xml) {
   const edges = cells.filter((cell) => cell.edge === '1');
   const page = { cells, byId, boxes, vertices, edges };
   page.boundaries = boundariesOf(page);
+  page.walls = vertices
+    .filter((c) => c.style.container === '1' && c.style.shape !== 'table')
+    .map((c) => ({ id: c.id, box: boxes.get(c.id) }));
+  page.paths = new Map();
   return page;
 }
 
 // Errors are faults whatever the design, and each has a fix that keeps the meaning.
 // Checks ask a person or agent to look. Crossings lists each crossing connector pair, for tools.
-export function checkLayout(xml) {
+export function checkLayout(xml, paths = new Map()) {
   const errors = [];
   const checks = [];
   const crossingPairs = [];
@@ -62,7 +67,7 @@ export function checkLayout(xml) {
       crossingPairs.push(...found.crossings.map((c) => ({ ...c, page: page.name })));
     }
   else {
-    const found = checkPage(xml);
+    const found = checkPage(xml, paths);
     errors.push(...found.errors);
     checks.push(...found.checks);
     crossingPairs.push(...found.crossings);
@@ -73,7 +78,7 @@ export function checkLayout(xml) {
   return { errors: [...new Set(errors)], checks: [...new Set(checks)], crossings: crossingPairs };
 }
 
-function checkPage(xml) {
+function checkPage(xml, paths) {
   const errors = [];
   const checks = [];
   const page = pageModel(xml);
@@ -105,6 +110,12 @@ function checkPage(xml) {
 
   for (const edge of edges) {
     const { startArrow, endArrow } = edge.style;
+    const path = paths?.get(edge.id);
+    if (path) {
+      const route = edgeRoute(edge, boxes);
+      const actual = route && routeZones(route, page.walls);
+      if (actual && samePath(path, actual)) page.paths.set(edge.id, path);
+    }
     // An oval start marks a port on a boundary; only a real arrowhead points both ways.
     if (startArrow && !['none', 'oval', 'dash'].includes(startArrow) && endArrow !== 'none') {
       errors.push(`Double-headed connector ${name(edge)}. Draw one arrow from the initiator, or two connectors.`);
@@ -281,12 +292,14 @@ function extraOutlineCrossings(route, edge, boundaries, boxes) {
 
 // A route may cross a boundary's outline only where its ends require.
 // Extra crossings and long detours are reported, because a reader takes every bend and crossing as meaning.
-function routeIntegrity({ boxes, edges, boundaries }) {
+function routeIntegrity({ boxes, edges, boundaries, paths }) {
   const found = [];
   for (const edge of edges) {
     const route = edgeRoute(edge, boxes);
     if (!route) continue;
-    for (const { boundary, inSource: a, inTarget: b } of extraOutlineCrossings(route, edge, boundaries, boxes)) {
+    // An exact, verified itinerary supersedes inference from the endpoints.
+    const extra = paths.has(edge.id) ? [] : extraOutlineCrossings(route, edge, boundaries, boxes);
+    for (const { boundary, inSource: a, inTarget: b } of extra) {
       found.push(
         a && b
           ? `Connector ${edge.id} leaves ${boundary.id} and re-enters it. Keep it inside the boundary both ends share.`
@@ -557,7 +570,10 @@ function boundaryMembers({ byId, boxes, vertices, boundaries }) {
       );
   }
   // Light fills without a stroke separate without adding an outline, so only outlined boundaries count.
-  const outlined = (c) => ids.has(c.id) && c.style.strokeColor !== 'none';
+  const outlined = (c) =>
+    ids.has(c.id) &&
+    c.style.strokeColor !== 'none' &&
+    !(c.style.shape === 'mxgraph.aws4.group' && c.style.grStroke === '0');
   let deepest = null;
   for (const cell of vertices) {
     let depth = outlined(cell) ? 1 : 0;
@@ -608,7 +624,9 @@ function simplerRoutes(page) {
           const up = ancestorIds(c, byId);
           return !ends.some((id) => up.has(id)) && hits(boxes.get(c.id));
         }) ||
-        extraOutlineCrossings(candidate, edge, boundaries, boxes).length > 0 ||
+        (page.paths.has(edge.id)
+          ? !samePath(routeZones(candidate, page.walls) ?? [], page.paths.get(edge.id))
+          : extraOutlineCrossings(candidate, edge, boundaries, boxes).length > 0) ||
         others.some((other) => {
           const now = routeContact(route, routes.get(other.id));
           const then = routeContact(candidate, routes.get(other.id));

@@ -236,6 +236,7 @@ const BATCH_ALIASES = {
     opensearch: 'OpenSearch Service',
   },
   azure: {
+    'app service': 'App Services',
     'app service plan': 'App Service Plans',
     azure: 'Microsoft Azure',
     'azure ai search': 'Cognitive Search',
@@ -244,9 +245,15 @@ const BATCH_ALIASES = {
     'azure firewall': 'Firewalls',
     'azure openai': 'OpenAI',
     'azure vpn gateway': 'Virtual Network Gateways',
+    'blob storage container': 'Storage Container',
+    function: 'Function Apps',
     'function app': 'Function Apps',
     'key vault': 'Key Vaults',
     'microsoft entra id': 'Entra Identity',
+    subscription: 'Subscriptions',
+    'virtual network': 'Virtual Networks',
+    vnet: 'Virtual Networks',
+    'vpn gateway': 'Virtual Network Gateways',
   },
 };
 

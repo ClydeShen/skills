@@ -17,6 +17,25 @@ test('scenario cases read their source, baseline scores and reviewer prompt', ()
   assert.throws(() => readScenarios('absent'), /No scenarios for absent/);
 });
 
+test('NVIDIA seed mode keeps image claims separate from the scored baseline rubric', async () => {
+  const config = readScenarios('architecture-diagram');
+  assert.ok(config.nvidia.schema.length && config.nvidia.validate.length && config.nvidia.after.length);
+  const claims = config.cases.find((item) => item.id === 'aws-online-store').claims;
+  assert.ok(claims.some((claim) => claim.expect === 'not_drawn'));
+  const suite = await createSuite({ mode: 'fixture', options: { skill: 'architecture-diagram', agent: 'nvidia' } });
+  const grade = suite.tests.find((item) => item.vars.case_id === 'aws-online-store').assert[0].value;
+  assert.equal(grade('Image review.\nSCORE: 7.5').score, 0.75);
+  assert.equal(grade(JSON.stringify({ runs_ok: 3 })).pass, false);
+  assert.match(suite.summary([]), /different models/);
+  const options = { skill: 'architecture-diagram', agent: 'nvidia', baseline: config.baselineRef };
+  const reference = await createSuite({ mode: 'fixture', options });
+  assert.match(reference.summary([]), /reference images.*No seed generated/);
+  await assert.rejects(
+    createSuite({ mode: 'fixture', options: { ...options, baseline: 'wrong' } }),
+    /configured baseline/,
+  );
+});
+
 test('a block-quote source keeps only the quoted lines', () => {
   assert.equal(inputOf('# Title\n> one\n>\n> two\nafter'), '# Title\n> one\n>\n> two\nafter');
   assert.equal(inputOf('# Title\n> one\n>\n> two\nafter', 'quoted'), 'one\n\ntwo');

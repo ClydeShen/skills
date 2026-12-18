@@ -1,0 +1,154 @@
+{
+  "title": "Online store on AWS",
+  "boundaries": [
+    {
+      "id": "aws",
+      "label": "AWS Cloud",
+      "parent": null,
+      "kind": "cloud",
+      "vendor": "AWS",
+      "iconTitle": "AWS Cloud",
+      "level": "major"
+    },
+    {
+      "id": "eu",
+      "label": "eu-west-1",
+      "parent": "aws",
+      "kind": "account",
+      "vendor": "AWS",
+      "iconTitle": "AWS Account",
+      "level": "major"
+    },
+    {
+      "id": "use",
+      "label": "us-east-1",
+      "parent": "aws",
+      "kind": "account",
+      "vendor": "AWS",
+      "iconTitle": "AWS Account",
+      "level": "major"
+    },
+    {
+      "id": "eu-vpc",
+      "label": "eu-west-1 VPC",
+      "parent": "eu",
+      "kind": "network",
+      "vendor": "AWS",
+      "iconTitle": "VPC",
+      "level": "minor"
+    },
+    {
+      "id": "eu-public",
+      "label": "Public subnets (3 AZs)",
+      "parent": "eu-vpc",
+      "kind": "network",
+      "vendor": "AWS",
+      "iconTitle": "Public subnet",
+      "level": "minor"
+    },
+    {
+      "id": "eu-private",
+      "label": "Private subnets (3 AZs)",
+      "parent": "eu-vpc",
+      "kind": "network",
+      "vendor": "AWS",
+      "iconTitle": "Private subnet",
+      "level": "minor"
+    },
+    {
+      "id": "use-vpc",
+      "label": "us-east-1 VPC",
+      "parent": "use",
+      "kind": "network",
+      "vendor": "AWS",
+      "iconTitle": "VPC",
+      "level": "minor"
+    },
+    {
+      "id": "use-public",
+      "label": "Public subnets (3 AZs)",
+      "parent": "use-vpc",
+      "kind": "network",
+      "vendor": "AWS",
+      "iconTitle": "Public subnet",
+      "level": "minor"
+    },
+    {
+      "id": "use-private",
+      "label": "Private subnets (3 AZs)",
+      "parent": "use-vpc",
+      "kind": "network",
+      "vendor": "AWS",
+      "iconTitle": "Private subnet",
+      "level": "minor"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "route53",
+      "label": "Route 53",
+      "boundary": "aws",
+      "vendor": "AWS",
+      "iconTitle": "Route 53",
+      "cell": [1, 0]
+    },
+    {
+      "id": "nat-eu",
+      "label": "NAT Gateway",
+      "boundary": "eu-public",
+      "vendor": "AWS",
+      "iconTitle": "NAT Gateway",
+      "cell": [3, 1]
+    },
+    {
+      "id": "aurora",
+      "label": "Aurora PostgreSQL (global)",
+      "boundary": "eu-private",
+      "vendor": "AWS",
+      "iconTitle": "Aurora",
+      "cell": [6, 0]
+    },
+    {
+      "id": "datadog-agent",
+      "label": "Datadog agents",
+      "boundary": "eu-private",
+      "cell": [10, 5]
+    },
+    {
+      "id": "alb-use",
+      "label": "ALB (us-east-1)",
+      "boundary": "use-public",
+      "vendor": "AWS",
+      "iconTitle": "Application Load Balancer",
+      "cell": [12, 3]
+    },
+    {
+      "id": "aurora-reader",
+      "label": "Aurora reader (us-east-1)",
+      "boundary": "use-private",
+      "vendor": "AWS",
+      "iconTitle": "Aurora",
+      "cell": [13, 3]
+    }
+  ],
+  "edges": [
+    {
+      "id": "e5",
+      "from": "route53",
+      "to": "alb-use",
+      "kind": "main",
+      "step": 5,
+      "label": "failover"
+    }
+  ],
+  "key": [
+    {
+      "kind": "main",
+      "label": "Solid: shopper to fulfilment flow"
+    },
+    {
+      "kind": "support",
+      "label": "Dashed: secrets, CI/CD, observability"
+    }
+  ]
+}

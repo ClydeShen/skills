@@ -5,12 +5,15 @@
       "model": "z-ai/glm-5.3-flash",
       "reasoning_effort": "low",
       "max_tokens": 16384,
-      "temperature": 1,
+      "temperature": 0.35,
       "top_p": 0.95
     },
     "judge": {
-      "model": "mistralai/mistral-large-4-1t-a52b"
+      "model": "moonshotai/kimi-k3.1-pro",
+      "reasoning_effort": "low",
+      "temperature": 0.2,
+      "max_tokens": 8192
     }
   },
-  "notes": "Generation on z-ai/glm-5.3-flash with low reasoning and a 16384-token limit: the fast regression setup used for every skill until 2026-12-12. This is the image judge (no reasoning_effort sent, model default); it hung 5-15 minutes per request as a text judge, so do not reuse it for text rubrics."
+  "notes": "GLM generated a coordinate-free seed on its first attempt. Nemotron VL completed an independent PNG review and three claim checks on 2026-12-18. Review quality separately from endpoint availability."
 }

@@ -1,0 +1,339 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { checkLayout } from '../candidate/architecture-diagram/scripts/check-layout.mjs';
+import {
+  compileSpine,
+  getSchemaDoc,
+  validateSpec,
+  verifyDiagram,
+} from '../candidate/architecture-diagram/scripts/compile.mjs';
+import { absolute, inside, overlaps, readDiagram } from '../candidate/architecture-diagram/scripts/diagram.mjs';
+import { iconEntries, loadVendorIcons } from '../candidate/architecture-diagram/scripts/icons.mjs';
+import { placeAndRoute } from '../candidate/architecture-diagram/scripts/place.mjs';
+import { edgeRoute } from '../candidate/architecture-diagram/scripts/routes.mjs';
+import { RouteConflict, routeZones, zoneModel } from '../candidate/architecture-diagram/scripts/zones.mjs';
+
+const catalog = JSON.parse(
+  readFileSync(new URL('../candidate/architecture-diagram/assets/catalog.json', import.meta.url)),
+);
+const entries = iconEntries(catalog, loadVendorIcons()).filter((e) => e.usable);
+const node = (id, boundary) => ({ id, label: id, boundary });
+const boundary = (id, parent) => ({ id, label: id, parent, kind: 'network' });
+const link = (from, to) => ({ id: from + '-' + to, from, to, kind: 'main' });
+
+function seed() {
+  return {
+    title: 'Two networks',
+    boundaries: [boundary('platform', null), boundary('west', 'platform'), boundary('east', 'platform')],
+    nodes: [node('client', null), node('api', 'west'), node('data', 'west'), node('service', 'east')],
+    edges: [link('client', 'api'), link('api', 'service'), link('api', 'data')],
+  };
+}
+
+test('the public seed has no placement decisions and compiles without mutation', () => {
+  const doc = getSchemaDoc();
+  assert.doesNotMatch(JSON.stringify(doc), /"cell"|"points"|"exitX"/);
+  const spec = doc.example;
+  const original = structuredClone(spec);
+  assert.deepEqual(validateSpec(spec, entries), { ok: true, errors: [], warnings: [] });
+  const result = compileSpine(spec);
+  assert.match(result.xml, /mxgraph.aws4/);
+  assert.equal(result.xml, compileSpine(spec).xml);
+  assert.deepEqual(result.report.errors, []);
+  assert.deepEqual(spec, original);
+});
+
+test('membership, exclusions, directed hops and exact paths survive global placement and serialization', () => {
+  const spec = seed();
+  const { xml } = compileSpine(spec);
+  const cells = readDiagram(xml);
+  const { boxes, byId } = absolute(cells);
+  const walls = spec.boundaries.map(({ id }) => ({ id, box: boxes.get(id) }));
+  const model = zoneModel(spec);
+  assert.deepEqual(model.directPath(spec.edges[0]), [null, 'platform', 'west']);
+  assert.deepEqual(model.directPath(spec.edges[1]), ['west', 'platform', 'east']);
+  assert.deepEqual(model.directPath(spec.edges[2]), ['west']);
+  for (const { id, boundary } of spec.nodes) {
+    assert.equal(byId.get(id).parent, boundary ?? '1');
+    for (const wall of walls) {
+      const member = model.ancestry(boundary).includes(wall.id);
+      assert.equal(inside(boxes.get(id), wall.box), member);
+      assert.equal(overlaps(boxes.get(id), wall.box), member);
+    }
+  }
+  for (const edge of spec.edges) {
+    const cell = byId.get(edge.id);
+    assert.equal(cell.source, edge.from);
+    assert.equal(cell.target, edge.to);
+    assert.deepEqual(routeZones(edgeRoute(cell, boxes), walls), model.directPath(edge));
+  }
+  assert.deepEqual(checkLayout(xml).errors, []);
+  assert.doesNotMatch(xml, /data-zones|data-scope/);
+});
+
+test('non-minimal paths require stated evidence and an adjacent, ordered itinerary', () => {
+  const spec = seed();
+  const edge = spec.edges[2];
+  const code = () => validateSpec(spec, entries).errors.map((e) => e.code);
+  for (const path of [[], ['west', 'east', 'west'], ['platform'], ['west', 'missing', 'west'], 'west']) {
+    edge.zones = path;
+    assert.ok(code().includes('INVALID_ZONE_PATH'));
+  }
+  edge.zones = ['west', 'platform', 'west'];
+  assert.ok(code().includes('INVALID_ZONE_PATH'));
+  edge.evidence = 'The connection explicitly leaves the west network and returns.';
+  assert.deepEqual(code(), []);
+  const { xml } = compileSpine(spec);
+  const { boxes, byId } = absolute(readDiagram(xml));
+  const actual = routeZones(
+    edgeRoute(byId.get(edge.id), boxes),
+    spec.boundaries.map(({ id }) => ({ id, box: boxes.get(id) })),
+  );
+  assert.deepEqual(actual, edge.zones);
+  assert.deepEqual(checkLayout(xml).errors, []);
+  assert.equal(verifyDiagram(spec, xml).ok, true);
+  // Adding an assertion to the file cannot conceal a real excursion.
+  const annotated = xml.replace('id="api-data"', 'id="api-data" data-zones="%5B%22west%22%5D"');
+  const original = verifyDiagram(seed(), annotated);
+  assert.equal(original.ok, false);
+  assert.match(original.errors.join(' '), /api-data: XML expected zones/);
+  const violation = original.violations.find((v) => v.code === 'ZONE_PATH');
+  assert.deepEqual(violation.expected, ['west']);
+  assert.deepEqual(violation.actual, ['west', 'platform', 'west']);
+  assert.ok(Number.isInteger(violation.segment));
+  assert.equal(verifyDiagram(spec, compileSpine(seed()).xml).ok, false);
+});
+
+test('an interval inside a narrow foreign scope counts even between two exterior vertices', () => {
+  const walls = [{ id: 'narrow', box: { x: 20, y: 10, w: 0.5, h: 10 } }];
+  const segment = (y) => [
+    { x: 0, y },
+    { x: 20, y },
+    { x: 60, y },
+  ];
+  assert.deepEqual(routeZones(segment(14), walls), [null, 'narrow', null]);
+  assert.deepEqual(routeZones(segment(14).reverse(), walls), [null, 'narrow', null]);
+  assert.equal(routeZones(segment(10), walls), null);
+  assert.deepEqual(
+    routeZones(
+      [
+        { x: 0, y: 10 },
+        { x: 20, y: 10 },
+        { x: 20, y: 0 },
+      ],
+      walls,
+    ),
+    [null],
+  );
+  assert.deepEqual(
+    routeZones(
+      [
+        { x: 20.2, y: 9.5 },
+        { x: 20.2, y: 10.5 },
+      ],
+      walls,
+    ),
+    [null, 'narrow'],
+  );
+});
+
+test('invalid seeds fail before placement, including scope cycles and ambiguous ownership', () => {
+  for (const [modify, code] of [
+    [
+      (s) => {
+        delete s.nodes[0].boundary;
+      },
+      'MISSING_MEMBERSHIP',
+    ],
+    [
+      (s) => {
+        s.nodes[0].boundary = 'absent';
+      },
+      'DANGLING_NODE_BOUNDARY',
+    ],
+    [
+      (s) => {
+        s.nodes[0].x = 10;
+      },
+      'SEED_GEOMETRY',
+    ],
+    [
+      (s) => {
+        s.edges[1].waypoints = [];
+      },
+      'SEED_GEOMETRY',
+    ],
+    [
+      (s) => {
+        s.edges[1].to = 'api';
+      },
+      'SELF_EDGE',
+    ],
+    [
+      (s) => {
+        s.title = true;
+      },
+      'INVALID_FIELD',
+    ],
+    [
+      (s) => {
+        s.notesTable = { title: 'Info', headers: ['rule'], rows: [[]] };
+      },
+      'INVALID_NOTES',
+    ],
+    [
+      (s) => {
+        s.nodes[1].role = 'north';
+      },
+      'INVALID_ROLE',
+    ],
+    [
+      (s) => {
+        s.edges[0].id = 'api';
+      },
+      'DUPLICATE_ID',
+    ],
+    [
+      (s) => {
+        s.edges[0].kind = 'unknown';
+      },
+      'INVALID_KIND',
+    ],
+    [
+      (s) => {
+        s.boundaries[0].parent = 'east';
+      },
+      'BOUNDARY_CYCLE',
+    ],
+    [
+      (s) => {
+        s.nodes[3].boundary = null;
+      },
+      'EMPTY_BOUNDARY',
+    ],
+  ]) {
+    const spec = seed();
+    modify(spec);
+    assert.ok(
+      validateSpec(spec, entries).errors.some((e) => e.code === code),
+      code,
+    );
+    assert.throws(() => compileSpine(spec));
+  }
+});
+
+test('final properties reject missing, extra, hidden, reversed, retyped or relabelled content', () => {
+  const spec = getSchemaDoc().example;
+  const { xml, properties } = compileSpine(spec);
+  assert.deepEqual(verifyDiagram(spec, xml), properties);
+  const changedCell = (id, change) => xml.replace(new RegExp('<mxCell id="' + id + '"[^>]+>'), change);
+  for (const [id, change, message] of [
+    ['e1', (tag) => tag.replace('id="e1"', 'id="extra"'), 'missing cell'],
+    ['fn', (tag) => tag.replace('parent="vpc"', 'parent="aws"'), 'expected parent'],
+    ['api', (tag) => tag.replace('vertex="1"', 'vertex="1" visible="0"'), 'hidden content'],
+    ['e1', (tag) => tag.replace('source="api" target="fn"', 'source="fn" target="api"'), 'expected api to fn'],
+    ['e1', (tag) => tag.replace('endArrow=block', 'endArrow=none'), 'single arrow'],
+    ['e1', (tag) => tag.replace('strokeWidth=', 'dashed=1;strokeWidth='), 'line does not represent'],
+    ['e1', (tag) => tag.replace('1 invoke', '2 invoke'), 'expected "1 invoke"'],
+    ['fn', (tag) => tag.replace('value="Lambda"', 'value="Other"'), 'expected "Lambda"'],
+    ['fn', (tag) => tag.replace('resIcon=', 'changedIcon='), 'icon differs'],
+  ]) {
+    const report = verifyDiagram(spec, changedCell(id, change));
+    assert.ok(
+      report.errors.some((e) => e.includes(message)),
+      id + ' ' + message + ': ' + report.errors,
+    );
+  }
+  const extra = xml.replace('</root>', '<mxCell id="unexpected" source="api" target="fn" edge="1" /></root>');
+  assert.match(verifyDiagram(spec, extra).errors.join(' '), /unexpected cell/);
+});
+
+test('native corner marks survive logical grouping, including after a second verification', () => {
+  const spec = getSchemaDoc().example;
+  Object.assign(spec.boundaries[1], { kind: 'logical', icon: 'Region', label: 'Region' });
+  const { xml } = compileSpine(spec);
+  assert.match(xml, /grIcon=mxgraph.aws4.group_region/);
+  assert.equal(verifyDiagram(spec, xml).ok, true);
+  assert.equal(verifyDiagram(spec, xml.replace('group_region', 'group_vpc')).ok, false);
+});
+
+test('viewer geometry can contradict a correct editable model', () => {
+  const spec = seed();
+  const { xml } = compileSpine(spec);
+  const { boxes, byId } = absolute(readDiagram(xml));
+  const metrics = [...spec.nodes, ...spec.boundaries, ...spec.edges].map(({ id }) => {
+    const cell = byId.get(id);
+    const bounds = boxes.get(id);
+    const text = bounds && { ...bounds, w: 2, h: 2 };
+    return {
+      id,
+      bounds,
+      text,
+      parent: cell.parent,
+      source: cell.source,
+      target: cell.target,
+      points: cell.edge && edgeRoute(cell, boxes),
+    };
+  });
+  assert.equal(verifyDiagram(spec, xml, { metrics }).ok, true);
+  assert.equal(verifyDiagram(spec, xml, { metrics, input_sha256: 'stale' }).ok, false);
+  metrics.find((m) => m.id === 'client').bounds = boxes.get('api');
+  metrics.find((m) => m.id === 'api-data').points = [
+    { x: 0, y: 0 },
+    { x: 30, y: 0 },
+  ];
+  const { errors } = verifyDiagram(spec, xml, { metrics });
+  assert.ok(errors.some((e) => e.includes('client: render must be outside west')));
+  assert.ok(errors.some((e) => e.includes('api-data: render expected zones')));
+});
+
+test('only saved grids accept cell coordinates, and the source check catches invented numbering', () => {
+  const spec = getSchemaDoc().example;
+  spec.nodes.forEach((n, i) => {
+    n.cell = [i, 0];
+  });
+  assert.equal(validateSpec(spec, entries).ok, true);
+  const report = validateSpec(spec, entries, { semanticOnly: true });
+  assert.ok(report.errors.some((e) => e.code === 'SEED_GEOMETRY'));
+  const semantic = getSchemaDoc().example;
+  semantic.edges[0].step = 9;
+  const checked = validateSpec(semantic, entries, { source: '1. Call\n2. Return' });
+  assert.deepEqual(
+    checked.warnings.map((w) => w.code),
+    ['SOURCE_STEPS', 'SOURCE_STEPS'],
+  );
+});
+
+test('placement retries a failed net, uses physical scores and cannot silently drop an unroutable edge', () => {
+  const spec = seed();
+  const blocked = new RouteConflict(spec.edges[1], ['west', 'platform', 'east']);
+  const tried = new Set();
+  const result = placeAndRoute(spec, (candidate) => {
+    const layout = candidate.nodes.map((n) => n.cell.join(',')).join(';');
+    tried.add(layout);
+    assert.deepEqual(candidate.edges, spec.edges);
+    assert.deepEqual(
+      candidate.nodes.map((n) => n.boundary),
+      spec.nodes.map((n) => n.boundary),
+    );
+    if (tried.size < 2) throw blocked;
+    return { score: -tried.size, clean: false, feedback: new Map([['api-service', 2]]) };
+  });
+  assert.ok(tried.size > 2);
+  assert.equal(result.score, -tried.size);
+  assert.throws(
+    () =>
+      placeAndRoute(spec, () => {
+        throw blocked;
+      }),
+    /No legal route for api-service/,
+  );
+  assert.throws(
+    () =>
+      placeAndRoute(spec, () => {
+        throw new Error('bug');
+      }),
+    /bug/,
+  );
+});

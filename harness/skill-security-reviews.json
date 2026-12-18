@@ -4,10 +4,10 @@
     {
       "package": "incubator/architecture-diagram/candidate/architecture-diagram",
       "file": "scripts/render.mjs",
-      "sha256": "8c5637a3022599ec1a69d5d43232cd36603d1b1fb8f699e320ecb1791da3742c",
+      "sha256": "707c30a27aff06e545a1ae490c5923f13085c864ed77ce600e1b9a138a5281a9",
       "rule_id": "COMMAND_INJECTION_JS_CHILD_PROCESS",
-      "reviewed_on": "2026-11-06",
-      "reason": "Author review: this signature flags the child_process import and two spawnSync calls without tracing shell use. The renderer invokes Git, draw.io Desktop and Chromium using executable-plus-argument arrays, never a shell or diagram-supplied executable. DIAGRAM_BROWSER, DRAWIO_CLI, DRAWIO_CHECKOUT and PATH are trusted operator configuration, not untrusted request data. This is a false positive for shell command injection, not a general safety certification. Preserve the findings as INFO; require re-review if the file bytes or scanner version change."
+      "reviewed_on": "2026-12-19",
+      "reason": "Author review of the renderer after adding the XML input digest to the local viewer report. The digest only enters JSON. The Git, draw.io Desktop and Chromium calls still pass separate argument arrays without a shell. Operator settings DIAGRAM_BROWSER, DRAWIO_CLI, DRAWIO_CHECKOUT and PATH are trusted. Diagram content cannot select the executable. Keep the shell injection findings visible as INFO and repeat the review if the file or scanner changes."
     },
     {
       "package": "skills/architecture-diagram",

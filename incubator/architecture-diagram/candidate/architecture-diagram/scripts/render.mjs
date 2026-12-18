@@ -6,7 +6,7 @@ import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { upstreamCommit, upstreamVersion } from './catalog.mjs';
 import { isFormatted } from './drawio-format.mjs';
-import { loadVendorIcons } from './icons.mjs';
+import { loadVendorIcons, sha256 } from './icons.mjs';
 import { annotationMetadata, editorLink, pageSize, referencedAssets } from './render-inputs.mjs';
 
 const [input, screenshot = input?.replace(/(\.drawio)?$/, '.png')] = process.argv.slice(2);
@@ -284,6 +284,7 @@ try {
         `${JSON.stringify(
           {
             renderer: 'Chromium with pinned local draw.io viewer',
+            input_sha256: sha256(source),
             drawio_version: upstreamVersion,
             upstream_commit: upstreamCommit,
             browser: browser.product,

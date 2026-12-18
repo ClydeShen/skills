@@ -1,6 +1,34 @@
 {
   "prompt": "Use the architecture-diagram skill to create diagram.drawio from scenario.md. Write your companion account to agent-report.md.",
   "input_file": "scenario.md",
+  "nvidia": {
+    "prompt": "Read the skill guidance and scenario. Return only the complete JSON seed described by spec_fields, with top-level title, boundaries (containers only), nodes (all actors and components), edges and key. The host runs the compiler and checks. No cells, coordinates, ports or geometry. Use unique IDs across arrays. Omit zones for ordinary connections. Extract every scope and its direct members. Then trace each unnumbered sentence as well as every action in every numbered step. Expand lists of callees. Keep each hop through intermediaries. Check the outgoing edges of each actor and component against the source before answering. Give custom workloads role workload, icon null and no vendor. Omit narrative notes. Do not wrap the object or repeat the schema.",
+    "seed": "spec.json",
+    "require_clean_validation": true,
+    "image": "diagram.png",
+    "reference": "baseline/{baseline}/diagram.png",
+    "schema": [
+      [
+        "node",
+        "-e",
+        "for(const f of process.argv.slice(1)) console.log(require('node:fs').readFileSync(f,'utf8'))",
+        "{package}/SKILL.md",
+        "{package}/references/cloud-conventions.md"
+      ],
+      ["node", "{package}/scripts/compile.mjs", "--schema"]
+    ],
+    "validate": [
+      ["node", "{package}/scripts/compile.mjs", "--validate", "spec.json", "--semantic", "--source", "scenario.md"]
+    ],
+    "after": [
+      ["node", "{package}/scripts/compile.mjs", "spec.json", "diagram.drawio"],
+      ["node", "{package}/scripts/check-text.mjs", "diagram.drawio"],
+      ["node", "{package}/scripts/check-steps.mjs", "scenario.md", "diagram.drawio"],
+      ["node", "{package}/scripts/render.mjs", "diagram.drawio"],
+      ["node", "{package}/scripts/compile.mjs", "--verify", "spec.json", "diagram.drawio"],
+      ["node", "{package}/scripts/check-layout.mjs", "diagram.drawio"]
+    ]
+  },
   "after": [
     ["node", "{package}/scripts/render.mjs", "diagram.drawio"],
     ["node", "{package}/scripts/check-layout.mjs", "diagram.drawio"]
@@ -34,7 +62,13 @@
     {
       "id": "aws-online-store",
       "source": "scenarios/c.md",
-      "baseline": "c"
+      "baseline": "c",
+      "claims": [
+        { "id": "a", "text": "The diagram shows a storefront service and a checkout service.", "critical": true },
+        { "id": "b", "text": "The diagram shows a payments service and Stripe.", "critical": true },
+        { "id": "c", "text": "The diagram shows AWS Aurora, EventBridge and an SQS queue.", "critical": true },
+        { "id": "d", "text": "The diagram depicts an Azure Cosmos DB service.", "expect": "not_drawn" }
+      ]
     },
     {
       "id": "example-aws-order-platform",

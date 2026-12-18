@@ -106,6 +106,54 @@ Root-cause round on 2026-12-16, on frozen specs of the four baseline scenarios (
 - **One definition of a crossing.** `scripts/crossings.mjs` now holds when two connectors cross and when they share a port side; the router, its repair search and `check-layout.mjs` use it, and the checker returns crossing pairs as data for the placement search. Moving the definitions left all 30 compared outputs byte-identical. Unifying the same-side rule (the checker had compared two of the four end pairings) added no error in any scenario; reading pairs as data instead of message text let the search clear three more Azure crossings.
 - **Open:** a few connector labels still cover other text; two scenarios exceed the page width, which needs a split view; a fresh full skill run is not yet measured.
 
+### NVIDIA configuration smoke on 2026-12-18
+
+The shared `eval:nvidia` runner loaded this skill's `eval-config.json` and ran existing clarification case S01 once per model with caching off. This is a connectivity and clarification smoke, not a seed-generation or diagram-quality comparison. GLM 5.3 Flash (`low`, 16384 tokens) returned non-JSON; Nemotron 3.5 Super VL (`none`, 16384) returned JSON but missed the expected Cognito recommendation; Nemotron 3 Ultra (`none`, 16384) chose to draw instead of raising the conflict. Kimi K3.1 Pro (`low`, 16384) and Mistral Large 4 (`none`, 16384) returned provider errors; the shared report did not expose a more specific cause. One attempt per model is insufficient to rank them. The original configuration remains in place.
+
+At the time of this smoke, the clean scenario suite accepted Claude and Codex clients and did not consume the configured NVIDIA generation model to create seeds, run the compiler, render and judge images. The configured NVIDIA image judge existed as a shared provider, but this smoke did not invoke it.
+
+### NVIDIA online-store seed smoke on 2026-12-18
+
+The shared scenario runner gained an NVIDIA seed mode driven by this skill's configuration. On `aws-online-store`, GLM 5.3 Flash was stopped after two minutes without a seed. A trial of Nemotron 3.5 Super VL (`none`, 16384) returned a seed, and on a second run its third attempt compiled and rendered. The generated image failed the layout check: width 2800 against 1400, with 21 advisory findings including crossing routes; the image judge did not run. That run accepted two icon lookup warnings; the runner now requires warning-free seed validation too, which has not been re-evaluated. The image and local logs are under `evals/.local/scenario-architecture-diagram-K9AfOd/`. This is an infrastructure and model smoke, not a baseline comparison or evidence of diagram quality.
+
+### Fixed-seed composition probes on 2026-12-18
+
+The same online-store seed, compiler and router were held fixed; each probe changed only the stated placement. The unoptimized seed had 13 crossing pairs, 21 checks and width 2800. Moving only Stripe to the left reduced crossings to 9 and checks to 15 but increased width to 2960. Moving only the two standby nodes as a group below the primary reduced crossings to 7, checks to 12 and width to 2528, but introduced a connector over another connector's label and a longer detour. Neither is an acceptable final diagram; the seed's semantic issues remain. The diagrams and local scripts are in `evals/.local/control-*` and `evals/.local/layout-controlled.mjs`, not clean-session model evaluations.
+
+Of 24 same-column, same-boundary swaps touching a crossing, the optimizer's main-flow direction signature excluded 22; the other two produced no accepted move. A diagnostic that relaxed only that signature tried 12 and still accepted none. With that diagnostic held fixed, treating an existing connector detour as improved when its numeric distance decreased accepted a Stripe/Datadog swap: crossings 13 to 11, checks 21 to 18, width unchanged. The displayed route still makes a long trip around the AWS boundary, and the result has two new crossing pairs; this is not sufficient evidence to adopt either relaxation. The exact-message comparator rejected the smaller detour as a new finding, which is a measurable limitation of the current acceptance rule. These probes are one-case geometry evidence, not a score or proof of general improvement.
+
+Moving only ECR closer to the primary region reduced width from 2800 to 2672 but increased crossings from 13 to 15 and checks from 21 to 24. Adding the same ECR move to the standby-below probe reduced width from 2528 to 2480 but increased crossings from 7 to 8 and checks from 12 to 13. Both comparisons use the same compiler and show that compactness cannot be optimized in isolation.
+
+The comparator now recognizes a shorter detour on the same connector as no worse; a longer detour or a detour on a different connector remains a new finding. A targeted test covers all three cases. Main-flow direction constraints were not relaxed. On the fixed online-store seed, the compiler still tries two candidates and emits a byte-identical diagram, so this correction has not improved that case by itself.
+
+### Boundary transition probe on 2026-12-18
+
+The online-store failover connector passed through the unrelated primary Region and VPC. Removing all other connectors and unrelated nodes left a six-node, one-connector reproducer in `evals/fixtures/boundary-endpoint.spec.json`. A grid step ending exactly on a boundary and the next step starting there were both omitted by the router's strict transition comparisons. Counting the transition when a step starts on the boundary removes both violations in the fixture and in the full fixed seed. The targeted regression failed before the change and passes after it.
+
+On the full seed, the change introduces one new crossing pair (13 to 14) and increases the failover detour from 176 to 334 units; checks fall from 21 to 20 and page width remains 2800. Avoiding a misleading unrelated-boundary transit is a correctness improvement, not a claim of better overall layout. Compare `evals/.local/control-seed.drawio` with `evals/.local/control-seed-boundary-test.drawio`; no new model run or baseline-quality score was produced.
+
+With that correction held fixed, increasing only the maximum number of conflicted connectors revisited from 8 to 13 removed the new crossing in this one seed without new checker findings; limits of 9, 10 and 12 did not. At 13, four other fixed local seeds produced the same checker findings as at 8. One run per seed does not establish runtime scaling or general visual quality, and the limit has not been changed in the package. The probe is `evals/.local/test-repair-budget.mjs` and the cross-case comparison is `evals/.local/compare-repair-budget.mjs`.
+
+### Boundary-group feedback search on 2026-12-18
+
+The compiler now tries bounded two-step candidates that translate a whole sibling boundary and its descendants, or move an external node to the opposite occupied outer column. Each candidate is validated, laid out and rerouted. A beam may retain an intermediate with geometry findings, but the final result must reduce crossings, or narrow an oversized page with crossings unchanged, without new errors or non-crossing findings and without increasing a previously excessive width; otherwise the compiler returns its input layout. Membership, nodes and edges are not changed. This is a limited beam search, not a global optimum or proof that all sensible compositions were tried.
+
+On the frozen NVIDIA online-store seed, the full CLI tried 3 local and 16 group candidates in about 29 seconds and returned the same layout, still 14 crossings and width 2800. In a separate group-only probe on four saved local scenario seeds, support assistant improved from 2 to 1 crossing by moving Salesforce; Azure remained at 13, cross-cloud at 6 and the saved online-store seed at 14. The support images are `evals/.local/group-support-before.png` and `evals/.local/group-support-after.png`. These are local fixed-seed geometry observations, not a clean-session evaluation or owner image approval. Search cost and the lack of an improvement on the target seed remain open.
+
+A fresh configured NVIDIA `aws-online-store` run after adding the group search made three seed attempts in 228 seconds. All failed validation; the final seed included unrelated members inside boundary rectangles and overlapping sibling boundaries. No diagram was generated and the image judge did not run. The local record is `evals/.local/scenario-architecture-diagram-1Bh6tO/`; this is a seed-generation failure, not a score for the new layout algorithm.
+
+### Checkout boundary and source checks on 2026-12-19
+
+Local `fixture` and `host-integration` checks covered [online-store checkout step 3](./evals/scenarios/c.md) in the uncommitted candidate based on `d940a8fa`. The SHA-256 prefixes of `compile.mjs` and `properties.mjs` were `9d8fb5295e8d` and `598667d321c5`. The host used Windows, Node.js 24.23.0 and the pinned draw.io 32.6.1 viewer with Chrome 159.0.8154.107. No model took part.
+
+The author built a small seed in the current format. Checkout and Payments were in EKS inside private subnets. NAT was in public subnets of the same VPC. Stripe was outside the VPC. The three connectors were Checkout → Payments, Payments → NAT and NAT → Stripe. Only the first carried step 3. The first connector's ID was `charge` in this fixture. The [proposed example](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md#worked-example) calls that interaction `request`.
+
+1. Compile, run `check-layout.mjs`, render and run `compile.mjs --verify` against the original seed. The initial drawing passed XML and viewer checks with four components, four boundaries and three connectors.
+2. Force the first connector's `zones` to `["eks","private","eks"]` in a copy. Without evidence, validation returned `INVALID_ZONE_PATH`. With synthetic evidence, the copy compiled. Layout alone gave two advisories and zero errors. Against the original seed, both XML and viewer checks rejected the excursion with `ZONE_PATH` at segment 0.
+3. Check the modified seed against the source excerpt and its own drawing. The synthetic statement was absent from the excerpt. Source-aware validation still returned no warnings or errors and the matching drawing passed. The current source check compares numbered steps. It cannot establish support for a route exception.
+
+Local artifacts are under `evals/.local/seed-guide-example/`. This controlled probe demonstrates a limit of source checking. It used separate commands and does not establish automatic repair, support for the proposed format or superiority over the baseline.
+
 ## Remaining work
 
 1. Close the open artwork grants and output attribution, or authorize a further exclusion.

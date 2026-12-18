@@ -24,11 +24,11 @@ Keep one visual vocabulary across all pages; omit C4 type tags from canvas.
 
 ## Key
 
-Required when ≥2 line/end kinds appear (`compile.mjs` generates lower-right `Key` from `spec.json` `key[]`). Omit for one style.
+Required when ≥2 line/end kinds appear (`compile.mjs` places the `Key` in a free space from `spec.json` `key[]`). Omit for one style.
 
 ## Step numbers
 
-Number (`step` in `spec.json`) only when order matters, **after** layout, matching real execution order (note source discrepancies in `agent-report.md`).
+Use the original step numbers on their corresponding interactions in `spec.json`. For a multi-hop step, number its first new interaction and preserve every subsequent hop. The compiler uses them as labels, independently of placement. Note source discrepancies in `agent-report.md`.
 
 ## Labels, forbidden symbols & unconfirmed claims
 

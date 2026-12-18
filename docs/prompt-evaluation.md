@@ -146,6 +146,8 @@ Limits: Promptfoo infers Codex skill use from `SKILL.md` reads, so spot check th
 
 A scenario run gives an agent one source and an unchanged prompt, then gives a separate reviewer only what it may see. It is how a package change is compared with its baseline.
 
+For skills with `nvidia` seed commands in `scenarios.json`, run `npm run eval:scenario -- --skill <name> --agent nvidia --case <id>`. The configured generator receives package guidance, schema and source. The runner retains up to three seed attempts and validation output in the local run folder. After local compilation, rendering and checks succeed, the configured vision judge receives only the scenario, the PNG and the existing review prompt. Cases with image claims also get a separate check against those claims. Report these scores separately from historical client runs because both generator and reviewer differ. This mode measures one rendered page and does not exercise interactive clarification, tool selection or companion report writing.
+
 ```text
 npm run eval:agents:setup
 npm run eval:scenario -- --skill architecture-diagram --agent claude --repeat 2

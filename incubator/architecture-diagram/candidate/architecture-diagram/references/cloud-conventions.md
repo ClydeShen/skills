@@ -6,15 +6,15 @@ Read **All clouds** and **Boundaries**, plus only the cloud sections present. Wr
 
 - Use official service names and exact icons ([notation.md](./notation.md#elements-and-icons)).
 - Global services sit outside regions; regional in regions (outside zones); zonal in zones. Infer unknown regions from constraints ([composition.md](./composition.md)) and note inference.
-- Keep PaaS outside subnets unless injected (show private access via boundary endpoint icon). Overviews omit subnets; network views omit internal API chatter.
+- Keep PaaS outside subnets unless injected (show private access via boundary endpoint icon). Keep subnets whenever the source distinguishes public and private membership. Omit unspecified subnet details.
 
 ## Boundaries
 
-Model every Cloud, Account, Region, VPC, VNet, Subnet, and Cluster as nested `boundaries[]` (`parent` chain); NEVER flatten boundary names into node captions.
+Model stated deployment scopes as nested `boundaries[]` with a `parent` chain. Preserve exposure, residency and containment. Never flatten a boundary name into a member caption.
 
 - **Fold levels**: draw a level only if it separates trust/failure/exposure domains or holds ≥2 drawn members. Fold single regions into parent titles; omit non-decisive subnets.
 - **Service-as-boundary**: put service icon top-left beside title; never duplicate it inside.
-- **Cloud corner markers**: resolve ALL boundaries in one `node scripts/find-icon.mjs --boundary --batch "..."` call. Drawn AWS, Azure, or Google Cloud boundaries carry their marker and top-left title (never add a cloud outline solely for a logo, or reuse the cloud mark on deeper scopes like Subscriptions/VNets). Use text-only `--boundary` for generic boundaries.
+- **Cloud corner markers**: provide the boundary identity in `icon` and set its `vendor`. Use `node scripts/find-icon.mjs --boundary --batch "..."` to check ambiguous identities. Drawn AWS, Azure, or Google Cloud boundaries carry their marker and top-left title (never add a cloud outline solely for a logo, or reuse the cloud mark on deeper scopes like Subscriptions/VNets). Use text-only `--boundary` for generic boundaries.
 
 | Cloud boundary  | Exact lookup with `--boundary`                   | Source                                            |
 | --------------- | ------------------------------------------------ | ------------------------------------------------- |

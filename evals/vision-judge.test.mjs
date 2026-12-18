@@ -173,6 +173,17 @@ async function provider(overrides) {
   return { instance, calls, vars: { image_path: image, claims } };
 }
 
+test('a scored review is isolated from claim grading and accepts the configured text rubric', async () => {
+  const { instance, calls, vars } = await provider({ responses: [{ status: 200, content: 'SCORE: 8' }] });
+  assert.equal(await instance.reviewImage('Rubric', 'Scenario', vars.image_path), 'SCORE: 8');
+  const { messages, response_format } = calls[0].body;
+  assert.equal(response_format, undefined);
+  assert.deepEqual(messages[0], { role: 'system', content: 'Rubric' });
+  assert.deepEqual(messages[1].content[0], { type: 'text', text: 'Scenario' });
+  assert.match(messages[1].content[1].image_url.url, /^data:image\/png;base64,/);
+  assert.equal(messages.length, 2);
+});
+
 test('the provider retries transient errors, asks every run in a different order, and never exposes the key', async () => {
   const { instance, calls, vars } = await provider({
     responses: [{ status: 503 }, { status: 200, content: answer(good) }],

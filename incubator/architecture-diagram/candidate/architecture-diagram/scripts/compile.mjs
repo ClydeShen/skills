@@ -2,10 +2,13 @@ import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { upstreamVersion } from './catalog.mjs';
-import { layoutCells } from './cell-layout.mjs';
+import { compactRanks, layoutCells } from './cell-layout.mjs';
+import { checkLayout } from './check-layout.mjs';
+import { compareSteps } from './check-steps.mjs';
 import { COLOR, SPACING, STYLE_PRESETS } from './design-tokens.mjs';
 import { finalize } from './finalize.mjs';
 import {
+  batchResolveIcons,
   findBestEntry,
   scoreTitleMatches,
   stripVendorPrefix,
@@ -23,6 +26,9 @@ import {
   routeEdges,
   setStyleKey,
 } from './ortho-layout.mjs';
+import { placeAndRoute } from './place.mjs';
+import { diagramProperties } from './properties.mjs';
+import { PlacementConflict, zoneModel } from './zones.mjs';
 
 export function getSchemaDoc() {
   return {
@@ -33,20 +39,19 @@ export function getSchemaDoc() {
           id: 'string (unique)',
           label: 'string (title, e.g. "Spoke VNets ×3: dev, test, prod")',
           parent: 'string | null (parent boundary id)',
-          kind: '"cloud" | "account" | "network" | "logical"',
+          kind: '"cloud" | "account" | "region" | "network" | "subnet" | "cluster" | "logical"',
           vendor: 'string? ("AWS" | "Azure" | "Google Cloud")',
-          iconTitle: 'string? (exact title from find-icon.mjs --boundary)',
-          level: '"major" | "minor"',
+          icon: 'string? (boundary identity, e.g. Region, VPC, Public subnet, EKS)',
         },
       ],
       nodes: [
         {
           id: 'string (unique)',
           label: 'string (short caption)',
-          boundary: 'string | null (boundary id)',
+          boundary: 'required: immediate boundary id, or null outside all drawn scopes',
+          role: 'actor, entry, workload (custom app), service, data, messaging, control, operations or external',
           vendor: 'string? ("AWS" | "Azure" | ...)',
-          iconTitle: 'string? (exact title from find-icon.mjs --batch)',
-          cell: '[col, row] (integers; one node per cell; columns grow right, rows grow down)',
+          icon: 'the component’s own name for artwork. Use null for custom workloads. Never copy the host or cluster icon.',
         },
       ],
       edges: [
@@ -55,12 +60,21 @@ export function getSchemaDoc() {
           from: 'string (node or boundary id)',
           to: 'string (node or boundary id)',
           kind: '"main" | "support" (solid vs dashed)',
-          step: 'integer? (1..N)',
+          step: 'optional number from the source. Put it on the first hop of that step only. Leave other hops unnumbered.',
           label: 'string? (1-3 word verb/protocol)',
           flow: 'string? (e.g. "api", "dns")',
+          zones:
+            'optional exact sequence of direct boundary IDs or null, one parent/child transition at a time. Omit for the minimal sequence implied by membership.',
+          evidence:
+            'source text for deliberate transit or exit and re-entry, required for any non-minimal zones sequence',
         },
       ],
-      key: [{ kind: '"main" | "support"', label: 'string' }],
+      key: [
+        {
+          kind: '"main" | "support"',
+          label: 'short meaning only. The compiler supplies the line sample and style name.',
+        },
+      ],
       notesTable: '{ title, headers: string[], rows: string[][] } (optional)',
     },
     example: {
@@ -72,8 +86,7 @@ export function getSchemaDoc() {
           parent: null,
           kind: 'cloud',
           vendor: 'AWS',
-          iconTitle: 'AWS Cloud',
-          level: 'major',
+          icon: 'AWS Cloud',
         },
         {
           id: 'vpc',
@@ -81,8 +94,7 @@ export function getSchemaDoc() {
           parent: 'aws',
           kind: 'network',
           vendor: 'AWS',
-          iconTitle: 'VPC',
-          level: 'minor',
+          icon: 'VPC',
         },
       ],
       nodes: [
@@ -91,16 +103,16 @@ export function getSchemaDoc() {
           label: 'API Gateway',
           boundary: 'aws',
           vendor: 'AWS',
-          iconTitle: 'API Gateway',
-          cell: [0, 0],
+          icon: 'API Gateway',
+          role: 'entry',
         },
         {
           id: 'fn',
           label: 'Lambda',
           boundary: 'vpc',
           vendor: 'AWS',
-          iconTitle: 'Lambda',
-          cell: [1, 0],
+          icon: 'Lambda',
+          role: 'service',
         },
       ],
       edges: [
@@ -113,13 +125,12 @@ export function getSchemaDoc() {
           label: 'invoke',
         },
       ],
-      key: [{ kind: 'main', label: 'Solid: API request' }],
+      key: [],
     },
     commands: [
-      'node scripts/find-icon.mjs --boundary --batch "AWS Cloud,VPC"',
-      'node scripts/find-icon.mjs --batch "API Gateway,Lambda"',
-      'node scripts/compile.mjs --validate spec.json',
-      'node scripts/compile.mjs spec.json diagram.drawio [--grid 16]',
+      'node scripts/compile.mjs --validate spec.json --semantic',
+      'node scripts/compile.mjs spec.json diagram.drawio',
+      'node scripts/compile.mjs --verify spec.json diagram.drawio',
     ],
   };
 }
@@ -221,7 +232,46 @@ function suggestBoundaryTitles(entries, query, { vendor = null, kind = null, lab
     .map((x) => x.title);
 }
 
-export function validateSpec(spec, entries) {
+// Resolve only exact identities or the same curated aliases as batch lookup.
+// Unknown names keep the original caption and a plain shape. Suggestions
+// never become artwork without the author's explicit selection.
+function resolveIdentities(spec, entries) {
+  const resolveItem = (item, boundary) => {
+    if (item.iconTitle) return item;
+    if (boundary && item.kind === 'account' && item.vendor === 'AWS' && !item.icon)
+      return { ...item, iconTitle: 'AWS Account' };
+    if (boundary && item.kind === 'cloud' && !item.icon) {
+      const title = new Map([
+        ['AWS', 'AWS Cloud'],
+        ['Azure', 'Microsoft Azure'],
+        ['Google Cloud', 'Google Cloud'],
+      ]).get(item.vendor);
+      if (title) return { ...item, iconTitle: title };
+    }
+    if (!item.icon || typeof item.icon !== 'string') return item;
+    // Blob Storage is broader than a container. Only select the resource
+    // icon if the component explicitly identifies itself as a container.
+    const query =
+      item.vendor === 'Azure' && /^(?:Azure )?Blob Storage$/i.test(item.icon) && /\bcontainer\b/i.test(item.label)
+        ? 'Blob Storage container'
+        : item.icon;
+    const [hit] = batchResolveIcons(entries, [query], { vendor: item.vendor, boundary });
+    if (!hit.match) return item;
+    return { ...item, vendor: hit.match.vendor, iconTitle: hit.match.title };
+  };
+  return {
+    ...spec,
+    boundaries: (spec.boundaries ?? []).map((b) => resolveItem({ level: b.parent ? 'minor' : 'major', ...b }, true)),
+    nodes: (spec.nodes ?? []).map((n) => resolveItem(n, false)),
+    key: spec.key?.map((item) => {
+      const style = item.kind === 'support' ? 'Dashed' : 'Solid';
+      if (!item.label || item.label.toLowerCase().includes(style.toLowerCase())) return item;
+      return { ...item, label: style + ': ' + item.label };
+    }),
+  };
+}
+
+export function validateSpec(spec, entries, { semanticOnly = false, source } = {}) {
   const errors = [];
   const warnings = [];
 
@@ -233,6 +283,52 @@ export function validateSpec(spec, entries) {
     };
   }
 
+  if (spec.title != null && typeof spec.title !== 'string')
+    errors.push({ code: 'INVALID_FIELD', field: 'title', message: 'Use a string for the title.' });
+  if (spec.notesTable != null) {
+    const { title, headers, rows } = spec.notesTable;
+    const strings = (list) => Array.isArray(list) && list.every((v) => typeof v === 'string');
+    if (
+      typeof title !== 'string' ||
+      !strings(headers) ||
+      !headers.length ||
+      !Array.isArray(rows) ||
+      !rows.every((row) => strings(row) && row.length === headers.length)
+    )
+      errors.push({
+        code: 'INVALID_NOTES',
+        message: 'Give the notes table a title and one string per column in each row and the header.',
+      });
+  }
+  for (const field of ['boundaries', 'nodes', 'edges', 'key']) {
+    if (spec[field] === undefined) continue;
+    if (!Array.isArray(spec[field]) || spec[field].some((v) => !v || typeof v !== 'object' || Array.isArray(v))) {
+      errors.push({ code: 'INVALID_LIST', field, message: field + ' must be an array of objects.' });
+      continue;
+    }
+    for (const item of spec[field]) {
+      for (const key of [
+        'id',
+        'label',
+        'vendor',
+        'iconTitle',
+        'icon',
+        'evidence',
+        'role',
+        'kind',
+        'flow',
+        'parent',
+        'boundary',
+        'from',
+        'to',
+      ]) {
+        if (item[key] != null && typeof item[key] !== 'string')
+          errors.push({ code: 'INVALID_FIELD', field, message: field + '[].' + key + ' must be a string.' });
+      }
+    }
+  }
+  if (errors.length) return { ok: false, errors, warnings };
+  spec = resolveIdentities(spec, entries);
   const checkText = (value, meta) => {
     if (typeof value !== 'string' || !value) return;
     const m = value.match(FORBIDDEN_TEXT_RE);
@@ -254,6 +350,8 @@ export function validateSpec(spec, entries) {
   const nodes = Array.isArray(spec.nodes) ? spec.nodes : [];
   const edges = Array.isArray(spec.edges) ? spec.edges : [];
   const keyItems = Array.isArray(spec.key) ? spec.key : [];
+  if (!nodes.length)
+    errors.push({ code: 'EMPTY_NODES', message: 'Provide at least one node in the top-level nodes array.' });
 
   for (const b of boundaries) checkText(b?.label, { field: 'boundaries[].label', id: b?.id || null });
   for (const n of nodes) checkText(n?.label, { field: 'nodes[].label', id: n?.id || null });
@@ -280,6 +378,96 @@ export function validateSpec(spec, entries) {
     }
   }
 
+  const legacy = !semanticOnly && nodes.some((node) => Object.hasOwn(node, 'cell'));
+  if (!legacy) {
+    const reserved = new Set([
+      '0',
+      '1',
+      'title',
+      'key',
+      'notes-table',
+      'notes-header',
+      ...boundaries.map((b) => b.id + '-mark'),
+    ]);
+    for (const item of [spec, ...boundaries, ...nodes, ...edges, ...keyItems]) {
+      if (reserved.has(item.id) || /^(?:key-row-|notes-row-|notes-header-)/.test(item.id))
+        errors.push({
+          code: 'RESERVED_ID',
+          id: item.id,
+          message: 'Choose a different id for ' + item.id + '. This one is used by the drawing.',
+        });
+      const geometry = [
+        'x',
+        'y',
+        'w',
+        'h',
+        'width',
+        'height',
+        'cell',
+        'row',
+        'column',
+        'points',
+        'waypoints',
+        'ports',
+        'port',
+        'sourcePort',
+        'targetPort',
+        'style',
+        'geometry',
+        'layout',
+        'exitX',
+        'entryX',
+        'exitY',
+        'entryY',
+      ].find((field) => field in item);
+      if (geometry)
+        errors.push({
+          code: 'SEED_GEOMETRY',
+          id: item.id,
+          message: 'Omit geometry field ' + geometry + '. The compiler handles placement and routing.',
+        });
+    }
+    for (const b of boundaries) {
+      if (!['cloud', 'account', 'region', 'network', 'subnet', 'cluster', 'logical'].includes(b.kind))
+        errors.push({
+          code: 'INVALID_SCOPE_KIND',
+          id: b.id,
+          message: 'Use a supported boundary kind for ' + b.id + '. Services and other leaves belong in nodes.',
+        });
+    }
+    for (const n of nodes) {
+      if (
+        n.role != null &&
+        !['actor', 'entry', 'workload', 'service', 'data', 'messaging', 'control', 'operations', 'external'].includes(
+          n.role,
+        )
+      )
+        errors.push({ code: 'INVALID_ROLE', id: n.id, message: 'Use a role listed in the schema for ' + n.id + '.' });
+      if (!Object.hasOwn(n, 'boundary'))
+        errors.push({
+          code: 'MISSING_MEMBERSHIP',
+          id: n.id,
+          message: 'Set boundary to the immediate parent or null for ' + n.id + '.',
+        });
+    }
+    for (const e of edges) {
+      if (e.from && e.from === e.to)
+        errors.push({ code: 'SELF_EDGE', id: e.id, message: 'Use distinct endpoints for ' + e.id + '.' });
+      if (!['main', 'support'].includes(e.kind))
+        errors.push({ code: 'INVALID_KIND', id: e.id, message: 'Choose main or support for ' + e.id + '.' });
+      if (e.step != null && (!Number.isInteger(e.step) || e.step < 1))
+        errors.push({ code: 'INVALID_STEP', id: e.id, message: 'Use a positive integer step on ' + e.id + '.' });
+    }
+    const kinds = new Set(edges.map((e) => e.kind));
+    if (source) {
+      const numbered = edges.filter((e) => e.step != null).map((e) => e.step);
+      for (const message of compareSteps(source, new Set(numbered))) warnings.push({ code: 'SOURCE_STEPS', message });
+    }
+    if (keyItems.some((k) => !['main', 'support'].includes(k.kind) || !k.label?.trim()))
+      errors.push({ code: 'INVALID_KEY', message: 'Give each key row a kind (main or support) and a meaning.' });
+    if (kinds.size > 1 && [...kinds].some((kind) => !keyItems.some((k) => k.kind === kind && k.label)))
+      errors.push({ code: 'MISSING_KEY', message: 'Explain both main and support lines in key.' });
+  }
   const boundaryIds = new Set();
   const boundaryMap = new Map();
   for (const b of boundaries) {
@@ -318,7 +506,7 @@ export function validateSpec(spec, entries) {
       errors.push({ code: 'MISSING_ID', kind: 'edge', message: 'Edge is missing an id.' });
       continue;
     }
-    if (edgeIds.has(e.id)) {
+    if (edgeIds.has(e.id) || nodeIds.has(e.id) || boundaryIds.has(e.id)) {
       errors.push({ code: 'DUPLICATE_ID', kind: 'edge', id: e.id, message: `Duplicate edge id "${e.id}".` });
     } else {
       edgeIds.add(e.id);
@@ -475,6 +663,24 @@ export function validateSpec(spec, entries) {
       });
     }
     const effVendor = effectiveVendor(n);
+    const host = boundaryMap.get(n.boundary);
+    if (
+      !legacy &&
+      host?.kind === 'cluster' &&
+      n.iconTitle &&
+      host.iconTitle === n.iconTitle &&
+      host.vendor === n.vendor
+    )
+      warnings.push({
+        code: 'HOST_ICON',
+        id: n.id,
+        message:
+          'The icon of ' +
+          host.id +
+          ' represents its cluster. For ' +
+          n.id +
+          ' use its own identity, or role workload and icon null.',
+      });
     if (n.iconTitle) {
       const hit = findBestEntry(entries, n.vendor, n.iconTitle, false);
       if (!hit) {
@@ -488,7 +694,7 @@ export function validateSpec(spec, entries) {
           message: `Unknown iconTitle "${n.iconTitle}" on node "${n.id}"${n.vendor ? ` (vendor: ${n.vendor})` : ''}.`,
         });
       }
-    } else if (n.label && effVendor) {
+    } else if (n.label && effVendor && !(n.role === 'workload' && n.icon === null && !n.vendor)) {
       const scored = scoreTitleMatches(entries, n.label, { vendor: effVendor, strictVendor: true });
       const best = scored[0];
       const isStrongMatch =
@@ -549,7 +755,20 @@ export function validateSpec(spec, entries) {
     }
   }
 
-  // Cells: one node per cell, and each boundary's members fill a rectangle that holds no other node.
+  const zones = zoneModel({ nodes, boundaries });
+  for (const edge of edges) {
+    const message = zones.validate(edge);
+    if (message) errors.push({ code: 'INVALID_ZONE_PATH', id: edge.id, message: edge.id + ': ' + message });
+  }
+  if (!legacy) {
+    const occupied = new Set(nodes.flatMap((n) => zones.ancestry(n.boundary)));
+    for (const { id } of boundaries) {
+      if (!occupied.has(id)) errors.push({ code: 'EMPTY_BOUNDARY', id, message: 'Boundary ' + id + ' holds no node.' });
+    }
+    return { ok: errors.length === 0, errors, warnings };
+  }
+
+  // Older saved specifications use a complete grid. Do not silently mix formats.
   const cellOf = new Map();
   for (const n of nodes) {
     if (!n?.id) continue;
@@ -740,7 +959,7 @@ function buildXml(spec, layout, tables, edges, g) {
         `<mxCell id="key-row-${idx}-sample" parent="key-row-${idx}" value="" style="${escapeXml(cellBase)}" vertex="1"><mxGeometry x="0" y="0" width="${kt.sampleColW}" height="${kt.rowH}" as="geometry" /></mxCell>`,
       );
       lines.push(
-        `<mxCell id="key-row-${idx}-meaning" parent="key-row-${idx}" value="${formatLabel(item.label)}" style="${escapeXml(`${cellBase}spacingLeft=8;`)}" vertex="1"><mxGeometry x="${kt.sampleColW}" y="0" width="${kt.meaningColW}" height="${kt.rowH}" as="geometry" /></mxCell>`,
+        `<mxCell id="key-row-${idx}-meaning" parent="key-row-${idx}" value="${formatLabel(item.label)}" style="${escapeXml(`${cellBase}whiteSpace=wrap;html=1;spacingLeft=8;spacingRight=6;`)}" vertex="1"><mxGeometry x="${kt.sampleColW}" y="0" width="${kt.meaningColW}" height="${kt.rowH}" as="geometry" /></mxCell>`,
       );
       const lineStyle = item.kind === 'support' ? STYLE_PRESETS.connectorDashed : STYLE_PRESETS.connectorSolid;
       const lineY = kt.y + rowY + kt.rowH / 2;
@@ -763,30 +982,133 @@ function loadEntries() {
   return { entries: iconEntries(catalog, vendorIcons).filter((e) => e.usable), vendorIcons };
 }
 
-export function compileSpine(spec, { grid = SPACING.grid } = {}) {
-  const g = makeGrid(grid);
-  const { entries, vendorIcons } = loadEntries();
-  const hierarchy = buildHierarchy(spec, entries, g);
-  const layout = layoutCells(spec, hierarchy, g);
+function compilePlacement(spec, g, { entries, vendorIcons }, verify, first) {
+  const strict = Boolean(verify);
+  const spacing = strict ? makeGrid(Math.min(4, g.size)) : g;
+  const hierarchy = buildHierarchy(spec, entries, spacing, { compact: strict });
+  const layout = strict ? compactRanks(spec, hierarchy, spacing) : layoutCells(spec, hierarchy, spacing);
+  if (strict) {
+    const boxes = [...layout.absBox.values()];
+    const left = Math.min(spec.title ? Math.max(8, g.size) : Infinity, ...boxes.map((b) => b.x));
+    const right = Math.max(...boxes.map((b) => b.x + b.w));
+    if (right - left > SPACING.maxPageWidth)
+      throw new PlacementConflict('The placement exceeds the page width. Split the view into connected pages.');
+  }
   const tables = layoutTables(spec, layout, hierarchy.hasBorderNetworkSibling, g);
-  const edges = routeEdges(spec, layout, tables, g);
-  adjustTablesAndPageAfterRouting(tables, edges, layout, g);
+  const edges = routeEdges(spec, layout, tables, g, { strict, first });
+  adjustTablesAndPageAfterRouting(tables, edges, layout, g, strict);
   const rawXml = buildXml(spec, layout, tables, edges, g);
-  return finalize(rawXml, vendorIcons);
+  const result = finalize(rawXml, vendorIcons);
+  if (!strict) return result;
+  const declared = new Map((spec.edges ?? []).filter((e) => e.zones).map((e) => [e.id, e.zones]));
+  const report = checkLayout(result.xml, declared);
+  const properties = verify(result.xml);
+  report.errors.push(...properties.errors);
+  const feedback = new Map();
+  const critical = new Set();
+  const add = (id, weight) => feedback.set(id, (feedback.get(id) ?? 0) + weight);
+  for (const pair of report.crossings) {
+    for (const id of pair.edges) {
+      add(id, 1.5);
+      critical.add(id);
+    }
+  }
+  let wire = 0;
+  for (const edge of edges) {
+    const bends = edge.route.length - 2;
+    const length = edge.route
+      .slice(1)
+      .reduce((sum, p, i) => sum + Math.hypot(p.x - edge.route[i].x, p.y - edge.route[i].y), 0);
+    const start = edge.route[0],
+      end = edge.route.at(-1);
+    const detour = length - Math.abs(end.x - start.x) - Math.abs(end.y - start.y);
+    if (detour > 160 || bends > 3) critical.add(edge.id);
+    if (bends > 1 || length > 450) add(edge.id, 0.25 * bends + length / 1000 + detour / 400);
+    wire += 6 * bends + length / 45 + Math.max(0, detour - 64) * 0.65;
+  }
+  const width = tables.pageWidth - 32;
+  const issues = report.checks.filter((c) => !c.startsWith('Connectors ') && !c.startsWith('Page '));
+  const collisions = issues.filter((c) => /overlap|cover|runs through|outline of|sits on a bend|passes over/.test(c));
+  for (const issue of [...issues, ...report.errors]) {
+    const words = issue.split(/\s+/).map((w) => w.replace(/[.,:]$/, ''));
+    for (const edge of edges) {
+      if (!words.includes(edge.id)) continue;
+      add(edge.id, 1);
+      if (collisions.includes(issue) || report.errors.includes(issue)) critical.add(edge.id);
+    }
+  }
+  const score =
+    report.crossings.length * 360 +
+    issues.length * 85 +
+    collisions.length * 950 +
+    Math.max(0, tables.pageHeight - width) * 0.4 +
+    wire;
+  return {
+    ...result,
+    score,
+    feedback,
+    critical,
+    properties,
+    report,
+    clean: report.errors.length === 0 && !report.checks.length,
+  };
+}
+
+export function compileSpine(spec, { grid = SPACING.grid, inspect } = {}) {
+  const g = makeGrid(grid);
+  const assets = loadEntries();
+  const report = validateSpec(spec, assets.entries, { semanticOnly: Boolean(inspect) });
+  if (!report.ok) throw new Error(report.errors.map((e) => e.message).join('\n'));
+  const semantic = resolveIdentities(spec, assets.entries);
+  if (spec.nodes.some((n) => n.cell)) return compilePlacement(semantic, g, assets, false);
+  const verify = diagramProperties(semantic, assets);
+  // Only the source audit uses evidence. The generator receives no source
+  // prose, reference image, comparison score or expected geometry.
+  const input = { ...semantic, edges: (semantic.edges ?? []).map(({ evidence, ...edge }) => edge) };
+  const confirm =
+    inspect &&
+    ((xml) => {
+      const observed = inspect(xml);
+      return verify(observed.xml, observed.render);
+    });
+  const best = placeAndRoute(
+    input,
+    (candidate, first) => compilePlacement(candidate, g, assets, verify, first),
+    confirm,
+  );
+  if (best.report.errors.length) throw new Error(best.report.errors.join('\n'));
+  return best;
+}
+
+export function verifyDiagram(spec, xml, render) {
+  const assets = loadEntries();
+  const report = validateSpec(spec, assets.entries, { semanticOnly: true });
+  if (!report.ok) return { ok: false, errors: report.errors.map((e) => e.message) };
+  return diagramProperties(resolveIdentities(spec, assets.entries), assets)(xml, render);
 }
 
 const USAGE =
-  'Usage:\n  node scripts/compile.mjs --schema\n  node scripts/compile.mjs --validate <spec.json>\n  node scripts/compile.mjs <spec.json> <out.drawio> [--grid <N>]';
+  'Usage:\n  node scripts/compile.mjs --schema\n  node scripts/compile.mjs --validate <spec.json> [--semantic] [--source source.md]\n  node scripts/compile.mjs --verify <spec.json> <diagram.drawio> [diagram.render.json]\n  node scripts/compile.mjs <spec.json> <out.drawio> [--grid <N>]';
 
 function parseCliArgs(argv) {
   const positional = [];
   let grid = SPACING.grid;
   let schema = false;
+  let verify = false;
+  let semanticOnly = false;
+  let source;
   let validate = null;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--schema') {
       schema = true;
+    } else if (a === '--verify') {
+      verify = true;
+    } else if (a === '--semantic') {
+      semanticOnly = true;
+    } else if (a === '--source') {
+      if (i + 1 >= argv.length) throw new Error('Missing file path after --source');
+      source = readFileSync(resolve(argv[++i]), 'utf8');
     } else if (a === '--validate') {
       if (i + 1 >= argv.length) throw new Error('Missing file path after --validate');
       validate = argv[++i];
@@ -801,14 +1123,36 @@ function parseCliArgs(argv) {
       positional.push(a);
     }
   }
-  return { specPath: positional[0], outPath: positional[1], grid, schema, validate };
+  return {
+    specPath: positional[0],
+    outPath: positional[1],
+    render: positional[2],
+    grid,
+    schema,
+    validate,
+    semanticOnly,
+    source,
+    verify,
+  };
 }
 
 // Set exitCode and return instead of process.exit(): exiting at once truncates output written to a pipe.
 function main(argv) {
-  const { specPath, outPath, grid, schema, validate } = parseCliArgs(argv);
+  const { specPath, outPath, render, grid, schema, validate, semanticOnly, source, verify } = parseCliArgs(argv);
   if (schema) {
     console.log(JSON.stringify(getSchemaDoc(), null, 2));
+    return;
+  }
+  if (verify) {
+    if (!specPath || !outPath) throw new Error(USAGE);
+    const metrics = render ?? (outPath.endsWith('.drawio') && outPath.replace(/\.drawio$/, '.render.json'));
+    const report = verifyDiagram(
+      JSON.parse(readFileSync(resolve(specPath), 'utf8')),
+      readFileSync(resolve(outPath), 'utf8'),
+      render || (metrics && existsSync(metrics)) ? JSON.parse(readFileSync(resolve(metrics), 'utf8')) : undefined,
+    );
+    console.log(JSON.stringify(report, null, 2));
+    if (!report.ok) process.exitCode = 1;
     return;
   }
   if (validate) {
@@ -822,7 +1166,7 @@ function main(argv) {
       process.exitCode = 1;
       return;
     }
-    const report = validateSpec(parsed, loadEntries().entries);
+    const report = validateSpec(parsed, loadEntries().entries, { semanticOnly, source });
     console.log(JSON.stringify(report, null, 2));
     if (!report.ok) process.exitCode = 1;
     return;
@@ -830,15 +1174,17 @@ function main(argv) {
   if (!specPath || !outPath) throw new Error(USAGE);
   const t0 = performance.now();
   const spec = JSON.parse(readFileSync(resolve(specPath), 'utf8'));
-  const report = validateSpec(spec, loadEntries().entries);
+  const report = validateSpec(spec, loadEntries().entries, { semanticOnly });
   if (!report.ok) {
     console.log(JSON.stringify(report, null, 2));
     throw new Error(`Spec has ${report.errors.length} error(s); fix them, then compile again.`);
   }
-  const { xml, count } = compileSpine(spec, { grid });
+  const { xml, count, attempts = 1 } = compileSpine(spec, { grid });
   writeFileSync(resolve(outPath), xml, 'utf8');
-  const ms = (performance.now() - t0).toFixed(1);
-  console.log(`Compiled ${outPath} (grid=${grid}px, embedded ${count} vendor icon(s), ${ms} ms).`);
+  const ms = Math.round(performance.now() - t0);
+  console.log(
+    `Compiled ${outPath} (grid=${grid}px, embedded ${count} vendor icon(s), ${attempts} placements, ${ms} ms).`,
+  );
 }
 
 if (
