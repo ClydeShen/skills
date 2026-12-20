@@ -2,14 +2,14 @@
   "schema_version": 1,
   "skill": "homeostat",
   "source": {
-    "commit": "cbbaa4f032a1e72ec7f9ee94d14901e9d5d068b3",
+    "commit": "d940a8fa30ac329cb9ce5b00846c7598b8656429",
     "directory": "incubator/homeostat/candidate/homeostat"
   },
   "transformations": [
     "remove-candidate-internal-marker-v1"
   ],
   "digest_method": "sha256-json-file-inventory-v1",
-  "digest": "beaa0e1f32686d016e37ac001a2210f7c75f587e804a14188e3b9247080f79e0",
+  "digest": "7c552d7fc6921333ac5ce394477aa861ae4c60fb4c70eeb2cbeda3e8bfae0fc0",
   "files": [
     {
       "path": "LICENSE",
@@ -18,18 +18,18 @@
     },
     {
       "path": "README.md",
-      "size": 9240,
-      "sha256": "b5bc8cef30a79b49aec7ea30956843bd4eb5b006a2208ad5324124674e411f14"
+      "size": 10921,
+      "sha256": "8c1fa59f466e5ef2b141d4108c55e7aeee827e6153c69af52bea9211fcf536fa"
     },
     {
       "path": "SKILL.md",
-      "size": 10729,
-      "sha256": "0a4bfacb6f0ecda3073b077ff085f01ec9a8ee73453bd494e9442eaffa6189d0"
+      "size": 10811,
+      "sha256": "65b662ad6258b53ab7d29f3ef84ddef4601e6ba5cde9a4fbce1d127719683061"
     },
     {
       "path": "assets/approval.md",
       "size": 2860,
-      "sha256": "bac6f533874818bd86c621946603684e31b7bd07dd4e978872470e021462f2a5"
+      "sha256": "6ef036fa8f02e2b9f3644aaf29203c9cd562b43b8d27b4d63c1f0b53f75b56fe"
     },
     {
       "path": "assets/artifacts-agents.md",
@@ -38,8 +38,8 @@
     },
     {
       "path": "assets/capture.md",
-      "size": 6788,
-      "sha256": "86717f04b3871bcacad60f37f7af84644e7f2c73181a846cbb0817bf8ccc0c66"
+      "size": 6819,
+      "sha256": "242a888b74805bc32601fcf624ea4bd38a1d3a41228400bbd58b7a7f59d4638c"
     },
     {
       "path": "assets/context-window.mjs",
@@ -53,13 +53,13 @@
     },
     {
       "path": "assets/harness-agents.md",
-      "size": 2828,
-      "sha256": "6de39c07f00b4b106784f57c25fe3bef559ab14804bb0e33a33c5c4229b6e4e6"
+      "size": 2938,
+      "sha256": "d379f5e928c246d375900bec4e128b74b3e6767a1e4970cd4be131305c23606f"
     },
     {
       "path": "assets/lesson-loop.md",
       "size": 6311,
-      "sha256": "52245b6bd7d1ce8dc384664be58bdbb7daf0b7a8975cbc90e3f8120e98bbb0fb"
+      "sha256": "f112882673de370497f840c2ac47d4d524f838f3ca8021fef50c102d1cd08b2a"
     },
     {
       "path": "assets/loop-check.mjs",
@@ -72,34 +72,39 @@
       "sha256": "c40f23ebf6fddbe5d5f9ac5858e3bdee15b54be6aca8693bcb08b1cfe1186b8a"
     },
     {
+      "path": "assets/naming.md",
+      "size": 2195,
+      "sha256": "9dbea4553ea782b805c4087510d9096d8ba3c844ea5ef8802246b813a0276231"
+    },
+    {
       "path": "assets/parts-in-use.md",
       "size": 1889,
       "sha256": "3a3a36bf34ff966585bd9c4bf53dc7c7a053a96bc3b75760983efdd50071fc8f"
     },
     {
       "path": "assets/registry.md",
-      "size": 1792,
-      "sha256": "730cf424ad6253be4fad9ccf9ec35024059f8040499b38bfc0ec5674474cc5c2"
+      "size": 1879,
+      "sha256": "53372936c635f903cf7b9d8e58db3a176715810b99128ebebdfdba6309a26245"
     },
     {
       "path": "assets/writing-rules.md",
       "size": 6587,
-      "sha256": "fa137411afa087da506421a24a22e52b4348bcc3cc6565ad236475a5bb635044"
+      "sha256": "f07a55d1a99cf723f4d41c835721d6e629d60bae34163bbc77caa9063f35a4f5"
     },
     {
       "path": "references/checklist.md",
-      "size": 17164,
-      "sha256": "4e2058d30a17214ec55c5aedf00bbbbabed12ab68a54572fd96bd877dca92ed0"
+      "size": 19192,
+      "sha256": "fbbd0e6f82314538fae598e025e6571fad3049eb4aa0384cc3e8381842315e0c"
     },
     {
       "path": "references/doctor.md",
-      "size": 9863,
-      "sha256": "a3a54cb2db4fbe658862d4071b52afaec674b8f150d81b747693e5f42c77722e"
+      "size": 10042,
+      "sha256": "d000fab8cc15d92e2776eebe46675dbe07cbb0414aa5194af109fa2b153305f1"
     },
     {
       "path": "references/effect.md",
-      "size": 3092,
-      "sha256": "4bf4e2b19b495f95cf008f64f43880203f4a3385311480db265aa839f6e56bba"
+      "size": 3203,
+      "sha256": "1ee30678cc72cac194987b7793ef5f921b36c9d6af2e8e22cdfe8be8413bcf59"
     },
     {
       "path": "references/intent-format.md",
@@ -108,8 +113,8 @@
     },
     {
       "path": "references/interpretable-context.md",
-      "size": 8410,
-      "sha256": "cbb1cf9fc7a030df3c5dcff3e3f79d613f7d7f13ed6d5ea14d6a0f16dec3ba34"
+      "size": 10195,
+      "sha256": "ef3728d3c116a55ffb2ed0f3e795bb684dbadcbe67f75a64813cecdd40746917"
     },
     {
       "path": "references/parts.md",
@@ -123,13 +128,13 @@
     },
     {
       "path": "references/retro.md",
-      "size": 11176,
-      "sha256": "1d0a76a087647ff21011c1da0e534876a33856297a4cab905708b1b0cad67e5d"
+      "size": 11386,
+      "sha256": "fee98a14de5cb5e6e94df2d2642010b4e8618955806045938973d393cea698cf"
     },
     {
       "path": "references/setup.md",
-      "size": 13439,
-      "sha256": "693247b1ba2f187fa2525001052279d4301da58206e7234648b6628fb18728d8"
+      "size": 14516,
+      "sha256": "f481542c2cf228fd42b0455d26afc5ea58155036167b25c2f1e15150eba4084c"
     }
   ]
 }

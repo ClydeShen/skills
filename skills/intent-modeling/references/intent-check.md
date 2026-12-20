@@ -19,7 +19,7 @@ Judge a workaround or exception against the original intent it serves, not again
 
 ## 2. Review flagged entries
 
-For each entry the work relies on and `check` flags, play it back and ask the user what it means now. When a rule derives from a retired or missing rule, `trace` it and propose the link to the rule that replaced it. A confirmation without change sets `reviewed`. A change goes to step 4.
+For each entry the work relies on and `check` flags, play it back and ask the user what it means now. When a rule derives from a retired or missing rule, `trace` it and propose the link to the rule that replaced it. An `isolated` warning does not make the entry unreliable: propose only a link the sources support, never add an entry to clear the warning, and do not ask again about an intent that stands alone. A confirmation without change sets `reviewed`. A change goes to step 4.
 
 **Done when** each flagged entry the work relies on is confirmed, changed or an open question.
 

@@ -2,14 +2,14 @@
   "schema_version": 1,
   "skill": "intent-modeling",
   "source": {
-    "commit": "cbbaa4f032a1e72ec7f9ee94d14901e9d5d068b3",
+    "commit": "d940a8fa30ac329cb9ce5b00846c7598b8656429",
     "directory": "incubator/intent-modeling/candidate/intent-modeling"
   },
   "transformations": [
     "remove-candidate-internal-marker-v1"
   ],
   "digest_method": "sha256-json-file-inventory-v1",
-  "digest": "cc012ca525ad9019c7ae95e4025e5ba8a89a60737245637bf040ce7450abd619",
+  "digest": "81a0bcda480a2c1905bafe7152dbc6368343daedfa54e4a53591f5b691e7e166",
   "files": [
     {
       "path": "LICENSE",
@@ -18,18 +18,18 @@
     },
     {
       "path": "README.md",
-      "size": 10909,
-      "sha256": "5d3675745d1f17dad91042d2c7a38eb7285bbe446a085136ad801035e744817e"
+      "size": 12325,
+      "sha256": "8cd8c0ada4fe305143cba809930ca84006fa839151cdc10764b4d6800f1a72e9"
     },
     {
       "path": "SKILL.md",
-      "size": 5665,
-      "sha256": "0c93e0e679c601378b3baadeecd84c99b8c0b8b67377a8792bea2d8a394c848a"
+      "size": 5867,
+      "sha256": "cd011d9cc26cc5bb41680f13b080d5e535ebb4b1818008baef93a38277925bd2"
     },
     {
       "path": "references/intent-check.md",
-      "size": 2835,
-      "sha256": "a395c54eeb4d9d092f70098985f10021b2fdbbd69deb0081a608ef24203fb141"
+      "size": 3031,
+      "sha256": "81c712613819812baed47847c66eb2a483d90bd421f02e744363260f8fcebe58"
     },
     {
       "path": "references/intent-format.md",
@@ -38,8 +38,8 @@
     },
     {
       "path": "references/update.md",
-      "size": 4664,
-      "sha256": "691485b920192fa97a548f7d25be051c9e6f057849baab7fd21d710126ee4169"
+      "size": 5187,
+      "sha256": "3a038c32ce2532df678929d6dba74b52219f189e816c4135c62c564be402a4c7"
     },
     {
       "path": "references/use.md",
@@ -48,8 +48,8 @@
     },
     {
       "path": "scripts/intent-check.mjs",
-      "size": 38065,
-      "sha256": "3e00ac75a4d02f7d9e5898104051cfc7357db867e0ae01ccc87d563c076d9949"
+      "size": 38329,
+      "sha256": "497d29eb08a8c88edd5f1b8062e89e968ac6fc1c49077a0c1953843c16d4b11e"
     },
     {
       "path": "scripts/intent-export.mjs",
