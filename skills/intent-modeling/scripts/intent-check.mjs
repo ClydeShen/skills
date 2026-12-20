@@ -87,7 +87,7 @@ const refKind = (ref) => (REGISTRY_ID.test(ref) ? 'registry' : /[/.#]/.test(ref)
 const codePath = (ref) => ref.split('#')[0];
 const ORIGIN_KINDS = ['component', 'external', 'decision'];
 
-// Reads homeostat's registry.md, if present: active entries with their derivedFrom refs, and removed IDs.
+// Reads the project's rule registry (registry.md), if present: active entries with their derivedFrom refs, and removed IDs.
 function loadRegistry() {
   const path = values.registry ?? join(dirname(file), 'registry.md');
   if (!existsSync(path)) {
@@ -534,8 +534,12 @@ function runCheck() {
     }
   }
   const byId = (id) => index.get(id)?.entry;
+  const supported = new Set(intents.flatMap(nextOf));
   for (const entry of intents) {
     const at = `intents/${entry.id}`;
+    if (!idsIn(entry.addresses).length && !nextOf(entry).length && !supported.has(entry.id)) {
+      warn(at, 'isolated: names no problem it addresses and no intent it contributes to');
+    }
     if (entry.kind === 'goal' && !('signal' in entry)) warn(at, 'cannot be verified: no achievement signal');
     else if (entry.kind === 'goal' && isObject(entry.signal) && !('threshold' in entry.signal)) {
       warn(at, 'observable but needs judgment: signal has no threshold');
