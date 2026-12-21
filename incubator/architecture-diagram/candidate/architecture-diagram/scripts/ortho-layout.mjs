@@ -1233,7 +1233,11 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
     return false;
   };
 
-  const buildPortCandidates = (selfId, otherId, isSource, preferredSlot, multiTrackInfo) => {
+  const oppositeSide = (side) => ({ left: 'right', right: 'left', top: 'bottom', bottom: 'top' })[side];
+  const routeSide = (side, id, zone) =>
+    boundaryIds.has(id) && zones.ancestry(zone).includes(id) ? oppositeSide(side) : side;
+
+  const buildPortCandidates = (selfId, otherId, isSource, preferredSlot, multiTrackInfo, zone) => {
     const box = absBox.get(selfId);
     const otherBox = absBox.get(otherId);
     const isBnd = boundaryIds.has(selfId);
@@ -1255,12 +1259,13 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
       if (hasPortConflict(selfId, side, coord, isBnd ? 12 : 8)) return;
       // Reject ports covered by own text obstacle (caption below node or title at boundary top-left)
       const stubLen = 8;
+      const travelSide = routeSide(side, selfId, zone);
       const stubEnd =
-        side === 'left'
+        travelSide === 'left'
           ? { x: pt.x - stubLen, y: pt.y }
-          : side === 'right'
+          : travelSide === 'right'
             ? { x: pt.x + stubLen, y: pt.y }
-            : side === 'top'
+            : travelSide === 'top'
               ? { x: pt.x, y: pt.y - stubLen }
               : { x: pt.x, y: pt.y + stubLen };
       const stubSeg = [pt, stubEnd];
@@ -1275,7 +1280,7 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
       const key = `${side}|${Math.round(coord)}`;
       if (seenKey.has(key)) return;
       seenKey.add(key);
-      cands.push({ side, frac: f, pt, coord, bonus });
+      cands.push({ side, travelSide, frac: f, pt, coord, bonus });
     };
 
     const { idx, count } = multiTrackInfo;
@@ -1409,7 +1414,15 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
     }
 
     let score = snappedPts.length * 25 + (route.length - 2) * 150;
-    const cleanStubs = hasCleanStubs(exitPt, entryPt, exitSide, entrySide, snappedPts, MIN_STUB);
+    const path = paths.get(e.id)?.path ?? zones.directPath(e);
+    const cleanStubs = hasCleanStubs(
+      exitPt,
+      entryPt,
+      routeSide(exitSide, e.from, path[0]),
+      routeSide(entrySide, e.to, path.at(-1)),
+      snappedPts,
+      MIN_STUB,
+    );
     if (!cleanStubs) score += 500000;
     if (!contract) {
       if (hasRouteObstacleHit(route, e.from, e.to)) score += 200000;
@@ -1615,6 +1628,15 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
 
     const contract = paths.get(e.id);
     const itinerary = contract?.transit ? contract.path : null;
+    const path = !contract && (!isFromNode || !isToNode) ? zones.directPath(e) : null;
+    const blockedSource =
+      !isFromNode && !(contract?.source.has(fromId) ?? zones.ancestry(path[0]).includes(fromId))
+        ? shrinkRect(sBox, 2)
+        : null;
+    const blockedTarget =
+      !isToNode && !(contract?.target.has(toId) ?? zones.ancestry(path.at(-1)).includes(toId))
+        ? shrinkRect(tBox, 2)
+        : null;
     const bndRules = [];
     for (const { id, box } of boundaryBoxes) {
       if (itinerary || (!contract && (id === fromId || id === toId))) continue;
@@ -1652,8 +1674,8 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
           }
           if (crosses(seg, obs.pad)) cost += 10000000;
         }
-      if (!isFromNode && crosses(seg, shrinkRect(sBox, 2))) cost += 5000000;
-      if (!isToNode && crosses(seg, shrinkRect(tBox, 2))) cost += 5000000;
+      if (blockedSource && crosses(seg, blockedSource)) cost += 5000000;
+      if (blockedTarget && crosses(seg, blockedTarget)) cost += 5000000;
 
       const isVert = Math.abs(p.x - q.x) < 0.5;
       const at = isVert ? p.x : p.y;
@@ -1781,11 +1803,11 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
 
     const firstSafeGridStep = (port) => {
       const pt = port.pt;
-      if (port.side === 'left' || port.side === 'right') {
+      if (port.travelSide === 'left' || port.travelSide === 'right') {
         const iy = nearestGridIdx(ys, pt.y);
         if (Math.abs(ys[iy] - pt.y) > 1.2) return null;
         let ix = nearestGridIdx(xs, pt.x);
-        if (port.side === 'right') {
+        if (port.travelSide === 'right') {
           while (ix < Nx && xs[ix] < pt.x + minStub - 0.1) ix++;
           if (ix >= Nx) return null;
         } else {
@@ -1797,7 +1819,7 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
       const ix = nearestGridIdx(xs, pt.x);
       if (Math.abs(xs[ix] - pt.x) > 1.2) return null;
       let iy = nearestGridIdx(ys, pt.y);
-      if (port.side === 'bottom') {
+      if (port.travelSide === 'bottom') {
         while (iy < Ny && ys[iy] < pt.y + minStub - 0.1) iy++;
         if (iy >= Ny) return null;
       } else {
@@ -1863,7 +1885,7 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
         inDx = ix - prevIx;
         inDy = iy - prevIy;
       } else {
-        const sSide = startRef.get(state)?.port?.side;
+        const sSide = startRef.get(state)?.port?.travelSide;
         if (sSide === 'right') inDx = 1;
         else if (sSide === 'left') inDx = -1;
         else if (sSide === 'bottom') inDy = 1;
@@ -1879,8 +1901,8 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
           )
             continue;
           if (dir === gt.stepDir) {
-            const outDx = gt.port.side === 'left' ? 1 : gt.port.side === 'right' ? -1 : 0;
-            const outDy = gt.port.side === 'top' ? 1 : gt.port.side === 'bottom' ? -1 : 0;
+            const outDx = gt.port.travelSide === 'left' ? 1 : gt.port.travelSide === 'right' ? -1 : 0;
+            const outDy = gt.port.travelSide === 'top' ? 1 : gt.port.travelSide === 'bottom' ? -1 : 0;
             if (inDx * outDx + inDy * outDy <= 0) continue;
           }
           const tot = curG + gt.cost;
@@ -1948,49 +1970,53 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
     const myNormLabel = normalizeLabelMeaning(labelText);
     const mInfo = trackInfo.get(e.id);
 
-    const startPorts = buildPortCandidates(e.from, e.to, true, outSideSlot.get(e.id), mInfo);
-    const endPorts = buildPortCandidates(e.to, e.from, false, inSideSlot.get(e.id), mInfo);
+    const edgePath = paths.get(e.id)?.path ?? zones.directPath(e);
+    const startPorts = buildPortCandidates(e.from, e.to, true, outSideSlot.get(e.id), mInfo, edgePath[0]);
+    const endPorts = buildPortCandidates(e.to, e.from, false, inSideSlot.get(e.id), mInfo, edgePath.at(-1));
     const candidateEvalPool = [];
 
     // 1. Direct 0-bend and 1-bend aligned candidates across top ports
     for (const sp of startPorts) {
       for (const ep of endPorts) {
         if (
-          sp.side === 'right' &&
-          ep.side === 'left' &&
+          sp.travelSide === 'right' &&
+          ep.travelSide === 'left' &&
           Math.abs(sp.pt.y - ep.pt.y) <= 0.5 &&
           ep.pt.x - sp.pt.x >= MIN_STUB
         ) {
           const ev = evaluateCandidateRoute(e, sp.pt, ep.pt, [], styleBase, labelText, myNormLabel);
           if (ev) candidateEvalPool.push({ ...ev, sp, ep });
         } else if (
-          sp.side === 'left' &&
-          ep.side === 'right' &&
+          sp.travelSide === 'left' &&
+          ep.travelSide === 'right' &&
           Math.abs(sp.pt.y - ep.pt.y) <= 0.5 &&
           sp.pt.x - ep.pt.x >= MIN_STUB
         ) {
           const ev = evaluateCandidateRoute(e, sp.pt, ep.pt, [], styleBase, labelText, myNormLabel);
           if (ev) candidateEvalPool.push({ ...ev, sp, ep });
         } else if (
-          sp.side === 'bottom' &&
-          ep.side === 'top' &&
+          sp.travelSide === 'bottom' &&
+          ep.travelSide === 'top' &&
           Math.abs(sp.pt.x - ep.pt.x) <= 0.5 &&
           ep.pt.y - sp.pt.y >= MIN_STUB
         ) {
           const ev = evaluateCandidateRoute(e, sp.pt, ep.pt, [], styleBase, labelText, myNormLabel);
           if (ev) candidateEvalPool.push({ ...ev, sp, ep });
         } else if (
-          sp.side === 'top' &&
-          ep.side === 'bottom' &&
+          sp.travelSide === 'top' &&
+          ep.travelSide === 'bottom' &&
           Math.abs(sp.pt.x - ep.pt.x) <= 0.5 &&
           sp.pt.y - ep.pt.y >= MIN_STUB
         ) {
           const ev = evaluateCandidateRoute(e, sp.pt, ep.pt, [], styleBase, labelText, myNormLabel);
           if (ev) candidateEvalPool.push({ ...ev, sp, ep });
-        } else if ((sp.side === 'left' || sp.side === 'right') && (ep.side === 'top' || ep.side === 'bottom')) {
+        } else if (
+          (sp.travelSide === 'left' || sp.travelSide === 'right') &&
+          (ep.travelSide === 'top' || ep.travelSide === 'bottom')
+        ) {
           const validCorner =
-            (sp.side === 'right' ? ep.pt.x >= sp.pt.x + MIN_STUB : ep.pt.x <= sp.pt.x - MIN_STUB) &&
-            (ep.side === 'top' ? ep.pt.y >= sp.pt.y + MIN_STUB : ep.pt.y <= sp.pt.y - MIN_STUB);
+            (sp.travelSide === 'right' ? ep.pt.x >= sp.pt.x + MIN_STUB : ep.pt.x <= sp.pt.x - MIN_STUB) &&
+            (ep.travelSide === 'top' ? ep.pt.y >= sp.pt.y + MIN_STUB : ep.pt.y <= sp.pt.y - MIN_STUB);
           if (validCorner) {
             const ev = evaluateCandidateRoute(
               e,
@@ -2003,10 +2029,13 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
             );
             if (ev) candidateEvalPool.push({ ...ev, sp, ep });
           }
-        } else if ((sp.side === 'top' || sp.side === 'bottom') && (ep.side === 'left' || ep.side === 'right')) {
+        } else if (
+          (sp.travelSide === 'top' || sp.travelSide === 'bottom') &&
+          (ep.travelSide === 'left' || ep.travelSide === 'right')
+        ) {
           const validCorner =
-            (sp.side === 'bottom' ? ep.pt.y >= sp.pt.y + MIN_STUB : ep.pt.y <= sp.pt.y - MIN_STUB) &&
-            (ep.side === 'left' ? ep.pt.x >= sp.pt.x + MIN_STUB : ep.pt.x <= sp.pt.x - MIN_STUB);
+            (sp.travelSide === 'bottom' ? ep.pt.y >= sp.pt.y + MIN_STUB : ep.pt.y <= sp.pt.y - MIN_STUB) &&
+            (ep.travelSide === 'left' ? ep.pt.x >= sp.pt.x + MIN_STUB : ep.pt.x <= sp.pt.x - MIN_STUB);
           if (validCorner) {
             const ev = evaluateCandidateRoute(
               e,
@@ -2136,8 +2165,8 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
         hasCleanStubs(
           { x: c.route[0].x, y: c.route[0].y },
           { x: c.route.at(-1).x, y: c.route.at(-1).y },
-          c.exitSide,
-          c.entrySide,
+          routeSide(c.exitSide, e.from, edgePath[0]),
+          routeSide(c.entrySide, e.to, edgePath.at(-1)),
           c.points,
           MIN_STUB,
         ),
@@ -2283,8 +2312,9 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
     const priorSource = releasePort(r, true);
     const priorTarget = releasePort(r, false);
     const track = trackInfo.get(r.id);
-    const start = buildPortCandidates(r.from, r.to, true, outSideSlot.get(r.id), track);
-    const end = buildPortCandidates(r.to, r.from, false, inSideSlot.get(r.id), track);
+    const repairPath = paths.get(r.id)?.path ?? zones.directPath(r);
+    const start = buildPortCandidates(r.from, r.to, true, outSideSlot.get(r.id), track, repairPath[0]);
+    const end = buildPortCandidates(r.to, r.from, false, inSideSlot.get(r.id), track, repairPath.at(-1));
     const alternate = runVisibilityAStar(e, start, end, r.normLabel, MIN_STUB, true);
     const proposal = alternate
       ? evaluateCandidateRoute(
@@ -2325,7 +2355,13 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
         points.length <= Math.max(3, r.points.length) &&
         length <= oldLength + 80 &&
         (length <= dx + dy + 80 || (route.length <= 4 && Math.min(dx, dy) >= 10)) &&
-        hasCleanStubs(p, q, proposal.exitSide, proposal.entrySide, points) &&
+        hasCleanStubs(
+          p,
+          q,
+          routeSide(proposal.exitSide, r.from, repairPath[0]),
+          routeSide(proposal.entrySide, r.to, repairPath.at(-1)),
+          points,
+        ) &&
         !hasShortJog(route) &&
         !hasRouteObstacleHit(route, r.from, r.to) &&
         (paths.has(r.id) || countExtraBoundaryCrossings(route, r.from, r.to) === 0) &&

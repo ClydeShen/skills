@@ -105,6 +105,28 @@ function runAfter(commands, workspace, skill) {
   });
 }
 
+export function seedValidationPasses(validation, requireClean) {
+  if (!Array.isArray(validation) || validation.length === 0) return false;
+  if (validation.some((step) => step.status !== 0)) return false;
+  if (!requireClean) return true;
+  return validation.every((step) => {
+    try {
+      const result = JSON.parse(step.output);
+      return (
+        result &&
+        typeof result === 'object' &&
+        !Array.isArray(result) &&
+        result.ok !== false &&
+        (!('errors' in result) || (Array.isArray(result.errors) && result.errors.length === 0)) &&
+        Array.isArray(result.warnings) &&
+        result.warnings.length === 0
+      );
+    } catch {
+      return false;
+    }
+  });
+}
+
 // One run: a fresh project with the package and the source, then a fresh folder with only what the reviewer may see.
 function scenarioProvider({ item, config, agent, env, base }) {
   let count = 0;
@@ -153,12 +175,40 @@ const loadApiProvider = async (...args) => (await import('promptfoo')).default.l
 
 // A fresh run generates a seed. A reference review only reads the frozen
 // image. Both go through the same context-free, rate-limited image review.
-function seedScenarioProvider({ item, config, env, evalConfig, base, reference }) {
+function seedScenarioProvider({ item, config, env, evalConfig, base, reference, local = false, localOnly = false }) {
   let count = 0;
+  const safeEndpoint = (value) => {
+    try {
+      const url = new URL(value);
+      return `${url.origin}${url.pathname}`;
+    } catch {
+      return undefined;
+    }
+  };
   return {
     id: () =>
-      `nvidia-seed:${createHash('sha256')
-        .update(JSON.stringify({ nvidia: evalConfig.nvidia, config: config.nvidia, cases: config.cases, reference }))
+      `${local ? 'local' : 'nvidia'}-seed:${createHash('sha256')
+        .update(
+          JSON.stringify({
+            localOnly,
+            config: config.nvidia,
+            cases: config.cases,
+            reference,
+            nvidia: localOnly ? undefined : evalConfig.nvidia,
+            ...(local
+              ? {
+                  generic: {
+                    model: env.EVAL_MODEL,
+                    endpoint: safeEndpoint(env.EVAL_API_BASE_URL),
+                    temperature: env.EVAL_TEMPERATURE,
+                    max_tokens: env.EVAL_MAX_TOKENS,
+                    reasoning_effort: env.EVAL_REASONING_EFFORT,
+                    enable_thinking: env.EVAL_ENABLE_THINKING,
+                  },
+                }
+              : {}),
+          }),
+        )
         .digest('hex')}`,
     async callApi(_prompt, context, options) {
       const run = path.join(base, `${context.vars.case_id}-${++count}`);
@@ -170,53 +220,63 @@ function seedScenarioProvider({ item, config, env, evalConfig, base, reference }
         return review(scenario.reference);
       }
       const setup = runAfter(config.nvidia.schema, workspace, item.name);
-      if (setup.some((step) => step.status !== 0)) return { error: 'Seed schema command failed.' };
-      const definition = modelProvider(env, 'nvidia', evalConfig.nvidia.generation);
-      const generator = limitedProvider(await loadApiProvider(...providerArgs(definition)), sharedNvidiaLimiter(env));
+      writeFileSync(path.join(run, 'schema.txt'), setup.map((s) => s.output).join('\n'));
+      if (setup.some((step) => step.status !== 0))
+        return { error: 'Configured seed schema command failed; inspect its output in the local run folder.' };
+      // A local model uses the EVAL_* endpoint without the shared NVIDIA rate limit.
+      const definition = local
+        ? modelProvider(env, 'generic')
+        : modelProvider(env, 'nvidia', evalConfig.nvidia.generation);
+      const loaded = await loadApiProvider(...providerArgs(definition));
+      const generator = local ? loaded : limitedProvider(loaded, sharedNvidiaLimiter(env));
       const prompt = `${config.nvidia.prompt}\n\nSchema:\n${setup.map((s) => s.output).join('\n')}\n\nScenario:\n${context.vars.input}`;
       let feedback = '';
       let generated;
       let validation = [];
       let valid = false;
       for (let attempt = 0; attempt < 3; attempt++) {
-        console.log(`NVIDIA seed attempt ${attempt + 1}/3 for ${context.vars.case_id}.`);
+        console.log(`${local ? 'Local' : 'NVIDIA'} seed attempt ${attempt + 1}/3 for ${context.vars.case_id}.`);
         generated = await generator.callApi(`${prompt}\n${feedback}`, undefined, options);
-        if (generated.error) return { error: 'NVIDIA seed generation failed.', metadata: { run } };
+        if (generated.error)
+          return {
+            error: `${local ? 'Local' : 'NVIDIA'} seed generation failed. Check the configured model endpoint and runner output.`,
+            metadata: { run },
+          };
         writeFileSync(path.join(run, `seed-response-${attempt + 1}.txt`), String(generated.output ?? ''));
         try {
           const text = String(generated.output ?? '')
             .replace(/^```(?:json)?\s*|\s*```$/g, '')
             .trim();
           const spec = JSON.parse(text);
-          if (!Array.isArray(spec.nodes) || !spec.nodes.length || !Array.isArray(spec.edges) || !spec.edges.length)
-            throw new Error('A nonempty nodes and edges array is required at the top level.');
+          if (!spec || typeof spec !== 'object' || Array.isArray(spec)) throw new Error('Expected one JSON object.');
           writeFileSync(path.join(workspace, config.nvidia.seed), `${JSON.stringify(spec, null, 2)}\n`);
           validation = runAfter(config.nvidia.validate, workspace, item.name);
           writeFileSync(path.join(run, `validation-${attempt + 1}.txt`), validation.map((s) => s.output).join('\n'));
-          if (
-            validation.every(
-              (step) =>
-                step.status === 0 &&
-                (!config.nvidia.require_clean_validation || JSON.parse(step.output).warnings.length === 0),
-            )
-          ) {
+          if (seedValidationPasses(validation, config.nvidia.require_clean_validation === true)) {
             valid = true;
             break;
           }
-          if (validation.every((step) => step.status === 0)) validation[0].status = 1;
-          feedback = `Previous seed:\n${text}\nCorrect these validation errors and return the complete JSON seed:\n${validation.map((s) => s.output).join('\n')}`;
+          feedback = `Previous seed:\n${text}\nCorrect these validation errors. Return only the complete JSON object, without reasoning or Markdown:\n${validation.map((s) => s.output).join('\n')}`;
         } catch (error) {
           feedback = `Return a complete JSON object: ${error.message}`;
         }
       }
       if (!valid) {
         writeFileSync(path.join(run, 'seed-response.txt'), String(generated?.output ?? ''));
-        return { error: 'NVIDIA did not produce a valid seed in three attempts.', metadata: { run, feedback } };
+        return {
+          error: `${local ? 'Local' : 'NVIDIA'} seed failed configured validation after three attempts. Inspect validation output and local run folder.`,
+          metadata: { run },
+        };
       }
       const after = runAfter(config.nvidia.after, workspace, item.name);
       writeFileSync(path.join(run, 'after.txt'), after.map((a) => `$ ${a.command}\n${a.output}`).join('\n\n'));
       if (after.some((step) => step.status !== 0))
         return { error: 'Seed compilation or rendering failed.', metadata: { run } };
+      if (localOnly) {
+        const output = 'Local seed passed configured validation and after-commands. Visual quality was not judged.';
+        writeFileSync(path.join(run, 'local-only.txt'), `${output}\n`);
+        return { output, metadata: { run, model: env.EVAL_MODEL, visual_review: 'not run' } };
+      }
       return review(path.join(workspace, config.nvidia.image));
 
       async function review(image) {
@@ -232,18 +292,25 @@ function seedScenarioProvider({ item, config, env, evalConfig, base, reference }
         writeFileSync(path.join(run, 'review.md'), output);
         if (claims?.length) {
           const check = await judge.callApi('', { vars: { image_path: image, claims } });
-          if (check.error) return { error: 'NVIDIA image check failed.', metadata: { run, reason: check.error } };
+          if (check.error) return { error: 'NVIDIA image check failed.', metadata: { run } };
           writeFileSync(path.join(run, 'review.json'), check.output);
           const grade = gradeJudgement(check.output, claims);
-          if (!grade.pass) return { error: grade.reason, metadata: { run } };
+          if (!grade.pass) {
+            const claimFailure = `IMAGE CLAIM CHECK FAILED: ${grade.reason}`;
+            writeFileSync(path.join(run, 'claim-check-failure.txt'), `${claimFailure}\n`);
+            return {
+              output: `${output}\n\n${claimFailure}`,
+              metadata: { run, claim_check: 'failed', claim_check_reason: grade.reason },
+            };
+          }
         }
         return {
           output,
           metadata: {
             run,
-            generator: reference ? null : evalConfig.nvidia.generation.model,
+            generator: reference ? null : local ? env.EVAL_MODEL : evalConfig.nvidia.generation.model,
             reference,
-            judge: evalConfig.nvidia.judge.model,
+            judge: localOnly ? 'none' : evalConfig.nvidia.judge.model,
           },
         };
       }
@@ -252,8 +319,10 @@ function seedScenarioProvider({ item, config, env, evalConfig, base, reference }
 }
 
 export function gradeScenario(output, { pattern, baseline, tolerance }) {
-  const score = scoreOf(output, pattern);
+  const score = scoreOf(String(output).replace(/\n\nIMAGE CLAIM CHECK FAILED:.*$/s, ''), pattern);
   if (score === null) return { pass: false, score: 0, reason: 'The review gave no score.' };
+  const claimFailure = String(output).match(/^IMAGE CLAIM CHECK FAILED: (.+)$/m)?.[1];
+  if (claimFailure) return { pass: false, score: score / 10, reason: `Score ${score}; ${claimFailure}` };
   // The owner judges a comparison; a low score is reported, not failed.
   const reference = baseline?.length ? baseline.reduce((a, b) => a + b, 0) / baseline.length : null;
   return {
@@ -268,13 +337,25 @@ export function gradeScenario(output, { pattern, baseline, tolerance }) {
 export function summarize(results, config) {
   return config.cases
     .map(({ id, baseline }) => {
-      const scores = results.filter((r) => r.case_id === id && r.success).map((r) => Math.round(r.score * 100) / 10);
+      const relevant = results.filter((r) => r.case_id === id);
+      const failedClaims = relevant.filter((r) =>
+        /IMAGE CLAIM CHECK FAILED:/m.test(String(r.response?.output ?? r.output ?? '')),
+      ).length;
+      const scores = relevant.flatMap((r) => {
+        const output = r.response?.output ?? r.output ?? '';
+        const parsed = scoreOf(String(output).replace(/\n\nIMAGE CLAIM CHECK FAILED:.*$/s, ''), config.review.score);
+        const score = parsed ?? (r.success && Number.isFinite(r.score) ? r.score * 10 : null);
+        if (score === null) return [];
+        if (!r.success && !/IMAGE CLAIM CHECK FAILED:/m.test(String(output))) return [];
+        return [Math.round(score * 10) / 10];
+      });
       const mean = (values) => values.reduce((a, b) => a + b, 0) / values.length;
       const now = scores.length ? mean(scores).toFixed(2) : 'none';
-      if (!baseline) return `${id}: ${scores.join(', ') || 'no score'} (mean ${now})`;
+      const claimNote = failedClaims ? `; ${failedClaims} image claim check(s) failed` : '';
+      if (!baseline) return `${id}: ${scores.join(', ') || 'no score'} (mean ${now})${claimNote}`;
       const reference = mean(baseline);
       const below = scores.length && mean(scores) < reference - config.tolerance ? '; below the baseline' : '';
-      return `${id}: ${scores.join(', ') || 'no score'} (mean ${now}); baseline ${baseline.join(', ')} (mean ${reference.toFixed(2)})${below}`;
+      return `${id}: ${scores.join(', ') || 'no score'} (mean ${now}); baseline ${baseline.join(', ')} (mean ${reference.toFixed(2)})${below}${claimNote}`;
     })
     .join('\n');
 }
@@ -282,11 +363,15 @@ export function summarize(results, config) {
 export async function createSuite({ mode, env = {}, options = {}, evalConfig }) {
   const { skill, agent = 'claude' } = options;
   if (!skill) throw new Error('Name the skill: --skill <name>.');
-  if (!['claude', 'codex', 'nvidia'].includes(agent)) throw new Error('Agent must be claude, codex or nvidia.');
+  if (!['claude', 'codex', 'nvidia', 'local'].includes(agent))
+    throw new Error('Agent must be claude, codex, nvidia or local.');
+  const localOnly = env.EVAL_LOCAL_ONLY === 'true';
+  if (localOnly && agent !== 'local') throw new Error('EVAL_LOCAL_ONLY=true requires --agent local.');
+  if (agent === 'local' && options.baseline) throw new Error('--baseline reference reviews require --agent nvidia.');
   const item = packages().find(({ name }) => name === skill);
   if (!item) throw new Error(`Unknown skill: ${skill}.`);
   const all = readScenarios(skill);
-  if (agent === 'nvidia' && !all.nvidia) throw new Error(`No NVIDIA seed configuration for ${skill}.`);
+  if (['nvidia', 'local'].includes(agent) && !all.nvidia) throw new Error(`No NVIDIA seed configuration for ${skill}.`);
   const reference = agent === 'nvidia' && options.baseline;
   if (reference && (reference !== all.baselineRef || !all.nvidia.reference))
     throw new Error('Reference reviews require the configured baseline commit and image template.');
@@ -296,49 +381,57 @@ export async function createSuite({ mode, env = {}, options = {}, evalConfig }) 
     description: c.id,
     options: { disableVarExpansion: true },
     vars: { case_id: c.id, input: c.input },
-    assert: [
-      {
-        type: 'javascript',
-        value: (output) =>
-          gradeScenario(output, {
-            pattern: config.review.score,
-            baseline: c.baseline,
-            tolerance: config.tolerance,
-          }),
-      },
-    ],
+    assert: localOnly
+      ? []
+      : [
+          {
+            type: 'javascript',
+            value: (output) =>
+              gradeScenario(output, {
+                pattern: config.review.score,
+                baseline: c.baseline,
+                tolerance: config.tolerance,
+              }),
+          },
+        ],
   }));
   const prompts = [{ label: 'scenario', raw: config.prompt }];
   const note = reference
     ? `NVIDIA review of saved reference images at ${reference} only. No seed generated.\n`
     : agent === 'nvidia'
       ? 'NVIDIA seed and image review (different models from historical runs).\n'
-      : '';
+      : localOnly
+        ? 'Local-only development run: configured validation and after-commands run; visual quality was not judged.\n'
+        : agent === 'local'
+          ? `Local model seed (${env.EVAL_MODEL}) with NVIDIA image review.\n`
+          : '';
   const summary = (results) => note + summarize(results, config);
   if (mode === 'fixture') {
     return {
-      description: `${skill} scenario checks: synthetic replay, no agent ran.`,
+      description: `${skill} scenario checks: synthetic replay, no agent ran.${localOnly ? ' Local-only development mode.' : ''}`,
       prompts,
       providers: [async () => ({ output: 'Synthetic review.\nSCORE: 7' })],
       tests,
-      summary,
+      summary: localOnly ? () => note.trim() : summary,
       unitTimeoutMs: SCENARIO_UNIT_TIMEOUT_MS,
     };
   }
   mkdirSync(path.join(root, 'evals/.local'), { recursive: true });
   const base = mkdtempSync(path.join(root, 'evals/.local', `scenario-${skill}-`));
   return {
-    description: reference
-      ? `${skill} NVIDIA reference review at ${reference}. Outputs: ${base}`
-      : `${skill} clean scenario runs with ${agent}, reviewed without context. Outputs: ${base}`,
+    description: localOnly
+      ? `${skill} local-only development runs; configured validation and after-commands only. Visual quality is not judged. Outputs: ${base}`
+      : reference
+        ? `${skill} NVIDIA reference review at ${reference}. Outputs: ${base}`
+        : `${skill} clean scenario runs with ${agent}, reviewed without context. Outputs: ${base}`,
     prompts,
     providers: [
-      agent === 'nvidia'
-        ? seedScenarioProvider({ item, config, env, evalConfig, base, reference })
+      agent === 'nvidia' || agent === 'local'
+        ? seedScenarioProvider({ item, config, env, evalConfig, base, reference, local: agent === 'local', localOnly })
         : scenarioProvider({ item, config, agent, env, base }),
     ],
     tests,
-    summary,
+    summary: localOnly ? () => `${note.trim()}` : summary,
     unitTimeoutMs: SCENARIO_UNIT_TIMEOUT_MS,
   };
 }

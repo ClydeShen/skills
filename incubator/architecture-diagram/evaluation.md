@@ -161,3 +161,13 @@ Local artifacts are under `evals/.local/seed-guide-example/`. This controlled pr
 3. The next revision, including PR #45's consumer icon libraries, needs its own regression against the same baseline.
 
 The historical reviewer was a model, not independent human approval. A person must inspect notation and image changes. Earlier trials are recoverable from Git history, for example `facc1f1`; they are not a new baseline or current-release evidence.
+
+### Seed-matched local and NVIDIA evidence on 2026-12-20
+
+The current and previous local compiler records in `evals/.local/seed-r2/` were compared by seed digest, not scenario label. The matched rows are `qcross` (`7b3b78ec05f6`), `7` (`5ccd4a19ca45`), `freshc2` (`070e86d59e06`) and `qstore` (`368a5a8c40a0`). The code identifiers are `b93d8d78a7e5` (current) and `67bb97757a59` (previous). These are local deterministic compiler measurements; they are not model scores or evidence that local-only runs produce better diagrams.
+
+For the four matched seeds, crossing pairs were unchanged at 0, 0, 0 and 3 (current) versus 0, 0, 0 and 4 (previous). Advisories were 0, 0, 1 and 10 versus 0, 0, 8 and 10. Errors were zero throughout. Widths were 1440, 1424, 1360 and 1392 versus 1440, 1424, 512 and 1408; the `freshc2` previous output was 3520 high and had 8 advisories, while the current output was 1456 high with 1 advisory. `qstore` retained 10 advisories and 3 current crossings. The older `old` case (seed `737256fc80fb`) has no matching current row, so it is not compared. These counts describe checker output and geometry, not visual quality.
+
+The local-only clean scenario runs are in `evals/.local/scenario-architecture-diagram-{dPZPvl,ZBpIuX,fBd49V}`. Their source findings include a support-assistant seed with an incorrect MCP path and a cross-cloud seed that places a DNS resolver on the HTTPS flow. Those issues affect semantic correctness and are reasons not to infer quality from layout metrics. The NVIDIA online-store attempt in `scenario-architecture-diagram-kZ532O/aws-online-store-1` ended with `review-error.txt` containing `timeout`; it produced no usable review result. NVIDIA baseline inputs differ from the local-only inputs, so those runs cannot be ranked against one another.
+
+Recorded timings are individual observations, not estimates: for example, current matched compiler times were 1.429 s (`qcross`), 2.896 s (`7`), 6.734 s (`freshc2`) and 60.883 s (`qstore`), compared with 0.388 s, 1.566 s, 7.582 s and 80.492 s respectively in the previous log. Single samples do not establish typical runtime.

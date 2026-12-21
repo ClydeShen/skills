@@ -2,7 +2,15 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import { agentProvider } from './agents.mjs';
-import { createSuite, gradeScenario, inputOf, readScenarios, scoreOf, summarize } from './scenario-suite.mjs';
+import {
+  createSuite,
+  gradeScenario,
+  inputOf,
+  readScenarios,
+  scoreOf,
+  seedValidationPasses,
+  summarize,
+} from './scenario-suite.mjs';
 
 test('scenario cases read their source, baseline scores and reviewer prompt', () => {
   const config = readScenarios('architecture-diagram');
@@ -36,6 +44,60 @@ test('NVIDIA seed mode keeps image claims separate from the scored baseline rubr
   );
 });
 
+test('configured seed validation rejects warnings, invalid output and missing validation', () => {
+  const warnings = [{ status: 0, output: JSON.stringify({ warnings: ['overlap'] }) }];
+  assert.equal(seedValidationPasses(warnings, true), false);
+  assert.equal(seedValidationPasses([{ status: 0, output: '{invalid' }], true), false);
+  assert.equal(seedValidationPasses([], true), false);
+  assert.equal(seedValidationPasses([{ status: 0, output: JSON.stringify({ ok: false, warnings: [] }) }], true), false);
+  assert.equal(
+    seedValidationPasses([{ status: 0, output: JSON.stringify({ errors: ['bad'], warnings: [] }) }], true),
+    false,
+  );
+  assert.equal(seedValidationPasses([{ status: 1, output: JSON.stringify({ warnings: [] }) }], true), false);
+  assert.equal(seedValidationPasses([{ status: 0, output: JSON.stringify({ warnings: [] }) }], true), true);
+  assert.equal(seedValidationPasses(warnings, false), true);
+});
+
+test('local-only scenario mode has no visual score assertion or NVIDIA review', async () => {
+  const options = { skill: 'architecture-diagram', agent: 'local' };
+  const suite = await createSuite({
+    mode: 'fixture',
+    options,
+    env: { EVAL_LOCAL_ONLY: 'true', EVAL_MODEL: 'seed-model' },
+  });
+  assert.equal(
+    suite.tests.every((item) => item.assert.length === 0),
+    true,
+  );
+  assert.match(suite.description, /local-only development/i);
+  assert.match(suite.summary([]), /visual quality was not judged/i);
+  await assert.rejects(
+    createSuite({
+      mode: 'fixture',
+      options: { skill: 'architecture-diagram', agent: 'nvidia' },
+      env: { EVAL_LOCAL_ONLY: 'true' },
+    }),
+    /EVAL_LOCAL_ONLY=true requires --agent local/,
+  );
+  await assert.rejects(
+    createSuite({ mode: 'fixture', options: { ...options, baseline: 'main' } }),
+    /require --agent nvidia/,
+  );
+  const fingerprint = (env) => createSuite({ mode: 'model', options, env: { EVAL_LOCAL_ONLY: 'true', ...env } });
+  const first = await fingerprint({
+    EVAL_MODEL: 'seed',
+    EVAL_API_BASE_URL: 'http://localhost/v1',
+    EVAL_MAX_TOKENS: '2048',
+  });
+  const changed = await fingerprint({
+    EVAL_MODEL: 'seed',
+    EVAL_API_BASE_URL: 'http://localhost/v1',
+    EVAL_MAX_TOKENS: '4096',
+  });
+  assert.notEqual(first.providers[0].id(), changed.providers[0].id());
+});
+
 test('a block-quote source keeps only the quoted lines', () => {
   assert.equal(inputOf('# Title\n> one\n>\n> two\nafter'), '# Title\n> one\n>\n> two\nafter');
   assert.equal(inputOf('# Title\n> one\n>\n> two\nafter', 'quoted'), 'one\n\ntwo');
@@ -54,11 +116,20 @@ test('a review score is read from its last line; a low score is reported, never 
   const low = gradeScenario('SCORE: 3', { pattern, baseline: [7], tolerance: 0.5 });
   assert.equal(low.pass, true);
   assert.equal(low.score, 0.3);
+  const failedClaim = gradeScenario('SCORE: 7\n\nIMAGE CLAIM CHECK FAILED: critical claim missing', {
+    pattern,
+    baseline: [7],
+    tolerance: 0.5,
+  });
+  assert.equal(failedClaim.pass, false);
+  assert.equal(failedClaim.score, 0.7);
+  assert.match(failedClaim.reason, /critical claim missing/);
 });
 
 test('the summary puts each case beside its baseline and marks a mean below the tolerance', () => {
   const config = {
     tolerance: 0.5,
+    review: { score: 'SCORE:\\s*([0-9.]+)\\s*$' },
     cases: [
       { id: 'kept', baseline: [7] },
       { id: 'dropped', baseline: [7.5] },
@@ -75,6 +146,11 @@ test('the summary puts each case beside its baseline and marks a mean below the 
   assert.equal(lines[0], 'kept: 7, 6.5 (mean 6.75); baseline 7 (mean 7.00)');
   assert.equal(lines[1], 'dropped: 6.5 (mean 6.50); baseline 7.5 (mean 7.50); below the baseline');
   assert.equal(lines[2], 'new: no score (mean none)');
+  const failedClaimLine = summarize(
+    [{ case_id: 'kept', success: false, output: 'SCORE: 7\n\nIMAGE CLAIM CHECK FAILED: missing critical claim' }],
+    { ...config, cases: [{ id: 'kept', baseline: [7] }], review: { score: 'SCORE:\\s*([0-9.]+)\\s*$' } },
+  );
+  assert.match(failedClaimLine, /kept: 7 \(mean 7\.00\).*1 image claim check\(s\) failed/);
 });
 
 test('the generating agent may write and run scripts; the reviewer reads only and loads no skill', () => {

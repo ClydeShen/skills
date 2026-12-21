@@ -1,6 +1,7 @@
 // Derive the expected facts from the seed alone. No layout ranks, routing
 // candidates or assertions embedded in the output participate in this check.
 import { absolute, captionBox, inside, overlaps, plain, readDiagram, styleOf } from './diagram.mjs';
+import { expectedFromDrawing } from './expected-zones.mjs';
 import { findBestEntry } from './find-icon.mjs';
 import { boundaryPlacement, checkEmbeddedIcons, iconPlacement, sha256 } from './icons.mjs';
 import { edgeRoute, segments } from './routes.mjs';
@@ -9,6 +10,8 @@ import { samePath, zoneModel } from './zones.mjs';
 const text = (value) => plain(value).replace(/\s+/g, ' ');
 const symbolKeys = ['shape', 'resIcon', 'grIcon', 'prIcon', 'vendorIcon', 'image'];
 const usable = (b) => b && b.w > 0 && b.h > 0 && [b.x, b.y, b.w, b.h].every(Number.isFinite);
+const zero = (value) => value !== undefined && value !== '' && Number(value) === 0;
+const transparent = (value) => /^(none|transparent)$/i.test(value?.trim() ?? '');
 
 function reaches(p, b, artwork) {
   if (!usable(b)) return false;
@@ -72,9 +75,12 @@ export function observedZones(points, walls) {
   return { path: visits.map((v) => v.zone), visits };
 }
 
-export function diagramProperties(seed, { entries, vendorIcons }) {
+// options.zones replaces the normalizer; tests use it to prove the cross-check.
+export function diagramProperties(seed, { entries, vendorIcons }, { zones: model } = {}) {
   const spec = structuredClone(seed);
-  const zones = zoneModel(spec);
+  const zones = model ?? zoneModel(spec);
+  const independent = expectedFromDrawing(spec);
+  const mismatches = [];
   const boundaries = spec.boundaries ?? [];
   const edges = spec.edges ?? [];
   const entities = [...boundaries, ...spec.nodes];
@@ -99,6 +105,26 @@ export function diagramProperties(seed, { entries, vendorIcons }) {
   for (const e of edges) {
     want(e.id, [e.step, e.label].filter(Boolean).join(' '), '1', e.kind);
     paths.set(e.id, e.zones ?? zones.directPath(e));
+    const other = independent.paths.get(e.id)[0];
+    if (!samePath(paths.get(e.id), other))
+      mismatches.push([
+        e.id,
+        'normalizer expects ' +
+          JSON.stringify(paths.get(e.id)) +
+          ', independent derivation expects ' +
+          JSON.stringify(other),
+        { normalizer: paths.get(e.id), independent: other },
+      ]);
+  }
+  for (const { id, parent, boundary } of entities) {
+    const start = zones.parent.has(id) ? parent : boundary;
+    const [a, b] = [zones.ancestry(start ?? null), independent.chain(start ?? null)];
+    if (!samePath(a, b))
+      mismatches.push([
+        id,
+        'normalizer chain ' + JSON.stringify(a) + ', independent chain ' + JSON.stringify(b),
+        { normalizer: a, independent: b },
+      ]);
   }
   if (spec.key?.length) want('key', 'Key');
   for (const [i, item] of (spec.key ?? []).entries()) {
@@ -130,6 +156,8 @@ export function diagramProperties(seed, { entries, vendorIcons }) {
       violations.push({ id, reason, ...details });
       errors.push(id + ': ' + reason);
     };
+    for (const [id, reason, details] of mismatches)
+      fail(id, 'EXPECTATION_MISMATCH: ' + reason, { code: 'EXPECTATION_MISMATCH', ...details });
     for (const cell of cells) {
       if (seen.has(cell.id)) fail(cell.id, 'duplicate cell');
       seen.add(cell.id);
@@ -144,8 +172,24 @@ export function diagramProperties(seed, { entries, vendorIcons }) {
       if (cell.parent !== parent) fail(id, 'expected parent ' + parent + ', found ' + cell.parent);
       if (text(cell.value) !== text(label)) fail(id, 'expected "' + label + '", found "' + text(cell.value) + '"');
       const s = cell.style;
-      if (cell.visible === '0' || s.opacity === '0' || (label && (s.noLabel === '1' || s.textOpacity === '0')))
+      if (
+        cell.visible === '0' ||
+        zero(s.opacity) ||
+        (label && (s.noLabel === '1' || zero(s.textOpacity) || zero(s.fontSize) || transparent(s.fontColor)))
+      )
         fail(id, 'hidden content');
+      const ancestors = new Set();
+      for (
+        let ancestor = byId.get(cell.parent);
+        ancestor && !ancestors.has(ancestor.id);
+        ancestor = byId.get(ancestor.parent)
+      ) {
+        ancestors.add(ancestor.id);
+        if (ancestor.visible === '0' || ancestor.collapsed === '1' || zero(ancestor.style.opacity)) {
+          fail(id, 'hidden by ancestor ' + ancestor.id);
+          break;
+        }
+      }
       if (kind) {
         if (
           cell.edge !== '1' ||
@@ -163,6 +207,15 @@ export function diagramProperties(seed, { entries, vendorIcons }) {
       const symbol = symbols.get(id);
       if (symbol && symbolKeys.some((k) => !(k === 'image' && symbol.vendorIcon) && s[k] !== symbol[k]))
         fail(id, 'icon differs from the seed');
+      // Plain component fallbacks need a visible body. Artwork and container
+      // backgrounds may deliberately be transparent, so leave those alone.
+      if (
+        spec.nodes.some((node) => node.id === id) &&
+        !symbolKeys.some((key) => symbol?.[key]) &&
+        (transparent(s.fillColor) || zero(s.fillOpacity)) &&
+        (transparent(s.strokeColor) || zero(s.strokeOpacity) || zero(s.strokeWidth))
+      )
+        fail(id, 'hidden plain component');
     }
     try {
       checkEmbeddedIcons(xml, vendorIcons);
@@ -176,6 +229,21 @@ export function diagramProperties(seed, { entries, vendorIcons }) {
     function geometry(rects, metrics) {
       const layer = metrics ? 'render' : 'XML';
       const walls = boundaries.map(({ id }) => ({ id, box: rects.get(id) }));
+      if (metrics) {
+        const labels = [...entities, ...edges]
+          .map(({ id }) => ({ id, box: metrics.get(id)?.text }))
+          .filter(({ id, box }) => expected.get(id)?.label && usable(box));
+        for (let i = 0; i < labels.length; i++)
+          for (let j = i + 1; j < labels.length; j++) {
+            const a = labels[i],
+              b = labels[j];
+            if (
+              Math.min(a.box.x + a.box.w, b.box.x + b.box.w) - Math.max(a.box.x, b.box.x) > 1 &&
+              Math.min(a.box.y + a.box.h, b.box.y + b.box.h) - Math.max(a.box.y, b.box.y) > 1
+            )
+              fail(a.id, 'rendered text overlaps text of ' + b.id, { code: 'TEXT_COLLISION', other: b.id });
+          }
+      }
       for (const item of entities) {
         const { id } = item;
         const box = rects.get(id);
@@ -252,7 +320,7 @@ export function diagramProperties(seed, { entries, vendorIcons }) {
     }
     geometry(boxes);
     if (render !== undefined) {
-      if (render?.input_sha256 && render.input_sha256 !== sha256(xml))
+      if (render?.input_sha256 !== sha256(xml))
         errors.push('Viewer metrics are stale. Render the current diagram again.');
       if (!Array.isArray(render?.metrics)) errors.push('Missing viewer metrics.');
       else {

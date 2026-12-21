@@ -148,6 +148,14 @@ A scenario run gives an agent one source and an unchanged prompt, then gives a s
 
 For skills with `nvidia` seed commands in `scenarios.json`, run `npm run eval:scenario -- --skill <name> --agent nvidia --case <id>`. The configured generator receives package guidance, schema and source. The runner retains up to three seed attempts and validation output in the local run folder. After local compilation, rendering and checks succeed, the configured vision judge receives only the scenario, the PNG and the existing review prompt. Cases with image claims also get a separate check against those claims. Report these scores separately from historical client runs because both generator and reviewer differ. This mode measures one rendered page and does not exercise interactive clarification, tool selection or companion report writing.
 
+Use `--agent local` with `EVAL_MODEL` and `EVAL_API_BASE_URL` to generate a seed through a compatible endpoint. By default, it still uses the configured NVIDIA image review and therefore needs NVIDIA credentials. For low-cost development, set `EVAL_LOCAL_ONLY=true`; this option is accepted only with `--agent local`, runs the configured validation and after-commands, and skips all image review. It does not need NVIDIA credentials and does not score visual quality. For example, with the endpoint values already configured in `.env.evaluation`:
+
+```text
+$env:EVAL_LOCAL_ONLY="true"; npm run eval:scenario -- --skill architecture-diagram --agent local --case azure-document-qa
+```
+
+The local-only report describes command execution and does not present it as a quality score. Keep the option unset for the normal local-seed plus NVIDIA-review path.
+
 ```text
 npm run eval:agents:setup
 npm run eval:scenario -- --skill architecture-diagram --agent claude --repeat 2

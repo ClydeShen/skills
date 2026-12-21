@@ -6,7 +6,7 @@ status: accepted
 
 The owner accepted this design direction on 2026-12-19 in Auckland. A seed describes what a reader must be able to learn from a view. Many layouts may express the same facts. Keep all faithful layouts eligible, then select for readability.
 
-**Scope of acceptance.** The decision covers the division of work, the information to capture and the conditions for accepting a drawing. The JSON spelling, version number, algorithms and search budget below are implementation proposals. The [current candidate](../../../incubator/architecture-diagram/candidate/architecture-diagram/SKILL.md) still consumes a simpler format. This record grants no release approval.
+**Scope of acceptance.** The decision covers the division of work, the information to capture and the conditions for accepting a drawing. The richer information and constraints below describe the accepted direction; their detailed representations are proposals, not all implemented. The [current candidate](../../../incubator/architecture-diagram/candidate/architecture-diagram/SKILL.md) implements a lean v2 seed. Its `--schema` is authoritative for executable fields. This record grants no release approval.
 
 ## Decision
 
@@ -37,6 +37,8 @@ Agent ───► one seed ◄── source review of facts, omissions and assu
 ```
 
 Independence means the verifier can check an edited file without replaying how it was drawn. This is a conformance check. It provides no cryptographic proof, privacy guarantee or evidence of the actual path taken by packets.
+
+The lean implementation captures only fields used by current generation and checks. A shared normalizer derives the generator input and verifier obligations; the verifier independently inspects the serialized result, but a shared normalization defect can affect both. Richer provenance, action semantics and constraint forms below remain proposals until a demonstrated need justifies their cost. This keeps extraction and local feedback affordable without changing the accepted direction.
 
 ## What belongs in the seed
 
@@ -85,6 +87,8 @@ In the [store scenario](../../../incubator/architecture-diagram/evals/scenarios/
 
 ### Constraints on paths
 
+The forms in this section are design proposals, not current v2 fields. Current `zones` specifies an exceptional exact sequence and requires verbatim source evidence for extra crossings; matching text does not establish that the passage supports the interpretation. `via` requires actual component endpoints and cannot be combined with `zones`.
+
 Derive ordinary routing limits from membership. A connector should remain inside shared drawn boundaries and avoid unrelated ones unless a supported path specifically requires otherwise. In a tree, walk from the starting direct membership to the nearest common ancestor, then descend to the destination. This default limits what the drawing implies. It makes no claim about hidden infrastructure.
 
 Use the weakest sufficient constraint. The following names illustrate the proposed format. A constraint refers to an existing relationship or a specific hop by ID. Declare a named intermediary once on its relationship. Keep exceptional path rules in `constraints`.
@@ -103,6 +107,8 @@ For example, `{"relationship":"sync","avoid":["public"],"sourceRef":"private-syn
 
 ### Source fidelity
 
+The provenance states below are proposed capabilities; current source-backed validation checks step numbers and exceptional route quotations, not comprehensive factual support or omissions.
+
 Keep a source locator separate from the agent's interpretation. Bind locators to the supplied document revision or user decision. A compact seed can share a source reference across fields. More specific provenance takes precedence. Preserve five states.
 
 - `explicit` points to text that asserts the fact.
@@ -115,104 +121,79 @@ Check that each reference resolves against the bound input and that a claimed qu
 
 ## Worked example
 
-This proposed seed covers **only checkout step 3 in the primary deployment** of the [online store](../../../incubator/architecture-diagram/evals/scenarios/c.md). The caller binds `store` to that source. Line ranges are inclusive at the cited revision. `sourceRef` is shorthand for explicit source evidence unless a more specific entry qualifies the fact. The example records the exterior placement of Stripe as an interpretation. The source mentions internet access without specifying a physical route outside the store.
+This executable v2 seed is the example returned by `compile.mjs --schema`. It covers only checkout step 3 in the primary deployment of the [online store](../../../incubator/architecture-diagram/evals/scenarios/c.md). Supply the exact excerpt below as the source: source-backed validation checks every numbered step in the supplied text. Stripe's exterior placement is an interpretation that needs source review; the step alone does not establish the whole placement hierarchy.
+
+```text
+3. Checkout calls payments, which charges the card through Stripe over the internet via the NAT gateway.
+```
 
 ```json
 {
-  "version": "2.0",
+  "version": 2,
   "view": {
-    "title": "Checkout payment",
-    "question": "How does a checkout reach Stripe?",
-    "audience": "service owners",
-    "type": "deployment-and-flow",
-    "focus": [
-      "checkout",
-      "payments"
-    ],
-    "primaryFlows": [
-      "payment"
-    ],
-    "secondaryFlows": []
+    "title": "Checkout payment"
   },
   "scopes": [
     {
       "id": "vpc",
-      "type": "network",
+      "kind": "network",
+      "parent": null,
       "label": "Store VPC",
-      "identity": "aws.vpc",
-      "sourceRef": "placement"
+      "vendor": "AWS",
+      "icon": "VPC"
     },
     {
       "id": "private",
-      "type": "subnet",
-      "label": "Private subnets",
+      "kind": "subnet",
       "parent": "vpc",
-      "exposure": "private",
-      "sourceRef": "placement"
+      "label": "Private subnets"
     },
     {
       "id": "public",
-      "type": "subnet",
-      "label": "Public subnets",
+      "kind": "subnet",
       "parent": "vpc",
-      "exposure": "public",
-      "sourceRef": "placement"
+      "label": "Public subnets"
     },
     {
       "id": "eks",
-      "type": "runtime",
-      "label": "Amazon EKS",
+      "kind": "cluster",
       "parent": "private",
-      "identity": "aws.eks",
-      "sourceRef": "placement"
+      "label": "Amazon EKS",
+      "vendor": "AWS",
+      "icon": "EKS"
     }
   ],
   "components": [
     {
       "id": "checkout",
-      "type": "workload",
       "label": "Checkout",
-      "membership": {
-        "inside": [
-          "eks"
-        ]
-      },
-      "sourceRef": "placement"
+      "role": "workload",
+      "inside": "eks",
+      "icon": null
     },
     {
       "id": "payments",
-      "type": "workload",
       "label": "Payments",
-      "membership": {
-        "inside": [
-          "eks"
-        ]
-      },
-      "sourceRef": "placement"
+      "role": "workload",
+      "inside": "eks",
+      "icon": null
     },
     {
       "id": "nat",
-      "type": "gateway",
-      "role": "egress",
-      "label": "NAT gateway",
-      "identity": "aws.nat-gateway",
-      "membership": {
-        "inside": [
-          "public"
-        ]
-      },
-      "sourceRef": "placement"
+      "label": "NAT Gateway",
+      "role": "service",
+      "inside": "public",
+      "vendor": "AWS",
+      "icon": "NAT Gateway"
     },
     {
       "id": "stripe",
-      "type": "external-service",
       "label": "Stripe",
-      "membership": {
-        "outside": [
-          "vpc"
-        ]
-      },
-      "sourceRef": "step-3"
+      "role": "external",
+      "inside": null,
+      "outside": [
+        "vpc"
+      ]
     }
   ],
   "relationships": [
@@ -220,68 +201,33 @@ This proposed seed covers **only checkout step 3 in the primary deployment** of 
       "id": "request",
       "from": "checkout",
       "to": "payments",
-      "action": "call",
-      "sourceRef": "step-3"
+      "kind": "main",
+      "label": "request"
     },
     {
       "id": "charge",
       "from": "payments",
       "to": "stripe",
-      "action": "charge",
+      "kind": "main",
+      "label": "charge",
       "via": [
         "nat"
-      ],
-      "medium": "internet",
-      "sourceRef": "step-3"
+      ]
     }
   ],
   "flows": [
     {
-      "id": "payment",
-      "type": "business",
-      "steps": [
-        {
-          "step": 3,
-          "sequence": [
-            "request",
-            "charge"
-          ],
-          "sourceRef": "step-3"
-        }
+      "step": 3,
+      "sequence": [
+        "request",
+        "charge"
       ]
-    }
-  ],
-  "constraints": [],
-  "sources": [
-    {
-      "id": "placement",
-      "document": "store",
-      "lines": [
-        5,
-        5
-      ]
-    },
-    {
-      "id": "step-3",
-      "document": "store",
-      "lines": [
-        11,
-        11
-      ]
-    }
-  ],
-  "assumptions": [
-    {
-      "target": "stripe.membership",
-      "status": "assumed",
-      "reason": "Show the internet payment provider outside the store VPC in this view.",
-      "sourceRef": "step-3"
     }
   ]
 }
 ```
 
-The empty constraint list is intentional. Membership and the named gateway already establish the following obligations for this view. The word `exterior` denotes space outside the displayed VPC.
+No exceptional `zones` are needed. Membership and the named gateway already establish the following obligations for this view. The word `exterior` denotes space outside the displayed VPC.
 
 | Business relationship | Required visible hop                 | Default sequence of direct memberships       |
 | --------------------- | ------------------------------------ | -------------------------------------------- |

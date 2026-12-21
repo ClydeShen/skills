@@ -2,7 +2,7 @@
   "prompt": "Use the architecture-diagram skill to create diagram.drawio from scenario.md. Write your companion account to agent-report.md.",
   "input_file": "scenario.md",
   "nvidia": {
-    "prompt": "Read the skill guidance and scenario. Return only the complete JSON seed described by spec_fields, with top-level title, boundaries (containers only), nodes (all actors and components), edges and key. The host runs the compiler and checks. No cells, coordinates, ports or geometry. Use unique IDs across arrays. Omit zones for ordinary connections. Extract every scope and its direct members. Then trace each unnumbered sentence as well as every action in every numbered step. Expand lists of callees. Keep each hop through intermediaries. Check the outgoing edges of each actor and component against the source before answering. Give custom workloads role workload, icon null and no vendor. Omit narrative notes. Do not wrap the object or repeat the schema.",
+    "prompt": "Return only the semantic seed from the supplied schema. Follow the skill guidance and trace every source step to its interactions. Each relationship may occur in at most one flow: omit shared prefixes from later steps. Use flows: [] for unnumbered sources unless an ordered main path helps placement. Do not invent facts or force unknown membership.",
     "seed": "spec.json",
     "require_clean_validation": true,
     "image": "diagram.png",
@@ -12,8 +12,7 @@
         "node",
         "-e",
         "for(const f of process.argv.slice(1)) console.log(require('node:fs').readFileSync(f,'utf8'))",
-        "{package}/SKILL.md",
-        "{package}/references/cloud-conventions.md"
+        "{package}/SKILL.md"
       ],
       ["node", "{package}/scripts/compile.mjs", "--schema"]
     ],
@@ -21,18 +20,13 @@
       ["node", "{package}/scripts/compile.mjs", "--validate", "spec.json", "--semantic", "--source", "scenario.md"]
     ],
     "after": [
-      ["node", "{package}/scripts/compile.mjs", "spec.json", "diagram.drawio"],
+      ["node", "{package}/scripts/deliver.mjs", "spec.json", "diagram.drawio", "--source", "scenario.md"],
       ["node", "{package}/scripts/check-text.mjs", "diagram.drawio"],
       ["node", "{package}/scripts/check-steps.mjs", "scenario.md", "diagram.drawio"],
-      ["node", "{package}/scripts/render.mjs", "diagram.drawio"],
-      ["node", "{package}/scripts/compile.mjs", "--verify", "spec.json", "diagram.drawio"],
       ["node", "{package}/scripts/check-layout.mjs", "diagram.drawio"]
     ]
   },
-  "after": [
-    ["node", "{package}/scripts/render.mjs", "diagram.drawio"],
-    ["node", "{package}/scripts/check-layout.mjs", "diagram.drawio"]
-  ],
+  "after": [["node", "{package}/scripts/check-layout.mjs", "diagram.drawio"]],
   "review": {
     "prompt": "baseline/review-prompt.md",
     "files": {
@@ -64,10 +58,26 @@
       "source": "scenarios/c.md",
       "baseline": "c",
       "claims": [
-        { "id": "a", "text": "The diagram shows a storefront service and a checkout service.", "critical": true },
-        { "id": "b", "text": "The diagram shows a payments service and Stripe.", "critical": true },
-        { "id": "c", "text": "The diagram shows AWS Aurora, EventBridge and an SQS queue.", "critical": true },
-        { "id": "d", "text": "The diagram depicts an Azure Cosmos DB service.", "expect": "not_drawn" }
+        {
+          "id": "a",
+          "text": "The diagram shows a storefront service and a checkout service.",
+          "critical": true
+        },
+        {
+          "id": "b",
+          "text": "The diagram shows a payments service and Stripe.",
+          "critical": true
+        },
+        {
+          "id": "c",
+          "text": "The diagram shows AWS Aurora, EventBridge and an SQS queue.",
+          "critical": true
+        },
+        {
+          "id": "d",
+          "text": "The diagram depicts an Azure Cosmos DB service.",
+          "expect": "not_drawn"
+        }
       ]
     },
     {

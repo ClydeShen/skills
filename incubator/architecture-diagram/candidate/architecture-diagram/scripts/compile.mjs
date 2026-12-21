@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { upstreamVersion } from './catalog.mjs';
 import { compactRanks, layoutCells } from './cell-layout.mjs';
 import { checkLayout } from './check-layout.mjs';
-import { compareSteps } from './check-steps.mjs';
+import { compareSteps, sourceSteps } from './check-steps.mjs';
 import { COLOR, SPACING, STYLE_PRESETS } from './design-tokens.mjs';
 import { finalize } from './finalize.mjs';
 import {
@@ -26,111 +26,92 @@ import {
   routeEdges,
   setStyleKey,
 } from './ortho-layout.mjs';
-import { placeAndRoute } from './place.mjs';
+import { flowJoins, placeAndRoute } from './place.mjs';
 import { diagramProperties } from './properties.mjs';
+import { normalizeSeed, SeedError } from './seed.mjs';
 import { PlacementConflict, zoneModel } from './zones.mjs';
 
 export function getSchemaDoc() {
   return {
     spec_fields: {
-      title: 'string (diagram h1 title)',
-      boundaries: [
+      version: 2,
+      view: { title: 'string (diagram title)' },
+      scopes: [
         {
           id: 'string (unique)',
           label: 'string (title, e.g. "Spoke VNets ×3: dev, test, prod")',
-          parent: 'string | null (parent boundary id)',
+          parent: 'string | null (direct parent scope id, or null at the root)',
           kind: '"cloud" | "account" | "region" | "network" | "subnet" | "cluster" | "logical"',
           vendor: 'string? ("AWS" | "Azure" | "Google Cloud")',
-          icon: 'string? (boundary identity, e.g. Region, VPC, Public subnet, EKS)',
+          icon: 'string? (exact scope identity, e.g. VPC, Public subnet, EKS. Omit for Azure regions.)',
         },
       ],
-      nodes: [
+      components: [
         {
           id: 'string (unique)',
           label: 'string (short caption)',
-          boundary: 'required: immediate boundary id, or null outside all drawn scopes',
+          inside: 'required: deepest known scope id, or null for explicit placement outside all drawn scopes',
+          outside: 'string[]? (scope ids the component must remain outside)',
+          unknown: 'string[]? (scope ids with unresolved membership; resolve or coarsen the view before drawing)',
           role: 'actor, entry, workload (custom app), service, data, messaging, control, operations or external',
           vendor: 'string? ("AWS" | "Azure" | ...)',
-          icon: 'the component’s own name for artwork. Use null for custom workloads. Never copy the host or cluster icon.',
+          icon: 'string | null? (own service identity for artwork, e.g. Application Load Balancer; null for custom workloads, never the host or cluster icon)',
         },
       ],
-      edges: [
+      relationships: [
         {
           id: 'string (unique)',
-          from: 'string (node or boundary id)',
-          to: 'string (node or boundary id)',
+          from: 'string (component or scope id at the arrow tail. Calls and queries start at the caller.)',
+          to: 'string (component or scope id at the arrowhead. Pulls of messages, secrets, config, repos or registries point from the resource to the reader.)',
           kind: '"main" | "support" (solid vs dashed)',
-          step: 'optional number from the source. Put it on the first hop of that step only. Leave other hops unnumbered.',
-          label: 'string? (1-3 word verb/protocol)',
-          flow: 'string? (e.g. "api", "dns")',
+          label: 'string? (short action, condition or protocol, shown on the first hop)',
+          via: 'string[]? (named intermediaries for this interaction in arrow order, one connector per hop)',
           zones:
-            'optional exact sequence of direct boundary IDs or null, one parent/child transition at a time. Omit for the minimal sequence implied by membership.',
+            'Omit by default, even across boundaries. Never combine with via. Use only for required exceptional transit: exact direct scope ids or null, crossing one parent/child border at a time.',
           evidence:
-            'source text for deliberate transit or exit and re-entry, required for any non-minimal zones sequence',
+            'Omit unless zones requires an additional border crossing. Supply a verbatim quotation from the source for the exception. Review its meaning separately.',
+        },
+      ],
+      flows: [
+        {
+          step: 'positive integer? (source step shown once, on its first visible hop)',
+          sequence:
+            'nonempty string[] (only new relationship ids for this step; each id occurs in at most one flow, including shared prefixes; use flows: [] for unnumbered sources unless an ordered main path helps placement)',
         },
       ],
       key: [
         {
           kind: '"main" | "support"',
-          label: 'short meaning only. The compiler supplies the line sample and style name.',
+          label: 'short meaning; defaults are generated when both kinds appear',
         },
       ],
       notesTable: '{ title, headers: string[], rows: string[][] } (optional)',
     },
     example: {
-      title: 'Web API on AWS',
-      boundaries: [
-        {
-          id: 'aws',
-          label: 'AWS Cloud',
-          parent: null,
-          kind: 'cloud',
-          vendor: 'AWS',
-          icon: 'AWS Cloud',
-        },
-        {
-          id: 'vpc',
-          label: 'App VPC',
-          parent: 'aws',
-          kind: 'network',
-          vendor: 'AWS',
-          icon: 'VPC',
-        },
+      version: 2,
+      view: { title: 'Checkout payment' },
+      scopes: [
+        { id: 'vpc', kind: 'network', parent: null, label: 'Store VPC', vendor: 'AWS', icon: 'VPC' },
+        { id: 'private', kind: 'subnet', parent: 'vpc', label: 'Private subnets' },
+        { id: 'public', kind: 'subnet', parent: 'vpc', label: 'Public subnets' },
+        { id: 'eks', kind: 'cluster', parent: 'private', label: 'Amazon EKS', vendor: 'AWS', icon: 'EKS' },
       ],
-      nodes: [
-        {
-          id: 'api',
-          label: 'API Gateway',
-          boundary: 'aws',
-          vendor: 'AWS',
-          icon: 'API Gateway',
-          role: 'entry',
-        },
-        {
-          id: 'fn',
-          label: 'Lambda',
-          boundary: 'vpc',
-          vendor: 'AWS',
-          icon: 'Lambda',
-          role: 'service',
-        },
+      components: [
+        { id: 'checkout', label: 'Checkout', role: 'workload', inside: 'eks', icon: null },
+        { id: 'payments', label: 'Payments', role: 'workload', inside: 'eks', icon: null },
+        { id: 'nat', label: 'NAT Gateway', role: 'service', inside: 'public', vendor: 'AWS', icon: 'NAT Gateway' },
+        { id: 'stripe', label: 'Stripe', role: 'external', inside: null, outside: ['vpc'] },
       ],
-      edges: [
-        {
-          id: 'e1',
-          from: 'api',
-          to: 'fn',
-          kind: 'main',
-          step: 1,
-          label: 'invoke',
-        },
+      relationships: [
+        { id: 'request', from: 'checkout', to: 'payments', kind: 'main', label: 'request' },
+        { id: 'charge', from: 'payments', to: 'stripe', kind: 'main', label: 'charge', via: ['nat'] },
       ],
-      key: [],
+      flows: [{ step: 3, sequence: ['request', 'charge'] }],
     },
     commands: [
-      'node scripts/compile.mjs --validate spec.json --semantic',
-      'node scripts/compile.mjs spec.json diagram.drawio',
-      'node scripts/compile.mjs --verify spec.json diagram.drawio',
+      'node scripts/compile.mjs --validate spec.json --semantic --source scenario.md',
+      'node scripts/deliver.mjs spec.json diagram.drawio --source scenario.md',
+      'node scripts/compile.mjs --verify spec.json diagram.drawio --source scenario.md',
     ],
   };
 }
@@ -173,9 +154,39 @@ const BOUNDARY_KIND_RE = {
   account: /\b(account|subscription|group)\b/i,
   network: /\b(vpc|virtual networks?|subnet|networking|zone)\b/i,
 };
+const CLOUD_MARKERS = new Map([
+  ['AWS', 'AWS Cloud'],
+  ['Azure', 'Microsoft Azure'],
+  ['Google Cloud', 'Google Cloud'],
+]);
+const CLOUD_MARKER_TITLES = new Set(CLOUD_MARKERS.values());
 
 function isBoundaryEntry(entry) {
   return entry?.palette === 'aws4Groups' || BOUNDARY_ENTRY_TITLES.has(entry?.title);
+}
+
+function sameIdentityTitles(entries, query, vendor) {
+  return scoreTitleMatches(entries, query, { vendor, strictVendor: true })
+    .filter(({ exactNorm }) => exactNorm)
+    .slice(0, 3)
+    .map(({ title }) => title);
+}
+
+function strongServiceTitles(entries, label, vendor) {
+  if (!label || !vendor) return [];
+  const scored = scoreTitleMatches(entries, label, { vendor, strictVendor: true });
+  const best = scored[0];
+  const isStrongMatch =
+    best &&
+    (best.exactNorm ||
+      best.jaccard >= 0.5 ||
+      (best.queryCoverage >= 0.45 && best.titleCoverage >= 0.7 && (best.directOverlap >= 1.5 || best.overlap >= 2)));
+  return isStrongMatch ? scored.slice(0, 3).map(({ title }) => title) : [];
+}
+
+function defaultScopeIcon(kind, vendor) {
+  if (kind === 'account' && vendor === 'AWS') return 'AWS Account';
+  if (kind === 'cloud') return CLOUD_MARKERS.get(vendor);
 }
 
 function suggestBoundaryTitles(entries, query, { vendor = null, kind = null, label = null, limit = 3 } = {}) {
@@ -238,14 +249,8 @@ function suggestBoundaryTitles(entries, query, { vendor = null, kind = null, lab
 function resolveIdentities(spec, entries) {
   const resolveItem = (item, boundary) => {
     if (item.iconTitle) return item;
-    if (boundary && item.kind === 'account' && item.vendor === 'AWS' && !item.icon)
-      return { ...item, iconTitle: 'AWS Account' };
-    if (boundary && item.kind === 'cloud' && !item.icon) {
-      const title = new Map([
-        ['AWS', 'AWS Cloud'],
-        ['Azure', 'Microsoft Azure'],
-        ['Google Cloud', 'Google Cloud'],
-      ]).get(item.vendor);
+    if (boundary && !item.icon) {
+      const title = defaultScopeIcon(item.kind, item.vendor);
       if (title) return { ...item, iconTitle: title };
     }
     if (!item.icon || typeof item.icon !== 'string') return item;
@@ -272,8 +277,85 @@ function resolveIdentities(spec, entries) {
 }
 
 export function validateSpec(spec, entries, { semanticOnly = false, source } = {}) {
+  const { ok, errors, warnings } = prepareSpec(spec, entries, {
+    semanticOnly,
+    source,
+    requireVersion2: semanticOnly && source !== undefined,
+  });
+  return { ok, errors, warnings };
+}
+
+function freezeDrawingSpec(value) {
+  if (value && typeof value === 'object') {
+    for (const child of Object.values(value)) freezeDrawingSpec(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+function prepareSpec(spec, entries, { semanticOnly = false, source, requireVersion2 = false } = {}) {
+  try {
+    if (source !== undefined && typeof source !== 'string')
+      throw new SeedError('INVALID_SOURCE', 'Supply the source document as text.');
+    const version = spec?.version;
+    if (requireVersion2 && version !== 2)
+      throw new SeedError('INVALID_VERSION', 'Use seed version 2 for semantic validation with a source. See --schema.');
+    const flowErrors = [];
+    const drawing = normalizeSeed(spec, flowErrors);
+    const report = validateDrawingSpec(drawing, entries, { semanticOnly, source, version });
+    if (requireVersion2 && drawing.edges.length === 0)
+      report.errors.push({
+        code: 'EMPTY_RELATIONSHIPS',
+        message: 'Describe the source interactions in relationships.',
+      });
+    report.errors.push(...flowErrors);
+    if (version === 2 && source !== undefined && flowErrors.length === 0) {
+      const numbered = new Set(drawing.edges.filter((edge) => edge.step !== undefined).map((edge) => edge.step));
+      const stated = sourceSteps(source, { allowSingle: numbered.size > 0 });
+      const missing = stated.filter((step) => !numbered.has(step));
+      const extra = [...numbered].filter((step) => !stated.includes(step));
+      if (missing.length)
+        report.errors.push({ code: 'SOURCE_STEPS', message: `Add the source steps ${missing.join(', ')} to flows.` });
+      if (extra.length)
+        report.errors.push({
+          code: 'SOURCE_STEPS',
+          message: `Remove flow step numbers absent from the source (${extra.join(', ')}).`,
+        });
+    }
+    report.ok = report.errors.length === 0;
+    if (report.ok) report.spec = freezeDrawingSpec(structuredClone(report.spec));
+    return report;
+  } catch (error) {
+    if (!(error instanceof SeedError)) throw error;
+    return { ok: false, errors: [{ code: error.code, message: error.message }], warnings: [] };
+  }
+}
+
+const LEGACY_FIELDS = {
+  seed: ['title', 'boundaries', 'nodes', 'edges', 'key', 'notesTable'],
+  boundaries: ['id', 'label', 'parent', 'kind', 'level', 'vendor', 'icon', 'iconTitle'],
+  nodes: ['id', 'label', 'boundary', 'role', 'vendor', 'icon', 'iconTitle', 'cell'],
+  // Saved drafts may include the former flow annotation. V2 uses flows instead.
+  edges: ['id', 'from', 'to', 'kind', 'label', 'step', 'flow', 'zones', 'evidence'],
+  key: ['kind', 'label'],
+  notesTable: ['title', 'headers', 'rows'],
+};
+
+function validateDrawingSpec(spec, entries, { semanticOnly, source, version }) {
   const errors = [];
   const warnings = [];
+  const v2 = version === 2;
+  const scopeName = v2 ? 'scope' : 'boundary';
+  const scopeList = v2 ? 'scopes' : 'boundaries';
+  const componentName = v2 ? 'component' : 'node';
+  const componentList = v2 ? 'components' : 'nodes';
+  const relationshipName = v2 ? 'relationship' : 'edge';
+  const relationshipList = v2 ? 'relationships' : 'edges';
+  const insideField = v2 ? 'inside' : 'boundary';
+  const iconField = v2 ? 'icon' : 'iconTitle';
+  const scopeLabel = v2 ? 'Scope' : 'Boundary';
+  const componentLabel = v2 ? 'Component' : 'Node';
+  const relationshipLabel = v2 ? 'Relationship' : 'Edge';
 
   if (!spec || typeof spec !== 'object' || Array.isArray(spec)) {
     return {
@@ -328,6 +410,7 @@ export function validateSpec(spec, entries, { semanticOnly = false, source } = {
     }
   }
   if (errors.length) return { ok: false, errors, warnings };
+  const declaredVendors = new Map(v2 ? spec.boundaries.map(({ id, vendor }) => [id, vendor]) : []);
   spec = resolveIdentities(spec, entries);
   const checkText = (value, meta) => {
     if (typeof value !== 'string' || !value) return;
@@ -339,12 +422,12 @@ export function validateSpec(spec, entries, { semanticOnly = false, source } = {
         ...meta,
         symbol: m[0],
         text,
-        message: `Remove separator/arrow symbol "${m[0]}" in "${text}"; model nested boundaries as boundaries[] and relationships as edges[].`,
+        message: `Remove separator/arrow symbol "${m[0]}" in "${text}". Use ${scopeList}[] for nesting and ${relationshipList}[] for interactions.`,
       });
     }
   };
 
-  checkText(spec.title, { field: 'title' });
+  checkText(spec.title, { field: v2 ? 'view.title' : 'title' });
 
   const boundaries = Array.isArray(spec.boundaries) ? spec.boundaries : [];
   const nodes = Array.isArray(spec.nodes) ? spec.nodes : [];
@@ -353,9 +436,9 @@ export function validateSpec(spec, entries, { semanticOnly = false, source } = {
   if (!nodes.length)
     errors.push({ code: 'EMPTY_NODES', message: 'Provide at least one node in the top-level nodes array.' });
 
-  for (const b of boundaries) checkText(b?.label, { field: 'boundaries[].label', id: b?.id || null });
-  for (const n of nodes) checkText(n?.label, { field: 'nodes[].label', id: n?.id || null });
-  for (const e of edges) checkText(e?.label, { field: 'edges[].label', id: e?.id || null });
+  for (const b of boundaries) checkText(b?.label, { field: `${scopeList}[].label`, id: b?.id || null });
+  for (const n of nodes) checkText(n?.label, { field: `${componentList}[].label`, id: n?.id || null });
+  for (const e of edges) checkText(e?.label, { field: `${relationshipList}[].label`, id: e?.id || null });
   for (let idx = 0; idx < keyItems.length; idx += 1) {
     checkText(keyItems[idx]?.label, { field: `key[${idx}].label` });
   }
@@ -379,6 +462,51 @@ export function validateSpec(spec, entries, { semanticOnly = false, source } = {
   }
 
   const legacy = !semanticOnly && nodes.some((node) => Object.hasOwn(node, 'cell'));
+  const geometryFields = [
+    'x',
+    'y',
+    'w',
+    'h',
+    'width',
+    'height',
+    'cell',
+    'row',
+    'column',
+    'points',
+    'waypoints',
+    'ports',
+    'port',
+    'sourcePort',
+    'targetPort',
+    'style',
+    'geometry',
+    'layout',
+    'exitX',
+    'entryX',
+    'exitY',
+    'entryY',
+  ];
+  if (version === undefined) {
+    for (const [name, items] of Object.entries({
+      seed: [spec],
+      boundaries,
+      nodes,
+      edges,
+      key: keyItems,
+      notesTable: spec.notesTable ? [spec.notesTable] : [],
+    })) {
+      for (const item of items) {
+        for (const field of Object.keys(item)) {
+          if (LEGACY_FIELDS[name].includes(field) || (!legacy && geometryFields.includes(field))) continue;
+          errors.push({
+            code: 'UNKNOWN_FIELD',
+            field,
+            message: `Unsupported field ${name}.${field} in an unversioned seed.`,
+          });
+        }
+      }
+    }
+  }
   if (!legacy) {
     const reserved = new Set([
       '0',
@@ -396,30 +524,7 @@ export function validateSpec(spec, entries, { semanticOnly = false, source } = {
           id: item.id,
           message: 'Choose a different id for ' + item.id + '. This one is used by the drawing.',
         });
-      const geometry = [
-        'x',
-        'y',
-        'w',
-        'h',
-        'width',
-        'height',
-        'cell',
-        'row',
-        'column',
-        'points',
-        'waypoints',
-        'ports',
-        'port',
-        'sourcePort',
-        'targetPort',
-        'style',
-        'geometry',
-        'layout',
-        'exitX',
-        'entryX',
-        'exitY',
-        'entryY',
-      ].find((field) => field in item);
+      const geometry = geometryFields.find((field) => field in item);
       if (geometry)
         errors.push({
           code: 'SEED_GEOMETRY',
@@ -432,7 +537,7 @@ export function validateSpec(spec, entries, { semanticOnly = false, source } = {
         errors.push({
           code: 'INVALID_SCOPE_KIND',
           id: b.id,
-          message: 'Use a supported boundary kind for ' + b.id + '. Services and other leaves belong in nodes.',
+          message: `Use a supported ${scopeName} kind for ${b.id}. Services and other leaves belong in ${componentList}.`,
         });
     }
     for (const n of nodes) {
@@ -447,7 +552,7 @@ export function validateSpec(spec, entries, { semanticOnly = false, source } = {
         errors.push({
           code: 'MISSING_MEMBERSHIP',
           id: n.id,
-          message: 'Set boundary to the immediate parent or null for ' + n.id + '.',
+          message: `Set ${insideField} to the immediate parent or null for ${n.id}.`,
         });
     }
     for (const e of edges) {
@@ -459,10 +564,6 @@ export function validateSpec(spec, entries, { semanticOnly = false, source } = {
         errors.push({ code: 'INVALID_STEP', id: e.id, message: 'Use a positive integer step on ' + e.id + '.' });
     }
     const kinds = new Set(edges.map((e) => e.kind));
-    if (source) {
-      const numbered = edges.filter((e) => e.step != null).map((e) => e.step);
-      for (const message of compareSteps(source, new Set(numbered))) warnings.push({ code: 'SOURCE_STEPS', message });
-    }
     if (keyItems.some((k) => !['main', 'support'].includes(k.kind) || !k.label?.trim()))
       errors.push({ code: 'INVALID_KEY', message: 'Give each key row a kind (main or support) and a meaning.' });
     if (kinds.size > 1 && [...kinds].some((kind) => !keyItems.some((k) => k.kind === kind && k.label)))
@@ -470,6 +571,17 @@ export function validateSpec(spec, entries, { semanticOnly = false, source } = {
   }
   const boundaryIds = new Set();
   const boundaryMap = new Map();
+  const inheritedVendor = (scopeId) => {
+    const seen = new Set();
+    let cur = boundaryMap.get(scopeId);
+    while (cur && !seen.has(cur.id)) {
+      if (cur.vendor) return cur.vendor;
+      seen.add(cur.id);
+      cur = boundaryMap.get(cur.parent);
+    }
+    return null;
+  };
+
   for (const b of boundaries) {
     if (!b?.id) {
       errors.push({ code: 'MISSING_ID', kind: 'boundary', message: 'Boundary is missing an id.' });
@@ -519,7 +631,7 @@ export function validateSpec(spec, entries, { semanticOnly = false, source } = {
         code: 'DANGLING_BOUNDARY_PARENT',
         id: b.id,
         parent: b.parent,
-        message: `Boundary "${b.id}" references missing parent "${b.parent}".`,
+        message: `${scopeLabel} "${b.id}" references missing parent "${b.parent}".`,
       });
     }
     if (b.parent && boundaryMap.has(b.parent)) {
@@ -530,7 +642,7 @@ export function validateSpec(spec, entries, { semanticOnly = false, source } = {
           errors.push({
             code: 'BOUNDARY_CYCLE',
             id: b.id,
-            message: `Boundary "${b.id}" has a parent cycle through "${cur.id}".`,
+            message: `${scopeLabel} "${b.id}" has a parent cycle through "${cur.id}".`,
           });
           break;
         }
@@ -539,69 +651,75 @@ export function validateSpec(spec, entries, { semanticOnly = false, source } = {
       }
     }
     const isBoundaryKind = ['cloud', 'account', 'network'].includes(b.kind);
+    const scopeVendor = declaredVendors.get(b.id) ?? inheritedVendor(b.parent) ?? b.vendor;
+    if (v2 && b.icon && b.kind === 'region' && scopeVendor?.toLowerCase() === 'azure') {
+      errors.push({
+        code: 'AZURE_REGION_ICON',
+        id: b.id,
+        message: `Omit icon on Azure region "${b.id}" to draw a text-only scope.`,
+      });
+      continue;
+    }
+    const preferred = defaultScopeIcon(b.kind, scopeVendor);
+    const suggestScopeIcon = (query) => {
+      if (v2) {
+        if (preferred && findBestEntry(entries, scopeVendor, preferred, true)) return [preferred];
+        return sameIdentityTitles(entries.filter(isBoundaryEntry), query, scopeVendor);
+      }
+      return suggestBoundaryTitles(entries, query, { vendor: b.vendor, kind: b.kind, label: b.label });
+    };
     if (b.iconTitle) {
       const hit = findBestEntry(entries, b.vendor, b.iconTitle, true);
       const bp = hit ? boundaryPlacement(hit) : null;
-      if (!hit || !bp) {
+      if (v2 && b.kind !== 'cloud' && CLOUD_MARKER_TITLES.has(b.iconTitle)) {
         errors.push({
-          code: 'UNKNOWN_ICON_TITLE',
-          kind: 'boundary',
+          code: 'CLOUD_MARKER_ON_SCOPE',
+          id: b.id,
+          message: `Use icon "${b.iconTitle}" only on the cloud scope. Give "${b.id}" its own scope identity.`,
+        });
+      } else if (v2 && b.kind === 'cloud' && preferred && b.iconTitle !== preferred) {
+        errors.push({
+          code: 'WRONG_CLOUD_MARKER',
+          id: b.id,
+          message: `Use icon "${preferred}" on cloud scope "${b.id}".`,
+        });
+      } else if (!hit || !bp) {
+        errors.push({
+          code: v2 ? 'UNKNOWN_ICON' : 'UNKNOWN_ICON_TITLE',
+          kind: scopeName,
           id: b.id,
           vendor: b.vendor || null,
-          iconTitle: b.iconTitle,
-          did_you_mean: suggestBoundaryTitles(entries, b.iconTitle, {
-            vendor: b.vendor || null,
-            kind: b.kind || null,
-            label: b.label || null,
-            limit: 3,
-          }),
-          message: `Unknown iconTitle "${b.iconTitle}" on boundary "${b.id}"${b.vendor ? ` (vendor: ${b.vendor})` : ''}.`,
+          [iconField]: b.iconTitle,
+          did_you_mean: suggestScopeIcon(b.iconTitle),
+          message: `Unknown ${iconField} "${b.iconTitle}" on ${scopeName} "${b.id}"${b.vendor ? ` (vendor: ${b.vendor})` : ''}.`,
         });
       } else if (isBoundaryKind && !isBoundaryEntry(hit)) {
         warnings.push({
-          code: 'NON_BOUNDARY_ICON_TITLE',
-          kind: 'boundary',
+          code: v2 ? 'WRONG_SCOPE_ICON' : 'NON_BOUNDARY_ICON_TITLE',
+          kind: scopeName,
           id: b.id,
           vendor: b.vendor || null,
-          iconTitle: b.iconTitle,
-          did_you_mean: suggestBoundaryTitles(entries, b.iconTitle, {
-            vendor: b.vendor || null,
-            kind: b.kind || null,
-            label: b.label || null,
-            limit: 3,
-          }),
-          message: `iconTitle "${b.iconTitle}" on ${b.kind} boundary "${b.id}" is a service icon rather than a boundary entry.`,
+          [iconField]: b.iconTitle,
+          did_you_mean: suggestScopeIcon(b.iconTitle),
+          message: `${b.kind} ${scopeName} "${b.id}" uses service ${iconField} "${b.iconTitle}". Choose a ${scopeName} icon via find-icon.mjs --boundary.`,
         });
       }
-    } else if (b.vendor && isBoundaryKind) {
+    } else if ((b.vendor && isBoundaryKind) || (v2 && b.icon)) {
       warnings.push({
-        code: 'MISSING_BOUNDARY_ICON_TITLE',
-        kind: 'boundary',
+        code: v2 ? 'UNRESOLVED_SCOPE_ICON' : 'MISSING_BOUNDARY_ICON_TITLE',
+        kind: scopeName,
         id: b.id,
-        vendor: b.vendor,
-        boundaryKind: b.kind,
-        did_you_mean: suggestBoundaryTitles(entries, b.label || b.kind, {
-          vendor: b.vendor,
-          kind: b.kind,
-          label: b.label || null,
-          limit: 3,
-        }),
-        message: `Boundary "${b.id}" (${b.vendor} ${b.kind}) is missing iconTitle; look up an exact boundary iconTitle via find-icon.mjs --boundary.`,
+        vendor: b.vendor || null,
+        [v2 ? 'scopeKind' : 'boundaryKind']: b.kind,
+        ...(v2 && b.icon ? { icon: b.icon } : {}),
+        did_you_mean: suggestScopeIcon(b.icon || b.label || b.kind),
+        message:
+          v2 && b.icon && !isBoundaryKind
+            ? `Scope "${b.id}" has no usable match for icon "${b.icon}". Look up the same scope via find-icon.mjs --boundary or omit icon for a text-only scope.`
+            : `${scopeLabel} "${b.id}" needs a usable ${iconField}. Look up an exact ${scopeName} icon via find-icon.mjs --boundary.`,
       });
     }
   }
-
-  const effectiveVendor = (node) => {
-    if (node.vendor) return node.vendor;
-    const seen = new Set();
-    let cur = node.boundary ? boundaryMap.get(node.boundary) : null;
-    while (cur && !seen.has(cur.id)) {
-      if (cur.vendor) return cur.vendor;
-      seen.add(cur.id);
-      cur = cur.parent ? boundaryMap.get(cur.parent) : null;
-    }
-    return null;
-  };
 
   const isInsideDeploymentBoundary = (boundaryId) => {
     const seen = new Set();
@@ -619,28 +737,28 @@ export function validateSpec(spec, entries, { semanticOnly = false, source } = {
       errors.push({
         code: 'DANGLING_NODE_BOUNDARY',
         id: n.id,
-        boundary: n.boundary,
-        message: `Node "${n.id}" references missing boundary "${n.boundary}".`,
+        [insideField]: n.boundary,
+        message: `${componentLabel} "${n.id}" references missing ${scopeName} "${n.boundary}".`,
       });
     }
     if (n.label && ACTOR_NODE_RE.test(n.label) && n.boundary && isInsideDeploymentBoundary(n.boundary)) {
       warnings.push({
-        code: 'ACTOR_INSIDE_BOUNDARY',
+        code: v2 ? 'ACTOR_INSIDE_SCOPE' : 'ACTOR_INSIDE_BOUNDARY',
         id: n.id,
         label: n.label,
-        boundary: n.boundary,
-        message: `Actor/person node "${n.id}" ("${n.label}") is placed inside deployment boundary "${n.boundary}". Keep people outside cloud/deployment boundaries (set boundary: null).`,
+        [insideField]: n.boundary,
+        message: `Actor/person ${componentName} "${n.id}" ("${n.label}") is placed inside deployment ${scopeName} "${n.boundary}". Set ${insideField} to null for people outside deployment scopes.`,
       });
     }
     if (n.label && FLATTENED_BOUNDARY_RE.test(n.label)) {
       const bnd = n.boundary ? boundaryMap.get(n.boundary) : null;
       if (!bnd || (!bnd.parent && bnd.kind === 'cloud')) {
         warnings.push({
-          code: 'FLATTENED_BOUNDARY',
+          code: v2 ? 'FLATTENED_SCOPE' : 'FLATTENED_BOUNDARY',
           id: n.id,
-          boundary: n.boundary || null,
+          [insideField]: n.boundary || null,
           label: n.label,
-          message: `Node "${n.id}" embeds a boundary name in its caption; model VPC/VNet/Account/Region as a nested boundary in boundaries[] instead.`,
+          message: `${componentLabel} "${n.id}" embeds a ${scopeName} name in its caption. Model VPC/VNet/Account/Region as a nested ${scopeName} in ${scopeList}[].`,
         });
       }
     }
@@ -654,15 +772,15 @@ export function validateSpec(spec, entries, { semanticOnly = false, source } = {
         .filter((e) => (e.from === n.id || e.to === n.id) && typeof e.label === 'string' && verbRe.test(e.label))
         .map((e) => e.id);
       warnings.push({
-        code: 'REDUNDANT_VERB_IN_NODE',
+        code: v2 ? 'REDUNDANT_VERB_IN_COMPONENT' : 'REDUNDANT_VERB_IN_NODE',
         id: n.id,
         verb,
         label: n.label,
-        ...(matchingEdges.length ? { edges: matchingEdges } : {}),
-        message: `Node "${n.id}" starts with a verb ("${verb}"). Node labels must be resource/component nouns; keep verbs on edges only.`,
+        ...(matchingEdges.length ? { [relationshipList]: matchingEdges } : {}),
+        message: `${componentLabel} "${n.id}" starts with a verb ("${verb}"). Use resource nouns on ${componentList} and verbs on ${relationshipList}.`,
       });
     }
-    const effVendor = effectiveVendor(n);
+    const effVendor = n.vendor || inheritedVendor(n.boundary);
     const host = boundaryMap.get(n.boundary);
     if (
       !legacy &&
@@ -685,35 +803,42 @@ export function validateSpec(spec, entries, { semanticOnly = false, source } = {
       const hit = findBestEntry(entries, n.vendor, n.iconTitle, false);
       if (!hit) {
         errors.push({
-          code: 'UNKNOWN_ICON_TITLE',
-          kind: 'node',
+          code: v2 ? 'UNKNOWN_ICON' : 'UNKNOWN_ICON_TITLE',
+          kind: componentName,
           id: n.id,
           vendor: n.vendor || null,
-          iconTitle: n.iconTitle,
+          [iconField]: n.iconTitle,
           did_you_mean: suggestTitles(entries, n.iconTitle, { vendor: n.vendor || effVendor || null, limit: 3 }),
-          message: `Unknown iconTitle "${n.iconTitle}" on node "${n.id}"${n.vendor ? ` (vendor: ${n.vendor})` : ''}.`,
+          message: `Unknown ${iconField} "${n.iconTitle}" on ${componentName} "${n.id}"${n.vendor ? ` (vendor: ${n.vendor})` : ''}.`,
         });
       }
+    } else if (v2 && n.icon) {
+      const didYouMean = sameIdentityTitles(entries, n.icon, effVendor).filter(
+        (title) => title.toLowerCase() !== n.icon.toLowerCase(),
+      );
+      const [captionHit] = batchResolveIcons(entries, [n.label], { vendor: effVendor });
+      if (captionHit.match && !didYouMean.includes(captionHit.match.title)) didYouMean.unshift(captionHit.match.title);
+      const canOmit = strongServiceTitles(entries, n.label, effVendor).length === 0;
+      warnings.push({
+        code: 'UNRESOLVED_COMPONENT_ICON',
+        kind: componentName,
+        id: n.id,
+        icon: n.icon,
+        vendor: effVendor,
+        did_you_mean: didYouMean.slice(0, 3),
+        message: `Component "${n.id}" has no usable match for icon "${n.icon}". Confirm the same service via find-icon.mjs${canOmit ? ' or omit icon for a plain box' : ''}.`,
+      });
     } else if (n.label && effVendor && !(n.role === 'workload' && n.icon === null && !n.vendor)) {
-      const scored = scoreTitleMatches(entries, n.label, { vendor: effVendor, strictVendor: true });
-      const best = scored[0];
-      const isStrongMatch =
-        best &&
-        (best.exactNorm ||
-          best.jaccard >= 0.5 ||
-          (best.queryCoverage >= 0.45 &&
-            best.titleCoverage >= 0.7 &&
-            (best.directOverlap >= 1.5 || best.overlap >= 2)));
-      if (isStrongMatch) {
-        const didYouMean = scored.slice(0, 3).map((x) => x.title);
+      const didYouMean = strongServiceTitles(entries, n.label, effVendor);
+      if (didYouMean.length) {
         warnings.push({
           code: 'MISSING_SERVICE_ICON',
-          kind: 'node',
+          kind: componentName,
           id: n.id,
           vendor: effVendor,
           label: n.label,
           did_you_mean: didYouMean,
-          message: `Node "${n.id}" ("${n.label}") has no iconTitle and falls back to a plain box, but matches ${effVendor} service icon(s): ${didYouMean.join(', ')}.`,
+          message: `${componentLabel} "${n.id}" ("${n.label}") uses a plain box. Check ${effVendor} service icons for ${iconField}, including ${didYouMean.join(', ')}.`,
         });
       }
     }
@@ -726,7 +851,7 @@ export function validateSpec(spec, entries, { semanticOnly = false, source } = {
         code: 'DANGLING_EDGE_FROM',
         id: e.id,
         from: e.from || null,
-        message: `Edge "${e.id}" references missing source "${e.from}".`,
+        message: `${relationshipLabel} "${e.id}" references missing source "${e.from}".`,
       });
     }
     if (!e.to || !allEntityIds.has(e.to)) {
@@ -734,7 +859,7 @@ export function validateSpec(spec, entries, { semanticOnly = false, source } = {
         code: 'DANGLING_EDGE_TO',
         id: e.id,
         to: e.to || null,
-        message: `Edge "${e.id}" references missing target "${e.to}".`,
+        message: `${relationshipLabel} "${e.id}" references missing target "${e.to}".`,
       });
     }
     if (e.label && PULL_LABEL_RE.test(e.label)) {
@@ -744,28 +869,37 @@ export function validateSpec(spec, entries, { semanticOnly = false, source } = {
         if (STORE_NODE_RE.test(targetText)) {
           warnings.push({
             code: 'BACKWARDS_STORE_READER_ARROW',
-            edge: e.id,
+            [relationshipName]: e.id,
             from: e.from,
             to: e.to,
             label: e.label,
-            message: `Edge "${e.id}" ("${e.label}") points INTO store/config node "${e.to}". Per references/relationships.md, arrows for queue/secret/repo/config reads should point FROM the store TO its reader.`,
+            message: `${relationshipLabel} "${e.id}" ("${e.label}") points into store/config ${componentName} "${e.to}". Point reads from the store to its reader. See references/relationships.md.`,
           });
         }
       }
     }
   }
 
+  if (!v2 && source !== undefined) {
+    const numbered = new Set(edges.filter((e) => e.step != null).map((e) => e.step));
+    for (const message of compareSteps(source, numbered)) warnings.push({ code: 'SOURCE_STEPS', message });
+  }
   const zones = zoneModel({ nodes, boundaries });
   for (const edge of edges) {
-    const message = zones.validate(edge);
+    const message = zones.validate(edge, { source, requireSource: version === 2 });
     if (message) errors.push({ code: 'INVALID_ZONE_PATH', id: edge.id, message: edge.id + ': ' + message });
   }
   if (!legacy) {
     const occupied = new Set(nodes.flatMap((n) => zones.ancestry(n.boundary)));
     for (const { id } of boundaries) {
-      if (!occupied.has(id)) errors.push({ code: 'EMPTY_BOUNDARY', id, message: 'Boundary ' + id + ' holds no node.' });
+      if (!occupied.has(id))
+        errors.push({
+          code: v2 ? 'EMPTY_SCOPE' : 'EMPTY_BOUNDARY',
+          id,
+          message: `${scopeLabel} "${id}" holds no ${componentName}.`,
+        });
     }
-    return { ok: errors.length === 0, errors, warnings };
+    return { ok: errors.length === 0, errors, warnings, spec };
   }
 
   // Older saved specifications use a complete grid. Do not silently mix formats.
@@ -851,7 +985,7 @@ export function validateSpec(spec, entries, { semanticOnly = false, source } = {
         });
     }
 
-  return { ok: errors.length === 0, errors, warnings };
+  return { ok: errors.length === 0, errors, warnings, spec };
 }
 
 function buildXml(spec, layout, tables, edges, g) {
@@ -982,6 +1116,19 @@ function loadEntries() {
   return { entries: iconEntries(catalog, vendorIcons).filter((e) => e.usable), vendorIcons };
 }
 
+function connectorMentions(ids) {
+  // Match IDs in the checker’s connector and connector-label diagnostics.
+  // An ID can contain punctuation or spaces and may prefix another ID.
+  const names = [...ids]
+    .sort((a, b) => b.length - a.length)
+    .map((id) => RegExp.escape(id))
+    .join('|');
+  if (!names) return () => [];
+  const pair = new RegExp(`^Connectors (${names}) and (${names})(?=[ .,:]|$)`);
+  const single = new RegExp(`(?:^| )(?:Connector |connector (?:label )?)(${names})(?=[ .,:]|$)`, 'g');
+  return (issue) => pair.exec(issue)?.slice(1) ?? [...issue.matchAll(single)].map((match) => match[1]);
+}
+
 function compilePlacement(spec, g, { entries, vendorIcons }, verify, first) {
   const strict = Boolean(verify);
   const spacing = strict ? makeGrid(Math.min(4, g.size)) : g;
@@ -997,13 +1144,13 @@ function compilePlacement(spec, g, { entries, vendorIcons }, verify, first) {
   const tables = layoutTables(spec, layout, hierarchy.hasBorderNetworkSibling, g);
   const edges = routeEdges(spec, layout, tables, g, { strict, first });
   adjustTablesAndPageAfterRouting(tables, edges, layout, g, strict);
+  const byId = new Map(edges.map((edge) => [edge.id, edge]));
   const rawXml = buildXml(spec, layout, tables, edges, g);
   const result = finalize(rawXml, vendorIcons);
   if (!strict) return result;
   const declared = new Map((spec.edges ?? []).filter((e) => e.zones).map((e) => [e.id, e.zones]));
   const report = checkLayout(result.xml, declared);
   const properties = verify(result.xml);
-  report.errors.push(...properties.errors);
   const feedback = new Map();
   const critical = new Set();
   const add = (id, weight) => feedback.set(id, (feedback.get(id) ?? 0) + weight);
@@ -1014,6 +1161,18 @@ function compilePlacement(spec, g, { entries, vendorIcons }, verify, first) {
     }
   }
   let wire = 0;
+  const principal = new Set((spec.primaryPaths ?? []).flat());
+  for (const [a, b] of flowJoins(spec)) {
+    const incoming = byId.get(a.id).route;
+    const outgoing = byId.get(b.id).route;
+    const [p, q, r, s] = [incoming.at(-2), incoming.at(-1), outgoing[0], outgoing[1]];
+    const dx1 = q.x - p.x;
+    const dy1 = q.y - p.y;
+    const dx2 = s.x - r.x;
+    const dy2 = s.y - r.y;
+    if (dx1 * dy2 === dy1 * dx2 && dx1 * dx2 + dy1 * dy2 > 0) continue;
+    wire += 20;
+  }
   for (const edge of edges) {
     const bends = edge.route.length - 2;
     const length = edge.route
@@ -1024,21 +1183,32 @@ function compilePlacement(spec, g, { entries, vendorIcons }, verify, first) {
     const detour = length - Math.abs(end.x - start.x) - Math.abs(end.y - start.y);
     if (detour > 160 || bends > 3) critical.add(edge.id);
     if (bends > 1 || length > 450) add(edge.id, 0.25 * bends + length / 1000 + detour / 400);
-    wire += 6 * bends + length / 45 + Math.max(0, detour - 64) * 0.65;
+    wire += (principal.has(edge.id) ? 18 : 6) * bends + length / 45 + Math.max(0, detour - 64) * 0.65;
   }
   const width = tables.pageWidth - 32;
-  const issues = report.checks.filter((c) => !c.startsWith('Connectors ') && !c.startsWith('Page '));
+  const issues = report.checks.filter(
+    (c) => (!c.startsWith('Connectors ') || /share a .*segment/.test(c)) && !c.startsWith('Page '),
+  );
   const collisions = issues.filter((c) => /overlap|cover|runs through|outline of|sits on a bend|passes over/.test(c));
+  const mentions = connectorMentions(byId.keys());
   for (const issue of [...issues, ...report.errors]) {
-    const words = issue.split(/\s+/).map((w) => w.replace(/[.,:]$/, ''));
-    for (const edge of edges) {
-      if (!words.includes(edge.id)) continue;
-      add(edge.id, 1);
-      if (collisions.includes(issue) || report.errors.includes(issue)) critical.add(edge.id);
+    for (const id of new Set(mentions(issue))) {
+      add(id, 1);
+      if (collisions.includes(issue) || report.errors.includes(issue)) critical.add(id);
     }
   }
+  for (const { id, other } of properties.violations) {
+    for (const mentioned of new Set([id, other])) {
+      if (!byId.has(mentioned)) continue;
+      add(mentioned, 1);
+      critical.add(mentioned);
+    }
+  }
+  report.errors.push(...properties.errors);
+  // A crossing can read as a connection. A bend only changes the shape
+  // of a route, so prefer a bounded detour that keeps relationships distinct.
   const score =
-    report.crossings.length * 360 +
+    report.crossings.length * 900 +
     issues.length * 85 +
     collisions.length * 950 +
     Math.max(0, tables.pageHeight - width) * 0.4 +
@@ -1054,13 +1224,13 @@ function compilePlacement(spec, g, { entries, vendorIcons }, verify, first) {
   };
 }
 
-export function compileSpine(spec, { grid = SPACING.grid, inspect } = {}) {
+export function compileSpine(spec, { grid = SPACING.grid, inspect, source } = {}) {
   const g = makeGrid(grid);
   const assets = loadEntries();
-  const report = validateSpec(spec, assets.entries, { semanticOnly: Boolean(inspect) });
+  const report = prepareSpec(spec, assets.entries, { semanticOnly: Boolean(inspect), source });
   if (!report.ok) throw new Error(report.errors.map((e) => e.message).join('\n'));
-  const semantic = resolveIdentities(spec, assets.entries);
-  if (spec.nodes.some((n) => n.cell)) return compilePlacement(semantic, g, assets, false);
+  const semantic = report.spec;
+  if (semantic.nodes.some((n) => n.cell)) return compilePlacement(semantic, g, assets, false);
   const verify = diagramProperties(semantic, assets);
   // Only the source audit uses evidence. The generator receives no source
   // prose, reference image, comparison score or expected geometry.
@@ -1080,15 +1250,15 @@ export function compileSpine(spec, { grid = SPACING.grid, inspect } = {}) {
   return best;
 }
 
-export function verifyDiagram(spec, xml, render) {
+export function verifyDiagram(spec, xml, render, { source } = {}) {
   const assets = loadEntries();
-  const report = validateSpec(spec, assets.entries, { semanticOnly: true });
+  const report = prepareSpec(spec, assets.entries, { semanticOnly: true, source });
   if (!report.ok) return { ok: false, errors: report.errors.map((e) => e.message) };
-  return diagramProperties(resolveIdentities(spec, assets.entries), assets)(xml, render);
+  return diagramProperties(report.spec, assets)(xml, render);
 }
 
 const USAGE =
-  'Usage:\n  node scripts/compile.mjs --schema\n  node scripts/compile.mjs --validate <spec.json> [--semantic] [--source source.md]\n  node scripts/compile.mjs --verify <spec.json> <diagram.drawio> [diagram.render.json]\n  node scripts/compile.mjs <spec.json> <out.drawio> [--grid <N>]';
+  'Usage:\n  node scripts/compile.mjs --schema\n  node scripts/compile.mjs --validate <spec.json> [--semantic] [--source source.md]\n  node scripts/compile.mjs --verify <spec.json> <diagram.drawio> [diagram.render.json] [--source source.md]\n  node scripts/compile.mjs <spec.json> <out.drawio> [--grid <N>] [--source source.md]';
 
 function parseCliArgs(argv) {
   const positional = [];
@@ -1150,6 +1320,7 @@ function main(argv) {
       JSON.parse(readFileSync(resolve(specPath), 'utf8')),
       readFileSync(resolve(outPath), 'utf8'),
       render || (metrics && existsSync(metrics)) ? JSON.parse(readFileSync(resolve(metrics), 'utf8')) : undefined,
+      { source },
     );
     console.log(JSON.stringify(report, null, 2));
     if (!report.ok) process.exitCode = 1;
@@ -1174,12 +1345,12 @@ function main(argv) {
   if (!specPath || !outPath) throw new Error(USAGE);
   const t0 = performance.now();
   const spec = JSON.parse(readFileSync(resolve(specPath), 'utf8'));
-  const report = validateSpec(spec, loadEntries().entries, { semanticOnly });
+  const report = validateSpec(spec, loadEntries().entries, { semanticOnly, source });
   if (!report.ok) {
     console.log(JSON.stringify(report, null, 2));
     throw new Error(`Spec has ${report.errors.length} error(s); fix them, then compile again.`);
   }
-  const { xml, count, attempts = 1 } = compileSpine(spec, { grid });
+  const { xml, count, attempts = 1 } = compileSpine(spec, { grid, source });
   writeFileSync(resolve(outPath), xml, 'utf8');
   const ms = Math.round(performance.now() - t0);
   console.log(

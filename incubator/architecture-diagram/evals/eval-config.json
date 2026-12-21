@@ -15,5 +15,5 @@
       "max_tokens": 8192
     }
   },
-  "notes": "GLM generated a coordinate-free seed on its first attempt. Nemotron VL completed an independent PNG review and three claim checks on 2026-12-18. Review quality separately from endpoint availability."
+  "notes": "Generation and judge settings are configured separately; endpoint availability and review quality require verification for each run."
 }

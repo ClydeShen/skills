@@ -9,7 +9,7 @@ import {
   verifyDiagram,
 } from '../candidate/architecture-diagram/scripts/compile.mjs';
 import { absolute, inside, overlaps, readDiagram } from '../candidate/architecture-diagram/scripts/diagram.mjs';
-import { iconEntries, loadVendorIcons } from '../candidate/architecture-diagram/scripts/icons.mjs';
+import { iconEntries, loadVendorIcons, sha256 } from '../candidate/architecture-diagram/scripts/icons.mjs';
 import { placeAndRoute } from '../candidate/architecture-diagram/scripts/place.mjs';
 import { edgeRoute } from '../candidate/architecture-diagram/scripts/routes.mjs';
 import { RouteConflict, routeZones, zoneModel } from '../candidate/architecture-diagram/scripts/zones.mjs';
@@ -28,6 +28,21 @@ function seed() {
     boundaries: [boundary('platform', null), boundary('west', 'platform'), boundary('east', 'platform')],
     nodes: [node('client', null), node('api', 'west'), node('data', 'west'), node('service', 'east')],
     edges: [link('client', 'api'), link('api', 'service'), link('api', 'data')],
+  };
+}
+
+function legacyWebApi() {
+  return {
+    title: 'Web API on AWS',
+    boundaries: [
+      { id: 'aws', label: 'AWS Cloud', kind: 'cloud', parent: null, vendor: 'AWS', icon: 'AWS Cloud' },
+      { id: 'vpc', label: 'App VPC', kind: 'network', parent: 'aws', vendor: 'AWS', icon: 'VPC' },
+    ],
+    nodes: [
+      { id: 'api', label: 'API Gateway', boundary: 'aws', vendor: 'AWS', icon: 'API Gateway', role: 'entry' },
+      { id: 'fn', label: 'Lambda', boundary: 'vpc', vendor: 'AWS', icon: 'Lambda', role: 'service' },
+    ],
+    edges: [{ id: 'e1', from: 'api', to: 'fn', kind: 'main', step: 1, label: 'invoke' }],
   };
 }
 
@@ -224,7 +239,7 @@ test('invalid seeds fail before placement, including scope cycles and ambiguous 
 });
 
 test('final properties reject missing, extra, hidden, reversed, retyped or relabelled content', () => {
-  const spec = getSchemaDoc().example;
+  const spec = legacyWebApi();
   const { xml, properties } = compileSpine(spec);
   assert.deepEqual(verifyDiagram(spec, xml), properties);
   const changedCell = (id, change) => xml.replace(new RegExp('<mxCell id="' + id + '"[^>]+>'), change);
@@ -250,7 +265,7 @@ test('final properties reject missing, extra, hidden, reversed, retyped or relab
 });
 
 test('native corner marks survive logical grouping, including after a second verification', () => {
-  const spec = getSchemaDoc().example;
+  const spec = legacyWebApi();
   Object.assign(spec.boundaries[1], { kind: 'logical', icon: 'Region', label: 'Region' });
   const { xml } = compileSpine(spec);
   assert.match(xml, /grIcon=mxgraph.aws4.group_region/);
@@ -276,27 +291,61 @@ test('viewer geometry can contradict a correct editable model', () => {
       points: cell.edge && edgeRoute(cell, boxes),
     };
   });
-  assert.equal(verifyDiagram(spec, xml, { metrics }).ok, true);
+  assert.equal(verifyDiagram(spec, xml, { metrics, input_sha256: sha256(xml) }).ok, true);
+  assert.equal(verifyDiagram(spec, xml, { metrics }).ok, false);
   assert.equal(verifyDiagram(spec, xml, { metrics, input_sha256: 'stale' }).ok, false);
+  const clientText = metrics.find((m) => m.id === 'client').text;
+  metrics.find((m) => m.id === 'client').text = { ...metrics.find((m) => m.id === 'api').text, w: 5, h: 5 };
+  assert.match(
+    verifyDiagram(spec, xml, { metrics, input_sha256: sha256(xml) }).errors.join(' '),
+    /rendered text overlaps/,
+  );
+  metrics.find((m) => m.id === 'client').text = clientText;
   metrics.find((m) => m.id === 'client').bounds = boxes.get('api');
   metrics.find((m) => m.id === 'api-data').points = [
     { x: 0, y: 0 },
     { x: 30, y: 0 },
   ];
-  const { errors } = verifyDiagram(spec, xml, { metrics });
+  const { errors } = verifyDiagram(spec, xml, { metrics, input_sha256: sha256(xml) });
   assert.ok(errors.some((e) => e.includes('client: render must be outside west')));
   assert.ok(errors.some((e) => e.includes('api-data: render expected zones')));
 });
 
+test('hidden layers and collapsed ancestors hide otherwise visible cells', () => {
+  const spec = seed();
+  const { xml } = compileSpine(spec);
+  const hiddenLayer = xml.replace('<mxCell id="1" parent="0"', '<mxCell id="1" visible="0" parent="0"');
+  assert.match(verifyDiagram(spec, hiddenLayer).errors.join(' '), /hidden by ancestor/);
+  const collapsed = xml.replace(/(<mxCell id="west")/, '$1 collapsed="1"');
+  assert.match(verifyDiagram(spec, collapsed).errors.join(' '), /hidden by ancestor west/);
+  const transparentAncestor = xml.replace(/(<mxCell id="west"[^>]*style=")/, '$1opacity=0.0;');
+  assert.match(verifyDiagram(spec, transparentAncestor).errors.join(' '), /hidden by ancestor west/);
+});
+
+test('saved drawings reject invisible captions and plain component bodies', () => {
+  const spec = seed();
+  const { xml } = compileSpine(spec);
+  const changeStyle = (addition) => xml.replace(/(<mxCell id="api"[^>]*style="[^"]*)"/, '$1' + addition + '"');
+  for (const style of ['fontSize=0;', 'fontColor=none;', 'fontColor=transparent;', 'textOpacity=0.0;']) {
+    assert.match(verifyDiagram(spec, changeStyle(style)).errors.join(' '), /api: hidden content/);
+  }
+  assert.match(
+    verifyDiagram(spec, changeStyle('fillOpacity=0;strokeOpacity=0;')).errors.join(' '),
+    /api: hidden plain component/,
+  );
+  // A transparent fill with an outline remains a visible fallback.
+  assert.equal(verifyDiagram(spec, changeStyle('fillOpacity=0;')).ok, true);
+});
+
 test('only saved grids accept cell coordinates, and the source check catches invented numbering', () => {
-  const spec = getSchemaDoc().example;
+  const spec = legacyWebApi();
   spec.nodes.forEach((n, i) => {
     n.cell = [i, 0];
   });
   assert.equal(validateSpec(spec, entries).ok, true);
   const report = validateSpec(spec, entries, { semanticOnly: true });
   assert.ok(report.errors.some((e) => e.code === 'SEED_GEOMETRY'));
-  const semantic = getSchemaDoc().example;
+  const semantic = legacyWebApi();
   semantic.edges[0].step = 9;
   const checked = validateSpec(semantic, entries, { source: '1. Call\n2. Return' });
   assert.deepEqual(
@@ -335,5 +384,28 @@ test('placement retries a failed net, uses physical scores and cannot silently d
         throw new Error('bug');
       }),
     /bug/,
+  );
+});
+
+test('crossing feedback lets each connector claim the track first', () => {
+  const spec = seed();
+  const crossed = spec.edges.slice(0, 2).map(({ id }) => id);
+  const feedback = new Map(crossed.map((id) => [id, 1.5]));
+  const orders = [];
+  const result = placeAndRoute(spec, (_, first) => {
+    orders.push(first);
+    const clean = first[0] === crossed[1];
+    return {
+      clean,
+      score: clean ? 0 : 1,
+      feedback,
+      critical: new Set(crossed),
+      report: { errors: [], crossings: clean ? [] : [{ edges: crossed }] },
+    };
+  });
+  assert.ok(result.clean);
+  assert.deepEqual(
+    orders.filter((first) => first.length),
+    crossed.map((id) => [id]),
   );
 });

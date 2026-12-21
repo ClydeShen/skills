@@ -13,6 +13,39 @@ function randomSequence(seed) {
   };
 }
 
+function moveRank(pos, axis, from, to) {
+  const low = Math.min(from, to);
+  const high = Math.max(from, to);
+  const step = Math.sign(from - to);
+  for (let i = axis; i < pos.length; i += 2) {
+    if (pos[i] === from) pos[i] = to;
+    else if (pos[i] >= low && pos[i] <= high) pos[i] += step;
+  }
+}
+
+export function flowJoins(spec) {
+  const edges = spec.edges ?? [];
+  const byId = new Map(edges.map((edge) => [edge.id, edge]));
+  const joins = new Map();
+  const include = (a, b) => {
+    if (a && b && a.to === b.from && a.id !== b.id) joins.set(JSON.stringify([a.id, b.id]), [a, b]);
+  };
+  for (const path of spec.primaryPaths ?? []) {
+    for (let i = 1; i < path.length; i++) include(byId.get(path[i - 1]), byId.get(path[i]));
+  }
+  // Consecutive numbered relationships also express order when their
+  // endpoints meet, even when each step is a separate flow entry.
+  const byStep = Map.groupBy(
+    edges.filter((e) => Number.isInteger(e.step)),
+    (e) => e.step,
+  );
+  for (const [step, current] of byStep) {
+    const next = byStep.get(step + 1);
+    if (current.length === 1 && next?.length === 1) include(current[0], next[0]);
+  }
+  return [...joins.values()];
+}
+
 function placementGraph(spec) {
   const nodes = spec.nodes;
   const count = nodes.length;
@@ -46,6 +79,7 @@ function placementGraph(spec) {
     pressure: 0,
     gap: Math.max(e.kind === 'support' ? 80 : 24, (e.label?.length ?? 0) * 7 + (e.step ? 34 : 20)),
   }));
+  const turns = flowJoins(spec).map(([a, b]) => [ids.get(a.from), ids.get(a.to), ids.get(b.to)]);
   const degree = new Int32Array(root);
   for (const { a, b, main } of links)
     if (main) {
@@ -105,6 +139,7 @@ function placementGraph(spec) {
   const limit = Math.min(7, Math.ceil(Math.sqrt(count * 1.8)));
   const margins = Array.from({ length: count }, () => ({ l: 0, r: 0, t: 0, b: 0, gap: 0 }));
   const half = nodes.map((n) => (n.iconTitle ? Math.min(60, Math.max(36, (n.label?.length ?? 0) * 3.8)) : 56));
+  let profile = 0;
   const ancestors = nodes.map((_, i) => {
     const chain = [];
     for (let j = parents[i]; j !== root; j = parents[j]) chain.push(j);
@@ -150,8 +185,8 @@ function placementGraph(spec) {
     for (let i = 0; i < w; i++) width += margins[i].l + margins[i].r + margins[i].gap;
     for (let i = 0; i < h; i++) height += margins[i].t + margins[i].b + 24;
     return (
-      Math.max(0, width - SPACING.maxPageWidth + 28) * 1.3 +
-      Math.max(0, height - width) * 0.23 +
+      Math.max(0, width - SPACING.maxPageWidth + 28) * (profile === 2 ? 5 : 1.3) +
+      Math.max(0, height - width) * (profile === 2 ? 1 : 0.23) +
       Math.abs(height - width * 0.8) * 0.07 +
       (height + width) * 0.04
     );
@@ -161,6 +196,15 @@ function placementGraph(spec) {
     const w = boxes[root].r + 1,
       h = boxes[root].b + 1;
     let cost = pageCost(w, h) + 90 * Math.max(0, w - limit) ** 2 + w * h;
+    for (const [a, b, c] of profile ? turns : []) {
+      const x = (i) => boxes[i].l + boxes[i].r;
+      const y = (i) => boxes[i].t + boxes[i].b;
+      const dx1 = x(b) - x(a),
+        dy1 = y(b) - y(a);
+      const dx2 = x(c) - x(b),
+        dy2 = y(c) - y(b);
+      if (dx1 * dy2 !== dy1 * dx2 || dx1 * dx2 + dy1 * dy2 <= 0) cost += 20;
+    }
     for (const i of groups) {
       const b = boxes[i];
       cost += ((b.r - b.l + 1) * (b.b - b.t + 1) - members[i].length) * 0.8;
@@ -306,10 +350,7 @@ function placementGraph(spec) {
         const from = current[group[0] * 2 + axis],
           to = current[2 * Math.floor(rand() * count) + axis];
         if (from === to) continue;
-        for (let c = axis; c < next.length; c += 2) {
-          if (next[c] === from) next[c] = to;
-          else if (next[c] >= Math.min(from, to) && next[c] <= Math.max(from, to)) next[c] += Math.sign(from - to);
-        }
+        moveRank(next, axis, from, to);
       } else {
         const anchor = 2 * pick(group);
         let dx = 0,
@@ -361,19 +402,23 @@ function placementGraph(spec) {
       const key = candidate.join(',');
       if (seen.has(key) || tried.has(key)) return;
       tried.add(key);
-      proposals.push({ pos: candidate, cost, item });
+      proposals.push({ pos: candidate, cost, item, profile });
     };
-    const affected = new Set();
+    const affected = new Map();
     for (const link of links) {
       link.pressure = feedback.get(link.id) ?? 0;
       if (!link.pressure || (critical?.size && !critical.has(link.id))) continue;
-      for (const end of [link.a, link.b])
-        for (let item = end; item !== root; item = parents[item])
-          if (children[parents[item]].length > 1) affected.add(item);
+      for (const end of [link.a, link.b]) {
+        let weight = link.pressure;
+        for (let item = end; item !== root; item = parents[item]) {
+          if (children[parents[item]].length > 1) affected.set(item, (affected.get(item) ?? 0) + weight);
+          weight *= 0.4;
+        }
+      }
     }
     const w = Math.max(...pos.filter((_, i) => !(i % 2)));
     const h = Math.max(...pos.filter((_, i) => i % 2));
-    for (const item of affected) {
+    for (const item of affected.keys()) {
       const anchor = members[item][0] * 2;
       for (const peer of children[parents[item]]) {
         if (item === peer) continue;
@@ -401,9 +446,22 @@ function placementGraph(spec) {
           visit(next, item);
         }
       }
+      // Keep tracks that already share a rank aligned while moving them
+      // together out of a congested channel.
+      if (critical?.size) {
+        for (const axis of [0, 1]) {
+          const from = pos[anchor + axis];
+          for (let to = 0; to <= (axis ? h : w); to++) {
+            if (from === to) continue;
+            const next = pos.slice();
+            moveRank(next, axis, from, to);
+            visit(next, item);
+          }
+        }
+      }
     }
     // Diversify the first round so a single hub cannot use every route trial.
-    proposals.sort((a, b) => a.cost - b.cost);
+    proposals.sort((a, b) => (affected.get(b.item) ?? 0) - (affected.get(a.item) ?? 0) || a.cost - b.cost);
     const first = new Set();
     for (const proposal of proposals) {
       proposal.repeat = first.has(proposal.item);
@@ -411,47 +469,71 @@ function placementGraph(spec) {
     }
     return proposals.sort((a, b) => Number(a.repeat) - Number(b.repeat));
   }
-  return { initial, search, alternatives, limit };
+  return { initial, search, alternatives, limit, setProfile: (value) => (profile = value) };
 }
 
 export function placeAndRoute(spec, evaluate, confirm) {
-  const { initial, search, alternatives, limit } = placementGraph(spec);
+  const { initial, search, alternatives, limit, setProfile } = placementGraph(spec);
   const count = spec.nodes.length;
   const seen = new Set();
   const failed = new Map();
   const candidates = [];
   const budget = Math.min(24000, count * 800);
   const starts = count < 4 ? 2 : count < 20 ? 14 : 24;
-  for (let i = 0; i < starts; i++) candidates.push(search(initial(1 + ((i + 1) % limit)), 42 + 7919 * i, null, budget));
-  candidates.sort((a, b) => a.cost - b.cost);
+  // Keep candidates optimized for compact connections, flow continuity,
+  // and page shape. Compare only routed results across these objectives.
+  const groups = [[], [], []];
+  for (let i = 0; i < starts; i++) {
+    const start = initial(1 + ((i + 1) % limit));
+    setProfile(0);
+    groups[0].push({ ...search(start, 42 + 7919 * i, null, budget), profile: 0 });
+    const profile = 1 + (i % 2);
+    setProfile(profile);
+    groups[profile].push({ ...search(start, 42 + 7919 * i, null, budget), profile });
+  }
+  for (const group of groups) group.sort((a, b) => a.cost - b.cost);
+  for (let i = 0; i < starts / 2; i++) {
+    for (const candidate of [groups[0][2 * i], groups[1][i], groups[0][2 * i + 1], groups[2][i]])
+      if (candidate) candidates.push(candidate);
+  }
+  setProfile(2);
 
   let best,
     conflict,
-    routed = 0;
+    routed = 0,
+    routeFailures = 0;
+  // Large cases spend more on each full scene route. Keep enough trials
+  // for all three placement profiles and reserve the rest for feedback.
+  const routeLimit = Math.max(24, Math.ceil(1150 / Math.max(1, spec.edges?.length ?? 0)));
   const finalists = [];
   const rejected = new Set();
   const retries = [];
   const compare = (a, b) => (a.report?.errors.length ?? 0) - (b.report?.errors.length ?? 0) || a.score - b.score;
-  const attempt = ({ pos }, first = []) => {
+  const limitReached = () => best && !best.report?.errors.length && routed + routeFailures >= routeLimit;
+  const attempt = ({ pos, profile = 2 }, first = []) => {
+    if (!retries.length && limitReached()) return;
     const key = pos.join(',') + (first.length ? ':' + JSON.stringify(first) : '');
     if (seen.has(key)) return;
     seen.add(key);
     const nodes = spec.nodes.map((n, i) => ({ ...n, cell: [pos[i * 2], pos[i * 2 + 1]] }));
     try {
-      const result = { ...evaluate({ ...spec, nodes }, first), pos };
+      const result = { ...evaluate({ ...spec, nodes }, first), pos, profile };
       if (rejected.has(result.xml)) return;
       routed++;
       if (!best || compare(result, best) < 0) best = result;
       finalists.push(result);
     } catch (error) {
       if (!(error instanceof PlacementConflict)) throw error;
-      if (error.edge) failed.set(error.edge, 3);
+      if (error.edge) {
+        routeFailures++;
+        failed.set(error.edge, 3);
+      }
       if (error.edge || !conflict) conflict = error;
     }
   };
   for (const candidate of candidates) {
     attempt(candidate);
-    if (best?.clean || routed >= (count < 20 ? 8 : 14)) break;
+    if ((best?.clean && routed >= 3) || routed >= (count < 20 ? 12 : 14)) break;
   }
   // If all candidates failed, guide new global moves with the blocked nets.
   // A column of scopes also provides a narrow alternative to a wide rank.
@@ -467,10 +549,12 @@ export function placeAndRoute(spec, evaluate, confirm) {
   // Real routed crossings, bends and detours change the net weights and
   // therefore the next placement. Explore a second arrangement as well so
   // the first winner cannot trap the entire search in a local minimum.
-  const leaders = finalists.sort(compare).slice(0, 2);
-  for (let i = 0; i < (count < 20 ? 5 : 9) && !best.clean; i++) {
-    const start = i < 5 ? best : (leaders[1] ?? best);
-    attempt(search(start.pos, 991 + 3571 * i, start.feedback, Math.ceil(budget / 2)));
+  const second = finalists.sort(compare).find((candidate) => candidate.profile !== best.profile);
+  for (let i = 0; i < (count < 20 ? 5 : 7) && (!best.clean || (count >= 5 && i < 1)); i++) {
+    const start = i % 3 === 2 ? (second ?? best) : best;
+    const profile = i % 3 === 2 ? start.profile : 2;
+    setProfile(profile);
+    attempt({ ...search(start.pos, 991 + 3571 * i, start.feedback, Math.ceil(budget / 2)), profile });
   }
   // Re-route the competing connections in both orders. This can move a
   // third edge or change ports even when a single rip-up could not help.
@@ -478,18 +562,31 @@ export function placeAndRoute(spec, evaluate, confirm) {
     const first = [...(best.critical ?? [])];
     if (!first.length) return;
     const winner = best;
-    attempt(winner, first);
-    if (first.length > 1 && !best.clean) attempt(winner, first.reverse());
+    const pairs = winner.report?.crossings ?? [];
+    if (pairs.length) {
+      // Try routing one member of each crossing before the unrestricted
+      // connectors. Reversing the precedence gives the other members a turn.
+      for (const side of [0, 1]) {
+        if (best.clean) break;
+        attempt(winner, [...new Set(pairs.map(({ edges }) => edges[side]))]);
+      }
+    } else {
+      attempt(winner, first);
+      if (first.length > 1 && !best.clean) attempt(winner, first.reverse());
+    }
   }
-  reorder();
-  for (let i = 0; i < 3 && !best.clean && best.feedback.size; i++) {
+  if (!best.report?.crossings.length) reorder();
+  for (let i = 0; i < 3 && !best.clean && best.feedback.size && !limitReached(); i++) {
     const prior = best;
-    for (const proposal of alternatives(best.pos, best.feedback, seen, best.critical).slice(0, count < 20 ? 5 : 8)) {
+    const crossingIds = new Set(best.report?.crossings.flatMap(({ edges }) => edges));
+    const focus = crossingIds.size ? crossingIds : best.critical;
+    setProfile(best.profile);
+    for (const proposal of alternatives(best.pos, best.feedback, seen, focus).slice(0, count < 20 ? 5 : 8)) {
       attempt(proposal);
       if (best.clean) break;
     }
+    if (!best.clean) reorder();
     if (best === prior) break;
-    reorder();
   }
   // A viewer can wrap text or route a port differently from the XML
   // reconstruction. Only render finalists, and use a counterexample to

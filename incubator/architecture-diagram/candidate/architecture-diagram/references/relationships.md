@@ -6,7 +6,7 @@ Prefer **position & nesting → connectors → shape**; ensure greyscale readabi
 
 | Relationship                 | Draw                                            | Label only            |
 | ---------------------------- | ----------------------------------------------- | --------------------- |
-| Contains, deployed in        | Real `boundaries[]` nesting; no edge            | —                     |
+| Contains, deployed in        | Real `scopes[]` nesting; no edge                | —                     |
 | Tier / peers / trust         | Lanes, alignment, or named boundary             | Boundary name         |
 | Fan-out, fan-in / async      | Topic/queue/bus (`in` → hub → `out`)            | Hub name              |
 | Parallel branches / decision | Branch edges / `rhombus` exits                  | Exit condition        |
@@ -27,10 +27,10 @@ Prefer **position & nesting → connectors → shape**; ensure greyscale readabi
 | Data       | Cache in front of DB           | App connects to each; omit cache→DB line unless stated                                |
 | Data       | Replication, standby, backup   | Dashed edge between same icons in own boundaries; dashed to backup store              |
 | Events     | Queue, topic, stream, schedule | Producer → intermediary → consumer                                                    |
-| Identity   | Auth, tokens, key vault        | Ordered edges naming token once; dashed `store -> reader` from vault/identity         |
+| Identity   | Auth, tokens, key vault        | Ordered edges naming token once; dashed `resource -> reader` for secret pulls         |
 | Security   | Many-to-many firewall rules    | `notesTable` of allowances when topology would be unreadable                          |
 | Operations | Monitoring, logging, CI/CD     | Shared band/boundary (no per-resource spam); separate view or control lane            |
-| Resilience | Failover, disaster recovery    | Second boundary holding full standby stack + one dashed edge                          |
+| Resilience | Failover, disaster recovery    | Standby boundary with a same-stack node, actual differences and failover paths        |
 
 ## Uncertain relationships
 

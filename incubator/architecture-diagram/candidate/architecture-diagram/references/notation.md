@@ -7,7 +7,7 @@ Keep one visual vocabulary across all pages; omit C4 type tags from canvas.
 - Resolve via `find-icon.mjs` (`--batch` for services, `--boundary --batch` for boundaries). Keep official colours; never crop, stretch, recolour, or borrow icons; use plain-box fallback if none fits.
 - Separate named endpoints/resources (inbound/outbound); attach rulesets to resources/`notesTable`, not hop boxes.
 - Keep node captions nouns-only (no edge verbs: `forward`, `route`, `query`, `inspect`); add role/type only to disambiguate.
-- **Repeated & standby**: draw identical repeated stacks once (`×3: dev, test, prod`; `Standby: same stack`); split only when differences matter. Never draw a lonely single-DB standby box without its active counterpart and boundary context. Show fleets with stacked icons.
+- **Repeated & standby**: represent repeated stacks once; use a standby same-stack component with `role: "workload"`, `icon: null` and no vendor, plus components for actual differences. Never draw a lonely single-DB standby box without its active counterpart and boundary context. Show fleets with stacked icons.
 - Keep people and external systems outside deployment boundaries. Never imply unstated security/subnet properties via lock icons or styles. Nesting: [cloud-conventions.md](./cloud-conventions.md).
 
 ## Visual hierarchy
@@ -19,7 +19,7 @@ Keep one visual vocabulary across all pages; omit C4 type tags from canvas.
 ## Connectors
 
 - `compile.mjs` enforces orthogonal `#334155` `1.5px` strokes and single filled `block` arrowheads. Never use dotted lines, double-headed arrows (use two edges), or non-block ends.
-- **Directionality**: calls → callee; reads/pulls/polls/syncs from a store (queue, topic, secret, config, repo, registry) → reader (`store -> reader`; label `reads`/`pulls`/`polls` if ambiguous); writes → store.
+- **Directionality**: calls and queries → callee or database; message, secret, config and repository pulls → reader (`resource -> reader`); writes → store.
 - **Two line kinds**: **Solid** (`main`) = requests, data, ingestion, tunnels; **Dashed** (`support`) = DNS, deployment, management, telemetry, secrets, replication. Split ([composition.md](./composition.md#split-the-view)) before a 3rd kind.
 
 ## Key
@@ -28,7 +28,7 @@ Required when ≥2 line/end kinds appear (`compile.mjs` places the `Key` in a fr
 
 ## Step numbers
 
-Use the original step numbers on their corresponding interactions in `spec.json`. For a multi-hop step, number its first new interaction and preserve every subsequent hop. The compiler uses them as labels, independently of placement. Note source discrepancies in `agent-report.md`.
+Use the original step numbers on their corresponding interactions in `spec.json`. For a multi-hop step, number its first new interaction, not an earlier entry chain, and preserve every subsequent hop. The compiler uses them as labels, independently of placement. Note source discrepancies in `agent-report.md`.
 
 ## Labels, forbidden symbols & unconfirmed claims
 

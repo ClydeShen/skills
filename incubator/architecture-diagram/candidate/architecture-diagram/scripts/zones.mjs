@@ -24,20 +24,37 @@ export function zoneModel(spec) {
     const common = start.find((id) => end.includes(id));
     return [...start.slice(0, start.indexOf(common)), common, ...end.slice(0, end.indexOf(common)).reverse()];
   }
-  function validate(edge) {
+  function validate(edge, { source, requireSource = false } = {}) {
     const path = edge.zones;
     if (path === undefined) return null;
     const direct = directPath(edge);
     if (!Array.isArray(path) || !path.length || path[0] !== direct[0] || path.at(-1) !== direct.at(-1))
-      return 'Start and end in the direct scopes of the endpoints. The default path is ' + JSON.stringify(direct) + '.';
+      return (
+        'Omit zones for the default path ' +
+        JSON.stringify(direct) +
+        '. An exception must start and end in the direct scopes of the endpoints.'
+      );
     for (const [i, id] of path.entries()) {
       if (id !== null && !parent.has(id)) return 'Unknown zone ' + JSON.stringify(id) + '.';
       const prev = path[i - 1];
       if (i && (id === prev || (parent.get(id) !== prev && parent.get(prev) !== id)))
-        return 'Each transition must cross exactly one parent/child border. Check ' + JSON.stringify([prev, id]) + '.';
+        return (
+          'Omit zones for ordinary transit. Each exceptional transition must cross exactly one parent/child border. Check ' +
+          JSON.stringify([prev, id]) +
+          '.'
+        );
     }
-    if (!samePath(path, direct) && !edge.evidence?.trim())
-      return 'Give source evidence for an additional border crossing. Use separate edges for named gateways.';
+    if (samePath(path, direct)) {
+      if (requireSource && edge.evidence) return 'Evidence is only needed for an additional border crossing.';
+    } else {
+      const evidence = edge.evidence?.trim();
+      if (!evidence)
+        return 'Omit zones for ordinary transit or give source evidence for the additional border crossing.';
+      if (requireSource && source === undefined)
+        return 'Supply the source document to verify evidence for this crossing.';
+      if (source !== undefined && !source.includes(evidence))
+        return 'The route evidence must appear verbatim in the supplied source.';
+    }
     return null;
   }
   return { parent, ancestry, directPath, validate };

@@ -4,14 +4,14 @@ import { readDiagram } from './diagram.mjs';
 
 // A source orders steps with a top-level numbered list ("1. ...") or inline markers ("(1) ...").
 // Nested list items refine a step and are not steps of their own.
-export function sourceSteps(text) {
+export function sourceSteps(text, { allowSingle = false } = {}) {
   const steps = new Set();
   for (const line of text.split(/\r?\n/)) {
     const listed = line.match(/^(\d+)[.)]\s+\S/);
     if (listed) steps.add(Number(listed[1]));
     for (const [, n] of line.matchAll(/\((\d+)\)\s/g)) steps.add(Number(n));
   }
-  return steps.size >= 2 ? [...steps].sort((a, b) => a - b) : [];
+  return allowSingle || steps.size >= 2 ? [...steps].sort((a, b) => a - b) : [];
 }
 
 const lines = (value = '') =>

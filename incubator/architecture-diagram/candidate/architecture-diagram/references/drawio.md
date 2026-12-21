@@ -12,7 +12,7 @@ node scripts/find-icon.mjs --boundary --batch "AWS Cloud,VPC,Subnet"
 ```
 
 - **Third-party notices**: check [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md). Keep required attribution on every displayed page; for **Jenkins**, show visible Jenkins-project credit and license links on each page displaying the mark, or use a plain labelled box if a standalone PNG cannot retain credit.
-- **Exact match & fallback**: batch lookup resolves known provider aliases to canonical titles. Use `match.vendor` for `vendor` and `match.title` for `icon`. Verify any suggestion before using it; never borrow an icon from another provider or a related service.
+- **Exact match & fallback**: batch lookup resolves known provider aliases to canonical titles. Use `match.vendor` for `vendor` and the human-readable `match.title` for `icon`, never an internal catalog key. Verify any suggestion before using it; never borrow an icon from another provider or a related service.
 - **Placement & embedding**: `compile.mjs` handles `72×72` / `40h` sizing, `labelWidth`, and `finalize.mjs` embedding automatically.
 
 ## Multi-page links
