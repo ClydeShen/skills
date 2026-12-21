@@ -39,7 +39,7 @@ function check(spec) {
   const { result, seen } = place(spec);
   assert.ok(seen.length > 0);
   for (const cells of seen) assertProgress(spec, cells);
-  const cells = spec.nodes.map((n, i) => [result.pos[2 * i], result.pos[2 * i + 1]]);
+  const cells = spec.nodes.map((_, i) => [result.pos[2 * i], result.pos[2 * i + 1]]);
   assertProgress(spec, cells);
   // Deterministic.
   assert.deepEqual(place(spec).seen, seen);

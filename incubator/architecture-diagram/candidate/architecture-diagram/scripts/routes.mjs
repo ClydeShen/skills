@@ -86,11 +86,14 @@ export function edgeLabelBox(edge, route) {
   return { x, y, w: size.w + 4, h: size.h + 2 };
 }
 
-export const crosses = ([p, q], b) =>
-  overlaps(
-    { x: Math.min(p.x, q.x), y: Math.min(p.y, q.y), w: Math.abs(p.x - q.x) || 1, h: Math.abs(p.y - q.y) || 1 },
-    b,
-  );
+// Whether overlaps() holds for the box of a segment, at least 1px thick. The router calls this millions of times.
+export function crosses(segment, b) {
+  const p = segment[0],
+    q = segment[1];
+  const x = Math.min(p.x, q.x),
+    y = Math.min(p.y, q.y);
+  return x < b.x + b.w && b.x < x + (Math.abs(p.x - q.x) || 1) && y < b.y + b.h && b.y < y + (Math.abs(p.y - q.y) || 1);
+}
 
 export const sideOf = (x, y) =>
   Number(x) === 0 ? 'left' : Number(x) === 1 ? 'right' : Number(y) === 0 ? 'top' : 'bottom';

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MessageChannel, receiveMessageOnPort, Worker } from 'node:worker_threads';
 import { upstreamVersion } from './catalog.mjs';
 import { compactRanks, layoutCells, measureDemand } from './cell-layout.mjs';
 import { checkLayout } from './check-layout.mjs';
@@ -14,7 +15,6 @@ import {
   suggestTitles,
   tokenizeNormalized,
 } from './find-icon.mjs';
-import { growAndRoute } from './grow.mjs';
 import { boundaryPlacement, iconEntries, loadVendorIcons } from './icons.mjs';
 import {
   adjustTablesAndPageAfterRouting,
@@ -30,6 +30,7 @@ import { flowJoins, placeAndRoute } from './place.mjs';
 import { count, flush, init, span } from './profile.mjs';
 import { diagramProperties } from './properties.mjs';
 import { formatPair, resolveIcon } from './resolve-icon.mjs';
+import { bendCount } from './routes.mjs';
 import { normalizeSeed, SeedError } from './seed.mjs';
 import { PlacementConflict, zoneModel } from './zones.mjs';
 
@@ -1196,7 +1197,7 @@ function connectorMentions(ids) {
   return (issue) => pair.exec(issue)?.slice(1) ?? [...issue.matchAll(single)].map((match) => match[1]);
 }
 
-function compilePlacement(spec, g, assets, verify, first, probe = false) {
+function compilePlacement(spec, g, assets, verify, first, demandPass = true) {
   const strict = Boolean(verify);
   // Spacing is decided before routing, so the first pass only knows node extents. In strict mode the routes it
   // produces are measured (tracks per rank gap and boundary wall) and the grid is compacted again with that
@@ -1204,7 +1205,7 @@ function compilePlacement(spec, g, assets, verify, first, probe = false) {
   // (the score already charges crossings, issues, bends and detours).
   count('evaluate');
   const one = placeOnce(spec, g, assets, verify, first, null);
-  if (!strict || probe) return one.result;
+  if (!strict || !demandPass) return one.result;
   const { demand } = one;
   if (![...demand.cols.values(), ...demand.rows.values()].some((d) => d.tracks || d.label) && !demand.walls.size)
     return one.result;
@@ -1261,6 +1262,7 @@ function placeOnceTimed(spec, g, { entries, vendorIcons }, verify, first, channe
     }
   }
   let wire = 0;
+  let turns = 0;
   const principal = new Set((spec.primaryPaths ?? []).flat());
   for (const [a, b] of flowJoins(spec)) {
     const incoming = byId.get(a.id).route;
@@ -1275,6 +1277,7 @@ function placeOnceTimed(spec, g, { entries, vendorIcons }, verify, first, channe
   }
   for (const edge of edges) {
     const bends = edge.route.length - 2;
+    turns += bendCount(edge.route);
     const length = edge.route
       .slice(1)
       .reduce((sum, p, i) => sum + Math.hypot(p.x - edge.route[i].x, p.y - edge.route[i].y), 0);
@@ -1318,6 +1321,7 @@ function placeOnceTimed(spec, g, { entries, vendorIcons }, verify, first, channe
     result: {
       ...result,
       score,
+      bends: turns,
       feedback,
       critical,
       properties,
@@ -1327,38 +1331,105 @@ function placeOnceTimed(spec, g, { entries, vendorIcons }, verify, first, channe
   };
 }
 
-// Partial layouts have no complete property set to verify; growth only reads their routed score.
-const PROBE_VERIFY = () => ({ ok: true, errors: [], violations: [] });
+// No single setting wins on every diagram, so each one is laid out in full and the results compete.
+// demandPass widens the gaps that routing filled; demandCost spreads the traffic already during placement.
+export const LAYOUT_SETTINGS = [
+  { name: 'spaced', demandPass: true, demandCost: false },
+  { name: 'tight', demandPass: false, demandCost: false },
+  { name: 'spread', demandPass: true, demandCost: true },
+];
+// Owner rankings follow the number of bends; a crossing weighs a few bends, not the 50 or more of the search score.
+const CROSSING_BENDS = 2.5;
+// Drawings one delivery may render before it gives up.
+const MAX_RENDERS = 4;
+// Safety limit for a crashed or runaway worker; a normal layout ends far below it.
+const SETTING_TIMEOUT_MS = 120_000;
+
+export const compareLayouts = (a, b) =>
+  a.report.errors.length - b.report.errors.length ||
+  a.bends + CROSSING_BENDS * a.report.crossings.length - (b.bends + CROSSING_BENDS * b.report.crossings.length) ||
+  a.score - b.score;
+
+export function layoutSetting(input, { demandPass, demandCost }, { grid = SPACING.grid, assets, confirm } = {}) {
+  const g = makeGrid(grid);
+  const loaded = assets ?? loadEntries();
+  const verify = diagramProperties(input, loaded);
+  const evaluate = (candidate, first) => compilePlacement(candidate, g, loaded, verify, first, demandPass);
+  return placeAndRoute(input, evaluate, confirm, { demandCost });
+}
+
+// Lay out every setting at once: the first on this thread, the others on workers. compileSpine is synchronous, so
+// the workers answer through ports that are read after Atomics.wait.
+function layoutSettings(input, grid, assets) {
+  const done = new Int32Array(new SharedArrayBuffer(4));
+  const runs = LAYOUT_SETTINGS.slice(1).map((setting) => {
+    const { port1, port2 } = new MessageChannel();
+    const worker = new Worker(new URL('./layout-worker.mjs', import.meta.url), {
+      workerData: { input, setting, grid, port: port2, done },
+      transferList: [port2],
+    });
+    worker.unref();
+    return { setting, port: port1, worker };
+  });
+  const results = [];
+  let failure;
+  try {
+    results.push({ ...layoutSetting(input, LAYOUT_SETTINGS[0], { grid, assets }), setting: LAYOUT_SETTINGS[0] });
+  } catch (error) {
+    failure = error;
+  }
+  span('settings.wait', () => {
+    const deadline = performance.now() + SETTING_TIMEOUT_MS;
+    for (let n = Atomics.load(done, 0); n < runs.length; n = Atomics.load(done, 0)) {
+      const left = deadline - performance.now();
+      if (left <= 0 || Atomics.wait(done, 0, n, left) === 'timed-out') break;
+    }
+  });
+  for (const { setting, port, worker } of runs) {
+    const answer = receiveMessageOnPort(port)?.message;
+    port.close();
+    if (!answer) worker.terminate();
+    if (answer?.result) results.push({ ...answer.result, setting });
+  }
+  if (!results.length) throw failure;
+  return results.sort(compareLayouts);
+}
 
 export function compileSpine(spec, { grid = SPACING.grid, inspect, source } = {}) {
-  const g = makeGrid(grid);
   const assets = loadEntries();
   const report = span('prepareSpec', () =>
     prepareSpec(spec, assets.entries, { semanticOnly: Boolean(inspect), source }),
   );
   if (!report.ok) throw new Error(report.errors.map((e) => e.message).join('\n'));
   const semantic = report.spec;
-  if (semantic.nodes.some((n) => n.cell)) return compilePlacement(semantic, g, assets, false);
-  const verify = diagramProperties(semantic, assets);
+  if (semantic.nodes.some((n) => n.cell)) return compilePlacement(semantic, makeGrid(grid), assets, false);
   // Only the source audit uses evidence. The generator receives no source
   // prose, reference image, comparison score or expected geometry.
   const input = { ...semantic, edges: (semantic.edges ?? []).map(({ evidence, ...edge }) => edge) };
-  const confirm =
-    inspect &&
-    ((xml) => {
+  const ranked = span('layoutSettings', () => layoutSettings(input, grid, assets));
+  if (ranked[0].report.errors.length) throw new Error(ranked[0].report.errors.join('\n'));
+  count(`settings.${ranked[0].setting.name}`);
+  if (!inspect) return ranked[0];
+  const verify = diagramProperties(semantic, assets);
+  // Settings can agree on a drawing, and the repair search starts from a refused one: render each drawing once.
+  const answers = new Map();
+  let last;
+  const confirm = (xml) => {
+    if (!answers.has(xml)) {
+      if (answers.size >= MAX_RENDERS) return last;
       const observed = inspect(xml);
-      return span('confirm.verify', () => verify(observed.xml, observed.render));
-    });
-  const evaluate = (candidate, first) => compilePlacement(candidate, g, assets, verify, first);
-  // Experiment flag: route-first growth instead of annealing (see grow.mjs).
-  const best =
-    process.env.DIAGRAM_PLACER === 'grow'
-      ? growAndRoute(input, evaluate, confirm, (candidate, first) =>
-          compilePlacement(candidate, g, assets, PROBE_VERIFY, first, true),
-        )
-      : placeAndRoute(input, evaluate, confirm);
-  if (best.report.errors.length) throw new Error(best.report.errors.join('\n'));
-  return best;
+      last = span('confirm.verify', () => verify(observed.xml, observed.render));
+      answers.set(xml, last);
+    }
+    return answers.get(xml);
+  };
+  // Render only the chosen layout. When the viewer refuses it, try the next setting; when it refuses them all, the
+  // best setting searches again with the viewer's objections.
+  for (const result of ranked.filter((r) => !r.report.errors.length)) {
+    const properties = span('confirm', () => confirm(result.xml));
+    if (properties.ok) return { ...result, properties };
+  }
+  return { ...layoutSetting(input, ranked[0].setting, { grid, assets, confirm }), setting: ranked[0].setting };
 }
 
 export function verifyDiagram(spec, xml, render, { source } = {}) {

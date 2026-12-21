@@ -1878,15 +1878,17 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
   const paddedSolids = solidIcons.map((o) => ({ id: o.id, pad: padRect(o.box, 2), shrink: shrinkRect(o.box, 2) }));
 
   const hugCost = (p, q, box) => {
+    // Hot path: test the distance first and allocate nothing.
     const horizontal = Math.abs(p.y - q.y) < 0.5;
     if (!horizontal && Math.abs(p.x - q.x) >= 0.5) return 0;
-    const [at, lo, hi, s0, s1, e0, e1] = horizontal
-      ? [p.y, Math.min(p.x, q.x), Math.max(p.x, q.x), box.y, box.y + box.h, box.x, box.x + box.w]
-      : [p.x, Math.min(p.y, q.y), Math.max(p.y, q.y), box.x, box.x + box.w, box.y, box.y + box.h];
-    const shared = Math.min(hi, e1) - Math.max(lo, e0);
-    if (shared <= 2) return 0;
-    const gap = Math.min(Math.abs(at - s0), Math.abs(at - s1));
-    return gap > 4 && gap <= NUDGE.hug + 1 ? shared * 1.5 : 0;
+    const gap = horizontal
+      ? Math.min(Math.abs(p.y - box.y), Math.abs(p.y - box.y - box.h))
+      : Math.min(Math.abs(p.x - box.x), Math.abs(p.x - box.x - box.w));
+    if (gap <= 4 || gap > NUDGE.hug + 1) return 0;
+    const shared = horizontal
+      ? Math.min(Math.max(p.x, q.x), box.x + box.w) - Math.max(Math.min(p.x, q.x), box.x)
+      : Math.min(Math.max(p.y, q.y), box.y + box.h) - Math.max(Math.min(p.y, q.y), box.y);
+    return shared > 2 ? shared * 1.5 : 0;
   };
 
   const staticSegBaseCost = (p, q, stub = false) => {
@@ -1964,6 +1966,8 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
       segments(prev.route).map(([a, b]) => ({
         a,
         b,
+        ends: [a, b],
+        vertical: Math.abs(a.x - b.x) < 0.5,
         l: Math.min(a.x, b.x) - 18,
         r: Math.max(a.x, b.x) + 18,
         t: Math.min(a.y, b.y) - 18,
@@ -1992,21 +1996,17 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
       const isVert = Math.abs(p.x - q.x) < 0.5;
       const at = isVert ? p.x : p.y;
       const tracks = isVert ? columns : rows;
-      if (!tracks.has(at))
-        tracks.set(
-          at,
-          occupiedSegments.filter((s) => (isVert ? s.l <= at && at <= s.r : s.t <= at && at <= s.btm)),
-        );
-      for (const prev of tracks.get(at)) {
+      let near = tracks.get(at);
+      if (!near) {
+        near = occupiedSegments.filter((s) => (isVert ? s.l <= at && at <= s.r : s.t <= at && at <= s.btm));
+        tracks.set(at, near);
+      }
+      const low = isVert ? Math.min(p.y, q.y) : Math.min(p.x, q.x);
+      const high = isVert ? Math.max(p.y, q.y) : Math.max(p.x, q.x);
+      for (const prev of near) {
+        if (isVert ? prev.btm < low || prev.t > high : prev.r < low || prev.l > high) continue;
         const { sameMeaning, a, b } = prev;
-        if (
-          isVert
-            ? prev.btm < Math.min(p.y, q.y) || prev.t > Math.max(p.y, q.y)
-            : prev.r < Math.min(p.x, q.x) || prev.l > Math.max(p.x, q.x)
-        )
-          continue;
-        const pv = Math.abs(a.x - b.x) < 0.5;
-        if (isVert === pv) {
+        if (isVert === prev.vertical) {
           const axis = isVert ? 'x' : 'y';
           const along = isVert ? 'y' : 'x';
           const dist = Math.abs(p[axis] - a[axis]);
@@ -2019,13 +2019,12 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
             else if (dist <= NUDGE.close && ov > 10) cost += crowding(dist, ov);
           }
         } else {
-          const step = [p, q];
           const crossing =
             repair || strict
-              ? stepArrivesAtCrossing(step, [a, b], isVert)
+              ? stepArrivesAtCrossing(seg, prev.ends, isVert)
               : isVert
-                ? runsCross(step, [a, b])
-                : runsCross([a, b], step);
+                ? runsCross(seg, prev.ends)
+                : runsCross(prev.ends, seg);
           if (crossing) cost += strict && !repair ? 1150 : 3500;
         }
       }
@@ -2045,6 +2044,15 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
     const dirBoundaryCost = (p, q) => {
       let cost = 0;
       for (const br of bndRules) {
+        const { x, y, w, h } = br.box;
+        // A step that stays outside the box or inside it makes no transition.
+        if (
+          Math.max(p.x, q.x) < x ||
+          Math.min(p.x, q.x) > x + w ||
+          Math.max(p.y, q.y) < y ||
+          Math.min(p.y, q.y) > y + h
+        )
+          continue;
         const { entered, exited } = boundaryTransitionCounts(p, q, br.box);
         if (br.sIn === br.tIn) {
           if (entered > 0 || exited > 0) cost += 5000000;

@@ -4,9 +4,9 @@ Updated 2026-12-22 in Auckland. Reply in Chinese and write repository content in
 
 ## Resume here
 
-Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `7c46a21` and contains all layout, icon, profiling and experiment work up to 2026-12-22. See the root handoff for the files left uncommitted.
+Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `49121dd` and contains the four approved layout changes. See the root handoff for the files left uncommitted.
 
-**The next session implements the four approved layout changes under "Work in order", step 1.** Read `scripts/compile.mjs` (`compileSpine`, `compilePlacement`, `placeOnce`) and `scripts/place.mjs` (`placeAndRoute`, `placementGraph`) first. `compile.mjs --schema` owns the executable v2 format; [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the accepted seed design.
+**The next step is the owner's ranking of `evals/.local/select-r1/index.html`** ("Work in order", step 1). Its labels are shuffled and `key.json` beside it holds the settings and the rule's choice; do not show the key before the ranking. `compile.mjs --schema` owns the executable v2 format; [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the accepted seed design.
 
 ## Owner decisions of 2026-12-21
 
@@ -35,11 +35,11 @@ Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not p
 - Line separation: `lineSeparation` in `check-layout.mjs` and `nudgeRoutes` in `ortho-layout.mjs`. Keep both as a last polish and a measurement.
 - Icon resolver: `resolve-icon.mjs`, `assets/icon-aliases.json`, 72-row fixture.
 - Demand spacing: `measureDemand` and `compactRanks(..., channels)` in `cell-layout.mjs`; `compilePlacement` routes, measures, compacts again and keeps the lower-scoring pass. Stacked sibling boundaries share edges.
-- Spine band cost: `SPINE_STEP`, `SPINE_SPAN` and `ROUTED_BAND` in `place.mjs`. To be removed.
-- Experiment A: `DIAGRAM_PLACE_DEMAND=1` adds `demandCost` to the annealer. Experiment B: `DIAGRAM_PLACER=grow` selects `grow.mjs`. To be deleted.
+- Three settings per diagram: `LAYOUT_SETTINGS`, `compareLayouts` and `layoutSettings` in `compile.mjs`. One runs on the main thread and two in `layout-worker.mjs`. The fewest bends plus 2.5 per crossing wins, the search score breaks ties and an error disqualifies. Only the chosen drawing is rendered; a refused one gives way to the next setting, with at most four renders.
+- The spine band cost, `grow.mjs` and the `DIAGRAM_PLACER` and `DIAGRAM_PLACE_DEMAND` flags are gone; `git show 49121dd` has them.
 - Profiling: `DIAGRAM_PROFILE=<file>` writes step times and counts; nothing goes to stdout.
 
-## Findings that decide the next step
+## Findings behind the selection rule
 
 All runs use the same 12 seeds. Files are under the ignored `evals/.local/order-r1/`.
 
@@ -48,33 +48,31 @@ All runs use the same 12 seeds. Files are under the ignored `evals/.local/order-
 - Fewest bends finds the owner's first choice among those three images in 10 of 12 cases; the other two tie on bends. Pairwise agreement is 72% in round 1 and 84% in round 2. In round 1 the best pick was weaker: bends + 2.5 per crossing gave 6 clear hits, 2 ties and 4 misses. Page area, spine cross-axis span and close line pairs do not predict the owner's choice.
 - The compiler's score charges 900 per crossing and 6 to 18 per bend. The owner preferred 2 crossings with 16 bends over 1 crossing with 19 on store-10.
 - Two byte-identical image pairs were ranked one place apart, so a one-place difference is noise.
-- Routing takes 84-92% of the wall time and the demand second pass can double it. Runs on 2026-12-22 took 3 to 50 seconds each.
+- After the change, over the 12 old and 8 new seeds, as crossings/bends/advisories: chosen 6/185/27, spaced 5/219/39, tight 5/217/51, spread 5/204/32. The rule accepts one more crossing in total.
+- Seven of the 8 new seeds give the same drawing for spaced and tight, so most new rows compare two images. Two of them tie at 0 bends and fall to the search score.
+- Time: routing dominates. Over-wide placements were already refused before routing. Faster cost helpers cut one setting by about 26% with byte-identical drawings on all 8 new seeds and the 2 old ones compared. Full delivery of all three settings, three deliveries at once on 16 threads: store-11 41 s, store-10 32 s, booking and document-qa-5 19 s. A machine with fewer cores takes longer.
 - Rankings: `owner-ranking.json`, `owner-ranking-2.json`. Analysis: `analyze.mjs`, `select.mjs`. `pkg-noband/` is a throwaway package copy with the band constants at 0.
 - [Note 0011](../../research/diagrams/architecture-diagram/0011-route-first-layout-order.md) covers route-first ordering; B failed because a straight spine band exceeds the 1400 px page.
 
 ## Open questions for the owner
 
+- The new seeds showed icon gaps: Google Cloud Pub/Sub, Dataflow, Firestore, Cloud Scheduler and App Engine, and Azure Container Apps have no bundled icon, `Amazon S3` does not resolve, and the caption "Storage account" raises `FLATTENED_SCOPE`. These are the scenario author's observations, not verified separately. Handle them with the gold labels?
 - Gold icon labels, reviewed without web lookup (`evals/.local/gold-review-2026-12-22.md`): add the Grafana rows and compare vendors in the test? Does AWS "Git Repository" for `Git repository` count as borrowing? Not checked: whether the compiler's `needVendor` guard stops `Grafana` in an Azure scope from taking the Azure icon.
 - [Agent awareness research](../../research/skill-design/agent-awareness/0001-api-surface-projections.md): run its first experiment, a uniform `--help` and `--schema` per agent-facing script measured by a paired eval?
 
 ## Work in order
 
-1. Make the four approved changes, one at a time, with `npm run check` after each:
-   1. Remove the band cost and its tests in `spine-band.test.mjs`. Keep the hard rule that the spine only moves forward.
-   2. Delete `grow.mjs`, `grow.test.mjs`, the `DIAGRAM_PLACER` branch and the `probe` argument. They stay recoverable from this commit.
-   3. Lay out each diagram with three settings without the band: before (no demand pass), current, and current with `demandCost`. Select by fewest bends with a moderate crossing weight, about 2.5 bends per crossing. Errors still disqualify a result.
-   4. Bound the time: run the settings in parallel and reject over-wide placements before routing. Measure with `DIAGRAM_PROFILE`.
-2. Test the selection rule on new scenarios that took no part in the two rankings, and show the owner side-by-side images. The rule was found on these 12 cases and may be fitted to them.
-3. Fix the gold-label findings the owner accepts.
-4. Make an explicit `view.spine` the instructed default in `SKILL.md`; keep derivation as the fallback.
-5. Continue with the remaining note 0008 adjustments in the approved order, one at a time, each with its own side-by-side review.
-6. Later evaluation: local-only workflow smoke (`EVAL_LOCAL_ONLY=true`, `npm run eval:scenario -- --skill architecture-diagram --agent local`, Qwen4-35B-A3B, thinking off, temperature 0.6), then `--agent local` with NVIDIA review and `--agent nvidia --baseline f7b7537`, and a representative Codex `gpt-6.1-terra` trial. Record results in [evaluation.md](./evaluation.md). Release approval remains open.
+1. **The owner ranks the 8 new scenarios** in `evals/.local/select-r1/index.html`. Compare with `key.json`. If the rule fails there, change the rule, not the settings, and test it on both sets.
+2. Fix the gold-label findings the owner accepts.
+3. Make an explicit `view.spine` the instructed default in `SKILL.md`; keep derivation as the fallback.
+4. Continue with the remaining note 0008 adjustments in the approved order, one at a time, each with its own side-by-side review.
+5. Later evaluation: local-only workflow smoke (`EVAL_LOCAL_ONLY=true`, `npm run eval:scenario -- --skill architecture-diagram --agent local`, Qwen4-35B-A3B, thinking off, temperature 0.6), then `--agent local` with NVIDIA review and `--agent nvidia --baseline f7b7537`, and a representative Codex `gpt-6.1-terra` trial. Record results in [evaluation.md](./evaluation.md). Release approval remains open.
 
-The owner decides at step 2, on the images.
+The owner decides at step 1, on the images.
 
 ## Evidence and limits
 
-Before the 2026-12-19 uncommitted changes, `npm run check` passed all 457 tests and 42 synthetic replay checks. The 92 focused skill and evaluation tests also passed. They do not exercise the new confirmation callback with an actual renderer. Synthetic replay provides no model quality evidence.
+On 2026-12-22 all four gates of `npm run check` passed after the layout changes, run concurrently, with 539 tests. Before the 2026-12-19 changes, `npm run check` passed all 457 tests and 42 synthetic replay checks. The 92 focused skill and evaluation tests also passed. They do not exercise the new confirmation callback with an actual renderer. Synthetic replay provides no model quality evidence.
 
 `npm run skill:check` passed with the optional agnix check unavailable. The reference validator passed with `$env:PYTHONUTF8='1'` on Windows. The CLI listed each of the three released skills once. The candidate renderer's [author review](../../harness/skill-security-reviews.json) was renewed after checking the process calls and the new XML digest. The released copy is unchanged.
 

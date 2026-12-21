@@ -32,8 +32,7 @@ test('main edges weigh more than support edges, straight edges add no demand', (
   );
 });
 
-test('demand cost is deterministic and the flag is off by default', async () => {
-  assert.equal(process.env.DIAGRAM_PLACE_DEMAND, undefined);
+test('demand cost is deterministic', () => {
   const edges = [edge(0, 0, 2, 2), edge(0, 1, 1, 2)];
   assert.equal(demandCost(edges, flat(3), flat(3)), demandCost(edges, flat(3), flat(3)));
 });
