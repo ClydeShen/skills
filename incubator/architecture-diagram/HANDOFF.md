@@ -4,7 +4,7 @@ Updated 2026-12-21 in Auckland. Reply in Chinese and write repository content in
 
 ## Resume here
 
-Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`. The observed HEAD is `dd4be98`; substantial tracked and untracked work is uncommitted, including this session's. Inspect `git status --short --branch` and run `npm run git:check`. Preserve all work, published snapshots, other skills, unrelated worktrees and the baseline. Do not commit before the owner reviews the content.
+Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`. The 2026-12-21 work is committed in `f616c08` (parent `dd4be98`), not pushed; see the root handoff for what stays uncommitted. Inspect `git status --short --branch` and run `npm run git:check`. Preserve all work, published snapshots, other skills, unrelated worktrees and the baseline. Show content changes to the owner before a commit.
 
 **The next session continues the design discussion with the owner.** Read [note 0008](../../research/diagrams/architecture-diagram/0008-c4-model-views-and-seed-structure.md) first, then [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) (accepted 2026-12-19). `compile.mjs --schema` owns the executable v2 format.
 
