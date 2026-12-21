@@ -25,8 +25,9 @@ You extract the architecture from the source. The same seed drives the drawing a
 
 1. Extract actors, components, boundaries and interactions. Trace each interaction to its subject and verb; keep an intermediary only on the interaction whose clause names it. Expand lists of callees into separate relationships. Keep setup and support paths distinct from the interactions they enable.
 2. For each numbered source step, put its number on the first interaction of that step's verb, not the setup path. List its new relationship IDs in order in one `flows` entry; a relationship may occur in only one flow, so omit shared prefixes. Use `flows: []` for unnumbered sources unless an ordered main path helps placement.
-3. Before returning the seed, compare every step, endpoint, intermediary and scope with its source clause. Do not invent topology, exposure, subnets, protocols or security. Keep DNS and other resolution paths separate from application traffic. When the source conflicts with itself or vendor practice, state the conflict and recommended fix; wait if a central path depends on a choice.
-4. Separate facts, inferences, unspecified details and recommendations in `agent-report.md`. Drop struck-out text; record omitted rules, schemas, sample data and unrelated alerting there.
+3. Set `view.spine` to the components of the main path in reading order, including each named `via` intermediary, and `view.direction` to `"lr"` (default) or `"tb"`. Omit the spine to derive the longest main path from an actor, else from an entry component.
+4. Before returning the seed, compare every step, endpoint, intermediary and scope with its source clause. Do not invent topology, exposure, subnets, protocols or security. Keep DNS and other resolution paths separate from application traffic. When the source conflicts with itself or vendor practice, state the conflict and recommended fix; wait if a central path depends on a choice.
+5. Separate facts, inferences, unspecified details and recommendations in `agent-report.md`. Drop struck-out text; record omitted rules, schemas, sample data and unrelated alerting there.
 
 ## 2. Identify the components
 

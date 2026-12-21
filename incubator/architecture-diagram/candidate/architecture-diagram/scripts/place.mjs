@@ -91,6 +91,15 @@ function placementGraph(spec) {
   const entry = items.map((item) => item.role === 'actor' || item.role === 'entry');
   const actor = items.map((item) => item.role === 'actor');
   const reverse = items.map((item) => ['data', 'messaging', 'external'].includes(item.role));
+  // View spine: node indices that must progress forward along one axis. The
+  // constraint is hard (see spineLegal); equal ranks only cost extra.
+  const spineAxis = spec.direction === 'tb' ? 1 : 0;
+  const spine = [];
+  for (const id of spec.spine ?? []) {
+    const i = ids.get(id);
+    if (i !== undefined && i < count && !spine.includes(i)) spine.push(i);
+  }
+  const spineOn = spine.length >= 2;
   const boxes = Array.from({ length: root + 1 }, () => ({ l: 0, r: 0, t: 0, b: 0 }));
   const before = new Int32Array(count * 3 + 4);
   function compact(pos, axis) {
@@ -193,9 +202,19 @@ function placementGraph(spec) {
   }
   function score(pos) {
     if (!measure(pos)) return Infinity;
+    // compact() maps ranks strictly monotonically, so the order and the ties
+    // of the spine survive it; check the compacted ranks.
+    let ties = 0;
+    if (spineOn) {
+      for (let k = 1; k < spine.length; k++) {
+        const d = pos[2 * spine[k] + spineAxis] - pos[2 * spine[k - 1] + spineAxis];
+        if (d < 0) return Infinity;
+        if (d === 0) ties++;
+      }
+    }
     const w = boxes[root].r + 1,
       h = boxes[root].b + 1;
-    let cost = pageCost(w, h) + 90 * Math.max(0, w - limit) ** 2 + w * h;
+    let cost = pageCost(w, h) + 90 * Math.max(0, w - limit) ** 2 + w * h + 30 * ties;
     for (const [a, b, c] of profile ? turns : []) {
       const x = (i) => boxes[i].l + boxes[i].r;
       const y = (i) => boxes[i].t + boxes[i].b;
@@ -260,7 +279,66 @@ function placementGraph(spec) {
     }
     return cost;
   }
+  // Grow a legal start outward from the spine. Spine node k takes axis rank k,
+  // every other node joins the rank of a placed neighbour, and each scope then
+  // stacks its children on the cross axis (lowest free offset, spine-carrying
+  // children first) so siblings with overlapping axis intervals never overlap.
+  const near = Array.from({ length: count }, () => []);
+  for (const { a, b } of links) {
+    if (a < count && b < count && a !== b) {
+      near[a].push({ to: b, out: true });
+      near[b].push({ to: a, out: false });
+    }
+  }
+  function spineStart(width) {
+    const axis = spineAxis;
+    const rank = new Array(count).fill(null);
+    for (const [k, i] of spine.entries()) rank[i] = k;
+    const queue = [...spine];
+    const shifted = Boolean(width & 1);
+    for (let q = 0; q < queue.length; q++) {
+      const p = queue[q];
+      for (const { to, out } of near[p]) {
+        if (rank[to] !== null) continue;
+        rank[to] = rank[p] + (shifted ? (out ? 1 : -1) : 0);
+        queue.push(to);
+      }
+    }
+    for (let i = 0, n = 0; i < count; i++) if (rank[i] === null) rank[i] = n++ % spine.length;
+    const low = Math.min(...rank);
+    const cross = new Array(count).fill(0);
+    const first = members.map((m) => Math.min(...m.map((j) => spine.indexOf(j) + 1 || Infinity)));
+    function lay(i) {
+      const placed = [];
+      for (const c of children[i]
+        .filter((c) => members[c].length)
+        .sort(
+          (x, y) =>
+            first[x] - first[y] ||
+            Math.min(...members[x].map((j) => rank[j])) - Math.min(...members[y].map((j) => rank[j])) ||
+            x - y,
+        )) {
+        const h = c < count ? 1 : lay(c);
+        const ranks = members[c].map((j) => rank[j]);
+        const lo = Math.min(...ranks),
+          hi = Math.max(...ranks);
+        let off = 0;
+        while (placed.some((p) => lo <= p.hi && p.lo <= hi && off <= p.off + p.h - 1 && p.off <= off + h - 1)) off++;
+        for (const j of members[c]) cross[j] += off;
+        placed.push({ lo, hi, off, h });
+      }
+      return Math.max(0, ...placed.map((p) => p.off + p.h));
+    }
+    const height = lay(root);
+    const pos = new Int32Array(count * 2);
+    for (let i = 0; i < count; i++) {
+      pos[2 * i + axis] = rank[i] - low;
+      pos[2 * i + 1 - axis] = width & 2 ? height - 1 - cross[i] : cross[i];
+    }
+    return pos;
+  }
   function initial(width) {
+    if (spineOn) return spineStart(width);
     // A depth-first column of leaves is always legal, including for
     // disconnected components and trees consisting of single-child scopes.
     const pos = new Int32Array(count * 2);
@@ -469,11 +547,13 @@ function placementGraph(spec) {
     }
     return proposals.sort((a, b) => Number(a.repeat) - Number(b.repeat));
   }
-  return { initial, search, alternatives, limit, setProfile: (value) => (profile = value) };
+  // Whether a position satisfies the hard constraints, on a copy.
+  const legal = (pos) => Number.isFinite(score(pos.slice()));
+  return { initial, search, alternatives, limit, legal, spineOn, setProfile: (value) => (profile = value) };
 }
 
 export function placeAndRoute(spec, evaluate, confirm) {
-  const { initial, search, alternatives, limit, setProfile } = placementGraph(spec);
+  const { initial, search, alternatives, limit, legal, spineOn, setProfile } = placementGraph(spec);
   const count = spec.nodes.length;
   const seen = new Set();
   const failed = new Map();
@@ -515,6 +595,7 @@ export function placeAndRoute(spec, evaluate, confirm) {
     const key = pos.join(',') + (first.length ? ':' + JSON.stringify(first) : '');
     if (seen.has(key)) return;
     seen.add(key);
+    if (spineOn && !legal(pos)) return;
     const nodes = spec.nodes.map((n, i) => ({ ...n, cell: [pos[i * 2], pos[i * 2 + 1]] }));
     try {
       const result = { ...evaluate({ ...spec, nodes }, first), pos, profile };

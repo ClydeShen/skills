@@ -97,6 +97,61 @@ function derivePaths(flows, expanded) {
   return paths;
 }
 
+const SPINE_SEARCH_LIMIT = 50000;
+
+function validateSpine(spine, direction, componentIds, scopeIds, edges) {
+  if (direction !== 'lr' && direction !== 'tb')
+    throw new SeedError('INVALID_SPINE', 'Set view.direction to "lr" or "tb", or omit it for "lr".');
+  if (spine === undefined) return;
+  if (!Array.isArray(spine) || spine.length < 2)
+    throw new SeedError('INVALID_SPINE', 'Give view.spine at least 2 component ids in reading order, or omit it.');
+  for (const id of spine) {
+    if (scopeIds.has(id))
+      throw new SeedError('INVALID_SPINE', `view.spine: ${id} is a scope. List component ids only.`);
+    if (typeof id !== 'string' || !componentIds.has(id))
+      throw new SeedError('INVALID_SPINE', `view.spine: ${String(id)} must name a component.`);
+  }
+  if (new Set(spine).size !== spine.length)
+    throw new SeedError('INVALID_SPINE', 'view.spine lists each component at most once.');
+  for (let i = 1; i < spine.length; i++) {
+    const [a, b] = [spine[i - 1], spine[i]];
+    if (
+      !edges.some(
+        (hop) => hop.kind === 'main' && ((hop.from === a && hop.to === b) || (hop.from === b && hop.to === a)),
+      )
+    )
+      throw new SeedError(
+        'INVALID_SPINE',
+        `view.spine: ${a} and ${b} share no main hop. List the named intermediaries of a via chain in the spine, or use a main relationship.`,
+      );
+  }
+}
+
+// Longest simple directed main path from an actor (else from an entry without incoming main hops).
+function deriveSpine(components, scopeIds, edges) {
+  const main = edges.filter((hop) => hop.kind === 'main' && !scopeIds.has(hop.from) && !scopeIds.has(hop.to));
+  const out = new Map();
+  for (const hop of main) out.set(hop.from, [...(out.get(hop.from) ?? []), hop.to]);
+  const incoming = new Set(main.map((hop) => hop.to));
+  let starts = components.filter(({ role }) => role === 'actor').map(({ id }) => id);
+  if (!starts.length)
+    starts = components.filter(({ role, id }) => role === 'entry' && !incoming.has(id)).map(({ id }) => id);
+  let best = [];
+  let budget = SPINE_SEARCH_LIMIT;
+  const walk = (path) => {
+    if (budget-- <= 0) return;
+    if (path.length > best.length) best = [...path];
+    for (const next of out.get(path.at(-1)) ?? []) {
+      if (path.includes(next)) continue;
+      path.push(next);
+      walk(path);
+      path.pop();
+    }
+  };
+  for (const start of starts) walk([start]);
+  return best.length >= 2 ? best : [];
+}
+
 const identity = { vendor: isText, icon: isText };
 const entity = { id: isId, label: isText };
 
@@ -117,7 +172,7 @@ export function normalizeSeed(spec, errors) {
     },
     { key: listOf(isObject), notesTable: isObject },
   );
-  checkFields(spec.view, 'view', { title: isText });
+  checkFields(spec.view, 'view', { title: isText }, { spine: () => true, direction: () => true });
 
   const usedIds = new Set();
   for (const [list, name, required, optional] of [
@@ -187,6 +242,9 @@ export function normalizeSeed(spec, errors) {
     ])
       if (!key.some((item) => item.kind === kind)) key.push({ kind, label });
   }
+  const direction = spec.view.direction ?? 'lr';
+  validateSpine(spec.view.spine, direction, componentIds, scopeIds, edges);
+  const spine = spec.view.spine ? [...spec.view.spine] : deriveSpine(components, scopeIds, edges);
   if (notesTable) checkFields(notesTable, 'notesTable', { title: isText, headers: Array.isArray, rows: Array.isArray });
-  return { title: spec.view.title, boundaries, nodes, edges, key, notesTable, primaryPaths };
+  return { title: spec.view.title, boundaries, nodes, edges, key, notesTable, primaryPaths, spine, direction };
 }

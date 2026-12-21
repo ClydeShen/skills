@@ -20,6 +20,10 @@ Specify each scope once with its true parent. Give every component its immediate
 
 If a document does not establish membership, mark the uncertainty in the companion account. Ask when it affects the central path. Show independent overlapping systems in separate views when a single nesting tree cannot represent them. Never imply that one contains the other merely to fit a rectangle.
 
+## View spine
+
+`view.spine` lists 2 or more distinct component ids (never scope ids) in reading order; the layout reads them forward along `view.direction` (`"lr"` default, `"tb"`). Each consecutive pair needs a `main` hop in either direction, so list the named intermediaries of a `via` chain in the spine or use a main relationship. When omitted, the compiler derives the longest simple `main` path starting at an `actor` (else an `entry` without incoming main hops), or no spine if none has 2 nodes.
+
 ## Connector paths
 
 A connector shows a directed interaction. Its default drawing crosses only the borders needed to get from the source scope to the target scope. This is a visual convention. It makes no claim about the physical network.

@@ -126,6 +126,18 @@ export function diagramProperties(seed, { entries, vendorIcons }, { zones: model
         { normalizer: a, independent: b },
       ]);
   }
+  // The view spine is an ordered node list; each step must be a main edge.
+  const spine = Array.isArray(spec.spine) && spec.spine.length > 1 ? spec.spine : [];
+  const axis = spec.direction === 'tb' ? 'y' : 'x';
+  for (let i = 1; i < spine.length; i++) {
+    const [a, b] = [spine[i - 1], spine[i]];
+    if (!edges.some((e) => e.kind === 'main' && ((e.from === a && e.to === b) || (e.from === b && e.to === a))))
+      mismatches.push([
+        b,
+        'spine step ' + a + ' -> ' + b + ' has no main edge between them',
+        { other: a, spine: [a, b] },
+      ]);
+  }
   if (spec.key?.length) want('key', 'Key');
   for (const [i, item] of (spec.key ?? []).entries()) {
     const row = 'key-row-' + i;
@@ -270,6 +282,36 @@ export function diagramProperties(seed, { entries, vendorIcons }, { zones: model
               zone: wall.id,
               inside: member,
             });
+        }
+      }
+      // Consecutive spine nodes must advance along the view direction.
+      for (let i = 1; i < spine.length; i++) {
+        const [a, b] = [spine[i - 1], spine[i]];
+        const [boxA, boxB] = [rects.get(a), rects.get(b)];
+        if (!usable(boxA) || !usable(boxB)) continue;
+        const size = axis === 'x' ? 'w' : 'h';
+        const [ca, cb] = [boxA[axis] + boxA[size] / 2, boxB[axis] + boxB[size] / 2];
+        if (cb < ca - 1) {
+          const name = (id) => entities.find((n) => n.id === id)?.label || id;
+          const [side, dir] = axis === 'x' ? ['left of', 'left to right'] : ['above', 'top to bottom'];
+          if (!violations.some((v) => v.code === 'SPINE_BACKWARD' && v.id === b && v.other === a))
+            fail(
+              b,
+              'Spine step ' +
+                name(a) +
+                ' \u2192 ' +
+                name(b) +
+                ' reads backward: ' +
+                name(b) +
+                ' is ' +
+                side +
+                ' ' +
+                name(a) +
+                '. The spine must read ' +
+                dir +
+                '.',
+              { code: 'SPINE_BACKWARD', other: a, axis },
+            );
         }
       }
       for (const e of edges) {

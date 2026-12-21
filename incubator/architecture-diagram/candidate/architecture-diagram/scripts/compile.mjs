@@ -35,7 +35,12 @@ export function getSchemaDoc() {
   return {
     spec_fields: {
       version: 2,
-      view: { title: 'string (diagram title)' },
+      view: {
+        title: 'string (diagram title)',
+        spine:
+          'string[]? (2+ distinct component ids in reading order; each consecutive pair needs a main hop, so list the named intermediaries of a via chain. Omit to derive the longest main path from an actor, else from an entry)',
+        direction: '"lr" | "tb"? (reading direction of the spine; default "lr")',
+      },
       scopes: [
         {
           id: 'string (unique)',

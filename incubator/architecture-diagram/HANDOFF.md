@@ -1,10 +1,10 @@
 # Architecture Diagram handoff
 
-Updated 2026-12-21 in Auckland. Reply in Chinese and write repository content in English. The orchestrator plans and verifies; Sonnet (or Haiku for small tasks) subagents execute with disjoint write scopes.
+Updated 2026-12-21 in Auckland (second session). Reply in Chinese and write repository content in English. The orchestrator plans and verifies; Sonnet (or Haiku for small tasks) subagents execute with disjoint write scopes.
 
 ## Resume here
 
-Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`. The 2026-12-21 work is committed in `f616c08` (parent `dd4be98`), not pushed; see the root handoff for what stays uncommitted. Inspect `git status --short --branch` and run `npm run git:check`. Preserve all work, published snapshots, other skills, unrelated worktrees and the baseline. Show content changes to the owner before a commit.
+Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`. The spine round is committed on top of `40c021e`, not pushed; see the root handoff for what stays uncommitted. Inspect `git status --short --branch` and run `npm run git:check`. Preserve all work, published snapshots, other skills, unrelated worktrees and the baseline. Show content changes to the owner before a commit.
 
 **The next session continues the design discussion with the owner.** Read [note 0008](../../research/diagrams/architecture-diagram/0008-c4-model-views-and-seed-structure.md) first, then [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) (accepted 2026-12-19). `compile.mjs --schema` owns the executable v2 format.
 
@@ -16,7 +16,17 @@ Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`. The 2
 - Agreed priority: compare against the #90 agent-cell version first (done, below), then the view spine and relationship layers.
 - Input stays technical documents plus user decisions; code or IaC reverse engineering stays out of scope.
 
-## This session's results (verified by the orchestrator)
+## Owner decisions of 2026-12-21 (second session)
+
+- **View spine accepted.** `view.spine` (ordered component ids) and `view.direction` (`lr` default, `tb`) are in the v2 seed; omitted spines are derived as the longest main path from an actor, else an entry. Spine monotonicity along the axis is a hard placement constraint; `properties.mjs` reports `SPINE_BACKWARD`. The owner judged the `spine-r1` images better than the previous algorithm and accepted them.
+- **Relationship layers rejected for now.** `kind: main|support` and `key[]` stay: [notation.md](./candidate/architecture-diagram/references/notation.md) allows only solid and dashed lines and splits the view before a third kind.
+- **Icons need research first.** The owner cannot judge the icon redesign alone; research note 0009 (accurate icon selection from long catalogs) is being written. Local audit of 24 agent specs: 455 components, 212 resolved, 85 named but unresolved (exact-title matching misses acronyms, plurals, product variants, ambiguous titles and scope vendor), 158 icon null or omitted although many assets exist. Unresolved icons are only warnings and fall back to plain boxes.
+
+## Spine round results (verified by the orchestrator)
+
+- `evals/.local/spine-r1/index.html` (not committed): 12 compare-r1 seeds × derived and explicit spine, all 24 deliveries with 0 errors. Spines no longer read backward, but they still climb as a staircase (store-11: entry chain at the bottom, core at the top; xcloud-7 turns up after the Transit Gateway). Crossings: 1 new in store-10, store-11 and docqa-5 explicit; the old algorithm had 0 everywhere. Derivation picked the upload path in docqa (staff → blob) and none in xcloud (no actor).
+
+## Earlier results of 2026-12-21 (verified by the orchestrator)
 
 - `incubator/architecture-diagram/evaluation.md` converted to LF. Full `npm run check`: 494/494 tests, 42/42 replay checks; `npm run skill:check` ok (unreferenced-script warnings only).
 - Verifier independence: new [expected-zones.mjs](./candidate/architecture-diagram/scripts/expected-zones.mjs) derives zone paths and membership chains from the raw seed without importing `zoneModel`. `properties.mjs` reports `EXPECTATION_MISMATCH` when the normalizer disagrees. Twelve tests in [expected-zones.test.mjs](./evals/expected-zones.test.mjs), including injected corruption. No disagreement on existing fixtures.
@@ -25,16 +35,17 @@ Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`. The 2
 
 ## Open questions for the owner
 
-1. Judge the `compare-r1` images.
+1. Icon design: decide after note 0009 (error instead of warning for unresolved icons with explicit `icon: null` as the escape; actors with a neutral User icon).
 2. Note 0008: approve the order of the five structural adjustments and the terms for `GLOSSARY.md` (deployment node, infrastructure node, container instance, model, layer, spine, basis). `GLOSSARY.md` is unchanged.
 3. Scope endpoints: when both ends of a relationship are scopes, `zoneModel` and `expected-zones.mjs` both test containment against the peer scope's parent. The contract does not state this; keep it, or treat the peer scope itself as the containment test. `via` hops that start or end at a scope have no explicit rule.
 
 ## Work in order
 
-1. Continue the design discussion: define the view spine and relationship layers as structure (note 0008, adjustment 4 and the spine of adjustment 1), with a spine-first grown placement that annealing then refines.
-2. Implement them with generator use, verifier checks and tests, then rerun the `compare-r1` seeds and show the owner side-by-side images.
-3. Then the remaining adjustments in the approved order, one at a time, each with its own side-by-side review.
-4. Later evaluation: local-only workflow smoke (`EVAL_LOCAL_ONLY=true`, `npm run eval:scenario -- --skill architecture-diagram --agent local`, Qwen4-35B-A3B, thinking off, temperature 0.6), then `--agent local` with NVIDIA review and `--agent nvidia --baseline f7b7537`, and a representative Codex `gpt-6.1-terra` trial. Record results in [evaluation.md](./evaluation.md). Release approval remains open.
+1. Keep the spine on one cross-axis band: penalize cross-axis offsets between consecutive spine nodes and the spine's total cross-axis span, allowing a staircase only where scope nesting forces it. Rerun `spine-r1` and show the owner side-by-side images.
+2. Make an explicit `view.spine` the instructed default in `SKILL.md`; keep derivation as the fallback.
+3. Icons: review note 0009 with the owner, then implement the chosen resolver design with an audit-based fixture.
+4. Then the remaining adjustments in the approved order, one at a time, each with its own side-by-side review.
+5. Later evaluation: local-only workflow smoke (`EVAL_LOCAL_ONLY=true`, `npm run eval:scenario -- --skill architecture-diagram --agent local`, Qwen4-35B-A3B, thinking off, temperature 0.6), then `--agent local` with NVIDIA review and `--agent nvidia --baseline f7b7537`, and a representative Codex `gpt-6.1-terra` trial. Record results in [evaluation.md](./evaluation.md). Release approval remains open.
 
 ## Evidence and limits
 

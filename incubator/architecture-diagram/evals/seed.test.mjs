@@ -246,3 +246,116 @@ test('an explicit extra border crossing needs verbatim evidence in the supplied 
   legacy.edges[0].exactPath = legacy.edges[0].zones;
   assert.match(validateSpec(legacy, entries).errors[0].message, /exactPath/);
 });
+
+const chain = (extra = {}) => {
+  const comp = (id, role = 'service') => ({ id, label: id, role, inside: null });
+  const rel = (id, from, to, kind = 'main', via) => ({ id, from, to, kind, ...(via ? { via } : {}) });
+  return {
+    version: 2,
+    view: { title: 'Spine' },
+    scopes: [],
+    components: [comp('user', 'actor'), comp('a'), comp('b'), comp('c'), comp('d')],
+    relationships: [rel('r1', 'user', 'a'), rel('r2', 'a', 'b'), rel('r3', 'b', 'c'), rel('r4', 'a', 'd', 'support')],
+    flows: [],
+    ...extra,
+  };
+};
+const spineOf = (seed) => normalizeSeed(seed).spine;
+const spineError = (seed) => {
+  try {
+    normalizeSeed(seed);
+  } catch (error) {
+    assert.ok(error instanceof SeedError);
+    return error;
+  }
+  assert.fail('expected INVALID_SPINE');
+};
+
+test('an explicit view spine is accepted and normalized with a default direction', () => {
+  const seed = chain();
+  seed.view.spine = ['c', 'b', 'a'];
+  const drawing = normalizeSeed(seed);
+  assert.deepEqual(drawing.spine, ['c', 'b', 'a']);
+  assert.equal(drawing.direction, 'lr');
+  seed.view.direction = 'tb';
+  assert.equal(normalizeSeed(seed).direction, 'tb');
+});
+
+test('invalid spines and directions fail with INVALID_SPINE', () => {
+  for (const [modify, expected] of [
+    [(seed) => (seed.view.spine = 'a'), /at least 2/],
+    [(seed) => (seed.view.spine = ['a']), /at least 2/],
+    [(seed) => (seed.view.spine = ['a', 'missing']), /missing.*component/],
+    [
+      (seed) => {
+        seed.scopes = [{ id: 'zone', label: 'Zone', parent: null, kind: 'logical' }];
+        seed.view.spine = ['a', 'zone'];
+      },
+      /zone.*scope/,
+    ],
+    [(seed) => (seed.view.spine = ['a', 'b', 'a']), /at most once/],
+    [(seed) => (seed.view.spine = ['a', 'c']), /a and c.*main hop/],
+    [(seed) => (seed.view.spine = ['a', 'd']), /a and d.*main hop/],
+    [(seed) => (seed.view.direction = 'rl'), /direction/],
+  ]) {
+    const seed = chain();
+    modify(seed);
+    const error = spineError(seed);
+    assert.equal(error.code, 'INVALID_SPINE');
+    assert.match(error.message, expected);
+  }
+});
+
+test('a via chain needs its named intermediaries in the spine', () => {
+  const seed = chain();
+  seed.relationships = [{ id: 'call', from: 'a', to: 'c', kind: 'main', via: ['b'] }];
+  seed.view.spine = ['a', 'b', 'c'];
+  assert.deepEqual(spineOf(seed), ['a', 'b', 'c']);
+  seed.view.spine = ['a', 'c'];
+  const error = spineError(seed);
+  assert.equal(error.code, 'INVALID_SPINE');
+  assert.match(error.message, /via/);
+});
+
+test('an omitted spine is the longest main path from an actor', () => {
+  const seed = chain();
+  seed.relationships.push({ id: 'r5', from: 'a', to: 'd', kind: 'main' });
+  assert.deepEqual(spineOf(seed), ['user', 'a', 'b', 'c']);
+  seed.relationships.push({ id: 'r6', from: 'c', to: 'd', kind: 'main' });
+  assert.deepEqual(spineOf(seed), ['user', 'a', 'b', 'c', 'd']);
+});
+
+test('spine ties resolve to the first path in relationship order', () => {
+  const seed = chain();
+  seed.relationships = [
+    { id: 'x', from: 'user', to: 'b', kind: 'main' },
+    { id: 'y', from: 'user', to: 'a', kind: 'main' },
+  ];
+  assert.deepEqual(spineOf(seed), ['user', 'b']);
+  seed.relationships.reverse();
+  assert.deepEqual(spineOf(seed), ['user', 'a']);
+});
+
+test('without actors the spine starts at an entry that has no incoming main hop', () => {
+  const seed = chain();
+  seed.components[0].role = 'service';
+  seed.components[2].role = 'entry';
+  seed.relationships = [
+    { id: 'r1', from: 'b', to: 'c', kind: 'main' },
+    { id: 'r2', from: 'c', to: 'a', kind: 'main' },
+    { id: 'r3', from: 'a', to: 'b', kind: 'support' },
+  ];
+  assert.deepEqual(spineOf(seed), ['b', 'c', 'a']);
+  seed.relationships.push({ id: 'r4', from: 'a', to: 'b', kind: 'main' });
+  assert.deepEqual(spineOf(seed), []);
+});
+
+test('no main path derives an empty spine and the payment example keeps working', () => {
+  const seed = chain();
+  seed.relationships = [{ id: 'r1', from: 'user', to: 'a', kind: 'support' }];
+  assert.deepEqual(spineOf(seed), []);
+  assert.deepEqual(normalizeSeed(payment()).spine, []);
+  for (const component of seed.components) component.role = 'service';
+  seed.relationships = [{ id: 'r1', from: 'a', to: 'b', kind: 'main' }];
+  assert.deepEqual(spineOf(seed), []);
+});
