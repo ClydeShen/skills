@@ -3,6 +3,7 @@ import { existsSync, lstatSync, mkdtempSync, readFileSync, renameSync, rmSync, w
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileSpine, verifyDiagram } from './compile.mjs';
+import { count, flush, init, span } from './profile.mjs';
 
 const renderer = fileURLToPath(new URL('./render.mjs', import.meta.url));
 
@@ -22,7 +23,8 @@ export function deliver(
     const inspect = (xml) => {
       for (const ext of ['.drawio', '.png', '.svg', '.render.json']) rmSync(base + ext, { force: true });
       writeFileSync(base + '.drawio', xml);
-      const run = render(base + '.drawio');
+      count('render');
+      const run = span('render', () => render(base + '.drawio'));
       if (run.status !== 0) {
         const error = new Error(
           run.status === 3
@@ -42,9 +44,9 @@ export function deliver(
       inspected = { xml: actual, render: metrics };
       return inspected;
     };
-    const result = compileSpine(spec, { source, inspect });
+    const result = span('compileSpine', () => compileSpine(spec, { source, inspect }));
     if (!inspected || result.xml !== inspected.xml) throw new Error('The accepted drawing was not inspected.');
-    const report = verifyDiagram(spec, inspected.xml, inspected.render, { source });
+    const report = span('finalVerify', () => verifyDiagram(spec, inspected.xml, inspected.render, { source }));
     if (!report.ok) throw new Error('Final verification failed: ' + report.errors.join('\n'));
     writeFileSync(
       base + '.report.json',
@@ -101,17 +103,20 @@ export function deliver(
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
+    init();
     const args = process.argv.slice(2);
     if (args.length !== 2 && !(args.length === 4 && args[2] === '--source'))
       throw new Error('Usage: node scripts/deliver.mjs spec.json diagram.drawio [--source scenario.md]');
     const spec = JSON.parse(readFileSync(args[0], 'utf8'));
     const source = args[3] && readFileSync(args[3], 'utf8');
     const report = deliver(spec, args[1], { source });
+    const stem = path.resolve(args[1]).slice(0, -7);
     console.log(
       report.rendered
         ? 'Delivered XML, PNG and viewer verification report.'
         : 'Delivered XML and PNG; XML-only verification, visual review required.',
     );
+    flush({ files: ['.drawio', '.png', '.svg', '.render.json', '.report.json'].map((ext) => stem + ext) });
   } catch (error) {
     console.error(error.message);
     process.exitCode = error.exitCode || 1;

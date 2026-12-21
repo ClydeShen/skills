@@ -2,19 +2,19 @@ import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { upstreamVersion } from './catalog.mjs';
-import { compactRanks, layoutCells } from './cell-layout.mjs';
+import { compactRanks, layoutCells, measureDemand } from './cell-layout.mjs';
 import { checkLayout } from './check-layout.mjs';
 import { compareSteps, sourceSteps } from './check-steps.mjs';
 import { COLOR, SPACING, STYLE_PRESETS } from './design-tokens.mjs';
 import { finalize } from './finalize.mjs';
 import {
-  batchResolveIcons,
   findBestEntry,
   scoreTitleMatches,
   stripVendorPrefix,
   suggestTitles,
   tokenizeNormalized,
 } from './find-icon.mjs';
+import { growAndRoute } from './grow.mjs';
 import { boundaryPlacement, iconEntries, loadVendorIcons } from './icons.mjs';
 import {
   adjustTablesAndPageAfterRouting,
@@ -27,7 +27,9 @@ import {
   setStyleKey,
 } from './ortho-layout.mjs';
 import { flowJoins, placeAndRoute } from './place.mjs';
+import { count, flush, init, span } from './profile.mjs';
 import { diagramProperties } from './properties.mjs';
+import { formatPair, resolveIcon } from './resolve-icon.mjs';
 import { normalizeSeed, SeedError } from './seed.mjs';
 import { PlacementConflict, zoneModel } from './zones.mjs';
 
@@ -58,7 +60,7 @@ export function getSchemaDoc() {
           inside: 'required: deepest known scope id, or null for explicit placement outside all drawn scopes',
           outside: 'string[]? (scope ids the component must remain outside)',
           unknown: 'string[]? (scope ids with unresolved membership; resolve or coarsen the view before drawing)',
-          role: 'actor, entry, workload (custom app), service, data, messaging, control, operations or external',
+          role: 'actor (a person: always a plain box, icon ignored), entry, workload (custom app), service, data, messaging, control, operations or external',
           vendor: 'string? ("AWS" | "Azure" | ...)',
           icon: 'string | null? (own service identity for artwork, e.g. Application Load Balancer; null for custom workloads, never the host or cluster icon)',
         },
@@ -70,7 +72,7 @@ export function getSchemaDoc() {
           to: 'string (component or scope id at the arrowhead. Pulls of messages, secrets, config, repos or registries point from the resource to the reader.)',
           kind: '"main" | "support" (solid vs dashed)',
           label: 'string? (short action, condition or protocol, shown on the first hop)',
-          via: 'string[]? (named intermediaries for this interaction in arrow order, one connector per hop)',
+          via: 'string[]? (named intermediary component ids for this interaction in arrow order, one connector per hop; a scope may be only from or to)',
           zones:
             'Omit by default, even across boundaries. Never combine with via. Use only for required exceptional transit: exact direct scope ids or null, crossing one parent/child border at a time.',
           evidence:
@@ -189,6 +191,26 @@ function strongServiceTitles(entries, label, vendor) {
   return isStrongMatch ? scored.slice(0, 3).map(({ title }) => title) : [];
 }
 
+function unresolvedIconError(n, found, vendor) {
+  const near = found.status === 'ambiguous' ? found.matches : found.candidates;
+  const where = vendor ? ` in ${vendor}` : '';
+  const text =
+    found.status === 'ambiguous'
+      ? `icon "${n.icon}" matches more than one icon: ${near.map(formatPair).join('; ')}. Set vendor${found.needsVendor ? ' to confirm the provider' : ' to choose one'}, or icon: null for a plain box.`
+      : near.length
+        ? `icon "${n.icon}" has no exact match${where}. Closest: ${near.map(formatPair).join('; ')}. Set icon to one of these titles exactly, or icon: null for a plain box.`
+        : `icon "${n.icon}" has no bundled icon${where}; use icon: null for a plain box.`;
+  return {
+    code: 'UNRESOLVED_COMPONENT_ICON',
+    kind: 'component',
+    id: n.id,
+    icon: n.icon,
+    vendor: vendor ?? null,
+    candidates: near.map(formatPair),
+    message: `Component "${n.id}" ${text}`,
+  };
+}
+
 function defaultScopeIcon(kind, vendor) {
   if (kind === 'account' && vendor === 'AWS') return 'AWS Account';
   if (kind === 'cloud') return CLOUD_MARKERS.get(vendor);
@@ -248,12 +270,24 @@ function suggestBoundaryTitles(entries, query, { vendor = null, kind = null, lab
     .map((x) => x.title);
 }
 
-// Resolve only exact identities or the same curated aliases as batch lookup.
-// Unknown names keep the original caption and a plain shape. Suggestions
-// never become artwork without the author's explicit selection.
+// The agent names the service; resolveIcon maps it to one catalog title or reports why not.
+// Suggestions never become artwork without the author's explicit selection.
 function resolveIdentities(spec, entries) {
+  const scopes = new Map((spec.boundaries ?? []).map((b) => [b?.id, b]));
+  const vendorOf = (item, scopeId) => {
+    if (item.vendor) return item.vendor;
+    const seen = new Set();
+    for (let cur = scopes.get(scopeId); cur && !seen.has(cur.id); cur = scopes.get(cur.parent)) {
+      if (cur.vendor) return cur.vendor;
+      seen.add(cur.id);
+    }
+    return null;
+  };
+  const icons = new Map();
   const resolveItem = (item, boundary) => {
     if (item.iconTitle) return item;
+    // People are drawn as plain boxes; their icon and vendor never select artwork.
+    if (!boundary && item.role === 'actor') return item;
     if (boundary && !item.icon) {
       const title = defaultScopeIcon(item.kind, item.vendor);
       if (title) return { ...item, iconTitle: title };
@@ -265,11 +299,19 @@ function resolveIdentities(spec, entries) {
       item.vendor === 'Azure' && /^(?:Azure )?Blob Storage$/i.test(item.icon) && /\bcontainer\b/i.test(item.label)
         ? 'Blob Storage container'
         : item.icon;
-    const [hit] = batchResolveIcons(entries, [query], { vendor: item.vendor, boundary });
-    if (!hit.match) return item;
-    return { ...item, vendor: hit.match.vendor, iconTitle: hit.match.title };
+    const found = resolveIcon(entries, query, {
+      vendor: vendorOf(item, boundary ? item.parent : item.boundary),
+      needVendor: !boundary,
+    });
+    if (found.status !== 'resolved') {
+      if (!boundary) icons.set(item, found);
+      return item;
+    }
+    const next = { ...item, vendor: found.vendor, iconTitle: found.title };
+    if (!boundary) icons.set(next, { ...found, query: item.icon });
+    return next;
   };
-  return {
+  const out = {
     ...spec,
     boundaries: (spec.boundaries ?? []).map((b) => resolveItem({ level: b.parent ? 'minor' : 'major', ...b }, true)),
     nodes: (spec.nodes ?? []).map((n) => resolveItem(n, false)),
@@ -279,15 +321,16 @@ function resolveIdentities(spec, entries) {
       return { ...item, label: style + ': ' + item.label };
     }),
   };
+  return { spec: out, icons };
 }
 
 export function validateSpec(spec, entries, { semanticOnly = false, source } = {}) {
-  const { ok, errors, warnings } = prepareSpec(spec, entries, {
+  const { ok, errors, warnings, notes } = prepareSpec(spec, entries, {
     semanticOnly,
     source,
     requireVersion2: semanticOnly && source !== undefined,
   });
-  return { ok, errors, warnings };
+  return { ok, errors, warnings, ...(notes ? { notes } : {}) };
 }
 
 function freezeDrawingSpec(value) {
@@ -416,7 +459,9 @@ function validateDrawingSpec(spec, entries, { semanticOnly, source, version }) {
   }
   if (errors.length) return { ok: false, errors, warnings };
   const declaredVendors = new Map(v2 ? spec.boundaries.map(({ id, vendor }) => [id, vendor]) : []);
-  spec = resolveIdentities(spec, entries);
+  const resolved = resolveIdentities(spec, entries);
+  spec = resolved.spec;
+  const notes = [];
   const checkText = (value, meta) => {
     if (typeof value !== 'string' || !value) return;
     const m = value.match(FORBIDDEN_TEXT_RE);
@@ -804,7 +849,15 @@ function validateDrawingSpec(spec, entries, { semanticOnly, source, version }) {
           n.id +
           ' use its own identity, or role workload and icon null.',
       });
-    if (n.iconTitle) {
+    if (v2 && n.role === 'actor' && !n.iconTitle) {
+      if (n.icon != null)
+        notes.push({
+          code: 'ACTOR_ICON_IGNORED',
+          id: n.id,
+          icon: n.icon,
+          message: `${n.id}: icon "${n.icon}" is ignored because actors are drawn as plain boxes.`,
+        });
+    } else if (n.iconTitle) {
       const hit = findBestEntry(entries, n.vendor, n.iconTitle, false);
       if (!hit) {
         errors.push({
@@ -818,22 +871,22 @@ function validateDrawingSpec(spec, entries, { semanticOnly, source, version }) {
         });
       }
     } else if (v2 && n.icon) {
-      const didYouMean = sameIdentityTitles(entries, n.icon, effVendor).filter(
-        (title) => title.toLowerCase() !== n.icon.toLowerCase(),
-      );
-      const [captionHit] = batchResolveIcons(entries, [n.label], { vendor: effVendor });
-      if (captionHit.match && !didYouMean.includes(captionHit.match.title)) didYouMean.unshift(captionHit.match.title);
-      const canOmit = strongServiceTitles(entries, n.label, effVendor).length === 0;
-      warnings.push({
-        code: 'UNRESOLVED_COMPONENT_ICON',
-        kind: componentName,
-        id: n.id,
-        icon: n.icon,
-        vendor: effVendor,
-        did_you_mean: didYouMean.slice(0, 3),
-        message: `Component "${n.id}" has no usable match for icon "${n.icon}". Confirm the same service via find-icon.mjs${canOmit ? ' or omit icon for a plain box' : ''}.`,
-      });
-    } else if (n.label && effVendor && !(n.role === 'workload' && n.icon === null && !n.vendor)) {
+      const found = resolved.icons.get(n);
+      if (found) errors.push(unresolvedIconError(n, found, effVendor));
+    } else if (v2 && n.icon === undefined && !['workload', 'actor'].includes(n.role) && n.label) {
+      // An omitted icon is a claim of nothing; offer the label's service but never apply it.
+      const found = resolveIcon(entries, n.label, { vendor: effVendor, needVendor: true });
+      if (found.status === 'resolved')
+        warnings.push({
+          code: 'MISSING_SERVICE_ICON',
+          kind: componentName,
+          id: n.id,
+          vendor: effVendor,
+          label: n.label,
+          did_you_mean: [found.title],
+          message: `Component "${n.id}" ("${n.label}") has no icon. If it is ${formatPair(found)}, set icon: "${found.title}"; otherwise icon: null.`,
+        });
+    } else if (!v2 && n.label && effVendor && !(n.role === 'workload' && n.icon === null && !n.vendor)) {
       const didYouMean = strongServiceTitles(entries, n.label, effVendor);
       if (didYouMean.length) {
         warnings.push({
@@ -847,6 +900,15 @@ function validateDrawingSpec(spec, entries, { semanticOnly, source, version }) {
         });
       }
     }
+    const res = resolved.icons.get(n);
+    if (v2 && res?.status === 'resolved' && res.via !== 'exact' && res.title !== res.query)
+      notes.push({
+        code: 'ICON_RESOLVED',
+        id: n.id,
+        icon: res.query,
+        resolved: formatPair(res),
+        message: `${n.id}: ${res.query} -> ${formatPair(res)}`,
+      });
   }
 
   const allEntityIds = new Set([...boundaryIds, ...nodeIds]);
@@ -904,7 +966,7 @@ function validateDrawingSpec(spec, entries, { semanticOnly, source, version }) {
           message: `${scopeLabel} "${id}" holds no ${componentName}.`,
         });
     }
-    return { ok: errors.length === 0, errors, warnings, spec };
+    return { ok: errors.length === 0, errors, warnings, ...(notes.length ? { notes } : {}), spec };
   }
 
   // Older saved specifications use a complete grid. Do not silently mix formats.
@@ -990,7 +1052,7 @@ function validateDrawingSpec(spec, entries, { semanticOnly, source, version }) {
         });
     }
 
-  return { ok: errors.length === 0, errors, warnings, spec };
+  return { ok: errors.length === 0, errors, warnings, ...(notes.length ? { notes } : {}), spec };
 }
 
 function buildXml(spec, layout, tables, edges, g) {
@@ -1134,11 +1196,44 @@ function connectorMentions(ids) {
   return (issue) => pair.exec(issue)?.slice(1) ?? [...issue.matchAll(single)].map((match) => match[1]);
 }
 
-function compilePlacement(spec, g, { entries, vendorIcons }, verify, first) {
+function compilePlacement(spec, g, assets, verify, first, probe = false) {
   const strict = Boolean(verify);
+  // Spacing is decided before routing, so the first pass only knows node extents. In strict mode the routes it
+  // produces are measured (tracks per rank gap and boundary wall) and the grid is compacted again with that
+  // demand; the second result replaces the first only if it fits the page and scores lower
+  // (the score already charges crossings, issues, bends and detours).
+  count('evaluate');
+  const one = placeOnce(spec, g, assets, verify, first, null);
+  if (!strict || probe) return one.result;
+  const { demand } = one;
+  if (![...demand.cols.values(), ...demand.rows.values()].some((d) => d.tracks || d.label) && !demand.walls.size)
+    return one.result;
+  let two;
+  try {
+    two = placeOnce(spec, g, assets, verify, first, demand);
+  } catch (error) {
+    if (error instanceof PlacementConflict) {
+      count('pass2.rejectedPage');
+      return one.result;
+    }
+    throw error;
+  }
+  count(two.result.score < one.result.score ? 'pass2.adopted' : 'pass2.rejectedScore');
+  return two.result.score < one.result.score ? two.result : one.result;
+}
+
+function placeOnce(spec, g, assets, verify, first, channels) {
+  return span(channels ? 'pass2' : 'pass1', () => placeOnceTimed(spec, g, assets, verify, first, channels));
+}
+
+function placeOnceTimed(spec, g, { entries, vendorIcons }, verify, first, channels) {
+  const strict = Boolean(verify);
+  const p = channels ? 'pass2.' : 'pass1.';
   const spacing = strict ? makeGrid(Math.min(4, g.size)) : g;
   const hierarchy = buildHierarchy(spec, entries, spacing, { compact: strict });
-  const layout = strict ? compactRanks(spec, hierarchy, spacing) : layoutCells(spec, hierarchy, spacing);
+  const layout = strict
+    ? span(p + 'compactRanks', () => compactRanks(spec, hierarchy, spacing, channels))
+    : layoutCells(spec, hierarchy, spacing);
   if (strict) {
     const boxes = [...layout.absBox.values()];
     const left = Math.min(spec.title ? Math.max(8, g.size) : Infinity, ...boxes.map((b) => b.x));
@@ -1147,15 +1242,15 @@ function compilePlacement(spec, g, { entries, vendorIcons }, verify, first) {
       throw new PlacementConflict('The placement exceeds the page width. Split the view into connected pages.');
   }
   const tables = layoutTables(spec, layout, hierarchy.hasBorderNetworkSibling, g);
-  const edges = routeEdges(spec, layout, tables, g, { strict, first });
+  const edges = span(p + 'routeEdges', () => routeEdges(spec, layout, tables, g, { strict, first }));
+  const demand = strict && !channels ? span(p + 'measureDemand', () => measureDemand(edges, layout, hierarchy)) : null;
   adjustTablesAndPageAfterRouting(tables, edges, layout, g, strict);
   const byId = new Map(edges.map((edge) => [edge.id, edge]));
-  const rawXml = buildXml(spec, layout, tables, edges, g);
-  const result = finalize(rawXml, vendorIcons);
-  if (!strict) return result;
+  const result = span(p + 'buildXml+finalize', () => finalize(buildXml(spec, layout, tables, edges, g), vendorIcons));
+  if (!strict) return { result };
   const declared = new Map((spec.edges ?? []).filter((e) => e.zones).map((e) => [e.id, e.zones]));
-  const report = checkLayout(result.xml, declared);
-  const properties = verify(result.xml);
+  const report = span(p + 'checkLayout', () => checkLayout(result.xml, declared));
+  const properties = span(p + 'verify', () => verify(result.xml));
   const feedback = new Map();
   const critical = new Set();
   const add = (id, weight) => feedback.set(id, (feedback.get(id) ?? 0) + weight);
@@ -1219,20 +1314,28 @@ function compilePlacement(spec, g, { entries, vendorIcons }, verify, first) {
     Math.max(0, tables.pageHeight - width) * 0.4 +
     wire;
   return {
-    ...result,
-    score,
-    feedback,
-    critical,
-    properties,
-    report,
-    clean: report.errors.length === 0 && !report.checks.length,
+    demand,
+    result: {
+      ...result,
+      score,
+      feedback,
+      critical,
+      properties,
+      report,
+      clean: report.errors.length === 0 && !report.checks.length,
+    },
   };
 }
+
+// Partial layouts have no complete property set to verify; growth only reads their routed score.
+const PROBE_VERIFY = () => ({ ok: true, errors: [], violations: [] });
 
 export function compileSpine(spec, { grid = SPACING.grid, inspect, source } = {}) {
   const g = makeGrid(grid);
   const assets = loadEntries();
-  const report = prepareSpec(spec, assets.entries, { semanticOnly: Boolean(inspect), source });
+  const report = span('prepareSpec', () =>
+    prepareSpec(spec, assets.entries, { semanticOnly: Boolean(inspect), source }),
+  );
   if (!report.ok) throw new Error(report.errors.map((e) => e.message).join('\n'));
   const semantic = report.spec;
   if (semantic.nodes.some((n) => n.cell)) return compilePlacement(semantic, g, assets, false);
@@ -1244,13 +1347,16 @@ export function compileSpine(spec, { grid = SPACING.grid, inspect, source } = {}
     inspect &&
     ((xml) => {
       const observed = inspect(xml);
-      return verify(observed.xml, observed.render);
+      return span('confirm.verify', () => verify(observed.xml, observed.render));
     });
-  const best = placeAndRoute(
-    input,
-    (candidate, first) => compilePlacement(candidate, g, assets, verify, first),
-    confirm,
-  );
+  const evaluate = (candidate, first) => compilePlacement(candidate, g, assets, verify, first);
+  // Experiment flag: route-first growth instead of annealing (see grow.mjs).
+  const best =
+    process.env.DIAGRAM_PLACER === 'grow'
+      ? growAndRoute(input, evaluate, confirm, (candidate, first) =>
+          compilePlacement(candidate, g, assets, PROBE_VERIFY, first, true),
+        )
+      : placeAndRoute(input, evaluate, confirm);
   if (best.report.errors.length) throw new Error(best.report.errors.join('\n'));
   return best;
 }
@@ -1313,6 +1419,7 @@ function parseCliArgs(argv) {
 
 // Set exitCode and return instead of process.exit(): exiting at once truncates output written to a pipe.
 function main(argv) {
+  init();
   const { specPath, outPath, render, grid, schema, validate, semanticOnly, source, verify } = parseCliArgs(argv);
   if (schema) {
     console.log(JSON.stringify(getSchemaDoc(), null, 2));
@@ -1350,17 +1457,20 @@ function main(argv) {
   if (!specPath || !outPath) throw new Error(USAGE);
   const t0 = performance.now();
   const spec = JSON.parse(readFileSync(resolve(specPath), 'utf8'));
-  const report = validateSpec(spec, loadEntries().entries, { semanticOnly, source });
+  const report = span('validateSpec', () => validateSpec(spec, loadEntries().entries, { semanticOnly, source }));
   if (!report.ok) {
     console.log(JSON.stringify(report, null, 2));
     throw new Error(`Spec has ${report.errors.length} error(s); fix them, then compile again.`);
   }
-  const { xml, count, attempts = 1 } = compileSpine(spec, { grid, source });
+  const { xml, count: icons, attempts = 1 } = span('compileSpine', () => compileSpine(spec, { grid, source }));
   writeFileSync(resolve(outPath), xml, 'utf8');
   const ms = Math.round(performance.now() - t0);
   console.log(
-    `Compiled ${outPath} (grid=${grid}px, embedded ${count} vendor icon(s), ${attempts} placements, ${ms} ms).`,
+    `Compiled ${outPath} (grid=${grid}px, embedded ${icons} vendor icon(s), ${attempts} placements, ${ms} ms).`,
   );
+  if (report.notes?.length)
+    console.log(`Icons resolved:\n${report.notes.map(({ message }) => `  ${message}`).join('\n')}`);
+  flush({ files: [resolve(outPath)] });
 }
 
 if (

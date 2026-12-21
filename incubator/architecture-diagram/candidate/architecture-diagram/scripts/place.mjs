@@ -2,8 +2,65 @@
 // measuring text or assigning ports. Each scope moves as a unit or rearranges
 // its own children. A move can never reparent an element.
 
+import { TRACK } from './cell-layout.mjs';
 import { SPACING } from './design-tokens.mjs';
+import { count as bump, span } from './profile.mjs';
 import { PlacementConflict } from './zones.mjs';
+
+// Spine band: the main path stays on one cross-axis band. Each cross-axis rank
+// a consecutive spine pair is apart costs SPINE_STEP, and each rank the whole
+// spine spans costs SPINE_SPAN. A rank of wire costs ~10-14 and a crossing 36-65,
+// so a step (30) outweighs a wire rank but a single crossing still outweighs one
+// step; nesting that forces a step simply pays it.
+const SPINE_STEP = 30;
+const SPINE_SPAN = 20;
+// The routed score is ~10x the placement cost; the final choice among routed
+// candidates counts the same band cost at this multiple.
+const ROUTED_BAND = 3;
+
+// Experiment A (DIAGRAM_PLACE_DEMAND=1): RUDY-style routing demand per rank gap. Each edge puts one track of
+// demand on the column gaps its vertical leg can use (spread over the dx gaps of its bounding box) and one on
+// the row gaps its horizontal leg can use (spread over the dy gaps). A gap carries DEMAND_FREE tracks inside
+// the node margins; the gap width the page cost already estimates adds one track per TRACK beyond the 24 base.
+// Each track over capacity costs DEMAND_WEIGHT squared: one over ~ one rank of wire (10-14), two over ~ 48,
+// the price of one crossing (36-65), and always below a spine step (30) for a single track. Support edges
+// count DEMAND_SUPPORT of a main edge because they reroute more freely.
+const DEMAND_FREE = 2;
+const DEMAND_WEIGHT = 12;
+const DEMAND_SUPPORT = 0.5;
+const DEMAND_BASE_GAP = 24;
+
+/**
+ * Convex congestion penalty over rank gaps. edges: {x1, y1, x2, y2, main} in compacted ranks; colGap[k] and
+ * rowGap[k] are the widths between rank k-1 and k (index 0 unused). Pure and deterministic.
+ */
+export function demandCost(edges, colGap, rowGap) {
+  const cols = new Float64Array(colGap.length + 1);
+  const rows = new Float64Array(rowGap.length + 1);
+  for (const e of edges) {
+    const weight = e.main ? 1 : DEMAND_SUPPORT;
+    const dx = Math.abs(e.x2 - e.x1),
+      dy = Math.abs(e.y2 - e.y1);
+    if (dy && dx) {
+      const left = Math.min(e.x1, e.x2),
+        top = Math.min(e.y1, e.y2);
+      for (let k = 1; k <= dx; k++) cols[left + k] += weight / dx;
+      for (let k = 1; k <= dy; k++) rows[top + k] += weight / dy;
+    }
+  }
+  let cost = 0;
+  for (const [demand, gaps] of [
+    [cols, colGap],
+    [rows, rowGap],
+  ]) {
+    for (let k = 1; k < gaps.length; k++) {
+      const capacity = DEMAND_FREE + Math.max(0, gaps[k] - DEMAND_BASE_GAP) / TRACK;
+      const over = demand[k] - capacity;
+      if (over > 0) cost += DEMAND_WEIGHT * over * over;
+    }
+  }
+  return cost;
+}
 
 function randomSequence(seed) {
   let state = seed;
@@ -149,6 +206,9 @@ function placementGraph(spec) {
   const margins = Array.from({ length: count }, () => ({ l: 0, r: 0, t: 0, b: 0, gap: 0 }));
   const half = nodes.map((n) => (n.iconTitle ? Math.min(60, Math.max(36, (n.label?.length ?? 0) * 3.8)) : 56));
   let profile = 0;
+  const demandOn = process.env.DIAGRAM_PLACE_DEMAND === '1';
+  const demandEdges = links.map((e) => ({ x1: 0, y1: 0, x2: 0, y2: 0, main: e.main }));
+  const rowGap = [];
   const ancestors = nodes.map((_, i) => {
     const chain = [];
     for (let j = parents[i]; j !== root; j = parents[j]) chain.push(j);
@@ -200,21 +260,58 @@ function placementGraph(spec) {
       (height + width) * 0.04
     );
   }
+  // Cross-axis spread of the spine: a step per rank between consecutive nodes
+  // plus the total span. Zero when the spine sits on one band.
+  function band(pos) {
+    const cross = 1 - spineAxis;
+    let low = Infinity,
+      high = -Infinity,
+      cost = 0;
+    for (let k = 0; k < spine.length; k++) {
+      const c = pos[2 * spine[k] + cross];
+      low = Math.min(low, c);
+      high = Math.max(high, c);
+      if (k) cost += SPINE_STEP * Math.abs(c - pos[2 * spine[k - 1] + cross]);
+    }
+    return spineOn ? cost + SPINE_SPAN * (high - low) : 0;
+  }
   function score(pos) {
     if (!measure(pos)) return Infinity;
     // compact() maps ranks strictly monotonically, so the order and the ties
     // of the spine survive it; check the compacted ranks.
-    let ties = 0;
+    let ties = 0,
+      bandCost = 0;
     if (spineOn) {
       for (let k = 1; k < spine.length; k++) {
         const d = pos[2 * spine[k] + spineAxis] - pos[2 * spine[k - 1] + spineAxis];
         if (d < 0) return Infinity;
         if (d === 0) ties++;
       }
+      bandCost = band(pos);
     }
     const w = boxes[root].r + 1,
       h = boxes[root].b + 1;
-    let cost = pageCost(w, h) + 90 * Math.max(0, w - limit) ** 2 + w * h + 30 * ties;
+    let cost = pageCost(w, h) + 90 * Math.max(0, w - limit) ** 2 + w * h + 30 * ties + bandCost;
+    if (demandOn) {
+      cost += span('place.demandCost', () => {
+        for (let k = 0; k < links.length; k++) {
+          const s = boxes[links[k].a],
+            t = boxes[links[k].b],
+            d = demandEdges[k];
+          d.x1 = (s.l + s.r) >> 1;
+          d.y1 = (s.t + s.b) >> 1;
+          d.x2 = (t.l + t.r) >> 1;
+          d.y2 = (t.t + t.b) >> 1;
+        }
+        rowGap.length = h;
+        rowGap.fill(DEMAND_BASE_GAP);
+        return demandCost(
+          demandEdges,
+          margins.slice(0, w).map((m) => m.gap),
+          rowGap,
+        );
+      });
+    }
     for (const [a, b, c] of profile ? turns : []) {
       const x = (i) => boxes[i].l + boxes[i].r;
       const y = (i) => boxes[i].t + boxes[i].b;
@@ -549,11 +646,15 @@ function placementGraph(spec) {
   }
   // Whether a position satisfies the hard constraints, on a copy.
   const legal = (pos) => Number.isFinite(score(pos.slice()));
-  return { initial, search, alternatives, limit, legal, spineOn, setProfile: (value) => (profile = value) };
+  return { initial, search, alternatives, limit, legal, spineOn, band, setProfile: (value) => (profile = value) };
 }
 
 export function placeAndRoute(spec, evaluate, confirm) {
-  const { initial, search, alternatives, limit, legal, spineOn, setProfile } = placementGraph(spec);
+  const graph = placementGraph(spec);
+  const { initial, alternatives, limit, spineOn, setProfile } = graph;
+  const search = (...args) => span('search', () => graph.search(...args));
+  const legal = (pos) => span('spineLegal', () => graph.legal(pos));
+  const band = (pos) => span('spineBand', () => graph.band(pos));
   const count = spec.nodes.length;
   const seen = new Set();
   const failed = new Map();
@@ -588,7 +689,9 @@ export function placeAndRoute(spec, evaluate, confirm) {
   const finalists = [];
   const rejected = new Set();
   const retries = [];
-  const compare = (a, b) => (a.report?.errors.length ?? 0) - (b.report?.errors.length ?? 0) || a.score - b.score;
+  const compare = (a, b) =>
+    (a.report?.errors.length ?? 0) - (b.report?.errors.length ?? 0) ||
+    a.score + ROUTED_BAND * band(a.pos) - (b.score + ROUTED_BAND * band(b.pos));
   const limitReached = () => best && !best.report?.errors.length && routed + routeFailures >= routeLimit;
   const attempt = ({ pos, profile = 2 }, first = []) => {
     if (!retries.length && limitReached()) return;
@@ -598,7 +701,7 @@ export function placeAndRoute(spec, evaluate, confirm) {
     if (spineOn && !legal(pos)) return;
     const nodes = spec.nodes.map((n, i) => ({ ...n, cell: [pos[i * 2], pos[i * 2 + 1]] }));
     try {
-      const result = { ...evaluate({ ...spec, nodes }, first), pos, profile };
+      const result = { ...span('evaluate', () => evaluate({ ...spec, nodes }, first)), pos, profile };
       if (rejected.has(result.xml)) return;
       routed++;
       if (!best || compare(result, best) < 0) best = result;
@@ -673,9 +776,10 @@ export function placeAndRoute(spec, evaluate, confirm) {
   // reconstruction. Only render finalists, and use a counterexample to
   // reserve the affected tracks and move the implicated endpoints.
   while (confirm && best && !best.report.errors.length) {
-    const observed = confirm(best.xml);
+    const observed = span('confirm', () => confirm(best.xml));
     if (observed.ok) return { ...best, properties: observed, attempts: seen.size, retries };
     retries.push(observed);
+    bump('confirmRetries');
     if (retries.length >= 4) break;
     const prior = best;
     rejected.add(prior.xml);

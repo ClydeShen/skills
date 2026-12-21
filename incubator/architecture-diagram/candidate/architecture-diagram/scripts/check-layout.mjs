@@ -204,6 +204,7 @@ function checkPage(xml, paths) {
   errors.push(...key.errors);
   checks.push(...key.checks);
   checks.push(...simplerRoutes(page));
+  checks.push(...separationChecks(page));
   checks.push(...boundaryMembers(page));
   return { errors, checks, crossings: crossed.pairs };
 }
@@ -531,6 +532,111 @@ function crossings({ edges, boxes }) {
         );
     }
   return { errors, checks, pairs };
+}
+
+// Parallel lines read as separate only with room between them. Two runs of different connectors that stay
+// side by side for more than OVERLAP units, or a run that follows an outline or an icon edge, should keep
+// the gap that the router and the nudging pass aim for. Under MINIMUM the lines read as one thick line:
+// that is reported as an item to check, not an error, because a dense view can leave no room and the
+// fix (move an element or a port) is a design choice. The target only feeds the metric.
+export const SEPARATION = { overlap: 40, minimum: 10, target: 24, wallTarget: 16 };
+
+// Gaps between parallel runs of different connectors, and between a run and the outline or edge it follows.
+// A connector's end stubs are not measured against the elements they attach to.
+function separationOf({ edges, boxes, vertices, byId }) {
+  const pairs = [];
+  const walls = [];
+  const routed = edges.map((edge) => ({ edge, route: edgeRoute(edge, boxes) })).filter((r) => r.route);
+  const runs = routed.map(({ edge, route }) =>
+    segments(route)
+      .map(([p, q], index, all) => ({ edge, p, q, first: index === 0, last: index === all.length - 1 }))
+      .filter(({ p, q }) => Math.hypot(q.x - p.x, q.y - p.y) >= 1)
+      .map((run) => {
+        const vertical = Math.abs(run.p.x - run.q.x) < 1;
+        const [c, a, b] = vertical ? [run.p.x, run.p.y, run.q.y] : [run.p.y, run.p.x, run.q.x];
+        return { ...run, vertical, c, lo: Math.min(a, b), hi: Math.max(a, b) };
+      }),
+  );
+  const overlap = (a, b) => Math.min(a.hi, b.hi) - Math.max(a.lo, b.lo);
+  for (let i = 0; i < runs.length; i++)
+    for (let j = i + 1; j < runs.length; j++) {
+      let best = null;
+      for (const a of runs[i])
+        for (const b of runs[j]) {
+          if (a.vertical !== b.vertical) continue;
+          const shared = overlap(a, b);
+          if (shared <= SEPARATION.overlap) continue;
+          const gap = Math.abs(a.c - b.c);
+          if (!best || gap < best.gap) best = { a: a.edge.id, b: b.edge.id, gap, shared };
+        }
+      if (best) pairs.push(best);
+    }
+  const tables = new Set(vertices.filter((c) => c.style.shape === 'table').map((c) => c.id));
+  const solid = (c) => {
+    const b = boxes.get(c.id);
+    if (!b.w || !b.h || isText(c) || TABLE_SHAPES.has(c.style.shape)) return false;
+    return ![...ancestorIds(c, byId)].some((id) => tables.has(id));
+  };
+  const sides = [];
+  for (const c of vertices.filter(solid)) {
+    const b = boxes.get(c.id);
+    sides.push(
+      { id: c.id, vertical: true, c: b.x, lo: b.y, hi: b.y + b.h },
+      { id: c.id, vertical: true, c: b.x + b.w, lo: b.y, hi: b.y + b.h },
+      { id: c.id, vertical: false, c: b.y, lo: b.x, hi: b.x + b.w },
+      { id: c.id, vertical: false, c: b.y + b.h, lo: b.x, hi: b.x + b.w },
+    );
+  }
+  for (const list of runs)
+    for (const run of list)
+      for (const side of sides) {
+        if (side.vertical !== run.vertical) continue;
+        if ((run.first && side.id === run.edge.source) || (run.last && side.id === run.edge.target)) continue;
+        const shared = overlap(run, side);
+        if (shared <= SEPARATION.overlap) continue;
+        const gap = Math.abs(run.c - side.c);
+        const known = walls.find((w) => w.edge === run.edge.id && w.wall === side.id);
+        if (!known) walls.push({ edge: run.edge.id, wall: side.id, gap, shared });
+        else if (gap < known.gap) Object.assign(known, { gap, shared });
+      }
+  return { pairs, walls };
+}
+
+// The measure for tests and metric scripts: the smallest gap between connectors, the smallest gap to an
+// outline or icon edge, and how many connector pairs or runs fall under the target.
+export function lineSeparation(xml) {
+  const pages = pagesOf(xml);
+  const found = (pages.length > 1 ? pages.map((p) => p.xml) : [xml]).map((x) => separationOf(pageModel(x)));
+  const pairs = found.flatMap((f) => f.pairs);
+  const walls = found.flatMap((f) => f.walls);
+  const least = (list) => (list.length ? Math.min(...list.map((x) => x.gap)) : null);
+  return {
+    minEdgeGap: least(pairs),
+    minWallGap: least(walls),
+    closePairs: pairs.filter((p) => p.gap < SEPARATION.target).length,
+    closeWalls: walls.filter((w) => w.gap <= SEPARATION.wallTarget).length,
+    pairs,
+    walls,
+  };
+}
+
+function separationChecks(page) {
+  const { pairs, walls } = separationOf(page);
+  const near = (gap) => gap > 1 && gap < SEPARATION.minimum;
+  return [
+    ...pairs
+      .filter((p) => near(p.gap))
+      .map(
+        (p) =>
+          `Connectors ${p.a} and ${p.b} run ${Math.round(p.gap)} apart for ${Math.round(p.shared)} units, so they read as one thick line. Keep parallel runs at least ${SEPARATION.minimum} apart, ${SEPARATION.target} reads cleanly: move an element or a port.`,
+      ),
+    ...walls
+      .filter((w) => near(w.gap))
+      .map(
+        (w) =>
+          `Connector ${w.edge} runs ${Math.round(w.gap)} from the side of ${w.wall} for ${Math.round(w.shared)} units, so it reads as drawn on it. Keep ${SEPARATION.wallTarget} or more clear.`,
+      ),
+  ];
 }
 
 // Every boundary title sits in the same place, so a reader finds each scope's name the same way.

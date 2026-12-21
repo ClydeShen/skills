@@ -1,12 +1,12 @@
 # Architecture Diagram handoff
 
-Updated 2026-12-21 in Auckland (second session). Reply in Chinese and write repository content in English. The orchestrator plans and verifies; Sonnet (or Haiku for small tasks) subagents execute with disjoint write scopes.
+Updated 2026-12-22 in Auckland. Reply in Chinese and write repository content in English. The orchestrator plans and verifies; Sonnet (or Haiku for small tasks) subagents execute with disjoint write scopes. Tell executors never to run `npm run fix`, `git checkout` or `git restore`, and never to delete a `.local` directory: one reverted the orchestrator's edits.
 
 ## Resume here
 
-Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`. The spine round is committed on top of `40c021e`, not pushed; see the root handoff for what stays uncommitted. Inspect `git status --short --branch` and run `npm run git:check`. Preserve all work, published snapshots, other skills, unrelated worktrees and the baseline. Show content changes to the owner before a commit.
+Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `7c46a21` and contains all layout, icon, profiling and experiment work up to 2026-12-22. See the root handoff for the files left uncommitted.
 
-**The next session continues the design discussion with the owner.** Read [note 0008](../../research/diagrams/architecture-diagram/0008-c4-model-views-and-seed-structure.md) first, then [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) (accepted 2026-12-19). `compile.mjs --schema` owns the executable v2 format.
+**The next session implements the four approved layout changes under "Work in order", step 1.** Read `scripts/compile.mjs` (`compileSpine`, `compilePlacement`, `placeOnce`) and `scripts/place.mjs` (`placeAndRoute`, `placementGraph`) first. `compile.mjs --schema` owns the executable v2 format; [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the accepted seed design.
 
 ## Owner decisions of 2026-12-21
 
@@ -20,32 +20,57 @@ Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`. The s
 
 - **View spine accepted.** `view.spine` (ordered component ids) and `view.direction` (`lr` default, `tb`) are in the v2 seed; omitted spines are derived as the longest main path from an actor, else an entry. Spine monotonicity along the axis is a hard placement constraint; `properties.mjs` reports `SPINE_BACKWARD`. The owner judged the `spine-r1` images better than the previous algorithm and accepted them.
 - **Relationship layers rejected for now.** `kind: main|support` and `key[]` stay: [notation.md](./candidate/architecture-diagram/references/notation.md) allows only solid and dashed lines and splits the view before a third kind.
-- **Icons need research first.** The owner cannot judge the icon redesign alone; research note 0009 (accurate icon selection from long catalogs) is being written. Local audit of 24 agent specs: 455 components, 212 resolved, 85 named but unresolved (exact-title matching misses acronyms, plurals, product variants, ambiguous titles and scope vendor), 158 icon null or omitted although many assets exist. Unresolved icons are only warnings and fall back to plain boxes.
+- **Icons: note 0009's recommended design accepted** (its "Owner decisions" section): the compiler resolves; family links only via the curated alias table; an omitted icon is tried by label only as a note on non-workload, non-actor roles; an unbundled product never borrows a cloud palette's same-name icon.
 
-## Spine round results (verified by the orchestrator)
+## Owner decisions of 2026-12-22
 
-- `evals/.local/spine-r1/index.html` (not committed): 12 compare-r1 seeds × derived and explicit spine, all 24 deliveries with 0 errors. Spines no longer read backward, but they still climb as a staircase (store-11: entry chain at the bottom, core at the top; xcloud-7 turns up after the Transit Gateway). Crossings: 1 new in store-10, store-11 and docqa-5 explicit; the old algorithm had 0 everywhere. Derivation picked the upload path in docqa (staff → blob) and none in xcloud (no actor).
+- The cramped look is a composition problem, not a line-gap problem. Fix the whole layout, not single gaps.
+- Approved after two image rankings: remove the spine band cost, delete `grow.mjs`, lay out several settings per diagram and select by bends, and keep the run time bounded.
+- Actors are plain boxes: icon resolution skips them (`ACTOR_ICON_IGNORED` note).
+- [Note 0008](../../research/diagrams/architecture-diagram/0008-c4-model-views-and-seed-structure.md): the order of the five adjustments and seven glossary terms are approved.
+- [Note 0010](../../research/diagrams/architecture-diagram/0010-relationships-with-scope-endpoints.md): scope endpoints keep the peer-parent test, a scope end means the whole scope, and `via` holds components only. The contract text is in `references/composition.md` and the schema.
 
-## Earlier results of 2026-12-21 (verified by the orchestrator)
+## What the code holds now
 
-- `incubator/architecture-diagram/evaluation.md` converted to LF. Full `npm run check`: 494/494 tests, 42/42 replay checks; `npm run skill:check` ok (unreferenced-script warnings only).
-- Verifier independence: new [expected-zones.mjs](./candidate/architecture-diagram/scripts/expected-zones.mjs) derives zone paths and membership chains from the raw seed without importing `zoneModel`. `properties.mjs` reports `EXPECTATION_MISMATCH` when the normalizer disagrees. Twelve tests in [expected-zones.test.mjs](./evals/expected-zones.test.mjs), including injected corruption. No disagreement on existing fixtures.
-- Same-facts comparison in `evals/.local/compare-r1/` (`index.html`, `NOTES.md`, `metrics.json`; not committed): the 12 #90 agent-cell specs (A, B, 02, C × 3) converted to v2 and laid out by the current algorithm. Agent cells: 62 crossings in total, up to 18 per diagram, several over-width pages. Algorithm: 0 crossings and 0 errors in all 12. On the online store (store-11) the algorithm lost the flow composition: the entry chain sits at the bottom and the main path reads bottom-up. Roles and the 02 step mapping were hand-modelled from the scenarios. The owner said the direction feels right but has not formally judged the images.
-- Pipeline finding: placement is globally solved, not grown. `place.mjs` runs a deterministic multistart simulated annealer on grid ranks; `initial()` ignores flows and entry points; seed semantics act only as cost biases (`role`, main versus support weight, flow turns). Scope boxes are sized bottom-up after placement. Routing is sequential A* with limited rip-up, then a render-and-verify retry loop.
+- Line separation: `lineSeparation` in `check-layout.mjs` and `nudgeRoutes` in `ortho-layout.mjs`. Keep both as a last polish and a measurement.
+- Icon resolver: `resolve-icon.mjs`, `assets/icon-aliases.json`, 72-row fixture.
+- Demand spacing: `measureDemand` and `compactRanks(..., channels)` in `cell-layout.mjs`; `compilePlacement` routes, measures, compacts again and keeps the lower-scoring pass. Stacked sibling boundaries share edges.
+- Spine band cost: `SPINE_STEP`, `SPINE_SPAN` and `ROUTED_BAND` in `place.mjs`. To be removed.
+- Experiment A: `DIAGRAM_PLACE_DEMAND=1` adds `demandCost` to the annealer. Experiment B: `DIAGRAM_PLACER=grow` selects `grow.mjs`. To be deleted.
+- Profiling: `DIAGRAM_PROFILE=<file>` writes step times and counts; nothing goes to stdout.
+
+## Findings that decide the next step
+
+All runs use the same 12 seeds. Files are under the ignored `evals/.local/order-r1/`.
+
+- Totals as crossings/bends/advisories: before (`spine-r1`) 3/174/57, current 5/168/40, current without band 3/168/29, A 5/169/33, A without band 4/156/25. Without the band, store-11 still has 2 crossings against 1 before.
+- No fixed setting wins. In the second ranking the owner's earlier favourite against current without band is 5-6-1, and against A without band 6-6.
+- Fewest bends finds the owner's first choice among those three images in 10 of 12 cases; the other two tie on bends. Pairwise agreement is 72% in round 1 and 84% in round 2. In round 1 the best pick was weaker: bends + 2.5 per crossing gave 6 clear hits, 2 ties and 4 misses. Page area, spine cross-axis span and close line pairs do not predict the owner's choice.
+- The compiler's score charges 900 per crossing and 6 to 18 per bend. The owner preferred 2 crossings with 16 bends over 1 crossing with 19 on store-10.
+- Two byte-identical image pairs were ranked one place apart, so a one-place difference is noise.
+- Routing takes 84-92% of the wall time and the demand second pass can double it. Runs on 2026-12-22 took 3 to 50 seconds each.
+- Rankings: `owner-ranking.json`, `owner-ranking-2.json`. Analysis: `analyze.mjs`, `select.mjs`. `pkg-noband/` is a throwaway package copy with the band constants at 0.
+- [Note 0011](../../research/diagrams/architecture-diagram/0011-route-first-layout-order.md) covers route-first ordering; B failed because a straight spine band exceeds the 1400 px page.
 
 ## Open questions for the owner
 
-1. Icon design: decide after note 0009 (error instead of warning for unresolved icons with explicit `icon: null` as the escape; actors with a neutral User icon).
-2. Note 0008: approve the order of the five structural adjustments and the terms for `GLOSSARY.md` (deployment node, infrastructure node, container instance, model, layer, spine, basis). `GLOSSARY.md` is unchanged.
-3. Scope endpoints: when both ends of a relationship are scopes, `zoneModel` and `expected-zones.mjs` both test containment against the peer scope's parent. The contract does not state this; keep it, or treat the peer scope itself as the containment test. `via` hops that start or end at a scope have no explicit rule.
+- Gold icon labels, reviewed without web lookup (`evals/.local/gold-review-2026-12-22.md`): add the Grafana rows and compare vendors in the test? Does AWS "Git Repository" for `Git repository` count as borrowing? Not checked: whether the compiler's `needVendor` guard stops `Grafana` in an Azure scope from taking the Azure icon.
+- [Agent awareness research](../../research/skill-design/agent-awareness/0001-api-surface-projections.md): run its first experiment, a uniform `--help` and `--schema` per agent-facing script measured by a paired eval?
 
 ## Work in order
 
-1. Keep the spine on one cross-axis band: penalize cross-axis offsets between consecutive spine nodes and the spine's total cross-axis span, allowing a staircase only where scope nesting forces it. Rerun `spine-r1` and show the owner side-by-side images.
-2. Make an explicit `view.spine` the instructed default in `SKILL.md`; keep derivation as the fallback.
-3. Icons: review note 0009 with the owner, then implement the chosen resolver design with an audit-based fixture.
-4. Then the remaining adjustments in the approved order, one at a time, each with its own side-by-side review.
-5. Later evaluation: local-only workflow smoke (`EVAL_LOCAL_ONLY=true`, `npm run eval:scenario -- --skill architecture-diagram --agent local`, Qwen4-35B-A3B, thinking off, temperature 0.6), then `--agent local` with NVIDIA review and `--agent nvidia --baseline f7b7537`, and a representative Codex `gpt-6.1-terra` trial. Record results in [evaluation.md](./evaluation.md). Release approval remains open.
+1. Make the four approved changes, one at a time, with `npm run check` after each:
+   1. Remove the band cost and its tests in `spine-band.test.mjs`. Keep the hard rule that the spine only moves forward.
+   2. Delete `grow.mjs`, `grow.test.mjs`, the `DIAGRAM_PLACER` branch and the `probe` argument. They stay recoverable from this commit.
+   3. Lay out each diagram with three settings without the band: before (no demand pass), current, and current with `demandCost`. Select by fewest bends with a moderate crossing weight, about 2.5 bends per crossing. Errors still disqualify a result.
+   4. Bound the time: run the settings in parallel and reject over-wide placements before routing. Measure with `DIAGRAM_PROFILE`.
+2. Test the selection rule on new scenarios that took no part in the two rankings, and show the owner side-by-side images. The rule was found on these 12 cases and may be fitted to them.
+3. Fix the gold-label findings the owner accepts.
+4. Make an explicit `view.spine` the instructed default in `SKILL.md`; keep derivation as the fallback.
+5. Continue with the remaining note 0008 adjustments in the approved order, one at a time, each with its own side-by-side review.
+6. Later evaluation: local-only workflow smoke (`EVAL_LOCAL_ONLY=true`, `npm run eval:scenario -- --skill architecture-diagram --agent local`, Qwen4-35B-A3B, thinking off, temperature 0.6), then `--agent local` with NVIDIA review and `--agent nvidia --baseline f7b7537`, and a representative Codex `gpt-6.1-terra` trial. Record results in [evaluation.md](./evaluation.md). Release approval remains open.
+
+The owner decides at step 2, on the images.
 
 ## Evidence and limits
 

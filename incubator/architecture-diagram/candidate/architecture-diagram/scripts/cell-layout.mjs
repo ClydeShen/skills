@@ -5,6 +5,8 @@
 import { renderedTextSize, setStyleKey } from './ortho-layout.mjs';
 
 const SIDE = 16;
+// Room for one connector track in a rank gap or along a boundary wall, matching the router's track pitch.
+export const TRACK = 24;
 const COL_CLEAR = 16;
 const ROW_CLEAR = 24;
 const ROW_LABEL_CLEAR = 40;
@@ -172,8 +174,17 @@ function relativePositions(absBox, hierarchy) {
 // Compute the least separation between ranks that accommodates each actual
 // pair of neighbours. Packing each axis independently avoids charging the
 // widest caption and the deepest stack of borders to unrelated rows.
-export function compactRanks(spec, hierarchy, g) {
+//
+// `channels` (optional) is the demand that routing measured on a first pass, see `measureDemand`. It only widens:
+// the free channel between two ranks grows to hold its parallel tracks and labels, and a boundary wall grows to
+// hold the connectors running along its inside. A channel that is already roomy stays as it is.
+export function compactRanks(spec, hierarchy, g, channels = null) {
   const { nodes, boundaries, boundaryMap, postOrder } = hierarchy;
+  // Extra padding beyond today's: the SIDE padding already hosts one tight track; the title band is never free.
+  const wallPad = (b, side) => {
+    const tracks = channels?.walls?.get(b.id)?.[side] ?? 0;
+    return side === 'top' ? tracks * TRACK : Math.max(0, tracks * TRACK - SIDE);
+  };
   const spans = cellBoxes(hierarchy);
   const byId = new Map([...boundaries, ...nodes].map((item) => [item.id, item]));
   for (const n of nodes) spans.set(n.id, { c0: n.c, c1: n.c, r0: n.r, r1: n.r });
@@ -211,10 +222,12 @@ export function compactRanks(spec, hierarchy, g) {
       const s = spans.get(b.id);
       const kids = [...b.childNodes, ...b.childBoundaries];
       const before =
-        (horizontal ? SIDE : b.padTop) +
+        (horizontal ? SIDE + wallPad(b, 'left') : b.padTop + wallPad(b, 'top')) +
         Math.max(...kids.filter((k) => spans.get(k.id)[first] === s[first]).map((k) => extents.get(k.id).before));
       let after =
-        SIDE + Math.max(...kids.filter((k) => spans.get(k.id)[last] === s[last]).map((k) => extents.get(k.id).after));
+        SIDE +
+        wallPad(b, horizontal ? 'right' : 'bottom') +
+        Math.max(...kids.filter((k) => spans.get(k.id)[last] === s[last]).map((k) => extents.get(k.id).after));
       if (horizontal) {
         const min = g.ceil(b.minTitleBoxW + 8) - before;
         if (s[first] === s[last]) after = Math.max(after, min);
@@ -278,11 +291,28 @@ export function compactRanks(spec, hierarchy, g) {
         separate(a, b, 80 - extra(a) - extra(b));
       }
     }
-    for (let j = 0; j < count; j++) {
-      for (const [i, gap] of gaps[j]) positions[j] = Math.max(positions[j], positions[i] + gap);
-      positions[j] = g.ceil(positions[j]);
+    const resolve = () => {
+      const at = positions.slice();
+      for (let j = 0; j < count; j++) {
+        for (const [i, gap] of gaps[j]) at[j] = Math.max(at[j], at[i] + gap);
+        at[j] = g.ceil(at[j]);
+      }
+      return at;
+    };
+    // Measured demand is a minimum for the free channel between the content of neighbouring ranks (their
+    // icon and caption extents), so one more constraint `previous rank + extents + demand` is enough: it never
+    // shrinks a gap and leaves multi-rank constraints intact.
+    const axisDemand = horizontal ? channels?.cols : channels?.rows;
+    if (axisDemand?.size) {
+      const reach = (rank, key) =>
+        Math.max(0, ...nodes.filter((n) => (horizontal ? n.c : n.r) === rank).map((n) => extents.get(n.id)[key]));
+      for (const [j, d] of axisDemand) {
+        const need = (d.tracks ?? 0) * TRACK + (d.label ?? 0);
+        if (j > 0 && j < count && need > 0) gaps[j].push([j - 1, reach(j - 1, 'after') + need + reach(j, 'before')]);
+      }
     }
-    return positions;
+    const resolved = resolve();
+    return resolved;
   };
   const cols = solve(true),
     rows = solve(false);
@@ -294,16 +324,185 @@ export function compactRanks(spec, hierarchy, g) {
     n.extRight = cols[n.c] + n.extHalfW;
     absBox.set(n.id, { x: n.absX, y: n.absY, w: n.iconW, h: n.iconH });
   }
+  // Sibling boundaries stacked along one axis that open or close on the same rank share that outer edge.
+  const align = (group) => {
+    const box = (b) => absBox.get(b.id);
+    const set = (b, x0, y0, x1, y1) => {
+      Object.assign(b, { absX: x0, absY: y0, absW: x1 - x0, absH: y1 - y0 });
+      absBox.set(b.id, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+    };
+    for (let pass = 0, changed = true; changed && pass <= group.length; pass++) {
+      changed = false;
+      for (const a of group) {
+        for (const b of group) {
+          if (a === b) continue;
+          const s = spans.get(a.id),
+            t = spans.get(b.id);
+          const across = s.c0 <= t.c1 && t.c0 <= s.c1;
+          const down = s.r0 <= t.r1 && t.r0 <= s.r1;
+          if (across === down) continue;
+          const [p, q] = [box(a), box(b)];
+          let [x0, y0, x1, y1] = [p.x, p.y, p.x + p.w, p.y + p.h];
+          if (across) {
+            if (s.c1 === t.c1) x1 = Math.max(x1, q.x + q.w);
+            if (s.c0 === t.c0) x0 = Math.min(x0, q.x);
+          } else {
+            if (s.r1 === t.r1) y1 = Math.max(y1, q.y + q.h);
+            if (s.r0 === t.r0) y0 = Math.min(y0, q.y);
+          }
+          if (x0 === p.x && y0 === p.y && x1 === p.x + p.w && y1 === p.y + p.h) continue;
+          set(a, x0, y0, x1, y1);
+          changed = true;
+        }
+      }
+    }
+  };
   for (const b of postOrder) {
+    align(b.childBoundaries);
     const kids = [
       ...b.childNodes.map((n) => ({ x: n.extLeft, y: n.absY - n.above, w: n.extRight - n.extLeft, h: n.totalH })),
       ...b.childBoundaries.map((c) => absBox.get(c.id)),
     ];
-    b.absX = g.floor(Math.min(...kids.map((k) => k.x)) - SIDE);
-    b.absY = g.floor(Math.min(...kids.map((k) => k.y)) - b.padTop);
-    b.absW = g.ceil(Math.max(b.minTitleBoxW + 8, Math.max(...kids.map((k) => k.x + k.w)) + SIDE - b.absX));
-    b.absH = g.ceil(Math.max(...kids.map((k) => k.y + k.h)) + SIDE - b.absY);
+    b.absX = g.floor(Math.min(...kids.map((k) => k.x)) - SIDE - wallPad(b, 'left'));
+    b.absY = g.floor(Math.min(...kids.map((k) => k.y)) - b.padTop - wallPad(b, 'top'));
+    b.absW = g.ceil(
+      Math.max(b.minTitleBoxW + 8, Math.max(...kids.map((k) => k.x + k.w)) + SIDE + wallPad(b, 'right') - b.absX),
+    );
+    b.absH = g.ceil(Math.max(...kids.map((k) => k.y + k.h)) + SIDE + wallPad(b, 'bottom') - b.absY);
     absBox.set(b.id, { x: b.absX, y: b.absY, w: b.absW, h: b.absH });
   }
-  return relativePositions(absBox, hierarchy);
+  align(hierarchy.rootBoundaries);
+  const layout = relativePositions(absBox, hierarchy);
+  layout.ranks = { cols, rows };
+  return layout;
+}
+
+// Measure what the routed connectors need from the grid: for every rank gap and boundary wall, how many
+// connectors run parallel to it at the same time (a sweep over their extents, so lines in different stretches
+// share a track) and how wide or tall the labels sitting in a gap are.
+export function measureDemand(edges, layout, hierarchy) {
+  const { cols, rows } = layout.ranks;
+  const { nodes, boundaries } = hierarchy;
+  const spanOf = (items, lo, hi) => {
+    const out = Array.from({ length: items.reduce((m, n) => Math.max(m, n.rank + 1), 0) }, () => ({
+      lo: Infinity,
+      hi: -Infinity,
+    }));
+    for (const n of items) {
+      out[n.rank].lo = Math.min(out[n.rank].lo, lo(n));
+      out[n.rank].hi = Math.max(out[n.rank].hi, hi(n));
+    }
+    return out;
+  };
+  const cellX = spanOf(
+    nodes.map((n) => ({ rank: n.c, n })),
+    (i) => i.n.extLeft,
+    (i) => i.n.extRight,
+  );
+  const cellY = spanOf(
+    nodes.map((n) => ({ rank: n.r, n })),
+    (i) => i.n.absY - i.n.above,
+    (i) => i.n.absY - i.n.above + i.n.totalH,
+  );
+  const gapOf = (v, pos, ext) => {
+    for (let j = 1; j < pos.length; j++) {
+      const lo = ext[j - 1]?.hi ?? pos[j - 1];
+      const hi = ext[j]?.lo ?? pos[j];
+      if (v > Math.max(lo, pos[j - 1]) && v < Math.min(hi, pos[j])) return j;
+    }
+    return -1;
+  };
+  const runs = { cols: new Map(), rows: new Map() };
+  const walls = new Map();
+  const inner = new Map(
+    boundaries.map((b) => {
+      const kids = [
+        ...b.childNodes.map((n) => ({
+          x0: n.extLeft,
+          x1: n.extRight,
+          y0: n.absY - n.above,
+          y1: n.absY - n.above + n.totalH,
+        })),
+        ...b.childBoundaries.map((c) => {
+          const k = layout.absBox.get(c.id);
+          return { x0: k.x, x1: k.x + k.w, y0: k.y, y1: k.y + k.h };
+        }),
+      ];
+      return [
+        b.id,
+        {
+          left: Math.min(...kids.map((k) => k.x0)),
+          right: Math.max(...kids.map((k) => k.x1)),
+          top: Math.min(...kids.map((k) => k.y0)),
+          bottom: Math.max(...kids.map((k) => k.y1)),
+        },
+      ];
+    }),
+  );
+  const add = (map, key, id, lo, hi) => {
+    if (!map.has(key)) map.set(key, new Map());
+    const m = map.get(key);
+    const r = m.get(id);
+    if (r) [r.lo, r.hi] = [Math.min(r.lo, lo), Math.max(r.hi, hi)];
+    else m.set(id, { lo, hi });
+  };
+  for (const e of edges) {
+    const route = e.route ?? [];
+    for (let k = 1; k < route.length; k++) {
+      const [p, q] = [route[k - 1], route[k]];
+      const vertical = Math.abs(p.x - q.x) < 0.5 && Math.abs(p.y - q.y) > 8;
+      const horizontal = Math.abs(p.y - q.y) < 0.5 && Math.abs(p.x - q.x) > 8;
+      if (!vertical && !horizontal) continue;
+      const [along, across] = vertical ? [[p.y, q.y], p.x] : [[p.x, q.x], p.y];
+      const [lo, hi] = [Math.min(...along), Math.max(...along)];
+      const j = gapOf(across, vertical ? cols : rows, vertical ? cellX : cellY);
+      if (j > 0) add(vertical ? runs.cols : runs.rows, j, e.id, lo, hi);
+      for (const b of boundaries) {
+        const box = layout.absBox.get(b.id);
+        const wall = inner.get(b.id);
+        const [a0, a1, side0, side1, in0, in1, lo0, hi0] = vertical
+          ? [box.x, box.x + box.w, 'left', 'right', wall.left, wall.right, box.y, box.y + box.h]
+          : [box.y, box.y + box.h, 'top', 'bottom', wall.top, wall.bottom, box.x, box.x + box.w];
+        if (hi <= lo0 || lo >= hi0) continue;
+        const side = across > a0 && across < in0 ? side0 : across < a1 && across > in1 ? side1 : null;
+        if (side) add(walls, `${b.id}|${side}`, e.id, lo, hi);
+      }
+    }
+  }
+  const depth = (m) => {
+    const events = [...m.values()].flatMap(({ lo, hi }) => [
+      [lo, 1],
+      [hi - 1, -1],
+    ]);
+    events.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    let now = 0,
+      best = 0;
+    for (const [, d] of events) {
+      now += d;
+      best = Math.max(best, now);
+    }
+    return best;
+  };
+  const demand = { cols: new Map(), rows: new Map(), walls: new Map() };
+  for (const axis of ['cols', 'rows']) {
+    for (const [j, m] of runs[axis]) demand[axis].set(j, { tracks: depth(m), label: 0 });
+  }
+  for (const [key, m] of walls) {
+    const [id, side] = key.split('|');
+    demand.walls.set(id, { ...demand.walls.get(id), [side]: depth(m) });
+  }
+  for (const e of edges) {
+    const box = e.labelBox;
+    if (!box) continue;
+    for (const [axis, pos, ext, mid, size] of [
+      ['cols', cols, cellX, box.x + box.w / 2, box.w],
+      ['rows', rows, cellY, box.y + box.h / 2, box.h],
+    ]) {
+      const j = gapOf(mid, pos, ext);
+      if (j <= 0) continue;
+      const d = demand[axis].get(j) ?? { tracks: 0, label: 0 };
+      demand[axis].set(j, { ...d, label: Math.max(d.label, size) });
+    }
+  }
+  return demand;
 }

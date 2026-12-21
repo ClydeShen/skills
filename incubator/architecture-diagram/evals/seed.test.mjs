@@ -108,15 +108,19 @@ test('flow errors preserve actionable scope and component icon diagnostics', () 
     (error) => error instanceof SeedError && error.code === 'INVALID_FLOW',
   );
   const { errors, warnings } = validateSpec(seed, entries, { source });
-  assert.match(errors[0].message, /flows\[1\]\.sequence.*first new interaction/);
+  assert.match(
+    errors.find(({ code }) => code === 'INVALID_FLOW').message,
+    /flows\[1\]\.sequence.*first new interaction/,
+  );
+  assert.deepEqual(
+    errors.filter(({ code }) => code !== 'INVALID_FLOW').map(({ code, id, icon }) => [code, id, icon]),
+    [['UNRESOLVED_COMPONENT_ICON', 'nat', 'Missing service icon']],
+  );
   assert.deepEqual(
     warnings.map(({ code, id, icon }) => [code, id, icon]),
-    [
-      ['UNRESOLVED_SCOPE_ICON', 'vpc', 'Missing scope icon'],
-      ['UNRESOLVED_COMPONENT_ICON', 'nat', 'Missing service icon'],
-    ],
+    [['UNRESOLVED_SCOPE_ICON', 'vpc', 'Missing scope icon']],
   );
-  assert.doesNotMatch(JSON.stringify(warnings), /iconTitle|"node"|"boundary"/);
+  assert.doesNotMatch(JSON.stringify([errors, warnings]), /iconTitle|"node"|"boundary"/);
 });
 
 test('Azure region scopes stay text-only and provider markers stay on their cloud', () => {
@@ -152,19 +156,25 @@ test('Azure region scopes stay text-only and provider markers stay on their clou
   assert.equal(validateSpec(seed, entries).errors[0].code, 'CLOUD_MARKER_ON_SCOPE');
 });
 
-test('explicit icon feedback preserves identity and explains when plain fallback is available', () => {
+test('an unknown icon is an error that offers a plain box; a variant of a bundled name resolves and is reported', () => {
   const seed = payment();
   seed.components[0].icon = 'Unlisted component artwork';
   seed.components[2].vendor = 'Azure';
   seed.components[2].label = 'Storage account';
   seed.components[2].icon = 'Storage account';
   const report = validateSpec(seed, entries);
-  const checkout = report.warnings.find(({ id }) => id === 'checkout');
-  const storage = report.warnings.find(({ id }) => id === 'nat');
-  assert.match(checkout.message, /omit icon for a plain box/);
-  assert.deepEqual(checkout.did_you_mean, []);
-  assert.deepEqual(storage.did_you_mean, ['Storage Accounts']);
-  assert.doesNotMatch(storage.message, /omit icon/);
+  const checkout = report.errors.find(({ id }) => id === 'checkout');
+  assert.equal(checkout.code, 'UNRESOLVED_COMPONENT_ICON');
+  assert.match(checkout.message, /no bundled icon.*icon: null for a plain box/);
+  assert.deepEqual(checkout.candidates, []);
+  assert.equal(
+    report.errors.some(({ id }) => id === 'nat'),
+    false,
+  );
+  assert.deepEqual(
+    report.notes.map(({ message }) => message),
+    ['nat: Storage account -> Azure | Storage Accounts'],
+  );
 });
 
 test('v2 keeps noncontiguous branches and generates a Key for their line kinds', () => {

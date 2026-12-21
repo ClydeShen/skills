@@ -1,8 +1,8 @@
 # Handoff: tune four skills, then release them
 
-Updated 2026-12-21 for the architecture-diagram handoff. The other skill notes are from 2026-12-16. Reply to the owner in Chinese and keep repository content in English. Resume with `carryon`. The long history of the tech-humanizer rounds is in `git show 26e56b3:HANDOFF.md`.
+Updated 2026-12-22 for the architecture-diagram handoff. The other skill notes are from 2026-12-16. Reply to the owner in Chinese and keep repository content in English. Resume with `carryon`. The long history of the tech-humanizer rounds is in `git show 26e56b3:HANDOFF.md`.
 
-**Resume [architecture-diagram](incubator/architecture-diagram/HANDOFF.md) on `work/architecture-diagram-routing-research`: the view spine is in; next keep the spine on one band, then the icon redesign after research note 0009.** Read [note 0008](research/diagrams/architecture-diagram/0008-c4-model-views-and-seed-structure.md) and [the accepted seed design](research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) before editing. The working tree holds uncommitted implementation work from 2026-12-19 and 2026-12-21. Preserve tracked and untracked work, other skills and published snapshots.
+**Resume [architecture-diagram](incubator/architecture-diagram/HANDOFF.md) on `work/architecture-diagram-routing-research`: the owner approved four layout changes on 2026-12-22, and the skill handoff lists them as step 1.** Preserve untracked files, other skills and published snapshots.
 
 ## Goal and order of work (owner, 2026-12-15)
 
@@ -27,7 +27,7 @@ Not in this goal: `to-epic` (draft) and `meta-thinking` (internal, its effect ag
 
 ## 2. architecture-diagram
 
-Follow [the skill handoff](incubator/architecture-diagram/HANDOFF.md#work-in-order). On 2026-12-21 the owner agreed to develop the seed by structural schema changes referenced to the C4 model ([note 0008](research/diagrams/architecture-diagram/0008-c4-model-views-and-seed-structure.md)), starting with the view spine and relationship layers. A same-facts comparison showed the current algorithm with 0 crossings where agent-placed cells had 62, but losing the flow composition on the large store scenario. The owner's open questions are listed in the skill handoff.
+Follow [the skill handoff](incubator/architecture-diagram/HANDOFF.md#work-in-order). On 2026-12-21 the owner agreed to develop the seed by structural schema changes referenced to the C4 model ([note 0008](research/diagrams/architecture-diagram/0008-c4-model-views-and-seed-structure.md)), starting with the view spine and relationship layers. A same-facts comparison showed the current algorithm with 0 crossings where agent-placed cells had 62, but losing the flow composition on the large store scenario. Open questions are listed in the skill handoff.
 
 The earlier agent-assigned cells, Codex-only evaluation and swing-tuning order are historical. Recover the earlier experiments with `git show d940a8f:HANDOFF.md`. Keep the zero-dependency runtime and the owner's side-by-side image review.
 
@@ -94,7 +94,8 @@ Tools in the ignored `evals/.local/case-design/`: `table.mjs <run> table`, `tabl
 
 ## Git state
 
-- The active checkout is `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The spine round is committed on top of `40c021e`. Left uncommitted: `harness/check.mjs` adds `--diagnostic-level=warn` to the Biome check; no session task made it, so ask the owner before keeping or reverting it. `pnpm-lock.yaml` and `pnpm-workspace.yaml` are untracked and of unknown origin; leave them out of commits. Inspect `git status --short --branch` before editing.
+- The active checkout is `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `7c46a21`.
+- Left uncommitted: `harness/check.mjs` adds `--diagnostic-level=warn` to the Biome check; no session task made it, so ask the owner before keeping or reverting it. `pnpm-lock.yaml` and `pnpm-workspace.yaml` are untracked and of unknown origin; leave them out of commits. Inspect `git status --short --branch` before editing.
 - The former grid placement work was merged in #90. Leave the other worktrees, the prior swing experiment and the owner's excluded `confluence/` and `research/harness/formal-verification/` directories untouched. Keep `evals/.local/` and credentials out of commits.
 - The empty tech-humanizer worktree and branch were removed. Finding kept for stage B: remote `work/tech-humanizer-trial` (`5f4b8bb`) holds only the 12-path package delta (valid under `skills-ref`); final cases/suite and the 60/93 run are not recoverable without the stash, which this environment does not have.
 - Local branch `work/diagram-professional-layout` predates this session; it was not inspected or changed.

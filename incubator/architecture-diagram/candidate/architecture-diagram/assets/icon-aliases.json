@@ -1,0 +1,29 @@
+{
+  "_comment": "Curated names the compiler resolves to an exact catalog title. Keyed by the icon's vendor; each value is an exact title in that vendor. Allowed: a former or shorter name of the same service, or a reviewed product variant that is drawn with its family icon. Never add a related but different service, a guess or a score. Keys ignore case, plural and spacing.",
+  "AWS": {
+    "EC2 Container Registry": "Elastic Container Registry",
+    "OpenSearch": "OpenSearch Service",
+    "Aurora PostgreSQL": "Aurora",
+    "Aurora MySQL": "Aurora",
+    "VPC Endpoint": "Endpoint",
+    "Interface VPC Endpoint": "Endpoint",
+    "VPC Interface Endpoint": "Endpoint"
+  },
+  "Azure": {
+    "Entra ID": "Entra Identity",
+    "Azure Active Directory": "Entra Identity",
+    "Azure AD": "Entra Identity",
+    "AI Search": "Cognitive Search",
+    "VPN Gateway": "Virtual Network Gateways",
+    "Web App": "App Services",
+    "Function": "Function Apps",
+    "AKS": "Kubernetes Services",
+    "Azure Kubernetes Service": "Kubernetes Services",
+    "Blob Storage Container": "Storage Container",
+    "DNS Private Resolver Inbound Endpoint": "DNS Private Resolver",
+    "DNS Private Resolver Outbound Endpoint": "DNS Private Resolver"
+  },
+  "Model Context Protocol": {
+    "MCP Server": "Model Context Protocol"
+  }
+}

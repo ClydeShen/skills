@@ -93,8 +93,7 @@ Use these as review and verifier categories. [inference, with C4 checklist items
 
 ## Decisions for the owner
 
-- Approve or reject terms before any GLOSSARY.md change: deployment node, infrastructure node, container instance, model, layer, spine, basis (C4, Structurizr or proposed terms; not added to the glossary). Note that the glossary uses scope for the architecture fact and boundary for its drawing, and Key rather than legend.
-- Approve the order of the adjustments in section 5.
+Decided 2026-12-22: the owner approved the order of the adjustments in section 5 and the terms deployment node, infrastructure node, container instance, model, layer, spine and basis, now in [`GLOSSARY.md`](../../../GLOSSARY.md#architecture-diagrams). Relationship layers beyond main and support stay rejected for now (2026-12-21). The glossary keeps scope for the architecture fact, boundary for its drawing, and Key rather than legend.
 
 ## Sources
 

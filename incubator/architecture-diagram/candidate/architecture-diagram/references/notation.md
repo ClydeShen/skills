@@ -4,7 +4,7 @@ Keep one visual vocabulary across all pages; omit C4 type tags from canvas.
 
 ## Elements and icons
 
-- Resolve via `find-icon.mjs` (`--batch` for services, `--boundary --batch` for boundaries). Keep official colours; never crop, stretch, recolour, or borrow icons; use plain-box fallback if none fits.
+- Name the service exactly in `icon`; the compiler resolves it and prints fixes (`find-icon.mjs --batch` looks names up first; `--boundary --batch` for boundaries). Keep official colours; never crop, stretch, recolour, or borrow icons; use plain-box fallback if none fits.
 - Separate named endpoints/resources (inbound/outbound); attach rulesets to resources/`notesTable`, not hop boxes.
 - Keep node captions nouns-only (no edge verbs: `forward`, `route`, `query`, `inspect`); add role/type only to disambiguate.
 - **Repeated & standby**: represent repeated stacks once; use a standby same-stack component with `role: "workload"`, `icon: null` and no vendor, plus components for actual differences. Never draw a lonely single-DB standby box without its active counterpart and boundary context. Show fleets with stacked icons.

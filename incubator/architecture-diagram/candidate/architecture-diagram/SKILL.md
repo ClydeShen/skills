@@ -31,7 +31,7 @@ You extract the architecture from the source. The same seed drives the drawing a
 
 ## 2. Identify the components
 
-Run `node scripts/compile.mjs --schema` from the package directory. Use only the public commands. Set `icon` to the exact human-readable service identity before shortening a caption; never use internal catalog keys. Include `vendor` when known. Use `role: "actor"` for people. Use the actual service identity for managed services, including load balancers, even when the caption is abbreviated. For an application running on a platform, use `role: "workload"`, `icon: null` and omit vendor. The platform mark belongs on its boundary. Resolve ambiguous identities using [exact lookup](references/drawio.md#exact-icon-lookup). Never substitute a suggested logo for an unknown one.
+Run `node scripts/compile.mjs --schema` from the package directory. Use only the public commands. Name each managed service in `icon` exactly as the provider does, even when the caption is abbreviated; the compiler resolves it to the bundled icon and prints a fix for anything ambiguous or unknown. Include `vendor` when known. Use `role: "actor"` for people; actors are drawn as plain boxes and need no icon. For an application running on a platform, use `role: "workload"`, `icon: null` and omit vendor. The platform mark belongs on its boundary. Use `icon: null` for a product without a bundled icon; never substitute a related logo. See [icon lookup](references/drawio.md#exact-icon-lookup).
 
 ## 3. Describe the view in `spec.json`
 

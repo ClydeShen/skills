@@ -3,6 +3,7 @@ import { COLOR, SPACING, STYLE_PRESETS, TYPE } from './design-tokens.mjs';
 import { centreOf, containsPoint, inside, overlaps, textSize } from './diagram.mjs';
 import { findBestEntry } from './find-icon.mjs';
 import { boundaryPlacement, CAPTION_WIDTH, FALLBACK, iconPlacement, PLAIN_BOUNDARY } from './icons.mjs';
+import { span } from './profile.mjs';
 import { crosses, edgeLabelBox, edgeRoute, minimumDashLength, segments, sideOf } from './routes.mjs';
 import { advanceZone, RouteConflict, routeZones, samePath, traceZones, zoneModel } from './zones.mjs';
 
@@ -775,6 +776,337 @@ function clusterCoords(entries) {
   return out.map((o) => o.v);
 }
 
+// The rules that hold a connector in place while it is routed or moved: it keeps to the outlines its ends
+// require, stays off outlines and icons, and does not run through text.
+export function routeRules({ absBox, boundaryBoxes, solidIcons, textObstacles, nodeMap, strict }) {
+  const countExtraBoundaryCrossings = (route, fromId, toId) => {
+    const samples = [];
+    for (const [p, q] of segments(route)) {
+      const steps = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / 4));
+      for (let i = 0; i < steps; i++) {
+        samples.push({ x: p.x + ((q.x - p.x) * i) / steps, y: p.y + ((q.y - p.y) * i) / steps });
+      }
+    }
+    samples.push(route.at(-1));
+    const sBox = absBox.get(fromId);
+    const tBox = absBox.get(toId);
+    let extra = 0;
+    for (const { id, box } of boundaryBoxes) {
+      if (id === fromId || id === toId) continue;
+      const a = containsPoint(box, centreOf(sBox));
+      const b = containsPoint(box, centreOf(tBox));
+      let count = 0;
+      for (let i = 1; i < samples.length; i++) {
+        if (containsPoint(box, samples[i]) !== containsPoint(box, samples[i - 1])) count++;
+      }
+      if (count > (a === b ? 0 : 1)) extra++;
+    }
+    return extra;
+  };
+
+  const countBorderGrazes = (route) => {
+    let grazes = 0;
+    for (const [p, q] of segments(route)) {
+      if (Math.hypot(q.x - p.x, q.y - p.y) < 4) continue;
+      for (const { box } of boundaryBoxes) {
+        if (isBorderGraze(p, q, box)) grazes++;
+      }
+    }
+    return grazes;
+  };
+
+  const hasRouteObstacleHit = (route, fromId, toId) => {
+    const segs = segments(route);
+    for (const obs of solidIcons) {
+      if (obs.id === fromId || obs.id === toId) {
+        if (nodeMap.has(obs.id) && segs.some((s) => crosses(s, shrinkRect(obs.box, 3)))) return true;
+        continue;
+      }
+      if (segs.some((s) => crosses(s, obs.box))) return true;
+    }
+    for (const t of textObstacles) {
+      if (segs.some((s) => crosses(s, t.checkBox) || (strict && crosses(s, t.box)))) return true;
+      if (segs.some((s) => crosses(s, t.box))) return true;
+    }
+    return false;
+  };
+
+  return { countExtraBoundaryCrossings, countBorderGrazes, hasRouteObstacleHit };
+}
+
+// Nudging: after every route is final, spread parallel runs of different connectors that share a channel
+// and move runs off the outlines and icon edges they hug. This follows the nudging step of orthogonal
+// connector routing (Wybrow, Marriott and Stuckey, GD 2009) with one change: the order of the runs in a
+// channel is not derived from their neighbours but kept, and where runs coincide both orders are tried and
+// the one with fewer crossings is kept. Each move is checked against the routes as they are, so a move that
+// would add a crossing, a shared run, a hit on text or an icon, or another outline crossing is skipped.
+// What a run costs for running beside another within the nudging distance: it grows with the length they
+// share and shrinks to nothing at the distance where lines read as separate.
+const crowding = (dist, overlap) => Math.round((overlap * (NUDGE.close - dist) * 8) / (NUDGE.close - 6));
+
+export const NUDGE = { target: 32, close: 24, hug: 16, overlap: 20, rounds: 10 };
+
+export function nudgeRoutes(routes, ctx) {
+  const { absBox, boundaryBoxes, solidIcons, textObstacles, boundaryIds = new Set(), strict = false } = ctx;
+  const rules = routeRules({ nodeMap: new Map(), ...ctx });
+  const thick = [...solidIcons.map((o) => o.box), ...textObstacles.map((t) => t.box)];
+  const walls = boundaryBoxes.map((b) => b.box);
+  const round2 = (v) => Math.round(v * 100) / 100;
+
+  const runsOf = (route) =>
+    segments(route).map(([p, q], i) => {
+      if (Math.hypot(q.x - p.x, q.y - p.y) < 1) return null;
+      const vertical = Math.abs(p.x - q.x) < 0.5;
+      if (!vertical && Math.abs(p.y - q.y) >= 0.5) return null;
+      const [c, a, b] = vertical ? [p.x, p.y, q.y] : [p.y, p.x, q.x];
+      return { i, vertical, c, lo: Math.min(a, b), hi: Math.max(a, b) };
+    });
+  const along = (a, b, lo, hi) => Math.min(b, hi) - Math.max(a, lo);
+
+  // The nearest things on each side of a run, and the nearest that stop it from moving.
+  const surroundings = (r, run) => {
+    const { vertical, c, lo, hi } = run;
+    const found = [];
+    for (const b of thick) {
+      const [a0, a1, o0, o1] = vertical ? [b.y, b.y + b.h, b.x, b.x + b.w] : [b.x, b.x + b.w, b.y, b.y + b.h];
+      const ov = along(a0, a1, lo, hi);
+      if (ov > 2) found.push({ o0, o1, ov, movable: false });
+    }
+    for (const b of walls) {
+      const [a0, a1, p0, p1] = vertical ? [b.y, b.y + b.h, b.x, b.x + b.w] : [b.x, b.x + b.w, b.y, b.y + b.h];
+      const ov = along(a0, a1, lo, hi);
+      if (ov > 2) found.push({ o0: p0, o1: p0, ov, movable: false }, { o0: p1, o1: p1, ov, movable: false });
+    }
+    for (const o of routes)
+      for (const other of runsOf(o.route)) {
+        if (!other || other.vertical !== vertical) continue;
+        const ov = along(other.lo, other.hi, lo, hi);
+        if (ov <= 2 || (o === r && Math.abs(other.i - run.i) < 2)) continue;
+        found.push({ o0: other.c, o1: other.c, ov, movable: o !== r, tie: Math.abs(other.c - c) <= 0.5, other: o });
+      }
+    const near = { lowBlock: -Infinity, highBlock: Infinity, lowGap: Infinity, highGap: Infinity };
+    for (const f of found) {
+      if (f.tie) {
+        if (f.ov > NUDGE.overlap) near.tie ??= f.other;
+        continue;
+      }
+      if (f.o1 <= c + 0.5) {
+        near.lowBlock = Math.max(near.lowBlock, f.o1);
+        if (f.ov > NUDGE.overlap && c - f.o1 < near.lowGap)
+          Object.assign(near, { lowGap: c - f.o1, lowMovable: f.movable });
+      } else if (f.o0 >= c - 0.5) {
+        near.highBlock = Math.min(near.highBlock, f.o0);
+        if (f.ov > NUDGE.overlap && f.o0 - c < near.highGap)
+          Object.assign(near, { highGap: f.o0 - c, highMovable: f.movable });
+      } else if (!f.movable && f.ov > 2) return null; // the run passes over an icon or text: leave it
+    }
+    return near;
+  };
+
+  const baselines = new Map();
+  const baseline = (r) => {
+    if (!baselines.has(r)) {
+      baselines.set(r, {
+        zones: routeZones(r.route, boundaryBoxes),
+        extra: rules.countExtraBoundaryCrossings(r.route, r.from, r.to),
+        grazes: rules.countBorderGrazes(r.route),
+        hit: rules.hasRouteObstacleHit(r.route, r.from, r.to),
+      });
+    }
+    return baselines.get(r);
+  };
+  const snapshot = (r) => ({
+    route: r.route,
+    points: r.points,
+    exitX: r.exitX,
+    exitY: r.exitY,
+    entryX: r.entryX,
+    entryY: r.entryY,
+  });
+  const restore = (r, s) => {
+    Object.assign(r, s);
+    baselines.delete(r);
+  };
+
+  const endCoord = (o, source) => {
+    const side = source ? sideOf(o.exitX, o.exitY) : sideOf(o.entryX, o.entryY);
+    const p = source ? o.route[0] : o.route.at(-1);
+    return side === 'left' || side === 'right' ? p.y : p.x;
+  };
+  const portTaken = (r, id, side, coord) =>
+    routes.some(
+      (o) =>
+        o !== r &&
+        ((o.from === id &&
+          sideOf(o.exitX, o.exitY) === side &&
+          Math.abs(endCoord(o, true) - coord) < (boundaryIds.has(id) ? 12 : 8)) ||
+          (o.to === id &&
+            sideOf(o.entryX, o.entryY) === side &&
+            Math.abs(endCoord(o, false) - coord) < (boundaryIds.has(id) ? 12 : 8))),
+    );
+
+  // Move one run of a route to a new position across its direction. The end runs slide their port along
+  // the side of the element. Returns whether the move was legal and made.
+  const move = (r, run, target) => {
+    const { i, vertical } = run;
+    const old = r.route;
+    const last = old.length - 1;
+    if (last < 2 || Math.abs(target - run.c) < 0.5) return false;
+    const base = baseline(r);
+    if (base.zones === null || base.hit) return false;
+    const axis = vertical ? 'x' : 'y';
+    const style = { exitX: r.exitX, exitY: r.exitY, entryX: r.entryX, entryY: r.entryY };
+    let c = round2(target);
+    for (const [isEnd, source] of [
+      [i === 0, true],
+      [i === last - 1, false],
+    ]) {
+      if (!isEnd) continue;
+      const id = source ? r.from : r.to;
+      const side = source ? sideOf(r.exitX, r.exitY) : sideOf(r.entryX, r.entryY);
+      if ((side === 'left' || side === 'right') === vertical) return false;
+      const box = absBox.get(id);
+      const dim = vertical ? box.w : box.h;
+      const margin = Math.max(boundaryIds.has(id) ? 0.06 : 0.1, 6 / dim);
+      const frac = Math.min(1 - margin, Math.max(margin, (c - (vertical ? box.x : box.y)) / dim));
+      const f = strict ? frac : Math.round(frac * 1000) / 1000;
+      c = (vertical ? box.x : box.y) + f * dim;
+      if (portTaken(r, id, side, c)) return false;
+      if (vertical) style[source ? 'exitX' : 'entryX'] = f;
+      else style[source ? 'exitY' : 'entryY'] = f;
+    }
+    if (Math.abs(c - run.c) < 0.5) return false;
+    const pts = old.map((p) => ({ ...p }));
+    pts[i][axis] = c;
+    pts[i + 1][axis] = c;
+    for (const k of [i - 1, i + 1]) {
+      if (k < 0 || k >= last) continue;
+      const before = old[k + 1][axis] - old[k][axis];
+      const after = pts[k + 1][axis] - pts[k][axis];
+      const minimum = k === 0 || k === last - 1 ? 16 : 10;
+      if (before * after <= 0 || Math.abs(after) < Math.min(Math.abs(before), minimum)) return false;
+    }
+    const waypoints = pts.slice(1, -1).map((p) => ({ x: round2(p.x), y: round2(p.y) }));
+    const route = edgeRoute({ source: r.from, target: r.to, style, points: waypoints }, absBox);
+    if (!route || route.length !== pts.length) return false;
+    if (route.some((p, k) => Math.abs(p.x - pts[k].x) > 0.6 || Math.abs(p.y - pts[k].y) > 0.6)) return false;
+
+    if (rules.hasRouteObstacleHit(route, r.from, r.to)) return false;
+    const zones = routeZones(route, boundaryBoxes);
+    if (!zones || !samePath(zones, base.zones)) return false;
+    if (rules.countExtraBoundaryCrossings(route, r.from, r.to) > base.extra) return false;
+    if (rules.countBorderGrazes(route) > base.grazes) return false;
+    if (hasShortJog(route) && !hasShortJog(old)) return false;
+    const parts = segments(route);
+    for (let a = 0; a < parts.length; a++)
+      for (let b = a + 2; b < parts.length; b++) {
+        const [s, t] = [parts[a], parts[b]];
+        const sv = Math.abs(s[0].x - s[1].x) < 0.5;
+        const tv = Math.abs(t[0].x - t[1].x) < 0.5;
+        if (sv !== tv ? (sv ? runsCross(s, t) : runsCross(t, s)) : routeContact(s, t).shared > 0) return false;
+      }
+    const oldParts = segments(old);
+    for (const o of routes) {
+      if (o === r) continue;
+      const [then, now] = [routeContact(old, o.route), routeContact(route, o.route)];
+      if ((now.crossed && !then.crossed) || now.shared > then.shared + 1) return false;
+      if (o.labelBox) {
+        const box = { x: o.labelBox.x - 1.5, y: o.labelBox.y - 1.5, w: o.labelBox.w + 3, h: o.labelBox.h + 3 };
+        if (parts.some((s) => crosses(s, box)) && !oldParts.some((s) => crosses(s, box))) return false;
+      }
+    }
+    Object.assign(r, { route, points: waypoints, ...style });
+    baselines.delete(r);
+    return true;
+  };
+
+  const crossingsOf = (list) => {
+    let n = 0;
+    for (const r of list) for (const o of routes) if (o !== r && routeContact(r.route, o.route).crossed) n++;
+    return n;
+  };
+
+  // Where a run should sit, given what is on each side of it: apart from a neighbour by the target gap,
+  // sharing the room with another run, and clear of an outline or an icon by the hug margin.
+  const wanted = (run, near) => {
+    const { lowGap, highGap, lowMovable, highMovable } = near;
+    const needLow = lowGap < (lowMovable ? NUDGE.close : NUDGE.hug + 0.5);
+    const needHigh = highGap < (highMovable ? NUDGE.close : NUDGE.hug + 0.5);
+    if (!needLow && !needHigh) return null;
+    let shift;
+    if (needLow && needHigh) shift = (highGap - lowGap) / 2;
+    else if (needLow) {
+      const t = Math.min(lowMovable ? NUDGE.target : NUDGE.close, (lowGap + highGap) / 2);
+      shift = (t - lowGap) * (lowMovable ? 0.5 : 1);
+    } else {
+      const t = Math.min(highMovable ? NUDGE.target : NUDGE.close, (lowGap + highGap) / 2);
+      shift = -(t - highGap) * (highMovable ? 0.5 : 1);
+    }
+    shift = Math.max(-40, Math.min(40, shift));
+    const to = Math.min(near.highBlock - 4, Math.max(near.lowBlock + 4, run.c + shift));
+    return Math.abs(to - run.c) < 1 ? null : to;
+  };
+
+  let moved = 0;
+  for (let round = 0; round < NUDGE.rounds; round++) {
+    let changed = false;
+    const queue = [];
+    for (const r of routes)
+      runsOf(r.route).forEach((run, i) => {
+        if (!run) return;
+        const near = surroundings(r, run);
+        if (!near) return;
+        const tightest = Math.min(near.lowGap, near.highGap, near.tie ? 0 : Infinity);
+        if (tightest < NUDGE.close) queue.push({ r, i, tightest });
+      });
+    queue.sort((a, b) => a.tightest - b.tightest);
+    for (const { r, i } of queue) {
+      const run = runsOf(r.route)[i];
+      const near = run && surroundings(r, run);
+      if (!near) continue;
+      if (near.tie) {
+        // Two runs on one line: separate them both ways and keep the order with fewer crossings.
+        const mate = near.tie;
+        if (mate.id < r.id) continue;
+        const mateRun = runsOf(mate.route).find(
+          (m) => m && m.vertical === run.vertical && Math.abs(m.c - run.c) <= 0.5,
+        );
+        if (!mateRun) continue;
+        let best = null;
+        for (const sign of [-1, 1]) {
+          const [a, b] = [snapshot(r), snapshot(mate)];
+          if (move(r, run, run.c + sign * 12) && move(mate, runsOf(mate.route)[mateRun.i], mateRun.c - sign * 12)) {
+            const n = crossingsOf([r, mate]);
+            if (!best || n < best.n) best = { n, sign };
+          }
+          restore(r, a);
+          restore(mate, b);
+        }
+        if (
+          best &&
+          move(r, run, run.c + best.sign * 12) &&
+          move(mate, runsOf(mate.route)[mateRun.i], mateRun.c - best.sign * 12)
+        ) {
+          changed = true;
+          moved++;
+        }
+        continue;
+      }
+      const to = wanted(run, near);
+      if (to === null) continue;
+      for (const part of [1, 0.5, 0.25]) {
+        if (move(r, run, run.c + (to - run.c) * part)) {
+          changed = true;
+          moved++;
+          break;
+        }
+      }
+    }
+    if (!changed) break;
+  }
+  return moved;
+}
+
 /**
  * Stage 3: Standard 2D Orthogonal Visibility-Grid A* Router with Track Reservation,
  * Monotonic Boundary Crossings, Same-Side Port Ordering, and 2-Pass Label Placement.
@@ -990,6 +1322,7 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
   const pageRightBound = Math.max(SPACING.maxPageWidth, sceneMaxX + 24);
 
   const MIN_STUB = 16;
+  const WALL_RAIL = 24;
   const xsEntries = [];
   const ysEntries = [];
 
@@ -1012,11 +1345,13 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
         if (hi < lo) continue;
         const mid = (lo + hi) / 2;
         outEntries.push({ v: mid, prio: 1 });
-        if (b - MIN_STUB >= a + 4) {
-          outEntries.push({ v: b - MIN_STUB, prio: 1 });
+        // A wide channel gets rails a reading distance off each wall; a narrow one keeps the stub distance.
+        const rail = gap >= 56 ? WALL_RAIL : MIN_STUB;
+        if (b - rail >= a + 4) {
+          outEntries.push({ v: b - rail, prio: 1 });
         }
-        if (a + MIN_STUB <= b - 4) {
-          outEntries.push({ v: a + MIN_STUB, prio: 1 });
+        if (a + rail <= b - 4) {
+          outEntries.push({ v: a + rail, prio: 1 });
         }
         if (hi - lo >= 20) {
           outEntries.push({ v: lo, prio: 1 });
@@ -1051,12 +1386,18 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
   );
   populateCorridorTracks(allSceneBoxes, xLeftBound, xRightBound, yTopBound, yBotBound, 10);
 
-  // Explicit 16px perpendicular clearance rails outside every structural wall.
+  // Perpendicular clearance rails outside every structural wall: one a reading distance off, and the
+  // stub distance as a lower-priority fallback for tight channels.
   for (const box of structuralBoxes) {
-    if (box.x - MIN_STUB >= xLeftBound) xsEntries.push({ v: box.x - MIN_STUB, prio: 2 });
-    if (box.x + box.w + MIN_STUB <= xRightBound) xsEntries.push({ v: box.x + box.w + MIN_STUB, prio: 2 });
-    if (box.y - MIN_STUB >= yTopBound) ysEntries.push({ v: box.y - MIN_STUB, prio: 2 });
-    if (box.y + box.h + MIN_STUB <= yBotBound) ysEntries.push({ v: box.y + box.h + MIN_STUB, prio: 2 });
+    for (const [off, prio] of [
+      [WALL_RAIL, 2],
+      [MIN_STUB, 1],
+    ]) {
+      if (box.x - off >= xLeftBound) xsEntries.push({ v: box.x - off, prio });
+      if (box.x + box.w + off <= xRightBound) xsEntries.push({ v: box.x + box.w + off, prio });
+      if (box.y - off >= yTopBound) ysEntries.push({ v: box.y - off, prio });
+      if (box.y + box.h + off <= yBotBound) ysEntries.push({ v: box.y + box.h + off, prio });
+    }
   }
 
   // Outer perimeter tracks for clean bypass channels (>= 16px clear of outer walls).
@@ -1181,57 +1522,14 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
   const sharesSideWith = (edge, exitSide, entrySide, other) =>
     sharesPortSide({ from: edge.from, to: edge.to, exitSide, entrySide }, ends(other));
 
-  const countExtraBoundaryCrossings = (route, fromId, toId) => {
-    const samples = [];
-    for (const [p, q] of segments(route)) {
-      const steps = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / 4));
-      for (let i = 0; i < steps; i++) {
-        samples.push({ x: p.x + ((q.x - p.x) * i) / steps, y: p.y + ((q.y - p.y) * i) / steps });
-      }
-    }
-    samples.push(route.at(-1));
-    const sBox = absBox.get(fromId);
-    const tBox = absBox.get(toId);
-    let extra = 0;
-    for (const { id, box } of boundaryBoxes) {
-      if (id === fromId || id === toId) continue;
-      const a = containsPoint(box, centreOf(sBox));
-      const b = containsPoint(box, centreOf(tBox));
-      let count = 0;
-      for (let i = 1; i < samples.length; i++) {
-        if (containsPoint(box, samples[i]) !== containsPoint(box, samples[i - 1])) count++;
-      }
-      if (count > (a === b ? 0 : 1)) extra++;
-    }
-    return extra;
-  };
-
-  const countBorderGrazes = (route) => {
-    let grazes = 0;
-    for (const [p, q] of segments(route)) {
-      if (Math.hypot(q.x - p.x, q.y - p.y) < 4) continue;
-      for (const { box } of boundaryBoxes) {
-        if (isBorderGraze(p, q, box)) grazes++;
-      }
-    }
-    return grazes;
-  };
-
-  const hasRouteObstacleHit = (route, fromId, toId) => {
-    const segs = segments(route);
-    for (const obs of solidIcons) {
-      if (obs.id === fromId || obs.id === toId) {
-        if (nodeMap.has(obs.id) && segs.some((s) => crosses(s, shrinkRect(obs.box, 3)))) return true;
-        continue;
-      }
-      if (segs.some((s) => crosses(s, obs.box))) return true;
-    }
-    for (const t of textObstacles) {
-      if (segs.some((s) => crosses(s, t.checkBox) || (strict && crosses(s, t.box)))) return true;
-      if (segs.some((s) => crosses(s, t.box))) return true;
-    }
-    return false;
-  };
+  const { countExtraBoundaryCrossings, countBorderGrazes, hasRouteObstacleHit } = routeRules({
+    absBox,
+    boundaryBoxes,
+    solidIcons,
+    textObstacles,
+    nodeMap,
+    strict,
+  });
 
   const oppositeSide = (side) => ({ left: 'right', right: 'left', top: 'bottom', bottom: 'top' })[side];
   const routeSide = (side, id, zone) =>
@@ -1490,7 +1788,7 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
             Math.min(Math.max(s1[0][along], s1[1][along]), Math.max(s2[0][along], s2[1][along])) -
             Math.max(Math.min(s1[0][along], s1[1][along]), Math.min(s2[0][along], s2[1][along]));
           if (dist > 0.5 && dist <= 6 && ov > 10) score += 4500;
-          else if (dist > 6 && dist <= 16 && ov > 60) score += 600;
+          else if (dist > 6 && dist <= NUDGE.close && ov > 40) score += crowding(dist, ov);
         }
       }
     }
@@ -1579,6 +1877,18 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
   const paddedTexts = textObstacles.map((t) => padRect(t.box, 1.5));
   const paddedSolids = solidIcons.map((o) => ({ id: o.id, pad: padRect(o.box, 2), shrink: shrinkRect(o.box, 2) }));
 
+  const hugCost = (p, q, box) => {
+    const horizontal = Math.abs(p.y - q.y) < 0.5;
+    if (!horizontal && Math.abs(p.x - q.x) >= 0.5) return 0;
+    const [at, lo, hi, s0, s1, e0, e1] = horizontal
+      ? [p.y, Math.min(p.x, q.x), Math.max(p.x, q.x), box.y, box.y + box.h, box.x, box.x + box.w]
+      : [p.x, Math.min(p.y, q.y), Math.max(p.y, q.y), box.x, box.x + box.w, box.y, box.y + box.h];
+    const shared = Math.min(hi, e1) - Math.max(lo, e0);
+    if (shared <= 2) return 0;
+    const gap = Math.min(Math.abs(at - s0), Math.abs(at - s1));
+    return gap > 4 && gap <= NUDGE.hug + 1 ? shared * 1.5 : 0;
+  };
+
   const staticSegBaseCost = (p, q, stub = false) => {
     const len = Math.hypot(q.x - p.x, q.y - p.y);
     if (len < 0.5) return 0;
@@ -1599,6 +1909,8 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
         break;
       }
     }
+    // A run beside an outline or an icon edge within hugging distance reads as drawn on it.
+    for (const box of structuralBoxes) cost += hugCost(p, q, box);
     return cost;
   };
 
@@ -1704,7 +2016,7 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
           if (ov > 2) {
             if (dist <= 2) cost += sameMeaning ? 35000 : 150000;
             else if (dist <= 6) cost += 6000;
-            else if (dist <= 16 && ov > 60) cost += 600;
+            else if (dist <= NUDGE.close && ov > 10) cost += crowding(dist, ov);
           }
         } else {
           const step = [p, q];
@@ -2392,6 +2704,11 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
     chosenRoutes.splice(index, 0, r);
   }
 
+  // Spread parallel runs and move runs off outlines before the labels settle on the final lines.
+  span('nudgeRoutes', () =>
+    nudgeRoutes(chosenRoutes, { absBox, boundaryBoxes, solidIcons, textObstacles, nodeMap, boundaryIds, strict }),
+  );
+
   // Pass 2: Global post-routing label refinement across ALL final routes.
   for (let pass = 0; pass < 3; pass++) {
     let changed = false;
@@ -2402,9 +2719,9 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
       const lbl = scoreLabelOnRoute(r.edge, r.route, r.styleBase, r.label, chosenRoutes, otherLabels);
       if (lbl.bestGeomX !== r.geomX) {
         r.geomX = lbl.bestGeomX;
-        r.labelBox = lbl.labelBox;
         changed = true;
       }
+      r.labelBox = lbl.labelBox;
     }
     if (!changed) break;
   }
