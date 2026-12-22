@@ -810,6 +810,8 @@ function labelCollisions(page) {
   // A connector label belongs on its own line; set apart, it could label any line. At a bend it
   // reads as hanging from the corner rather than naming the segment.
   for (const t of texts.filter((x) => x.kind === 'label')) {
+    if (t.box.x < 0 || t.box.y < 0)
+      found.push(`The ${describe(t)} leaves the page and is clipped. Move the drawing or the label onto the page.`);
     const route = routes.get(t.owner);
     if (!route) continue;
     const near = { x: t.box.x - 20, y: t.box.y - 20, w: t.box.w + 40, h: t.box.h + 40 };

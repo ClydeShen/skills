@@ -3,6 +3,7 @@
 // that opens or closes there, a connector label crossing the gap, and the length a dashed connector needs to
 // show its dashes.
 import { renderedTextSize, setStyleKey } from './ortho-layout.mjs';
+import { LABEL_ROOM } from './routes.mjs';
 
 const SIDE = 16;
 // Room for one connector track in a rank gap or along a boundary wall, matching the router's track pitch.
@@ -178,7 +179,9 @@ function relativePositions(absBox, hierarchy) {
 // `channels` (optional) is the demand that routing measured on a first pass, see `measureDemand`. It only widens:
 // the free channel between two ranks grows to hold its parallel tracks and labels, and a boundary wall grows to
 // hold the connectors running along its inside. A channel that is already roomy stays as it is.
-export function compactRanks(spec, hierarchy, g, channels = null) {
+//
+// `labelRoom` scales the line kept beside each label along the columns; a page at its width limit gives it up first.
+export function compactRanks(spec, hierarchy, g, channels = null, labelRoom = 1) {
   const { nodes, boundaries, boundaryMap, postOrder } = hierarchy;
   // Extra padding beyond today's: the SIDE padding already hosts one tight track; the title band is never free.
   const wallPad = (b, side) => {
@@ -259,7 +262,8 @@ export function compactRanks(spec, hierarchy, g, channels = null) {
       }
     }
     // At a shared rank, leave a usable label slot between the outermost
-    // disjoint scopes on the path. Adjacent dashed ports need three dashes.
+    // disjoint scopes on the path. Adjacent dashed ports need three dashes, and
+    // a labelled line needs room beside its label.
     for (const e of spec.edges ?? []) {
       let a = byId.get(e.from),
         b = byId.get(e.to);
@@ -279,7 +283,10 @@ export function compactRanks(spec, hierarchy, g, channels = null) {
         return item;
       };
       separate(outer(a, s[last], last), outer(b, t[first], first), gap);
-      if (e.kind === 'support') {
+      const support = e.kind === 'support';
+      const beside = 2 * (support ? LABEL_ROOM.dashed : LABEL_ROOM.solid);
+      const room = !label ? 0 : horizontal ? (labelRoom ? label.w + beside * labelRoom : 0) : label.h + beside;
+      if (support || label) {
         const extra = (item) =>
           boundaryMap.has(item.id)
             ? 0
@@ -288,7 +295,7 @@ export function compactRanks(spec, hierarchy, g, channels = null) {
               : item === a
                 ? item.totalH - item.iconH - item.above
                 : item.above;
-        separate(a, b, 80 - extra(a) - extra(b));
+        separate(a, b, Math.max(support ? 80 : 0, room) - extra(a) - extra(b));
       }
     }
     const resolve = () => {

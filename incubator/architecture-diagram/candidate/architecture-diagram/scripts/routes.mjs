@@ -63,6 +63,10 @@ export function minimumDashLength(style) {
   return 3 * period + 10;
 }
 
+// Line that stays visible on each side of a label, so the reader can follow it into and out of the text. The
+// arrowhead takes part of it. A dashed line needs more: less than about two dashes does not read as dashed.
+export const LABEL_ROOM = { solid: 20, dashed: 36 };
+
 // draw.io places an edge label at x in [-1, 1] along the whole path, then shifts it by the offset.
 export function edgeLabelBox(edge, route) {
   const text = plain(edge.value);

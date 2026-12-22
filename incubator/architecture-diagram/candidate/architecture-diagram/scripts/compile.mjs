@@ -1071,7 +1071,7 @@ function buildXml(spec, layout, tables, edges, g) {
 
   if (spec.title) {
     lines.push(
-      `<mxCell id="title" parent="1" value="${formatLabel(spec.title)}" style="${STYLE_PRESETS.title}" vertex="1"><mxGeometry x="${Math.max(8, g.size)}" y="${g.snap(12)}" width="${g.ceil(760)}" height="${g.ceil(32)}" as="geometry" /></mxCell>`,
+      `<mxCell id="title" parent="1" value="${formatLabel(spec.title)}" style="${STYLE_PRESETS.title}" vertex="1"><mxGeometry x="${Math.max(8, g.size) + (tables.shiftX ?? 0)}" y="${g.snap(12)}" width="${g.ceil(760)}" height="${g.ceil(32)}" as="geometry" /></mxCell>`,
     );
   }
 
@@ -1232,14 +1232,20 @@ function placeOnceTimed(spec, g, { entries, vendorIcons }, verify, first, channe
   const p = channels ? 'pass2.' : 'pass1.';
   const spacing = strict ? makeGrid(Math.min(4, g.size)) : g;
   const hierarchy = buildHierarchy(spec, entries, spacing, { compact: strict });
-  const layout = strict
-    ? span(p + 'compactRanks', () => compactRanks(spec, hierarchy, spacing, channels))
-    : layoutCells(spec, hierarchy, spacing);
-  if (strict) {
-    const boxes = [...layout.absBox.values()];
+  const tooWide = ({ absBox }) => {
+    const boxes = [...absBox.values()];
     const left = Math.min(spec.title ? Math.max(8, g.size) : Infinity, ...boxes.map((b) => b.x));
-    const right = Math.max(...boxes.map((b) => b.x + b.w));
-    if (right - left > SPACING.maxPageWidth)
+    return Math.max(...boxes.map((b) => b.x + b.w)) - left > SPACING.maxPageWidth;
+  };
+  let layout;
+  if (!strict) layout = layoutCells(spec, hierarchy, spacing);
+  else {
+    // Room beside labels is worth less than a good placement, so a page that would be too wide gives it up.
+    for (const labelRoom of [1, 0.5, 0]) {
+      layout = span(p + 'compactRanks', () => compactRanks(spec, hierarchy, spacing, channels, labelRoom));
+      if (!tooWide(layout)) break;
+    }
+    if (tooWide(layout))
       throw new PlacementConflict('The placement exceeds the page width. Split the view into connected pages.');
   }
   const tables = layoutTables(spec, layout, hierarchy.hasBorderNetworkSibling, g);

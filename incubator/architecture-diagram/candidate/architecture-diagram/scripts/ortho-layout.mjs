@@ -4,7 +4,7 @@ import { centreOf, containsPoint, inside, overlaps, textSize } from './diagram.m
 import { findBestEntry } from './find-icon.mjs';
 import { boundaryPlacement, CAPTION_WIDTH, FALLBACK, iconPlacement, PLAIN_BOUNDARY } from './icons.mjs';
 import { span } from './profile.mjs';
-import { crosses, edgeLabelBox, edgeRoute, minimumDashLength, segments, sideOf } from './routes.mjs';
+import { crosses, edgeLabelBox, edgeRoute, LABEL_ROOM, minimumDashLength, segments, sideOf } from './routes.mjs';
 import { advanceZone, RouteConflict, routeZones, samePath, traceZones, zoneModel } from './zones.mjs';
 
 export function makeGrid(gridSize) {
@@ -530,6 +530,29 @@ export function layoutTables(spec, layout, hasBorderNetworkSibling, g) {
   return { notes, key, pageWidth, pageHeight, tableStroke };
 }
 
+// The same white margin as on the right.
+const PAGE_MARGIN = 16;
+
+// Move the whole drawing, title included, so that its width and every relative position stay the same.
+function shiftRight(dx, tables, routed, layout) {
+  tables.shiftX = dx;
+  for (const box of layout.absBox.values()) box.x += dx;
+  for (const b of layout.boundaries) b.absX += dx;
+  for (const b of layout.rootBoundaries) b.relX += dx;
+  for (const n of layout.nodes) {
+    n.absX += dx;
+    n.extLeft += dx;
+    n.extRight += dx;
+  }
+  for (const n of layout.rootNodes) n.relX += dx;
+  for (const table of [tables.key, tables.notes]) if (table) table.x += dx;
+  for (const r of routed) {
+    r.route = r.route.map((p) => ({ ...p, x: p.x + dx }));
+    r.points = r.points.map((p) => ({ ...p, x: p.x + dx }));
+    if (r.labelBox) r.labelBox = { ...r.labelBox, x: r.labelBox.x + dx };
+  }
+}
+
 export function adjustTablesAndPageAfterRouting(tables, routed, layout, g, compact = false) {
   if (!routed.length && !compact) return;
   // Slide the key into unused space only after routing. Moving it before
@@ -589,6 +612,12 @@ export function adjustTablesAndPageAfterRouting(tables, routed, layout, g, compa
   tables.pageWidth = Math.min(SPACING.maxPageWidth, Math.max(tables.pageWidth, g.ceil(maxRouteX + 16)));
   tables.pageHeight = Math.max(tables.pageHeight, g.ceil(maxRouteY + 20));
   if (compact) {
+    // A connector left of every element can carry its label past the page edge, where it is clipped.
+    if (minRouteX < PAGE_MARGIN) {
+      const dx = g.ceil(PAGE_MARGIN - minRouteX);
+      shiftRight(dx, tables, routed, layout);
+      maxRouteX += dx;
+    }
     // The content width limit excludes the white margin. Never clip a wall
     // or an arrow to meet it, and keep small graphs renderable too.
     const right = Math.max(
@@ -843,6 +872,9 @@ export function routeRules({ absBox, boundaryBoxes, solidIcons, textObstacles, n
 // What a run costs for running beside another within the nudging distance: it grows with the length they
 // share and shrinks to nothing at the distance where lines read as separate.
 const crowding = (dist, overlap) => Math.round((overlap * (NUDGE.close - dist) * 8) / (NUDGE.close - 6));
+
+// Weight of each unit of line missing beside a label: above the pull to the middle of the route, below any collision.
+const LABEL_SHORTFALL = 4;
 
 export const NUDGE = { target: 32, close: 24, hug: 16, overlap: 20, rounds: 10 };
 
@@ -1824,6 +1856,7 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
 
     const measured = edgeLabelBox({ value: labelText, style: getStyleMap(styleBase) }, route);
     const otherSegments = otherRoutes.filter((r) => r.id !== e.id).flatMap((r) => segments(r.route));
+    const room = e.kind === 'support' ? LABEL_ROOM.dashed : LABEL_ROOM.solid;
     for (const gx of gxCandidates) {
       let lscore = Math.abs(gx) * 8;
       if (lscore >= bestLabelScore) break;
@@ -1832,6 +1865,7 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
       // Prefer horizontal segment slightly when equal
       let dist = ((gx + 1) / 2) * totalLen;
       let onHoriz = true;
+      let shortfall = 0;
       for (let i = 0; i < routeSegs.length; i++) {
         if (dist <= segLengths[i] || i === routeSegs.length - 1) {
           const [p, q] = routeSegs[i];
@@ -1839,11 +1873,15 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
           const t = segLengths[i] ? Math.min(1, dist / segLengths[i]) : 0;
           const { w, h } = measured;
           lbox = { x: p.x + (q.x - p.x) * t - w / 2, y: p.y + (q.y - p.y) * t - h / 2, w, h };
+          const half = (onHoriz ? w : h) / 2;
+          for (const side of [t * segLengths[i], (1 - t) * segLengths[i]])
+            shortfall += Math.max(0, room - (side - half));
           break;
         }
         dist -= segLengths[i];
       }
       if (!onHoriz) lscore += 18;
+      lscore += shortfall * LABEL_SHORTFALL;
       const paddedLbox = padRect(lbox, 1.5);
 
       if (bends.some((p) => overlaps({ x: p.x - 4, y: p.y - 4, w: 8, h: 8 }, lbox))) lscore += 20000;
