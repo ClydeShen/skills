@@ -9,6 +9,7 @@ const PROVIDER_NAME_ONLY = new Set([
   'Azure|PubSub',
   'Azure|Red Hat OpenShift',
 ]);
+const GENERIC_TITLE_VENDORS = new Set(['Kubernetes', 'Microsoft Fabric']);
 const VENDOR_PREFIX_RE = /^(?:google\s+cloud|microsoft|amazon|azure|aws|gcp)\s+/i;
 const STOP = new Set(['and', 'of', 'for', 'the', 'on', 'in', 'to', 'with']);
 
@@ -232,6 +233,20 @@ export function resolveIcon(entries, query, { vendor = null, aliases = defaultAl
       ...(needVendor && !vendor ? { needsVendor: true } : {}),
     });
   return result('unknown', { candidates: candidatesFor(index, raw, scoped) });
+}
+
+export function productIconByLabel(entries, { label, role, vendor }, scopeVendor) {
+  if (!label || ['workload', 'actor'].includes(role)) return null;
+  const found = resolveIcon(entries, label, { vendor: vendor ?? scopeVendor, needVendor: true });
+  const sameName = found.status === 'resolved' && ['exact', 'normalized'].includes(found.via);
+  if (!sameName || isCloud(found.vendor) || GENERIC_TITLE_VENDORS.has(found.vendor)) return null;
+  return !vendor || vendor.toLowerCase() === found.vendor.toLowerCase() ? found : null;
+}
+
+export function isUnbundled(entries, query, found) {
+  return (
+    found.status === 'unknown' && found.candidates.length === 0 && resolveIcon(entries, query).status === 'unknown'
+  );
 }
 
 function findIn(map, k, filter) {

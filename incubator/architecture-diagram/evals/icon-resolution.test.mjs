@@ -79,7 +79,7 @@ test('captions of workloads and actors are never resolved, and an omitted icon o
   assert.doesNotMatch(JSON.stringify(readDiagram(xml).find(({ id }) => id === 'vault').style), /image|mxgraph/);
 });
 
-test('an icon the compiler cannot resolve is an error with at most five candidates; icon null stays plain', () => {
+test('an unclear icon is an error with at most five candidates; an unbundled one is a plain box with a note', () => {
   const seed = (components) => ({
     version: 2,
     view: { title: 'Icons' },
@@ -95,22 +95,26 @@ test('an icon the compiler cannot resolve is an error with at most five candidat
       { role: 'service', icon: null },
       { role: 'service', icon: 'ECR', vendor: 'AWS' },
       { role: 'service', icon: 'Storage account' },
+      { role: 'service', icon: 'Key Vault', vendor: 'AWS' },
     ]),
     entries,
   );
   assert.deepEqual(
     report.errors.map(({ code, id }) => [code, id]),
     [
-      ['UNRESOLVED_COMPONENT_ICON', 'c0'],
       ['UNRESOLVED_COMPONENT_ICON', 'c1'],
+      ['UNRESOLVED_COMPONENT_ICON', 'c5'],
     ],
   );
-  assert.match(report.errors[0].message, /no bundled icon in Azure; use icon: null for a plain box/);
-  assert.match(report.errors[1].message, /Closest: Azure \| Key Vaults/);
+  assert.match(report.errors[0].message, /Closest: Azure \| Key Vaults/);
   assert.ok(report.errors.every(({ candidates }) => candidates.length <= 5));
   assert.deepEqual(
     report.notes.map(({ message }) => message),
-    ['c3: ECR -> AWS | Elastic Container Registry', 'c4: Storage account -> Azure | Storage Accounts'],
+    [
+      'c0: no bundled icon for "Stripe", drawn as a plain box',
+      'c3: ECR -> AWS | Elastic Container Registry',
+      'c4: Storage account -> Azure | Storage Accounts',
+    ],
   );
   const ambiguous = validateSpec(
     {
@@ -121,6 +125,35 @@ test('an icon the compiler cannot resolve is an error with at most five candidat
     entries,
   );
   assert.match(ambiguous.errors[0].message, /more than one icon: Azure \| OpenAI; OpenAI \| OpenAI/);
+});
+
+test('a third-party product takes its own icon by its exact label, and nothing else does', () => {
+  const report = (component, vendor) =>
+    validateSpec(
+      {
+        version: 2,
+        view: { title: 'Labels' },
+        scopes: vendor ? [{ id: 'cloud', label: 'Cloud', parent: null, kind: 'cloud', vendor }] : [],
+        components: [{ id: 'c', role: 'external', inside: vendor ? 'cloud' : null, ...component }],
+        relationships: [],
+        flows: [],
+      },
+      entries,
+    );
+  const taken = (component, vendor) => {
+    const { notes = [], errors } = report(component, vendor);
+    assert.deepEqual(errors, []);
+    return notes.find(({ code }) => code === 'ICON_FROM_LABEL')?.resolved;
+  };
+  assert.equal(taken({ label: 'Cloudflare' }), 'Cloudflare | Cloudflare');
+  assert.equal(taken({ label: 'Salesforce', icon: null }), 'Salesforce | Salesforce');
+  assert.equal(taken({ label: 'Salesforce', icon: null, vendor: 'Salesforce' }), 'Salesforce | Salesforce');
+  assert.equal(taken({ label: 'Argo CD', icon: null, role: 'operations' }, 'AWS'), 'Argo CD | Argo CD');
+  for (const role of ['workload', 'actor']) assert.equal(taken({ label: 'Salesforce', role }), undefined);
+  for (const label of ['Salesforce adapter', 'API', 'Report', 'OpenAI', 'Grafana', 'Datadog'])
+    assert.equal(taken({ label, icon: null }), undefined, label);
+  assert.equal(taken({ label: 'Salesforce', vendor: 'Contoso' }), undefined);
+  assert.equal(taken({ label: 'Cart', icon: null, role: 'service' }, 'AWS'), undefined);
 });
 
 test('an actor is always a plain box: its icon and vendor are ignored with one note', () => {
@@ -184,6 +217,13 @@ test('an unbundled product never borrows a cloud service of the same name', () =
   assert.equal(resolve('Azure Grafana').title, 'Grafana');
   assert.equal(resolve('Azure OpenAI', 'AWS').status, 'unknown');
   assert.equal(resolve('Stripe', 'Azure').candidates.length, 0);
+});
+
+test('Azure Blob Storage takes its storage account icon and stays apart from its container', () => {
+  assert.equal(resolve('Blob Storage', 'Azure').title, 'Storage Accounts');
+  assert.equal(resolve('Azure Blob Storage').title, 'Storage Accounts');
+  assert.equal(resolve('Blob Storage container', 'Azure').title, 'Storage Container');
+  assert.equal(resolve('Blob Storage', 'AWS').status, 'unknown');
 });
 
 test('a suggested icon name resolves when the author copies it', () => {

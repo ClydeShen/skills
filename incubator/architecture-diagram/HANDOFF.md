@@ -4,9 +4,9 @@ Updated 2026-12-22 in Auckland. Reply in Chinese and write repository content in
 
 ## Resume here
 
-Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `a26ae86`.
+Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `40d7fd0`.
 
-**On 2026-12-22 the owner closed the drawing iterations and took the current drawings (`34dd621`) as the new baseline. Tasks 1, 2, 3 and 5 in "Work in order" are done. Continue with "Next: fewer repair rounds" below; the baseline runs of task 4 come after it.** Do not reopen layout tuning without a new flaw from the owner or a trial. `compile.mjs --schema` owns the executable v2 format; [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the accepted seed design.
+**On 2026-12-22 the owner closed the drawing iterations, accepted the icon change and asked to finish and release the skill.** Follow the [release sequence](../../docs/REPOSITORY-STRUCTURE.md#release-sequence): measure the frozen commit, land the package on `main`, stage the snapshot, then get the owner's approval of the exact source commit and digest. Do not reopen layout tuning without a new flaw from the owner or a trial. `compile.mjs --schema` owns the executable v2 format; [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the accepted seed design.
 
 ## Owner decisions of 2026-12-21
 
@@ -100,12 +100,8 @@ All runs use the same 12 seeds. Files are under the ignored `evals/.local/order-
 - **Owner's goal (2026-12-22):** fewer total tokens in one real use (thinking and repair included, eval judge excluded), faster, and more accurate diagrams. Quality must not get worse, and the key content and drawing standards accepted in earlier sessions must not change.
 - Most tokens go into writing `spec.json`, thinking included: 1.7k output for a simple source, 5k to 8k for a complex one. Reading `SKILL.md` and the schema costs about 3k. Shorter text shows no measured saving, so move work into scripts instead.
 - Done: the compiler repairs the spine ([evaluation](./evaluation.md#spine-repair-on-2026-12-22)).
-- **Do next, agreed by the owner:** let the compiler settle clear icon cases, the cause of 12 of the 17 remaining findings.
-  1. A named product without a bundled icon (`UNRESOLVED_COMPONENT_ICON`, such as Datadog or Grafana) becomes a plain box with a note.
-  2. `icon: null` or a missing icon whose label exactly matches a bundled product (`MISSING_SERVICE_ICON`, such as Cloudflare or Salesforce) takes that icon with a note.
-  3. Ambiguous names stay an error, such as `Blob Storage` with several close titles. Never borrow the icon of another provider or product.
-  4. This changes the "error, let the author fix it" part of [note 0009](../../research/diagrams/architecture-diagram/0009-accurate-icon-selection-from-long-catalogs.md); update the note, the 72-row fixture and its tests. Check that a custom workload never takes a product icon by its label.
-- Check: replay with `node evals/.local/seed-suite/rework.mjs <old package> <new package> <slim run> <accepted run>`; `cost.mjs <run> <old package> <new package>` lists tokens, missed facts and rework. Then `bash evals/.local/speed/sync.sh now` and, in `evals/.local/speed`, `node bench.mjs now all all 12` for the 60 drawings (one minute). **Show the owner the images that change before the commit.**
+- Done: the compiler settles clear icon cases ([evaluation](./evaluation.md#icon-settling-on-2026-12-22), [note 0009](../../research/diagrams/architecture-diagram/0009-accurate-icon-selection-from-long-catalogs.md#owner-decisions-2026-12-22-fewer-repair-rounds)). Replayed answers that need a repair fell from 17 to 8 of 24. The owner accepted the images of the two scenarios that changed.
+- To check a later change: `node evals/.local/seed-suite/rework.mjs <old package> <new package> <slim run> <accepted run>`, then `bash evals/.local/speed/sync.sh now` and `node bench.mjs now all all 12` in `evals/.local/speed`. Its `ref.json` predates the icon change, so six drawings of `aws-booking-network` and `k8s-gitops-service` differ.
 
 ## Work in order
 

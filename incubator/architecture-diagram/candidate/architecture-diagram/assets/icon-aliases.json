@@ -23,6 +23,7 @@
     "Managed Grafana": "Grafana",
     "AKS": "Kubernetes Services",
     "Azure Kubernetes Service": "Kubernetes Services",
+    "Blob Storage": "Storage Accounts",
     "Blob Storage Container": "Storage Container",
     "DNS Private Resolver Inbound Endpoint": "DNS Private Resolver",
     "DNS Private Resolver Outbound Endpoint": "DNS Private Resolver"

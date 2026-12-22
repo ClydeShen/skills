@@ -165,6 +165,18 @@ The owner accepted the recommended design in section 8 and these answers:
 3. An omitted `icon` on a component that is not a `workload` or `actor` may be tried by label, reported as a note and never applied automatically.
 4. An unbundled product stays a plain box; it never borrows a cloud palette's same-name service.
 
+## Owner decisions (2026-12-22): fewer repair rounds
+
+These replace the "error, let the author fix it" part of section 8 and answer 3 above. The compiler settles clear cases and reports each one as a note:
+
+1. An icon name that matches no bundled title under any provider and has no close candidate becomes a plain box (`ICON_NOT_BUNDLED`).
+2. A component with `icon: null` or no `icon`, whose label is exactly the name of a bundled third-party product, takes that icon (`ICON_FROM_LABEL`). Case, spacing and plural variants count as the same name; acronyms and aliases do not.
+3. Everything else stays with the author: ambiguous names, names with close candidates and names that exist only under another provider are errors.
+
+The alias table also links Azure `Blob Storage` to `Storage Accounts`, the resource that holds it.
+
+Limits on case 2: workloads and actors never take an icon by label. A component that states another vendor keeps its plain box. Cloud titles (`Cart`, `Queue`) and the Kubernetes and Microsoft Fabric sets (`API`, `Job`, `Report`) are excluded because they contain ordinary words.
+
 ## Decisions for the owner (answered above)
 
 1. **Who resolves.** Approve moving the resolution into the compiler (hybrid, section 6) instead of keeping a lookup the agent must remember to run.

@@ -101,7 +101,7 @@ test('source-backed semantic validation requires v2 relationships and checks the
 test('flow errors preserve actionable scope and component icon diagnostics', () => {
   const seed = payment();
   seed.scopes[0].icon = 'Missing scope icon';
-  seed.components[2].icon = 'Missing service icon';
+  seed.components[2].icon = 'NAT Gateway Premium';
   seed.flows.push({ sequence: ['request'] });
   assert.throws(
     () => normalizeSeed(seed),
@@ -114,7 +114,7 @@ test('flow errors preserve actionable scope and component icon diagnostics', () 
   );
   assert.deepEqual(
     errors.filter(({ code }) => code !== 'INVALID_FLOW').map(({ code, id, icon }) => [code, id, icon]),
-    [['UNRESOLVED_COMPONENT_ICON', 'nat', 'Missing service icon']],
+    [['UNRESOLVED_COMPONENT_ICON', 'nat', 'NAT Gateway Premium']],
   );
   assert.deepEqual(
     warnings.map(({ code, id, icon }) => [code, id, icon]),
@@ -156,24 +156,20 @@ test('Azure region scopes stay text-only and provider markers stay on their clou
   assert.equal(validateSpec(seed, entries).errors[0].code, 'CLOUD_MARKER_ON_SCOPE');
 });
 
-test('an unknown icon is an error that offers a plain box; a variant of a bundled name resolves and is reported', () => {
+test('an unbundled icon becomes a plain box with a note; a variant of a bundled name resolves and is reported', () => {
   const seed = payment();
   seed.components[0].icon = 'Unlisted component artwork';
   seed.components[2].vendor = 'Azure';
   seed.components[2].label = 'Storage account';
   seed.components[2].icon = 'Storage account';
   const report = validateSpec(seed, entries);
-  const checkout = report.errors.find(({ id }) => id === 'checkout');
-  assert.equal(checkout.code, 'UNRESOLVED_COMPONENT_ICON');
-  assert.match(checkout.message, /no bundled icon.*icon: null for a plain box/);
-  assert.deepEqual(checkout.candidates, []);
-  assert.equal(
-    report.errors.some(({ id }) => id === 'nat'),
-    false,
-  );
+  assert.deepEqual(report.errors, []);
   assert.deepEqual(
     report.notes.map(({ message }) => message),
-    ['nat: Storage account -> Azure | Storage Accounts'],
+    [
+      'checkout: no bundled icon for "Unlisted component artwork", drawn as a plain box',
+      'nat: Storage account -> Azure | Storage Accounts',
+    ],
   );
 });
 

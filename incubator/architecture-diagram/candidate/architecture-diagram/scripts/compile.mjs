@@ -29,7 +29,7 @@ import {
 import { flowJoins, placeAndRoute } from './place.mjs';
 import { count, flush, init, span } from './profile.mjs';
 import { diagramProperties } from './properties.mjs';
-import { formatPair, iconName, resolveIcon } from './resolve-icon.mjs';
+import { formatPair, iconName, isUnbundled, productIconByLabel, resolveIcon } from './resolve-icon.mjs';
 import { bendCount } from './routes.mjs';
 import { normalizeSeed, SeedError } from './seed.mjs';
 import { PlacementConflict, zoneModel } from './zones.mjs';
@@ -271,7 +271,7 @@ function suggestBoundaryTitles(entries, query, { vendor = null, kind = null, lab
     .map((x) => x.title);
 }
 
-function resolveIdentities(spec, entries) {
+function resolveIdentities(spec, entries, version) {
   const scopes = new Map((spec.boundaries ?? []).map((b) => [b?.id, b]));
   const vendorOf = (item, scopeId) => {
     if (item.vendor) return item.vendor;
@@ -289,6 +289,13 @@ function resolveIdentities(spec, entries) {
     if (boundary && !item.icon) {
       const title = defaultScopeIcon(item.kind, item.vendor);
       if (title) return { ...item, iconTitle: title };
+    }
+    if (!boundary && version === 2 && item.icon == null) {
+      const found = productIconByLabel(entries, item, vendorOf(item, item.boundary));
+      if (!found) return item;
+      const next = { ...item, vendor: found.vendor, iconTitle: found.title };
+      icons.set(next, { ...found, fromLabel: true });
+      return next;
     }
     if (!item.icon || typeof item.icon !== 'string') return item;
     const query =
@@ -454,7 +461,7 @@ function validateDrawingSpec(spec, entries, { semanticOnly, source, version }) {
   }
   if (errors.length) return { ok: false, errors, warnings };
   const declaredVendors = new Map(v2 ? spec.boundaries.map(({ id, vendor }) => [id, vendor]) : []);
-  const resolved = resolveIdentities(spec, entries);
+  const resolved = resolveIdentities(spec, entries, version);
   spec = resolved.spec;
   const notes = [];
   const checkText = (value, meta) => {
@@ -867,7 +874,14 @@ function validateDrawingSpec(spec, entries, { semanticOnly, source, version }) {
       }
     } else if (v2 && n.icon) {
       const found = resolved.icons.get(n);
-      if (found) errors.push(unresolvedIconError(n, found, effVendor));
+      if (found && isUnbundled(entries, n.icon, found))
+        notes.push({
+          code: 'ICON_NOT_BUNDLED',
+          id: n.id,
+          icon: n.icon,
+          message: `${n.id}: no bundled icon for "${n.icon}", drawn as a plain box`,
+        });
+      else if (found) errors.push(unresolvedIconError(n, found, effVendor));
     } else if (v2 && n.icon === undefined && !['workload', 'actor'].includes(n.role) && n.label) {
       const found = resolveIcon(entries, n.label, { vendor: effVendor, needVendor: true });
       if (found.status === 'resolved')
@@ -895,7 +909,14 @@ function validateDrawingSpec(spec, entries, { semanticOnly, source, version }) {
       }
     }
     const res = resolved.icons.get(n);
-    if (v2 && res?.status === 'resolved' && res.via !== 'exact' && res.title !== res.query)
+    if (res?.fromLabel)
+      notes.push({
+        code: 'ICON_FROM_LABEL',
+        id: n.id,
+        resolved: formatPair(res),
+        message: `${n.id}: label "${n.label}" -> ${formatPair(res)}`,
+      });
+    else if (v2 && res?.status === 'resolved' && res.via !== 'exact' && res.title !== res.query)
       notes.push({
         code: 'ICON_RESOLVED',
         id: n.id,

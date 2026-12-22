@@ -197,3 +197,11 @@ The compiler now connects `view.spine` itself: it adds skipped intermediaries of
 - A text without the spine rule was rejected (run `model-2026-12-22T05-08-15-421Z-8cc9a0`, 12 samples per text). It missed 4 source relationships against 0, wrote 4.1k output tokens against 3.2k and needed rework in 9 of 12 answers against 10. The committed text also gave one answer with invalid JSON.
 - The same committed text averaged 3.9k output tokens in one run and 3.2k in the next, so token differences of this size are noise at 12 samples. No token saving of the slim text is shown.
 - Five rules that the slim text had narrowed were restored from the text of `348b898`. The final combination was not evaluated on its own.
+
+## Icon settling on 2026-12-22
+
+The compiler now settles clear icon cases ([note 0009](../../research/diagrams/architecture-diagram/0009-accurate-icon-selection-from-long-catalogs.md#owner-decisions-2026-12-22-fewer-repair-rounds)). No instruction or schema text changed, so no model run was made.
+
+- **Replay:** the 24 saved answers to the current text (12 each from `model-2026-12-22T04-09-24-136Z-796982` and `model-2026-12-22T05-08-15-421Z-8cc9a0`) needed a repair in 17 cases before and 11 after. Most of the remaining icon names were `Blob Storage`; with its alias to `Storage Accounts`, 8 cases are left, 3 of them icon names.
+- **Drawings:** of the 60 drawings (20 seeds, 3 settings), 54 are byte-identical. The other six belong to `aws-booking-network` (GitHub Actions) and `k8s-gitops-service` (Argo CD and Prometheus), which gained product icons. An icon has another size than a box, so their layouts also moved. The owner accepted both on side-by-side images.
+- **Limit:** a replay counts findings, not tokens. The saving in a real use is not measured.
