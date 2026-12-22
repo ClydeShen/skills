@@ -4,9 +4,9 @@ Updated 2026-12-22 in Auckland. Reply in Chinese and write repository content in
 
 ## Resume here
 
-Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `da86d45`. See the root handoff for the files left uncommitted.
+Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `348b898`.
 
-**On 2026-12-22 the owner closed the drawing iterations and took the current drawings (`34dd621`) as the new baseline. The next session does the five tasks in "Work in order".** Do not reopen layout tuning without a new flaw from the owner or a trial. `compile.mjs --schema` owns the executable v2 format; [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the accepted seed design.
+**On 2026-12-22 the owner closed the drawing iterations and took the current drawings (`34dd621`) as the new baseline. Tasks 1 and 2 in "Work in order" are done; continue with task 3.** Do not reopen layout tuning without a new flaw from the owner or a trial. `compile.mjs --schema` owns the executable v2 format; [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the accepted seed design.
 
 ## Owner decisions of 2026-12-21
 
@@ -32,6 +32,7 @@ Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not p
 
 - Accepted on images, later the same day: visible line beside labels (`6a50063`), no long loops (`40473b7`, even at two more crossings on store-11), and even areas.
 
+- The code has no comments by default (homeostat's `none-in-code` policy). Reasons go into names, tests or [note 0012](../../research/diagrams/architecture-diagram/0012-reasons-behind-the-compiler-code.md); a test in `candidate.test.mjs` checks it.
 - The skill keeps to cloud and system architecture. Software modules and processing flows stay out of scope for now.
 
 ## How a person reads a diagram (owner, 2026-12-22)
@@ -91,20 +92,19 @@ All runs use the same 12 seeds. Files are under the ignored `evals/.local/order-
 
 ## Open questions for the owner
 
-- The new seeds showed icon gaps: Google Cloud Pub/Sub, Dataflow, Firestore, Cloud Scheduler and App Engine, and Azure Container Apps have no bundled icon, `Amazon S3` does not resolve, and the caption "Storage account" raises `FLATTENED_SCOPE`. These are the scenario author's observations, not verified separately. Handle them with the gold labels?
-- Gold icon labels, reviewed without web lookup (`evals/.local/gold-review-2026-12-22.md`): add the Grafana rows and compare vendors in the test? Does AWS "Git Repository" for `Git repository` count as borrowing? Not checked: whether the compiler's `needVendor` guard stops `Grafana` in an Azure scope from taking the Azure icon.
-- [Agent awareness research](../../research/skill-design/agent-awareness/0001-api-surface-projections.md): run its first experiment, a uniform `--help` and `--schema` per agent-facing script measured by a paired eval?
+- No bundled icon exists for Google Cloud Pub/Sub, Dataflow, Firestore, Cloud Scheduler and App Engine, so they stay plain boxes. Azure Container Apps also stays plain: the catalog has `Worker Container App`, but no source confirmed that it is the service's icon.
+- [Agent awareness research](../../research/skill-design/agent-awareness/0001-api-surface-projections.md): its first experiment, a uniform `--help` and `--schema` per agent-facing script measured by a paired eval, waits until the five tasks are done (owner, 2026-12-22).
 
 ## Work in order
 
 The owner set tasks 1 to 5 on 2026-12-22. Only the measurements below are done.
 
-1. **Icons.** Fix the findings in `evals/.local/gold-review-2026-12-22.md`. `Grafana` without a vendor, or in an Azure or AWS scope, must not take the Azure icon; add the Grafana rows and compare the vendor in the test. The author proposes that `Git repository` in an AWS scope takes no AWS icon; the owner has not answered. Then check the icon gaps under "Open questions".
-2. **Speed.** Delivery took 28.9 s on store-11 (28 components) and 1.6 s on `gcp-retail-data`. On the main thread of store-11, `routeEdges` took 25.3 of 28.8 s over 42 routed layouts, about 0.6 s each; rendering is not the cost. A CPU profile of one setting: `dynamicUndirectedCost` 21%, `runVisibilityAStar` 20%, `staticSegBaseCost` 10%, `dirBoundaryCost` 9%, `hugCost` and `relax` 5% each. In `E1/`, `spaced` and `tight` give the same drawing in 13 of 20 cases, so much of that work is wasted. They run in parallel, so removing one saves processor time and helps machines with few cores, but not the wait here. Ideas, untested: skip a duplicate setting, stop routing a layout once its score cannot win, reuse static costs between layouts. Accept a change that keeps the drawings byte-identical without review; show images for any other.
+1. **Icons: done.** Cloud titles that spell another product (`PROVIDER_NAME_ONLY` in `resolve-icon.mjs`) need the provider's name, so `Grafana`, `Prometheus` and `Git repository` no longer take cloud icons. `Amazon S3` and `Azure Managed Grafana` resolve, and the fixture compares the vendor. The seed `aws-support-assistant-2` had borrowed the Azure icon for Grafana Cloud; its local copy now has `icon: null`, so its drawings differ from `E1/`.
+2. **Speed: done.** The router computes static costs on first use and filters obstacles, labels and scope rules per row and column. All 60 drawings of the 20 seeds are byte-identical. Compiling store-11 took 41.2 and 37.7 s before, 32.8 and 23.7 s after. Tried without enough gain: reused search buffers (4%), a direction-aware heuristic (3% fewer steps), skipping repeated layouts (rare). A further gain needs fewer routed layouts, which changes drawings. `evals/.local/speed/` has `sync.sh <name>`, which copies the package, and `bench.mjs <name> all all 14`, which compares all 60 drawings with `ref.json` in about one minute.
 3. **Tokens.** `skill:check` reports 1555 tokens for `SKILL.md` and 11332 with references; `--schema` prints about 5.5 kB more. Look for text that repeats what the compiler already enforces or reports. Follow the skill tuning loop: ablate, keep what moves a score.
 4. **Review standard.** `evals/baseline/review-prompt.md` is behind the accepted standard. It asks about detours and crossings, but not about structure first (aligned areas, similar sizes, rows and columns), long loops, visible line beside labels, short dashed lines or clipped labels. Align it with "How a person reads a diagram", as concepts and without the owner's numbers. `baseline.json`, its scores and the reference images still describe `f7b7537`: the owner moved the baseline, so replace commit, scores and outputs together from new runs. A new prompt makes old scores incomparable, so settle the prompt before the runs. Rank on new scenarios: the present 20 have all been used.
 5. **Clean `evals/.local`** (360 MB, 292 entries, ignored by Git, so deletion is final). The owner wants as much removed as possible; nothing is deleted yet. List what goes before deleting.
-   - Keep: `case-design/` and `step2-snapshot/` (tech-humanizer stage B, only copies), `nvidia-rate.json` (shared rate limit), `eval-slot.mjs` (named in `.claude/settings.local.json`), `security*`, the gold review until task 1 is done, and the tech-humanizer runs that the root handoff names.
+   - Keep: `case-design/` and `step2-snapshot/` (tech-humanizer stage B, only copies), `nvidia-rate.json` (shared rate limit), `eval-slot.mjs` (named in `.claude/settings.local.json`), `security*`, and the tech-humanizer runs that the root handoff names.
    - Reduce: from `select-r1/` keep the seeds, the tools, `owner-ranking.json` and `E1/` as the new reference; from `zone-r1/` the 12 seeds; from `order-r1/` the two rankings.
    - Remove: all `fixture-*`, the loose one-off scripts in the root, `adr-payment-example`, `demand-probe`, `demandcost-probe`, `sem-v14`, the `scenario-architecture-diagram-*` runs, `seed-r2`, `spine-r1`, `compare-r1`, `sep-r1`, `band-probe`, `grow-probe`, `profile-r1`, `self-r1`. Check `runs/` (38 MB) and the older `model-*` files first: `evaluation.md` of intent-modeling, homeostat and architecture-diagram cite some as evidence. Their results are in those documents, so either keep the cited files or mark the citation as removed.
 
@@ -116,7 +116,7 @@ Show the owner side-by-side images for any later change that alters drawings.
 
 ## Evidence and limits
 
-On 2026-12-22 all four gates of `npm run check` passed after the even areas change, run concurrently, with 546 tests. Before the 2026-12-19 changes, `npm run check` passed all 457 tests and 42 synthetic replay checks. The 92 focused skill and evaluation tests also passed. They do not exercise the new confirmation callback with an actual renderer. Synthetic replay provides no model quality evidence.
+On 2026-12-22 all four gates of `npm run check` passed after the icon, comment and speed changes, run concurrently, with 549 tests. Before the 2026-12-19 changes, `npm run check` passed all 457 tests and 42 synthetic replay checks. The 92 focused skill and evaluation tests also passed. They do not exercise the new confirmation callback with an actual renderer. Synthetic replay provides no model quality evidence.
 
 `npm run skill:check` passed with the optional agnix check unavailable. The reference validator passed with `$env:PYTHONUTF8='1'` on Windows. The CLI listed each of the three released skills once. The candidate renderer's [author review](../../harness/skill-security-reviews.json) was renewed after checking the process calls and the new XML digest. The released copy is unchanged.
 

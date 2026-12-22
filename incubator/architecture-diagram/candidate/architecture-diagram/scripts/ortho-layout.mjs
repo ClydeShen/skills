@@ -1871,42 +1871,61 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
     return shared > 2 ? shared * 1.5 : 0;
   };
 
-  const staticSegBaseCost = (p, q, stub = false) => {
+  const everything = { solids: paddedSolids, texts: paddedTexts, bounds: boundaryBoxes, walls: structuralBoxes };
+  const nearLine = (vertical, at) => {
+    const [start, size] = vertical ? ['x', 'w'] : ['y', 'h'];
+    const touches = (b) => at < b[start] + b[size] && b[start] < at + 1;
+    const edgeGap = (b) => Math.min(Math.abs(at - b[start]), Math.abs(at - b[start] - b[size]));
+    return {
+      solids: paddedSolids.filter((o) => touches(o.pad)),
+      texts: paddedTexts.filter(touches),
+      bounds: boundaryBoxes.filter(({ box }) => edgeGap(box) <= 5),
+      walls: structuralBoxes.filter((box) => edgeGap(box) <= NUDGE.hug + 2),
+    };
+  };
+
+  const staticSegBaseCost = (p, q, stub = false, { solids, texts, bounds, walls } = everything) => {
     const len = Math.hypot(q.x - p.x, q.y - p.y);
     if (len < 0.5) return 0;
     const seg = [p, q];
     let cost = len;
     if (strict && !stub) {
-      for (const obs of paddedSolids) if (crosses(seg, obs.pad)) return Infinity;
+      for (const obs of solids) if (crosses(seg, obs.pad)) return Infinity;
     }
-    for (const tBox of paddedTexts) {
+    for (const tBox of texts) {
       if (crosses(seg, tBox)) {
         cost += 10000000;
         break;
       }
     }
-    for (const { box } of boundaryBoxes) {
+    for (const { box } of bounds) {
       if (isBorderGraze(p, q, box)) {
         cost += 4000000;
         break;
       }
     }
-    for (const box of structuralBoxes) cost += hugCost(p, q, box);
+    for (const box of walls) cost += hugCost(p, q, box);
     return cost;
   };
 
-  const staticHBase = new Float64Array(Ny * Math.max(1, Nx - 1));
-  for (let iy = 0; iy < Ny; iy++) {
-    for (let ix = 0; ix < Nx - 1; ix++) {
-      staticHBase[iy * (Nx - 1) + ix] = staticSegBaseCost({ x: xs[ix], y: ys[iy] }, { x: xs[ix + 1], y: ys[iy] });
+  const staticHBase = new Float64Array(Ny * Math.max(1, Nx - 1)).fill(Number.NaN);
+  const staticVBase = new Float64Array(Math.max(1, Ny - 1) * Nx).fill(Number.NaN);
+  const rowSurroundings = [];
+  const columnSurroundings = [];
+  const staticHorizontal = (idx, iy, p, q) => {
+    if (Number.isNaN(staticHBase[idx])) {
+      rowSurroundings[iy] ??= nearLine(false, p.y);
+      staticHBase[idx] = staticSegBaseCost(p, q, false, rowSurroundings[iy]);
     }
-  }
-  const staticVBase = new Float64Array(Math.max(1, Ny - 1) * Nx);
-  for (let iy = 0; iy < Ny - 1; iy++) {
-    for (let ix = 0; ix < Nx; ix++) {
-      staticVBase[iy * Nx + ix] = staticSegBaseCost({ x: xs[ix], y: ys[iy] }, { x: xs[ix], y: ys[iy + 1] });
+    return staticHBase[idx];
+  };
+  const staticVertical = (idx, ix, p, q) => {
+    if (Number.isNaN(staticVBase[idx])) {
+      columnSurroundings[ix] ??= nearLine(true, p.x);
+      staticVBase[idx] = staticSegBaseCost(p, q, false, columnSurroundings[ix]);
     }
-  }
+    return staticVBase[idx];
+  };
 
   const runVisibilityAStar = (e, startPorts, endPorts, myNormLabel, minStub = MIN_STUB, repair = false) => {
     const fromId = e.from;
@@ -1941,10 +1960,14 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
     }
     const occupiedSegments = chosenRoutes.flatMap((prev) =>
       segments(prev.route).map(([a, b]) => ({
-        a,
-        b,
         ends: [a, b],
         vertical: Math.abs(a.x - b.x) < 0.5,
+        ax: a.x,
+        ay: a.y,
+        minX: Math.min(a.x, b.x),
+        maxX: Math.max(a.x, b.x),
+        minY: Math.min(a.y, b.y),
+        maxY: Math.max(a.y, b.y),
         l: Math.min(a.x, b.x) - 18,
         r: Math.max(a.x, b.x) + 18,
         t: Math.min(a.y, b.y) - 18,
@@ -1954,6 +1977,19 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
     );
     const rows = new Map(),
       columns = new Map();
+    const surroundings = (vertical, at) => {
+      const [start, size] = vertical ? ['x', 'w'] : ['y', 'h'];
+      return {
+        near: occupiedSegments.filter((s) => (vertical ? s.l <= at && at <= s.r : s.t <= at && at <= s.btm)),
+        labels: placedLabels.filter((b) => at < b[start] + b[size] && b[start] < at + 1),
+      };
+    };
+    const rulesAcross = (vertical, at) => {
+      const [start, size] = vertical ? ['x', 'w'] : ['y', 'h'];
+      return bndRules.filter(({ box }) => at > box[start] && at < box[start] + box[size]);
+    };
+    const rowRules = [];
+    const columnRules = [];
 
     const dynamicUndirectedCost = (p, q, skipStatic = false) => {
       const seg = [p, q];
@@ -1973,23 +2009,20 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
       const isVert = Math.abs(p.x - q.x) < 0.5;
       const at = isVert ? p.x : p.y;
       const tracks = isVert ? columns : rows;
-      let near = tracks.get(at);
-      if (!near) {
-        near = occupiedSegments.filter((s) => (isVert ? s.l <= at && at <= s.r : s.t <= at && at <= s.btm));
-        tracks.set(at, near);
+      let track = tracks.get(at);
+      if (!track) {
+        track = surroundings(isVert, at);
+        tracks.set(at, track);
       }
+      const onLine = isVert ? p.x === q.x : p.y === q.y;
       const low = isVert ? Math.min(p.y, q.y) : Math.min(p.x, q.x);
       const high = isVert ? Math.max(p.y, q.y) : Math.max(p.x, q.x);
-      for (const prev of near) {
+      for (const prev of track.near) {
         if (isVert ? prev.btm < low || prev.t > high : prev.r < low || prev.l > high) continue;
-        const { sameMeaning, a, b } = prev;
+        const { sameMeaning } = prev;
         if (isVert === prev.vertical) {
-          const axis = isVert ? 'x' : 'y';
-          const along = isVert ? 'y' : 'x';
-          const dist = Math.abs(p[axis] - a[axis]);
-          const ov =
-            Math.min(Math.max(p[along], q[along]), Math.max(a[along], b[along])) -
-            Math.max(Math.min(p[along], q[along]), Math.min(a[along], b[along]));
+          const dist = Math.abs(at - (isVert ? prev.ax : prev.ay));
+          const ov = Math.min(high, isVert ? prev.maxY : prev.maxX) - Math.max(low, isVert ? prev.minY : prev.minX);
           if (ov > 2) {
             if (dist <= 2) cost += sameMeaning ? 35000 : 150000;
             else if (dist <= 6) cost += 6000;
@@ -2006,7 +2039,7 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
         }
       }
 
-      for (const prevL of placedLabels) {
+      for (const prevL of onLine ? track.labels : placedLabels) {
         if (crosses(seg, prevL)) {
           const ov = isVert
             ? Math.max(0, Math.min(Math.max(p.y, q.y), prevL.y + prevL.h) - Math.max(Math.min(p.y, q.y), prevL.y))
@@ -2018,9 +2051,9 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
       return cost;
     };
 
-    const dirBoundaryCost = (p, q) => {
+    const dirBoundaryCost = (p, q, rules = bndRules) => {
       let cost = 0;
-      for (const br of bndRules) {
+      for (const br of rules) {
         const { x, y, w, h } = br.box;
         if (
           Math.max(p.x, q.x) < x ||
@@ -2055,8 +2088,12 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
       if (Number.isNaN(cache[idx])) {
         const p = { x: xs[ix], y: ys[iy] };
         const q = { x: xs[ix + 1], y: ys[iy] };
-        if (Number.isNaN(hBase[idx])) hBase[idx] = staticHBase[idx] + dynamicUndirectedCost(p, q, false);
-        cache[idx] = hBase[idx] + (right ? dirBoundaryCost(p, q) : dirBoundaryCost(q, p));
+        if (Number.isNaN(hBase[idx])) {
+          const fixed = staticHorizontal(idx, iy, p, q);
+          hBase[idx] = fixed === Infinity ? fixed : fixed + dynamicUndirectedCost(p, q, false);
+        }
+        rowRules[iy] ??= rulesAcross(false, p.y);
+        cache[idx] = hBase[idx] + (right ? dirBoundaryCost(p, q, rowRules[iy]) : dirBoundaryCost(q, p, rowRules[iy]));
       }
       return cache[idx];
     };
@@ -2066,8 +2103,13 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
       if (Number.isNaN(cache[idx])) {
         const p = { x: xs[ix], y: ys[iy] };
         const q = { x: xs[ix], y: ys[iy + 1] };
-        if (Number.isNaN(vBase[idx])) vBase[idx] = staticVBase[idx] + dynamicUndirectedCost(p, q, false);
-        cache[idx] = vBase[idx] + (down ? dirBoundaryCost(p, q) : dirBoundaryCost(q, p));
+        if (Number.isNaN(vBase[idx])) {
+          const fixed = staticVertical(idx, ix, p, q);
+          vBase[idx] = fixed === Infinity ? fixed : fixed + dynamicUndirectedCost(p, q, false);
+        }
+        columnRules[ix] ??= rulesAcross(true, p.x);
+        cache[idx] =
+          vBase[idx] + (down ? dirBoundaryCost(p, q, columnRules[ix]) : dirBoundaryCost(q, p, columnRules[ix]));
       }
       return cache[idx];
     };
@@ -2153,10 +2195,11 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
 
     let bestGoal = null;
     let bestGoalCost = Infinity;
+    const largestEndBonus = Math.max(0, ...endPorts.map((port) => -(port.bonus || 0)));
 
     while (heap.size > 0) {
       const { item: state, score: topScore } = heap.pop();
-      if (topScore > bestGoalCost + 150) break;
+      if (topScore > bestGoalCost + largestEndBonus) break;
       const curG = gCost[state];
       if (closed[state]) continue;
       closed[state] = 1;
@@ -2218,10 +2261,11 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
         parent[next] = state;
         heap.push(next, nextG + heuristic(xs[x], ys[y]));
       };
-      if (ix + 1 < Nx && inDx >= 0) relax(ix + 1, iy, 0, horizontalCost(iy, ix, true));
-      if (ix > 0 && inDx <= 0) relax(ix - 1, iy, 0, horizontalCost(iy, ix - 1, false));
-      if (iy + 1 < Ny && inDy >= 0) relax(ix, iy + 1, 1, verticalCost(iy, ix, true));
-      if (iy > 0 && inDy <= 0) relax(ix, iy - 1, 1, verticalCost(iy - 1, ix, false));
+      const settled = (x, y, direction) => !itinerary && gCost[(y * Nx + x) * 2 + direction] <= curG;
+      if (ix + 1 < Nx && inDx >= 0 && !settled(ix + 1, iy, 0)) relax(ix + 1, iy, 0, horizontalCost(iy, ix, true));
+      if (ix > 0 && inDx <= 0 && !settled(ix - 1, iy, 0)) relax(ix - 1, iy, 0, horizontalCost(iy, ix - 1, false));
+      if (iy + 1 < Ny && inDy >= 0 && !settled(ix, iy + 1, 1)) relax(ix, iy + 1, 1, verticalCost(iy, ix, true));
+      if (iy > 0 && inDy <= 0 && !settled(ix, iy - 1, 1)) relax(ix, iy - 1, 1, verticalCost(iy - 1, ix, false));
     }
 
     if (!bestGoal) return null;
