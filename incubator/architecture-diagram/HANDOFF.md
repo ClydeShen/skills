@@ -4,9 +4,9 @@ Updated 2026-12-22 in Auckland. Reply in Chinese and write repository content in
 
 ## Resume here
 
-Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `c154bc6`; `285b488` contains the four approved layout changes. See the root handoff for the files left uncommitted.
+Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `44b4f17`; `285b488` contains the four approved layout changes. See the root handoff for the files left uncommitted.
 
-**The owner ranked the 8 new scenarios on 2026-12-22 and the selection rule did not generalize. The next step is the owner's answer to "Work in order", step 1.** `compile.mjs --schema` owns the executable v2 format; [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the accepted seed design.
+**The next session starts with the drawing flaws in "Work in order", step 1; the owner agreed to start on 2026-12-22.** Read `adjustTablesAndPageAfterRouting` in `ortho-layout.mjs`, `compactRanks` in `cell-layout.mjs` and `edgeLabelBox` in `routes.mjs` first. `compile.mjs --schema` owns the executable v2 format; [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the accepted seed design.
 
 ## Owner decisions of 2026-12-21
 
@@ -71,13 +71,20 @@ All runs use the same 12 seeds. Files are under the ignored `evals/.local/order-
 
 ## Work in order
 
-1. **The owner decides** whether to keep the rule for now, and whether to fix the two defects below as the next change. Do not refit the crossing weight to these 20 cases.
+1. Fix the drawing flaws the owner named, one change at a time. After each, run `npm run check` and show the owner side-by-side images of before and after; the owner may reorder them.
+   1. Labels and short lines: a label never leaves the page, and `check-layout.mjs` reports one that does. A labelled line keeps a minimum visible length beside its label; 32 px was only the measuring threshold, not an approved value. Some drawings grow.
+   2. A line that loops around a whole area, such as Azure Firewall to the file server in `azure-hub-spoke` under `spaced`: move a component before accepting the loop.
+   3. Small jogs and lines too close together, such as Azure Firewall to the HR web app and the solid line beside the dashed logs line in `azure-hub-spoke` under `spread`.
+   4. Sibling areas of nearly equal width or height become equal, such as the plant network and Azure in `hybrid-factory-telemetry`.
+
+   Keep the selection rule and its weights during these changes. Rank again on new scenarios after them: the present 20 have all been used.
+
 2. Fix the gold-label findings the owner accepts.
 3. Make an explicit `view.spine` the instructed default in `SKILL.md`; keep derivation as the fallback.
 4. Continue with the remaining note 0008 adjustments in the approved order, one at a time, each with its own side-by-side review.
 5. Later evaluation: local-only workflow smoke (`EVAL_LOCAL_ONLY=true`, `npm run eval:scenario -- --skill architecture-diagram --agent local`, Qwen4-35B-A3B, thinking off, temperature 0.6), then `--agent local` with NVIDIA review and `--agent nvidia --baseline f7b7537`, and a representative Codex `gpt-6.1-terra` trial. Record results in [evaluation.md](./evaluation.md). Release approval remains open.
 
-The owner decides at step 1, on the images.
+The owner decides after each change in step 1, on the images.
 
 ## Evidence and limits
 
@@ -95,6 +102,8 @@ Keep local runs under `evals/.local/` out of commits. Separate frozen-seed diagn
 - The earlier [configuration](./evals/eval-config.json) selected `z-ai/glm-5.3-flash` for the seed and `moonshotai/kimi-k3.1-pro` for judging. The Kimi reference trial returned HTTP 429. The notes describe an earlier Nemotron success. Reconcile them after a controlled trial. This selection is provisional.
 
 ## Reproduction
+
+For step 1, `evals/.local/select-r1/` holds the tools. `run.mjs <out> <concurrency>` lays out all 20 seeds under each setting, about 2.5 minutes at 12, and `--one <seed> <setting> <out>` does one. It uses the package copy in `pkg/`: copy changed scripts there, but keep the `prepareInput` export at the end of its `compile.mjs`. `s1/` is the before state; `defects.mjs` counts short lines and clipped labels in it, `page.mjs` builds the blind page from `s2/` and `img/`, and `judge.mjs` compares rules. The four gates of `npm run check` (`check:repo`, `check:static`, `test`, `eval`) can run concurrently, in about 15 seconds.
 
 Use Node.js 24: in PowerShell `$env:PATH="$env:LOCALAPPDATA/nvm/v24.23.0;$env:PATH"`; in Git Bash `export PATH="/c/Users/Kuraido/AppData/Local/nvm/v24.23.0:$PATH"` (a `$LOCALAPPDATA` drive path breaks the Bash PATH). Run Prettier as `node node_modules/prettier/bin/prettier.cjs` if `npx prettier` fails. Run `node incubator/architecture-diagram/candidate/architecture-diagram/scripts/compile.mjs --schema` for the current example and commands. Keep scratch files under `evals/.local/` and supply only the matching excerpt for the ADR example. Use [the shared evaluation commands](../../docs/prompt-evaluation.md) for model calls; do not call NVIDIA directly. Preserve prior runs and do not publish, merge or change branches as part of this handoff.
 
