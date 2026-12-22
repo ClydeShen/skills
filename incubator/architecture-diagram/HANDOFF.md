@@ -4,7 +4,7 @@ Updated 2026-12-22 in Auckland. Reply in Chinese and write repository content in
 
 ## Resume here
 
-Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `44b4f17`; `285b488` contains the four approved layout changes. See the root handoff for the files left uncommitted.
+Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `33d20eb`; `285b488` contains the four approved layout changes. See the root handoff for the files left uncommitted.
 
 **The next session starts with the drawing flaws in "Work in order", step 1; the owner agreed to start on 2026-12-22.** Read `adjustTablesAndPageAfterRouting` in `ortho-layout.mjs`, `compactRanks` in `cell-layout.mjs` and `edgeLabelBox` in `routes.mjs` first. `compile.mjs --schema` owns the executable v2 format; [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the accepted seed design.
 
@@ -29,6 +29,17 @@ Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not p
 - Actors are plain boxes: icon resolution skips them (`ACTOR_ICON_IGNORED` note).
 - [Note 0008](../../research/diagrams/architecture-diagram/0008-c4-model-views-and-seed-structure.md): the order of the five adjustments and seven glossary terms are approved.
 - [Note 0010](../../research/diagrams/architecture-diagram/0010-relationships-with-scope-endpoints.md): scope endpoints keep the peer-parent test, a scope end means the whole scope, and `via` holds components only. The contract text is in `references/composition.md` and the schema.
+
+## How a person reads a diagram (owner, 2026-12-22)
+
+These are concepts that explain priorities. The owner's numbers in the discussion were intuition only: do not turn them into weights, thresholds or scores. Set each value by drawing it and letting the owner judge the images.
+
+- **Structure comes first.** The eye takes in the blurred whole before any line. Good structure means aligned area edges with no area out of line, neighbouring areas of similar size, and components in rows or columns inside each area, not diagonal. Good lines rarely rescue a poor structure.
+- **Then the eye follows a line from one end.** A bend slows it, a crossing slows it more, and one line that loops far around can lose the image at once.
+- **Attention recovers at each component.** A long straight run through several components does not tire the reader.
+- **Small flaws add up:** single jogs, lines too close together and short lines are minor, many of them spoil a drawing.
+- **A dashed line is harder to follow than a solid one,** because it is not continuous. A short one is not recognised as dashed, so dashed lines need more length and few bends.
+- **A label blocks its line but is the road sign: keep it on the line.** Make the line long enough to show on both sides of the label, and keep the label away from bends, crossings and arrowheads. Short dashed lines are the worst case, then short labelled lines.
 
 ## What the code holds now
 
@@ -72,10 +83,10 @@ All runs use the same 12 seeds. Files are under the ignored `evals/.local/order-
 ## Work in order
 
 1. Fix the drawing flaws the owner named, one change at a time. After each, run `npm run check` and show the owner side-by-side images of before and after; the owner may reorder them.
-   1. Labels and short lines: a label never leaves the page, and `check-layout.mjs` reports one that does. A labelled line keeps a minimum visible length beside its label; 32 px was only the measuring threshold, not an approved value. Some drawings grow.
-   2. A line that loops around a whole area, such as Azure Firewall to the file server in `azure-hub-spoke` under `spaced`: move a component before accepting the loop.
-   3. Small jogs and lines too close together, such as Azure Firewall to the HR web app and the solid line beside the dashed logs line in `azure-hub-spoke` under `spread`.
-   4. Sibling areas of nearly equal width or height become equal, such as the plant network and Azure in `hybrid-factory-telemetry`.
+   1. Labels and short lines: a label never leaves the page, and `check-layout.mjs` reports one that does. A line keeps enough visible length on both sides of its label, more for a dashed line than for a solid one. `defects.mjs` counts the two sides together against 32 px and ignores dashes, so it undercounts. Some drawings grow.
+   2. Whole structure: align area edges that nearly match, bring neighbouring areas to similar sizes, and place components of one area in rows or columns. Stretch only neighbours that are already close, so that no large empty area appears. First measure these three features on the 20 existing scenarios: they were checked by hand on `azure-hub-spoke`, `hybrid-factory-telemetry` and `aws-booking-network` only, after the ranking was known.
+   3. A line that loops around a whole area, such as Azure Firewall to the file server in `azure-hub-spoke` under `spaced`: move a component before accepting the loop.
+   4. Small jogs and lines too close together, such as Azure Firewall to the HR web app and the solid line beside the dashed logs line in `azure-hub-spoke` under `spread`.
 
    Keep the selection rule and its weights during these changes. Rank again on new scenarios after them: the present 20 have all been used.
 
