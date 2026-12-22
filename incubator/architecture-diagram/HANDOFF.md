@@ -4,9 +4,9 @@ Updated 2026-12-22 in Auckland. Reply in Chinese and write repository content in
 
 ## Resume here
 
-Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `34dd621`. See the root handoff for the files left uncommitted.
+Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `da86d45`. See the root handoff for the files left uncommitted.
 
-**The owner closed the drawing iterations on 2026-12-22: the result is good enough. The next session starts at "Work in order", step 2, and heads for evaluation and release.** Do not reopen layout tuning without a new flaw from the owner or a trial. `compile.mjs --schema` owns the executable v2 format; [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the accepted seed design.
+**On 2026-12-22 the owner closed the drawing iterations and took the current drawings (`34dd621`) as the new baseline. The next session does the five tasks in "Work in order".** Do not reopen layout tuning without a new flaw from the owner or a trial. `compile.mjs --schema` owns the executable v2 format; [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the accepted seed design.
 
 ## Owner decisions of 2026-12-21
 
@@ -97,13 +97,22 @@ All runs use the same 12 seeds. Files are under the ignored `evals/.local/order-
 
 ## Work in order
 
-1. Drawing flaws: closed. Known and accepted for now: 16 components that stand alone, Azure Firewall to the file server around the HR area in `azure-hub-spoke`, and small jogs or close lines. If a trial brings them back, first move a component, then try negotiated rerouting (PathFinder) with bounded rounds, or route the main path first. Do not merge lines into a shared road or retry roads before components.
-2. Fix the gold-label findings the owner accepts.
-3. Make an explicit `view.spine` the instructed default in `SKILL.md`; keep derivation as the fallback.
-4. Continue with the remaining note 0008 adjustments in the approved order, one at a time, each with its own side-by-side review.
-5. Later evaluation: local-only workflow smoke (`EVAL_LOCAL_ONLY=true`, `npm run eval:scenario -- --skill architecture-diagram --agent local`, Qwen4-35B-A3B, thinking off, temperature 0.6), then `--agent local` with NVIDIA review and `--agent nvidia --baseline f7b7537`, and a representative Codex `gpt-6.1-terra` trial. Record results in [evaluation.md](./evaluation.md). Release approval remains open.
+The owner set tasks 1 to 5 on 2026-12-22. Only the measurements below are done.
 
-Show the owner side-by-side images for any later change that alters drawings. Rank on new scenarios before release: the present 20 have all been used.
+1. **Icons.** Fix the findings in `evals/.local/gold-review-2026-12-22.md`. `Grafana` without a vendor, or in an Azure or AWS scope, must not take the Azure icon; add the Grafana rows and compare the vendor in the test. The author proposes that `Git repository` in an AWS scope takes no AWS icon; the owner has not answered. Then check the icon gaps under "Open questions".
+2. **Speed.** Delivery took 28.9 s on store-11 (28 components) and 1.6 s on `gcp-retail-data`. On the main thread of store-11, `routeEdges` took 25.3 of 28.8 s over 42 routed layouts, about 0.6 s each; rendering is not the cost. A CPU profile of one setting: `dynamicUndirectedCost` 21%, `runVisibilityAStar` 20%, `staticSegBaseCost` 10%, `dirBoundaryCost` 9%, `hugCost` and `relax` 5% each. In `E1/`, `spaced` and `tight` give the same drawing in 13 of 20 cases, so much of that work is wasted. They run in parallel, so removing one saves processor time and helps machines with few cores, but not the wait here. Ideas, untested: skip a duplicate setting, stop routing a layout once its score cannot win, reuse static costs between layouts. Accept a change that keeps the drawings byte-identical without review; show images for any other.
+3. **Tokens.** `skill:check` reports 1555 tokens for `SKILL.md` and 11332 with references; `--schema` prints about 5.5 kB more. Look for text that repeats what the compiler already enforces or reports. Follow the skill tuning loop: ablate, keep what moves a score.
+4. **Review standard.** `evals/baseline/review-prompt.md` is behind the accepted standard. It asks about detours and crossings, but not about structure first (aligned areas, similar sizes, rows and columns), long loops, visible line beside labels, short dashed lines or clipped labels. Align it with "How a person reads a diagram", as concepts and without the owner's numbers. `baseline.json`, its scores and the reference images still describe `f7b7537`: the owner moved the baseline, so replace commit, scores and outputs together from new runs. A new prompt makes old scores incomparable, so settle the prompt before the runs. Rank on new scenarios: the present 20 have all been used.
+5. **Clean `evals/.local`** (360 MB, 292 entries, ignored by Git, so deletion is final). The owner wants as much removed as possible; nothing is deleted yet. List what goes before deleting.
+   - Keep: `case-design/` and `step2-snapshot/` (tech-humanizer stage B, only copies), `nvidia-rate.json` (shared rate limit), `eval-slot.mjs` (named in `.claude/settings.local.json`), `security*`, the gold review until task 1 is done, and the tech-humanizer runs that the root handoff names.
+   - Reduce: from `select-r1/` keep the seeds, the tools, `owner-ranking.json` and `E1/` as the new reference; from `zone-r1/` the 12 seeds; from `order-r1/` the two rankings.
+   - Remove: all `fixture-*`, the loose one-off scripts in the root, `adr-payment-example`, `demand-probe`, `demandcost-probe`, `sem-v14`, the `scenario-architecture-diagram-*` runs, `seed-r2`, `spine-r1`, `compare-r1`, `sep-r1`, `band-probe`, `grow-probe`, `profile-r1`, `self-r1`. Check `runs/` (38 MB) and the older `model-*` files first: `evaluation.md` of intent-modeling, homeostat and architecture-diagram cite some as evidence. Their results are in those documents, so either keep the cited files or mark the citation as removed.
+
+After these: the remaining note 0008 adjustments, which change the seed format; the author proposes them for after the release. `SKILL.md` already makes an explicit `view.spine` the default. Later evaluation: local-only workflow smoke (`EVAL_LOCAL_ONLY=true`, `npm run eval:scenario -- --skill architecture-diagram --agent local`, Qwen4-35B-A3B, thinking off, temperature 0.6), then `--agent local` with NVIDIA review and `--agent nvidia --baseline f7b7537`, and a representative Codex `gpt-6.1-terra` trial. Record results in [evaluation.md](./evaluation.md). Release approval remains open.
+
+Known drawing flaws, accepted for now: 16 components that stand alone, Azure Firewall to the file server around the HR area in `azure-hub-spoke`, and small jogs or close lines. If a trial brings them back, first move a component, then try negotiated rerouting (PathFinder) with bounded rounds, or route the main path first. Do not merge lines into a shared road or retry roads before components.
+
+Show the owner side-by-side images for any later change that alters drawings.
 
 ## Evidence and limits
 
