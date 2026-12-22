@@ -2,7 +2,7 @@
 
 Updated 2026-12-22 for the architecture-diagram handoff. The other skill notes are from 2026-12-16. Reply to the owner in Chinese and keep repository content in English. Resume with `carryon`. The long history of the tech-humanizer rounds is in `git show 26e56b3:HANDOFF.md`.
 
-**Resume [architecture-diagram](incubator/architecture-diagram/HANDOFF.md) on `work/architecture-diagram-routing-research`: the four layout changes approved on 2026-12-22 are in, and the next session starts to fix the drawing flaws the owner named, listed there as step 1.** Preserve untracked files, other skills and published snapshots.
+**Resume [architecture-diagram](incubator/architecture-diagram/HANDOFF.md) on `work/architecture-diagram-routing-research`: label room, long loops and even areas are fixed and accepted, and the next session continues the drawing flaws listed there as step 1.** Preserve untracked files, other skills and published snapshots.
 
 ## Goal and order of work (owner, 2026-12-15)
 
@@ -94,8 +94,8 @@ Tools in the ignored `evals/.local/case-design/`: `table.mjs <run> table`, `tabl
 
 ## Git state
 
-- The active checkout is `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `de57275`.
-- Left uncommitted: `harness/check.mjs` adds `--diagnostic-level=warn` to the Biome check; no session task made it, so ask the owner before keeping or reverting it. `pnpm-lock.yaml` and `pnpm-workspace.yaml` are untracked and of unknown origin; leave them out of commits. Inspect `git status --short --branch` before editing.
+- The active checkout is `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `40473b7`.
+- Left uncommitted: `pnpm-lock.yaml` and `pnpm-workspace.yaml` are untracked and of unknown origin; leave them out of commits. The owner was asked on 2026-12-22 whether to delete them and has not answered. Inspect `git status --short --branch` before editing.
 - The former grid placement work was merged in #90. Leave the other worktrees, the prior swing experiment and the owner's excluded `confluence/` and `research/harness/formal-verification/` directories untouched. Keep `evals/.local/` and credentials out of commits.
 - The empty tech-humanizer worktree and branch were removed. Finding kept for stage B: remote `work/tech-humanizer-trial` (`5f4b8bb`) holds only the 12-path package delta (valid under `skills-ref`); final cases/suite and the 60/93 run are not recoverable without the stash, which this environment does not have.
 - Local branch `work/diagram-professional-layout` predates this session; it was not inspected or changed.

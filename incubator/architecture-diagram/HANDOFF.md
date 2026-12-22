@@ -4,9 +4,9 @@ Updated 2026-12-22 in Auckland. Reply in Chinese and write repository content in
 
 ## Resume here
 
-Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `de57275`; `285b488` contains the four approved layout changes. See the root handoff for the files left uncommitted.
+Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `40473b7`; it also holds the even areas change. See the root handoff for the files left uncommitted.
 
-**The next session starts with the drawing flaws in "Work in order", step 1; the owner agreed to start on 2026-12-22.** Read `adjustTablesAndPageAfterRouting` in `ortho-layout.mjs`, `compactRanks` in `cell-layout.mjs` and `edgeLabelBox` in `routes.mjs` first. `compile.mjs --schema` owns the executable v2 format; [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the accepted seed design.
+**The next session continues "Work in order", step 1, with the components that stand alone (1.2, second part).** Read `placeAndRoute` in `place.mjs` and `evenOut` in `cell-layout.mjs` first. `compile.mjs --schema` owns the executable v2 format; [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the accepted seed design.
 
 ## Owner decisions of 2026-12-21
 
@@ -30,6 +30,8 @@ Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not p
 - [Note 0008](../../research/diagrams/architecture-diagram/0008-c4-model-views-and-seed-structure.md): the order of the five adjustments and seven glossary terms are approved.
 - [Note 0010](../../research/diagrams/architecture-diagram/0010-relationships-with-scope-endpoints.md): scope endpoints keep the peer-parent test, a scope end means the whole scope, and `via` holds components only. The contract text is in `references/composition.md` and the schema.
 
+- Accepted on images, later the same day: visible line beside labels (`6a50063`), no long loops (`40473b7`, even at two more crossings on store-11), and even areas.
+
 ## How a person reads a diagram (owner, 2026-12-22)
 
 These are concepts that explain priorities. The owner's numbers in the discussion were intuition only: do not turn them into weights, thresholds or scores. Set each value by drawing it and letting the owner judge the images.
@@ -48,6 +50,9 @@ These are concepts that explain priorities. The owner's numbers in the discussio
 - Demand spacing: `measureDemand` and `compactRanks(..., channels)` in `cell-layout.mjs`; `compilePlacement` routes, measures, compacts again and keeps the lower-scoring pass. Stacked sibling boundaries share edges.
 - Three settings per diagram: `LAYOUT_SETTINGS`, `compareLayouts` and `layoutSettings` in `compile.mjs`. One runs on the main thread and two in `layout-worker.mjs`. The fewest bends plus 2.5 per crossing wins, the search score breaks ties and an error disqualifies. Only the chosen drawing is rendered; a refused one gives way to the next setting, with at most four renders.
 - The spine band cost, `grow.mjs` and the `DIAGRAM_PLACER` and `DIAGRAM_PLACE_DEMAND` flags are gone; `git show 49121dd` has them.
+- Label room: `LABEL_ROOM` in `routes.mjs` (20 px solid, 36 px dashed on each side) spaces neighbours in `compactRanks` and places labels in `scoreLabelOnRoute`. A page over the width limit gives up column room first. A drawing that reaches past the left edge moves right, and `check-layout.mjs` reports a label left of or above the page.
+- Long loops: `LOOP` and `LOOP_COST` in `compile.mjs` count only when `placeAndRoute` picks among the drawings it found.
+- Even areas: `evenOut` stretches two neighbouring areas to common edges when each covers 60% of the span and the space is empty. It runs once on the picked drawing and is dropped if crossings, bends, checks or loops grow.
 - Profiling: `DIAGRAM_PROFILE=<file>` writes step times and counts; nothing goes to stdout.
 
 ## Findings behind the selection rule
@@ -65,6 +70,14 @@ All runs use the same 12 seeds. Files are under the ignored `evals/.local/order-
 - Rankings: `owner-ranking.json`, `owner-ranking-2.json`. Analysis: `analyze.mjs`, `select.mjs`. `pkg-noband/` is a throwaway package copy with the band constants at 0.
 - [Note 0011](../../research/diagrams/architecture-diagram/0011-route-first-layout-order.md) covers route-first ordering; B failed because a straight spine band exceeds the 1400 px page.
 
+### Results of step 1 so far
+
+- Chosen drawings of the 20 seeds as crossings/bends/advisories: before 6/185/27, with label room 5/173/14, without long loops and with even areas 8/165/16. Labels with too little line beside them fell from 106 to about 20 of 290.
+- **Improve the picked drawing, not the search.** A new cost inside the search changes its course and made unrelated drawings worse (`azure-document-qa-5` and `-6` when loops were charged there). A choice or polish after the search changes only the drawings it is meant for.
+- No area edges nearly match: every gap was a whole rank or more. Of 310 components, 16 share neither row nor column with a sibling.
+- Still open: Datadog on store-11 detours 424 px. Azure Firewall to the file server in `azure-hub-spoke` detours only 251 px but goes around the HR area, so length does not find it.
+- The skill also drew its own principle and code flow without errors (`evals/.local/self-r1/`). It has no decision shape and only two line kinds, and its description excludes general flowcharts.
+
 ### Ranking of the 8 new scenarios
 
 - Rankings are in `evals/.local/select-r1/owner-ranking.json`; `judge.mjs` there compares rules on both sets. The rule picked an owner favourite in 4 of 8, one of them a tie, against 11 of 12 on the scenarios it was found on. It missed `aws-booking-network`, `azure-hub-spoke`, `hybrid-factory-telemetry` and `k8s-gitops-service`.
@@ -76,6 +89,7 @@ All runs use the same 12 seeds. Files are under the ignored `evals/.local/order-
 
 ## Open questions for the owner
 
+- Widen the scope to software modules and processing flows, after the drawing flaws, by changing the description and adding a few non-cloud scenarios without a decision shape? Proposed on 2026-12-22, not answered.
 - The new seeds showed icon gaps: Google Cloud Pub/Sub, Dataflow, Firestore, Cloud Scheduler and App Engine, and Azure Container Apps have no bundled icon, `Amazon S3` does not resolve, and the caption "Storage account" raises `FLATTENED_SCOPE`. These are the scenario author's observations, not verified separately. Handle them with the gold labels?
 - Gold icon labels, reviewed without web lookup (`evals/.local/gold-review-2026-12-22.md`): add the Grafana rows and compare vendors in the test? Does AWS "Git Repository" for `Git repository` count as borrowing? Not checked: whether the compiler's `needVendor` guard stops `Grafana` in an Azure scope from taking the Azure icon.
 - [Agent awareness research](../../research/skill-design/agent-awareness/0001-api-surface-projections.md): run its first experiment, a uniform `--help` and `--schema` per agent-facing script measured by a paired eval?
@@ -83,9 +97,9 @@ All runs use the same 12 seeds. Files are under the ignored `evals/.local/order-
 ## Work in order
 
 1. Fix the drawing flaws the owner named, one change at a time. After each, run `npm run check` and show the owner side-by-side images of before and after; the owner may reorder them.
-   1. Labels and short lines: a label never leaves the page, and `check-layout.mjs` reports one that does. A line keeps enough visible length on both sides of its label, more for a dashed line than for a solid one. `defects.mjs` counts the two sides together against 32 px and ignores dashes, so it undercounts. Some drawings grow.
-   2. Whole structure: align area edges that nearly match, bring neighbouring areas to similar sizes, and place components of one area in rows or columns. Stretch only neighbours that are already close, so that no large empty area appears. First measure these three features on the 20 existing scenarios: they were checked by hand on `azure-hub-spoke`, `hybrid-factory-telemetry` and `aws-booking-network` only, after the ranking was known.
-   3. A line that loops around a whole area, such as Azure Firewall to the file server in `azure-hub-spoke` under `spaced`: move a component before accepting the loop. If loops remain, try these untested fallbacks one at a time and compare images:
+   1. Labels and short lines: done.
+   2. Whole structure: even areas are done. Next, bring the 16 components that stand alone into a row or column of their area. Try it on the picked drawing and keep it only if nothing gets worse.
+   3. A line that loops around a whole area: long loops are done. Left is a line that goes around an area without much extra length, such as Azure Firewall to the file server in `azure-hub-spoke` under `spaced`: move a component before accepting the loop. If loops remain, try these untested fallbacks one at a time and compare images:
       - Negotiated rerouting (PathFinder, as in chip routing and traffic assignment): every line takes its best route, crowded channels get more expensive, and all lines route again for a limited number of rounds. Today `routeEdges` routes one line after another and repairs locally, so a late line can be forced around. Routing already takes most of the time; bound the rounds and measure with `DIAGRAM_PROFILE`.
       - Route the main path before the other lines. `orderedEdges` now sorts mainly by direct sight and distance.
       - Do not merge lines into a shared road: the reader can no longer tell which ends belong together. Do not retry roads before components: the route-first experiment failed on page width.
@@ -102,7 +116,7 @@ The owner decides after each change in step 1, on the images.
 
 ## Evidence and limits
 
-On 2026-12-22 all four gates of `npm run check` passed after the layout changes, run concurrently, with 539 tests. Before the 2026-12-19 changes, `npm run check` passed all 457 tests and 42 synthetic replay checks. The 92 focused skill and evaluation tests also passed. They do not exercise the new confirmation callback with an actual renderer. Synthetic replay provides no model quality evidence.
+On 2026-12-22 all four gates of `npm run check` passed after the even areas change, run concurrently, with 546 tests. Before the 2026-12-19 changes, `npm run check` passed all 457 tests and 42 synthetic replay checks. The 92 focused skill and evaluation tests also passed. They do not exercise the new confirmation callback with an actual renderer. Synthetic replay provides no model quality evidence.
 
 `npm run skill:check` passed with the optional agnix check unavailable. The reference validator passed with `$env:PYTHONUTF8='1'` on Windows. The CLI listed each of the three released skills once. The candidate renderer's [author review](../../harness/skill-security-reviews.json) was renewed after checking the process calls and the new XML digest. The released copy is unchanged.
 
@@ -117,7 +131,7 @@ Keep local runs under `evals/.local/` out of commits. Separate frozen-seed diagn
 
 ## Reproduction
 
-For step 1, `evals/.local/select-r1/` holds the tools. `run.mjs <out> <concurrency>` lays out all 20 seeds under each setting, about 2.5 minutes at 12, and `--one <seed> <setting> <out>` does one. It uses the package copy in `pkg/`: copy changed scripts there, but keep the `prepareInput` export at the end of its `compile.mjs`. `s1/` is the before state; `defects.mjs` counts short lines and clipped labels in it, `page.mjs` builds the blind page from `s2/` and `img/`, and `judge.mjs` compares rules. The four gates of `npm run check` (`check:repo`, `check:static`, `test`, `eval`) can run concurrently, in about 15 seconds.
+For step 1, `evals/.local/select-r1/` holds the tools. `run.mjs <out> <concurrency>` lays out all 20 seeds under each setting, about 2.5 minutes at 12, and `--one <seed> <setting> <out>` does one. It uses the package copy in `pkg/`: copy changed scripts there, but keep the `prepareInput` export at the end of its `compile.mjs`. `s1/` is the state before step 1, `L3/` has label room, `D3/` no long loops and `E1/` even areas. `sync.sh` copies the scripts to `pkg/`, `totals.mjs <dirs>` compares runs, `sides.mjs`, `detour.mjs` and `structure.mjs` measure labels, loops and areas, and `render-cmp.mjs <before> <after>` renders pairs into `cmp/`. A third argument to `run.mjs` limits the seeds; `defects.mjs` counts short lines and clipped labels in it, `page.mjs` builds the blind page from `s2/` and `img/`, and `judge.mjs` compares rules. The four gates of `npm run check` (`check:repo`, `check:static`, `test`, `eval`) can run concurrently, in about 15 seconds.
 
 Use Node.js 24: in PowerShell `$env:PATH="$env:LOCALAPPDATA/nvm/v24.23.0;$env:PATH"`; in Git Bash `export PATH="/c/Users/Kuraido/AppData/Local/nvm/v24.23.0:$PATH"` (a `$LOCALAPPDATA` drive path breaks the Bash PATH). Run Prettier as `node node_modules/prettier/bin/prettier.cjs` if `npx prettier` fails. Run `node incubator/architecture-diagram/candidate/architecture-diagram/scripts/compile.mjs --schema` for the current example and commands. Keep scratch files under `evals/.local/` and supply only the matching excerpt for the ADR example. Use [the shared evaluation commands](../../docs/prompt-evaluation.md) for model calls; do not call NVIDIA directly. Preserve prior runs and do not publish, merge or change branches as part of this handoff.
 

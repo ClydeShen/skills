@@ -1197,21 +1197,21 @@ function connectorMentions(ids) {
   return (issue) => pair.exec(issue)?.slice(1) ?? [...issue.matchAll(single)].map((match) => match[1]);
 }
 
-function compilePlacement(spec, g, assets, verify, first, demandPass = true) {
+function compilePlacement(spec, g, assets, verify, first, demandPass = true, even = false) {
   const strict = Boolean(verify);
   // Spacing is decided before routing, so the first pass only knows node extents. In strict mode the routes it
   // produces are measured (tracks per rank gap and boundary wall) and the grid is compacted again with that
   // demand; the second result replaces the first only if it fits the page and scores lower
   // (the score already charges crossings, issues, bends and detours).
   count('evaluate');
-  const one = placeOnce(spec, g, assets, verify, first, null);
+  const one = placeOnce(spec, g, assets, verify, first, null, even);
   if (!strict || !demandPass) return one.result;
   const { demand } = one;
   if (![...demand.cols.values(), ...demand.rows.values()].some((d) => d.tracks || d.label) && !demand.walls.size)
     return one.result;
   let two;
   try {
-    two = placeOnce(spec, g, assets, verify, first, demand);
+    two = placeOnce(spec, g, assets, verify, first, demand, even);
   } catch (error) {
     if (error instanceof PlacementConflict) {
       count('pass2.rejectedPage');
@@ -1223,11 +1223,11 @@ function compilePlacement(spec, g, assets, verify, first, demandPass = true) {
   return two.result.score < one.result.score ? two.result : one.result;
 }
 
-function placeOnce(spec, g, assets, verify, first, channels) {
-  return span(channels ? 'pass2' : 'pass1', () => placeOnceTimed(spec, g, assets, verify, first, channels));
+function placeOnce(spec, g, assets, verify, first, channels, even) {
+  return span(channels ? 'pass2' : 'pass1', () => placeOnceTimed(spec, g, assets, verify, first, channels, even));
 }
 
-function placeOnceTimed(spec, g, { entries, vendorIcons }, verify, first, channels) {
+function placeOnceTimed(spec, g, { entries, vendorIcons }, verify, first, channels, even) {
   const strict = Boolean(verify);
   const p = channels ? 'pass2.' : 'pass1.';
   const spacing = strict ? makeGrid(Math.min(4, g.size)) : g;
@@ -1242,7 +1242,7 @@ function placeOnceTimed(spec, g, { entries, vendorIcons }, verify, first, channe
   else {
     // Room beside labels is worth less than a good placement, so a page that would be too wide gives it up.
     for (const labelRoom of [1, 0.5, 0]) {
-      layout = span(p + 'compactRanks', () => compactRanks(spec, hierarchy, spacing, channels, labelRoom));
+      layout = span(p + 'compactRanks', () => compactRanks(spec, hierarchy, spacing, channels, labelRoom, even));
       if (!tooWide(layout)) break;
     }
     if (tooWide(layout))
@@ -1367,8 +1367,8 @@ export function layoutSetting(input, { demandPass, demandCost }, { grid = SPACIN
   const g = makeGrid(grid);
   const loaded = assets ?? loadEntries();
   const verify = diagramProperties(input, loaded);
-  const evaluate = (candidate, first) => compilePlacement(candidate, g, loaded, verify, first, demandPass);
-  return placeAndRoute(input, evaluate, confirm, { demandCost });
+  const evaluate = (candidate, first, even) => compilePlacement(candidate, g, loaded, verify, first, demandPass, even);
+  return placeAndRoute(input, evaluate, confirm, { demandCost, evenAreas: true });
 }
 
 // Lay out every setting at once: the first on this thread, the others on workers. compileSpine is synchronous, so

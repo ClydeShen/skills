@@ -620,7 +620,7 @@ function placementGraph(spec, demandOn) {
   return { initial, search, alternatives, limit, legal, spineOn, setProfile: (value) => (profile = value) };
 }
 
-export function placeAndRoute(spec, evaluate, confirm, { demandCost: demandOn = false } = {}) {
+export function placeAndRoute(spec, evaluate, confirm, { evenAreas = false, demandCost: demandOn = false } = {}) {
   const graph = placementGraph(spec, demandOn);
   const { initial, alternatives, limit, spineOn, setProfile } = graph;
   const search = (...args) => span('search', () => graph.search(...args));
@@ -669,7 +669,7 @@ export function placeAndRoute(spec, evaluate, confirm, { demandCost: demandOn = 
     if (spineOn && !legal(pos)) return;
     const nodes = spec.nodes.map((n, i) => ({ ...n, cell: [pos[i * 2], pos[i * 2 + 1]] }));
     try {
-      const result = { ...span('evaluate', () => evaluate({ ...spec, nodes }, first)), pos, profile };
+      const result = { ...span('evaluate', () => evaluate({ ...spec, nodes }, first)), pos, profile, first };
       if (rejected.has(result.xml)) return;
       routed++;
       if (!best || compare(result, best) < 0) best = result;
@@ -745,6 +745,27 @@ export function placeAndRoute(spec, evaluate, confirm, { demandCost: demandOn = 
     (a.report?.errors.length ?? 0) - (b.report?.errors.length ?? 0) ||
     a.score + (a.loops ?? 0) - b.score - (b.loops ?? 0);
   best = finalists.sort(compareFinal)[0];
+  // Even out neighbouring areas of the chosen drawing only: trying it during the search would change its course.
+  if (evenAreas && !best.report.errors.length) {
+    const nodes = spec.nodes.map((n, i) => ({ ...n, cell: [best.pos[i * 2], best.pos[i * 2 + 1]] }));
+    try {
+      const even = { ...evaluate({ ...spec, nodes }, best.first, true), pos: best.pos, profile: best.profile };
+      const worse = (key) => key(even) > key(best);
+      if (
+        even.xml !== best.xml &&
+        !worse((r) => r.report.errors.length) &&
+        !worse((r) => r.report.crossings.length) &&
+        !worse((r) => r.bends) &&
+        !worse((r) => r.report.checks.length) &&
+        !worse((r) => r.loops)
+      ) {
+        finalists.push(even);
+        best = even;
+      }
+    } catch (error) {
+      if (!(error instanceof PlacementConflict)) throw error;
+    }
+  }
   // A viewer can wrap text or route a port differently from the XML
   // reconstruction. Only render finalists, and use a counterexample to
   // reserve the affected tracks and move the implicated endpoints.

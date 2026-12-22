@@ -13,6 +13,8 @@ const ROW_CLEAR = 24;
 const ROW_LABEL_CLEAR = 40;
 // check-layout asks for 73; one 16-unit grid step of headroom absorbs snapping of nodes and outlines.
 const DASH_MIN = 96;
+// Share of the common span that both neighbours must already cover before they are stretched to it.
+const EVEN_SHARE = 0.6;
 const PAGE_LEFT = 40;
 const PAGE_TOP = 72;
 
@@ -181,7 +183,8 @@ function relativePositions(absBox, hierarchy) {
 // hold the connectors running along its inside. A channel that is already roomy stays as it is.
 //
 // `labelRoom` scales the line kept beside each label along the columns; a page at its width limit gives it up first.
-export function compactRanks(spec, hierarchy, g, channels = null, labelRoom = 1) {
+// `even` stretches a boundary to the edges of a neighbour of similar size, see `evenOut`.
+export function compactRanks(spec, hierarchy, g, channels = null, labelRoom = 1, even = false) {
   const { nodes, boundaries, boundaryMap, postOrder } = hierarchy;
   // Extra padding beyond today's: the SIDE padding already hosts one tight track; the title band is never free.
   const wallPad = (b, side) => {
@@ -364,8 +367,49 @@ export function compactRanks(spec, hierarchy, g, channels = null, labelRoom = 1)
       }
     }
   };
+  // Areas of nearly the same size with edges out of line look unplanned. Stretch both to their common edges when
+  // each already covers most of that span and only empty space is taken; a bigger stretch would add a void.
+  const evenOut = (group, nodes) => {
+    const taken = new Map([
+      ...group.map((b) => [b, absBox.get(b.id)]),
+      ...nodes.map((n) => [n, { x: n.extLeft, y: n.absY - n.above, w: n.extRight - n.extLeft, h: n.totalH }]),
+    ]);
+    for (let i = 0; i < group.length; i++) {
+      for (let j = i + 1; j < group.length; j++) {
+        const pair = [group[i], group[j]];
+        const [p, q] = pair.map((b) => taken.get(b));
+        const across = p.x < q.x + q.w && q.x < p.x + p.w;
+        const down = p.y < q.y + q.h && q.y < p.y + p.h;
+        if (across === down) continue;
+        const [at, size] = across ? ['x', 'w'] : ['y', 'h'];
+        const lo = Math.min(p[at], q[at]);
+        const span = Math.max(p[at] + p[size], q[at] + q[size]) - lo;
+        if (Math.min(p[size], q[size]) < EVEN_SHARE * span) continue;
+        const next = [p, q].map((box) => ({ ...box, [at]: lo, [size]: span }));
+        const free = [...taken].every(
+          ([item, box]) =>
+            pair.includes(item) ||
+            next.every(
+              (b) =>
+                b.x >= box.x + box.w + ROW_CLEAR ||
+                box.x >= b.x + b.w + ROW_CLEAR ||
+                b.y >= box.y + box.h + ROW_CLEAR ||
+                box.y >= b.y + b.h + ROW_CLEAR,
+            ),
+        );
+        if (!free) continue;
+        pair.forEach((b, k) => {
+          const { x, y, w, h } = next[k];
+          Object.assign(b, { absX: x, absY: y, absW: w, absH: h });
+          absBox.set(b.id, next[k]);
+          taken.set(b, next[k]);
+        });
+      }
+    }
+  };
   for (const b of postOrder) {
     align(b.childBoundaries);
+    if (even) evenOut(b.childBoundaries, b.childNodes);
     const kids = [
       ...b.childNodes.map((n) => ({ x: n.extLeft, y: n.absY - n.above, w: n.extRight - n.extLeft, h: n.totalH })),
       ...b.childBoundaries.map((c) => absBox.get(c.id)),
@@ -379,6 +423,7 @@ export function compactRanks(spec, hierarchy, g, channels = null, labelRoom = 1)
     absBox.set(b.id, { x: b.absX, y: b.absY, w: b.absW, h: b.absH });
   }
   align(hierarchy.rootBoundaries);
+  if (even) evenOut(hierarchy.rootBoundaries, hierarchy.rootNodes);
   const layout = relativePositions(absBox, hierarchy);
   layout.ranks = { cols, rows };
   return layout;

@@ -73,3 +73,20 @@ test('stacked sibling boundaries ending in the same column share the right edge'
   assert.equal(a.x + a.w, b.x + b.w);
   assert.equal(a.x, b.x);
 });
+
+test('evening out aligns stacked areas of similar size, but not over a component or a large void', () => {
+  const row = (scopeId, r, from, to) =>
+    Array.from({ length: to - from + 1 }, (_, i) => node(`${scopeId}${from + i}`, from + i, r, scopeId));
+  const boxes = (nodes, even) => {
+    const areas = { boundaries: [scope('a'), scope('b')], nodes, edges: [] };
+    const hierarchy = buildHierarchy(areas, entries, g, { compact: true });
+    const { absBox } = compactRanks(areas, hierarchy, g, null, 1, even);
+    return ['a', 'b'].map((id) => absBox.get(id));
+  };
+  const aligned = ([a, b]) => a.x === b.x && a.w === b.w;
+  const similar = [...row('a', 0, 0, 3), ...row('b', 1, 1, 3)];
+  assert.ok(!aligned(boxes(similar, false)));
+  assert.ok(aligned(boxes(similar, true)));
+  assert.ok(!aligned(boxes([...similar, node('outside', 0, 1)], true)), 'an outside component stays outside');
+  assert.ok(!aligned(boxes([...row('a', 0, 0, 3), ...row('b', 1, 3, 3)], true)), 'no large void');
+});
