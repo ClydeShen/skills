@@ -409,3 +409,26 @@ test('crossing feedback lets each connector claim the track first', () => {
     crossed.map((id) => [id]),
   );
 });
+
+test('a drawing with a long loop gives way to another one the search found', () => {
+  const spec = seed();
+  const run = (loops) => {
+    let calls = 0;
+    const evaluate = () => {
+      const looping = calls++ % 2 === 0;
+      return {
+        xml: `drawing ${calls}`,
+        score: looping ? 100 : 500,
+        loops: looping ? loops : 0,
+        feedback: new Map(spec.edges.map(({ id }) => [id, 1])),
+        critical: new Set(spec.edges.map(({ id }) => id)),
+        report: { errors: [], checks: ['x'], crossings: [] },
+      };
+    };
+    const { score } = placeAndRoute(spec, evaluate);
+    assert.ok(calls > 1, 'the search drew more than one candidate');
+    return score;
+  };
+  assert.equal(run(0), 100);
+  assert.equal(run(1000), 500);
+});

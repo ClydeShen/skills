@@ -1268,6 +1268,7 @@ function placeOnceTimed(spec, g, { entries, vendorIcons }, verify, first, channe
     }
   }
   let wire = 0;
+  let loops = 0;
   let turns = 0;
   const principal = new Set((spec.primaryPaths ?? []).flat());
   for (const [a, b] of flowJoins(spec)) {
@@ -1291,6 +1292,7 @@ function placeOnceTimed(spec, g, { entries, vendorIcons }, verify, first, channe
       end = edge.route.at(-1);
     const detour = length - Math.abs(end.x - start.x) - Math.abs(end.y - start.y);
     if (detour > 160 || bends > 3) critical.add(edge.id);
+    loops += Math.max(0, detour - LOOP) * LOOP_COST;
     if (bends > 1 || length > 450) add(edge.id, 0.25 * bends + length / 1000 + detour / 400);
     wire += (principal.has(edge.id) ? 18 : 6) * bends + length / 45 + Math.max(0, detour - 64) * 0.65;
   }
@@ -1327,6 +1329,7 @@ function placeOnceTimed(spec, g, { entries, vendorIcons }, verify, first, channe
     result: {
       ...result,
       score,
+      loops,
       bends: turns,
       feedback,
       critical,
@@ -1346,6 +1349,10 @@ export const LAYOUT_SETTINGS = [
 ];
 // Owner rankings follow the number of bends; a crossing weighs a few bends, not the 50 or more of the search score.
 const CROSSING_BENDS = 2.5;
+// A line that loops around a whole area loses the reader at once. Past this detour each unit costs extra when the
+// search picks its drawing; charging it during the search would lead drawings without a loop astray.
+const LOOP = 240;
+const LOOP_COST = 2;
 // Drawings one delivery may render before it gives up.
 const MAX_RENDERS = 4;
 // Safety limit for a crashed or runaway worker; a normal layout ends far below it.

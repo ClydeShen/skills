@@ -740,6 +740,11 @@ export function placeAndRoute(spec, evaluate, confirm, { demandCost: demandOn = 
     if (!best.clean) reorder();
     if (best === prior) break;
   }
+  // Loops count only here, among the drawings the search has already found.
+  const compareFinal = (a, b) =>
+    (a.report?.errors.length ?? 0) - (b.report?.errors.length ?? 0) ||
+    a.score + (a.loops ?? 0) - b.score - (b.loops ?? 0);
+  best = finalists.sort(compareFinal)[0];
   // A viewer can wrap text or route a port differently from the XML
   // reconstruction. Only render finalists, and use a counterexample to
   // reserve the affected tracks and move the implicated endpoints.
@@ -751,7 +756,7 @@ export function placeAndRoute(spec, evaluate, confirm, { demandCost: demandOn = 
     if (retries.length >= 4) break;
     const prior = best;
     rejected.add(prior.xml);
-    best = finalists.filter((r) => !rejected.has(r.xml)).sort(compare)[0];
+    best = finalists.filter((r) => !rejected.has(r.xml)).sort(compareFinal)[0];
     const affected = new Set(observed.violations.flatMap((v) => [v.id, v.other, v.zone]).filter(Boolean));
     const focus = new Set();
     const feedback = new Map(prior.feedback);
