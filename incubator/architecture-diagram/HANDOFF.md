@@ -4,9 +4,9 @@ Updated 2026-12-22 in Auckland. Reply in Chinese and write repository content in
 
 ## Resume here
 
-Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `49121dd` and contains the four approved layout changes. See the root handoff for the files left uncommitted.
+Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `285b488`, which contains the four approved layout changes. See the root handoff for the files left uncommitted.
 
-**The next step is the owner's ranking of `evals/.local/select-r1/index.html`** ("Work in order", step 1). Its labels are shuffled and `key.json` beside it holds the settings and the rule's choice; do not show the key before the ranking. `compile.mjs --schema` owns the executable v2 format; [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the accepted seed design.
+**The owner ranked the 8 new scenarios on 2026-12-22 and the selection rule did not generalize. The next step is the owner's answer to "Work in order", step 1.** `compile.mjs --schema` owns the executable v2 format; [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the accepted seed design.
 
 ## Owner decisions of 2026-12-21
 
@@ -54,6 +54,13 @@ All runs use the same 12 seeds. Files are under the ignored `evals/.local/order-
 - Rankings: `owner-ranking.json`, `owner-ranking-2.json`. Analysis: `analyze.mjs`, `select.mjs`. `pkg-noband/` is a throwaway package copy with the band constants at 0.
 - [Note 0011](../../research/diagrams/architecture-diagram/0011-route-first-layout-order.md) covers route-first ordering; B failed because a straight spine band exceeds the 1400 px page.
 
+### Ranking of the 8 new scenarios
+
+- Rankings are in `evals/.local/select-r1/owner-ranking.json`; `judge.mjs` there compares rules on both sets. The rule picked an owner favourite in 4 of 8, one of them a tie, against 11 of 12 on the scenarios it was found on. It missed `aws-booking-network`, `azure-hub-spoke`, `hybrid-factory-telemetry` and `k8s-gitops-service`.
+- Always choosing `spread` gives 7 of 8 new and 7 of 12 old. Weight 6.5 per crossing with ties to `spread` gives 6 of 8 and 10 of 12, but contradicts the store-10 ranking of 2 crossings with 16 bends over 1 with 19. No tested rule is clearly better over all 20.
+- The owner named one defect: labelled lines that are too short (`aws-video-transcoding`: "object created", "submit job", "video"). Straight labelled lines that show less than 32 px beside their label occur in about half of the 20 cases under every setting (22 to 24 of 290 labels), so selection cannot fix them.
+- `aws-booking-network` under `spaced` clips the label "resolve name" at the left page edge (x = -21), and no check reports it.
+
 ## Open questions for the owner
 
 - The new seeds showed icon gaps: Google Cloud Pub/Sub, Dataflow, Firestore, Cloud Scheduler and App Engine, and Azure Container Apps have no bundled icon, `Amazon S3` does not resolve, and the caption "Storage account" raises `FLATTENED_SCOPE`. These are the scenario author's observations, not verified separately. Handle them with the gold labels?
@@ -62,7 +69,7 @@ All runs use the same 12 seeds. Files are under the ignored `evals/.local/order-
 
 ## Work in order
 
-1. **The owner ranks the 8 new scenarios** in `evals/.local/select-r1/index.html`. Compare with `key.json`. If the rule fails there, change the rule, not the settings, and test it on both sets.
+1. **The owner decides** whether to keep the rule for now, and whether to fix the two defects below as the next change. Do not refit the crossing weight to these 20 cases.
 2. Fix the gold-label findings the owner accepts.
 3. Make an explicit `view.spine` the instructed default in `SKILL.md`; keep derivation as the fallback.
 4. Continue with the remaining note 0008 adjustments in the approved order, one at a time, each with its own side-by-side review.
