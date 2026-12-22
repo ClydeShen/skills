@@ -3,6 +3,9 @@
   "AWS": {
     "EC2 Container Registry": "Elastic Container Registry",
     "OpenSearch": "OpenSearch Service",
+    "S3": "Simple Storage Service (S3)",
+    "Simple Storage Service": "Simple Storage Service (S3)",
+    "S3 Bucket": "Simple Storage Service (S3)",
     "Aurora PostgreSQL": "Aurora",
     "Aurora MySQL": "Aurora",
     "VPC Endpoint": "Endpoint",
@@ -17,6 +20,7 @@
     "VPN Gateway": "Virtual Network Gateways",
     "Web App": "App Services",
     "Function": "Function Apps",
+    "Managed Grafana": "Grafana",
     "AKS": "Kubernetes Services",
     "Azure Kubernetes Service": "Kubernetes Services",
     "Blob Storage Container": "Storage Container",

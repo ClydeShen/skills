@@ -24,7 +24,8 @@ test('fixture: no wrong icon, every plain-box row stays plain, and most named se
   let named = 0;
   let linked = 0;
   const unlinked = [];
-  for (const { query, vendorContext, expected } of graded) {
+  for (const { query, vendorContext, vendor = vendorContext, expected } of graded) {
+    const right = (x) => x.vendor === vendor && expected.includes(x.title);
     const found = resolve(query, vendorContext);
     if (expected === null) {
       if (found.status === 'resolved') falseLinks.push(`${query} -> ${formatPair(found)}`);
@@ -33,10 +34,10 @@ test('fixture: no wrong icon, every plain-box row stays plain, and most named se
     named++;
     if (found.status === 'resolved') {
       linked++;
-      if (!expected.includes(found.title)) wrong.push(`${query} -> ${formatPair(found)}`);
+      if (!right(found)) wrong.push(`${query} -> ${formatPair(found)}`);
     } else {
       const near = found.status === 'ambiguous' ? found.matches : found.candidates;
-      unlinked.push({ query, hit: near.some((x) => expected.includes(x.title)) });
+      unlinked.push({ query, hit: near.some(right) });
     }
   }
   assert.deepEqual(wrong, []);
@@ -180,9 +181,42 @@ test('an actor is always a plain box: its icon and vendor are ignored with one n
 test('an unbundled product never borrows a cloud service of the same name', () => {
   assert.equal(resolve('Grafana', 'Grafana').status, 'unknown');
   assert.equal(resolve('Grafana', 'AWS').status, 'unknown');
-  assert.equal(resolve('Grafana', null, { needVendor: true }).status, 'ambiguous');
+  // The provider's own name still selects its icon, and the refusal does not offer the icon it refused.
+  assert.deepEqual(resolve('Grafana', 'Azure'), { status: 'unknown', candidates: [] });
+  assert.equal(resolve('Azure Grafana').title, 'Grafana');
   assert.equal(resolve('Azure OpenAI', 'AWS').status, 'unknown');
   assert.equal(resolve('Stripe', 'Azure').candidates.length, 0);
+});
+
+test('a suggested icon name resolves when the author copies it', () => {
+  const seed = (icon) => ({
+    version: 2,
+    view: { title: 'Suggestion' },
+    scopes: [{ id: 'azure', label: 'Azure', parent: null, kind: 'cloud', vendor: 'Azure' }],
+    components: [{ id: 'g', label: 'Azure Managed Grafana', inside: 'azure', role: 'service', ...icon }],
+    relationships: [],
+    flows: [],
+  });
+  const [suggested] = validateSpec(seed({}), entries).warnings[0].did_you_mean;
+  assert.equal(suggested, 'Azure Grafana');
+  assert.deepEqual(validateSpec(seed({ icon: suggested }), entries).errors, []);
+});
+
+test('a storage account caption is a resource, not a flattened account scope', () => {
+  const codes = (label) =>
+    validateSpec(
+      {
+        version: 2,
+        view: { title: 'Accounts' },
+        scopes: [],
+        components: [{ id: 'c', label, inside: null, role: 'store', icon: null }],
+        relationships: [],
+        flows: [],
+      },
+      entries,
+    ).warnings.map(({ code }) => code);
+  assert.ok(!codes('Storage account').includes('FLATTENED_SCOPE'));
+  assert.ok(codes('Production account').includes('FLATTENED_SCOPE'));
 });
 
 test('the alias table is small, resolvable and follows its rule', () => {
@@ -247,7 +281,7 @@ test('find-icon --batch prints one concise line per query and --full keeps the J
     'Aurora PostgreSQL -> AWS | Aurora',
     'OpenAI: ambiguous: Azure | OpenAI; OpenAI | OpenAI. Set vendor to choose.',
     'Stripe: no bundled icon; use plain box',
-    'Grafana -> Azure | Grafana',
+    'Grafana: no exact match; closest: AWS | Managed Grafana',
     'VPN Gateway -> AWS | VPN Gateway',
   ]);
   assert.equal(

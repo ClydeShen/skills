@@ -1,5 +1,5 @@
 {
-  "_comment": "Gold labels for icon resolution, written by the research author (note 0009), not reviewed by the owner. expected: acceptable catalog titles, or null when the right result is a plain box. label: true marks the caption of a workload or actor; the compiler never resolves those, so they are checked through the compiler, not the resolver.",
+  "_comment": "Gold labels for icon resolution, written by the research author (note 0009), not reviewed by the owner. expected: acceptable catalog titles, or null when the right result is a plain box. vendor: the vendor of the expected icon where it differs from vendorContext. label: true marks the caption of a workload or actor; the compiler never resolves those, so they are checked through the compiler, not the resolver.",
   "rows": [
     {
       "vendorContext": "Azure",
@@ -109,46 +109,55 @@
     {
       "vendorContext": "Argo",
       "query": "Argo CD",
+      "vendor": "Argo CD",
       "expected": ["Argo CD"]
     },
     {
       "vendorContext": "AWS",
       "query": "ArgoCD",
+      "vendor": "Argo CD",
       "expected": ["Argo CD"]
     },
     {
       "vendorContext": null,
       "query": "GitHub Actions",
+      "vendor": "GitHub",
       "expected": ["GitHub Actions"]
     },
     {
       "vendorContext": null,
       "query": "GitHub",
+      "vendor": "GitHub",
       "expected": ["GitHub"]
     },
     {
       "vendorContext": null,
       "query": "Cloudflare",
+      "vendor": "Cloudflare",
       "expected": ["Cloudflare"]
     },
     {
       "vendorContext": null,
       "query": "OpenAI",
+      "vendor": "OpenAI",
       "expected": ["OpenAI"]
     },
     {
       "vendorContext": null,
       "query": "Pinecone",
+      "vendor": "Pinecone",
       "expected": ["Pinecone"]
     },
     {
       "vendorContext": null,
       "query": "Langfuse",
+      "vendor": "Langfuse",
       "expected": ["Langfuse"]
     },
     {
       "vendorContext": null,
       "query": "Salesforce",
+      "vendor": "Salesforce",
       "expected": ["Salesforce"]
     },
     {
@@ -169,6 +178,7 @@
     {
       "vendorContext": "AWS",
       "query": "MCP server",
+      "vendor": "Model Context Protocol",
       "expected": ["Model Context Protocol"]
     },
     {
@@ -284,6 +294,77 @@
     {
       "vendorContext": "GitHub",
       "query": "Git repository",
+      "expected": null
+    },
+    {
+      "vendorContext": null,
+      "query": "Grafana",
+      "expected": null
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "Grafana",
+      "expected": null
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "Grafana",
+      "expected": null
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "Azure Managed Grafana",
+      "expected": ["Grafana"]
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "Amazon Managed Grafana",
+      "expected": ["Managed Grafana"]
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "Prometheus",
+      "vendor": "Grafana",
+      "expected": ["Prometheus"]
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "Google Pub/Sub",
+      "expected": null
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "Git repository",
+      "expected": null
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "Amazon S3",
+      "expected": ["Simple Storage Service (S3)"]
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "S3 bucket",
+      "expected": ["Simple Storage Service (S3)"]
+    },
+    {
+      "vendorContext": "Google Cloud",
+      "query": "Pub/Sub",
+      "expected": null
+    },
+    {
+      "vendorContext": "Google Cloud",
+      "query": "Dataflow",
+      "expected": null
+    },
+    {
+      "vendorContext": "Google Cloud",
+      "query": "Firestore",
+      "expected": null
+    },
+    {
+      "vendorContext": "Google Cloud",
+      "query": "App Engine",
       "expected": null
     },
     {

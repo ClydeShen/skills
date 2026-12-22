@@ -29,7 +29,7 @@ import {
 import { flowJoins, placeAndRoute } from './place.mjs';
 import { count, flush, init, span } from './profile.mjs';
 import { diagramProperties } from './properties.mjs';
-import { formatPair, resolveIcon } from './resolve-icon.mjs';
+import { formatPair, iconName, resolveIcon } from './resolve-icon.mjs';
 import { bendCount } from './routes.mjs';
 import { normalizeSeed, SeedError } from './seed.mjs';
 import { PlacementConflict, zoneModel } from './zones.mjs';
@@ -130,7 +130,8 @@ const PULL_LABEL_RE = /\b(?:read|reads|reading|pull|pulls|pulling|poll|polls|pol
 const VERB_PREFIX_RE = /^(Forward|Route|Send|Call|Query|Invoke|Push|Pull|Sync|Inspect|Resolve)\b/i;
 const ROUTE_NOUN_PREFIX_RE = /^Route\s+(?:53|Tables?|Filters?|Servers?|Reflectors?)\b/i;
 const FORBIDDEN_TEXT_RE = /[·→←↔⇒•●]|<-+>?|-+>/;
-const FLATTENED_BOUNDARY_RE = /\b(VPC|VNet|Subnet|Account|Region)\b/i;
+// A storage account is a resource, not a deployment scope.
+const FLATTENED_BOUNDARY_RE = /\b(VPC|VNet|Subnet|(?<!\bstorage )Account|Region)\b/i;
 const ACTOR_NODE_RE =
   /\b(Customer|Customers|User|Users|Employee|Employees|Shopper|Shoppers|Staff|Developer|Developers|Admin|Admins)\b/i;
 const BOUNDARY_ENTRY_TITLES = new Set([
@@ -884,8 +885,8 @@ function validateDrawingSpec(spec, entries, { semanticOnly, source, version }) {
           id: n.id,
           vendor: effVendor,
           label: n.label,
-          did_you_mean: [found.title],
-          message: `Component "${n.id}" ("${n.label}") has no icon. If it is ${formatPair(found)}, set icon: "${found.title}"; otherwise icon: null.`,
+          did_you_mean: [iconName(found)],
+          message: `Component "${n.id}" ("${n.label}") has no icon. If it is ${formatPair(found)}, set icon: "${iconName(found)}"; otherwise icon: null.`,
         });
     } else if (!v2 && n.label && effVendor && !(n.role === 'workload' && n.icon === null && !n.vendor)) {
       const didYouMean = strongServiceTitles(entries, n.label, effVendor);

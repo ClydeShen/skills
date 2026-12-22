@@ -7,6 +7,16 @@ import { readFileSync } from 'node:fs';
 // through an entry in assets/icon-aliases.json. Callers pick the artwork with findBestEntry.
 
 const CLOUDS = new Set(['aws', 'azure', 'google cloud']);
+// Cloud titles that spell another maker's product or a generic thing. Only a name with the provider's own prefix or a
+// curated alias selects them, so "Grafana" in an Azure scope is not taken for Azure Managed Grafana.
+const PROVIDER_NAME_ONLY = new Set([
+  'AWS|Git Repository',
+  'Azure|Grafana',
+  'Azure|Oracle Database',
+  'Azure|Prometheus',
+  'Azure|PubSub',
+  'Azure|Red Hat OpenShift',
+]);
 const VENDOR_PREFIX_RE = /^(?:google\s+cloud|microsoft|amazon|azure|aws|gcp)\s+/i;
 const STOP = new Set(['and', 'of', 'for', 'the', 'on', 'in', 'to', 'with']);
 
@@ -57,6 +67,9 @@ const key = (s) =>
     .join('');
 const lower = (s) => String(s).trim().toLowerCase().replace(/\s+/g, ' ');
 const pairId = (item) => `${item.vendor}|${item.title}`;
+
+// The name an author writes to select this icon.
+export const iconName = (item) => (PROVIDER_NAME_ONLY.has(pairId(item)) ? `${item.vendor} ${item.title}` : item.title);
 
 function add(map, k, item) {
   if (!k) return;
@@ -129,7 +142,7 @@ function poolFilters(vendor) {
 }
 
 function candidatesFor(index, query, filters) {
-  const pool = index.bm.filter((d) => filters.some((f) => f(d.item)));
+  const pool = index.bm.filter((d) => !PROVIDER_NAME_ONLY.has(pairId(d.item)) && filters.some((f) => f(d.item)));
   const q = words(stripVendorPrefix(query) || query)
     .filter((w) => !STOP.has(w))
     .map(singular);
@@ -220,7 +233,9 @@ export function resolveIcon(entries, query, { vendor = null, aliases = defaultAl
   for (const [filter, names] of attempts) {
     let here = null;
     for (const via of names) {
-      const found = [...new Map((rules[via](filter) ?? []).map((i) => [pairId(i), i])).values()];
+      const found = [...new Map((rules[via](filter) ?? []).map((i) => [pairId(i), i])).values()].filter(
+        (i) => prefix || via === 'alias' || !PROVIDER_NAME_ONLY.has(pairId(i)),
+      );
       if (found.length === 1) {
         if (needVendor && !vendor && !prefix && isCloud(found[0].vendor)) {
           here ??= found;
