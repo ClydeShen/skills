@@ -4,7 +4,7 @@ Updated 2026-12-22 in Auckland. Reply in Chinese and write repository content in
 
 ## Resume here
 
-Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `285b488`, which contains the four approved layout changes. See the root handoff for the files left uncommitted.
+Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `c154bc6`; `285b488` contains the four approved layout changes. See the root handoff for the files left uncommitted.
 
 **The owner ranked the 8 new scenarios on 2026-12-22 and the selection rule did not generalize. The next step is the owner's answer to "Work in order", step 1.** `compile.mjs --schema` owns the executable v2 format; [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the accepted seed design.
 
@@ -58,6 +58,8 @@ All runs use the same 12 seeds. Files are under the ignored `evals/.local/order-
 
 - Rankings are in `evals/.local/select-r1/owner-ranking.json`; `judge.mjs` there compares rules on both sets. The rule picked an owner favourite in 4 of 8, one of them a tie, against 11 of 12 on the scenarios it was found on. It missed `aws-booking-network`, `azure-hub-spoke`, `hybrid-factory-telemetry` and `k8s-gitops-service`.
 - Always choosing `spread` gives 7 of 8 new and 7 of 12 old. Weight 6.5 per crossing with ties to `spread` gives 6 of 8 and 10 of 12, but contradicts the store-10 ranking of 2 crossings with 16 bends over 1 with 19. No tested rule is clearly better over all 20.
+- The owner's reasons for three misses: `aws-booking-network` 2 and 3 are about equal, 2 is more symmetric. `hybrid-factory-telemetry` differs little; its two zones look balanced, and equal zone sizes in the other image would make them tie. `azure-hub-spoke` 1 has few small jogs but loses at once on the line that loops around from Azure Firewall to the file server; 2 still has a small jog to the HR web app and a solid line too close to the dashed logs line. `k8s-gitops-service` has no reason yet.
+- `reasons.mjs` adds the longest detour of one line and the size balance of sibling scopes to the rule. A detour term repairs `azure-hub-spoke` by a margin of 0.1 and loses `azure-document-qa-6`; balance repairs only `k8s-gitops-service`. Neither is adopted. So the clear miss is a drawing flaw to fix at its source, not a weight.
 - The owner named one defect: labelled lines that are too short (`aws-video-transcoding`: "object created", "submit job", "video"). Straight labelled lines that show less than 32 px beside their label occur in about half of the 20 cases under every setting (22 to 24 of 290 labels), so selection cannot fix them.
 - `aws-booking-network` under `spaced` clips the label "resolve name" at the left page edge (x = -21), and no check reports it.
 
