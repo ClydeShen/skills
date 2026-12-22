@@ -2,7 +2,7 @@
 
 Updated 2026-12-22 for the architecture-diagram handoff. The other skill notes are from 2026-12-16. Reply to the owner in Chinese and keep repository content in English. Resume with `carryon`. The long history of the tech-humanizer rounds is in `git show 26e56b3:HANDOFF.md`.
 
-**Resume [architecture-diagram](incubator/architecture-diagram/HANDOFF.md) on `work/architecture-diagram-routing-research`: label room, long loops and even areas are fixed and accepted, and the owner closed the drawing iterations. The compiler now settles clear icon cases. The owner asked on 2026-12-22 to finish and release this skill first; the release sequence is the next step. The other skills wait: the owner said on 2026-12-22 to work only on architecture-diagram.** Preserve untracked files, other skills and published snapshots.
+**Resume [architecture-diagram](incubator/architecture-diagram/HANDOFF.md) on `work/architecture-diagram-routing-research`: label room, long loops and even areas are fixed and accepted, and the owner closed the drawing iterations. The compiler now settles clear icon cases. The release of this skill is on hold: its large diagrams are worse than the published version, and the layout fix waits for the owner's go. The other skills wait: the owner said on 2026-12-22 to work only on architecture-diagram.** Preserve untracked files, other skills and published snapshots.
 
 ## Goal and order of work (owner, 2026-12-15)
 

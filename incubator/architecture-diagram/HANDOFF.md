@@ -4,9 +4,15 @@ Updated 2026-12-22 in Auckland. Reply in Chinese and write repository content in
 
 ## Resume here
 
-Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `40d7fd0`.
+Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `8615390`.
 
-**On 2026-12-22 the owner closed the drawing iterations, accepted the icon change and asked to finish and release the skill.** Follow the [release sequence](../../docs/REPOSITORY-STRUCTURE.md#release-sequence): measure the frozen commit, land the package on `main`, stage the snapshot, then get the owner's approval of the exact source commit and digest. Do not reopen layout tuning without a new flaw from the owner or a trial. `compile.mjs --schema` owns the executable v2 format; [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the accepted seed design.
+**The release is on hold for the layout of large diagrams.** On 2026-12-22 the owner accepted the icon change and the eight release runs at `8615390`. Redrawing the README examples then showed that the two large ones are worse than the published version, so nothing was pushed and the examples were not replaced. The owner then asked for restrained area colour, which the [design system](./candidate/architecture-diagram/references/design-system.md#restrained-colour) now defines.
+
+1. **Large layout, waiting for the owner's go.** Proposed: run the published package and the current one on `example-aws-order-platform` and `example-azure-knowledge-platform` until each has two or more runs (six Claude runs), to confirm the gap and compare cost. Then make the compiler place peers of one group in aligned rows or columns. Cause not verified: the agent placed components in the published version, the script does now. Seeds for local redraws without model calls: `evals/.local/speed/style-cmp/{aws-orders,azure-knowledge}.json`. Published images: `examples/`. Pages: `evals/.local/example-compare.html` and `release-compare.html`.
+2. Known flaws in those images: Lambda functions scattered in their group; long clickstream and SNS lines; `1 route` passes over AKS; the replication line circles the store diagram; a wrapped title touches the boundary; a DNS line crosses a scope title.
+3. **Then release** by the [release sequence](../../docs/REPOSITORY-STRUCTURE.md#release-sequence). The package changed after the measurement, so repeat it. Measured at `8615390` (Claude, new review prompt): assistant 8, 7; document Q&A 7, 7; cross-cloud 7, 6.5; store 6.5, 7; triggers 18 of 18; mean 0.58 USD and 162 s a run. Examples, one run each: AWS 6.5, Azure 6. Replace the README examples with the new package's output, and correct its texts about them. The owner still approves the exact source commit and digest.
+
+Do not reopen other layout tuning without a new flaw from the owner or a trial. `compile.mjs --schema` owns the executable v2 format; [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the accepted seed design.
 
 ## Owner decisions of 2026-12-21
 

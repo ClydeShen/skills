@@ -346,6 +346,11 @@ function resolveBoundary(boundary, entries, hasBorderNetworkSibling, g) {
   return b;
 }
 
+function surfaceFor(nodes) {
+  if (nodes.some(({ role }) => role === 'workload')) return COLOR.surfaceCompute;
+  return nodes.length && nodes.every(({ role }) => role === 'data') ? COLOR.surfaceData : COLOR.surfaceNeutral;
+}
+
 export function buildHierarchy(spec, entries, g, { compact = false } = {}) {
   const rawBoundaries = spec.boundaries ?? [];
   const hasBorderNetworkSibling = rawBoundaries.some((b) => b.kind !== 'logical');
@@ -372,6 +377,11 @@ export function buildHierarchy(spec, entries, g, { compact = false } = {}) {
       n.boundary = null;
       rootNodes.push(n);
     }
+  }
+
+  for (const b of boundaries) {
+    if (getStyleMap(b.style).fillColor === COLOR.surfaceNeutral)
+      b.style = setStyleKey(b.style, 'fillColor', surfaceFor(b.childNodes));
   }
 
   const span = (b) => {

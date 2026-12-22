@@ -430,3 +430,23 @@ test('a drawing with a long loop gives way to another one the search found', () 
   assert.equal(run(0), 100);
   assert.equal(run(1000), 500);
 });
+
+test('groups take a light tint from what they directly hold', () => {
+  const { xml } = compileSpine({
+    version: 2,
+    view: { title: 'Tints' },
+    scopes: [
+      { id: 'platform', label: 'Platform', parent: null, kind: 'logical' },
+      { id: 'apps', label: 'Apps', parent: 'platform', kind: 'logical' },
+      { id: 'stores', label: 'Stores', parent: 'platform', kind: 'logical' },
+    ],
+    components: [
+      { id: 'api', label: 'Orders', inside: 'apps', role: 'workload', icon: null },
+      { id: 'db', label: 'Orders store', inside: 'stores', role: 'data', icon: null },
+    ],
+    relationships: [{ id: 'write', from: 'api', to: 'db', label: 'write', kind: 'main' }],
+    flows: [],
+  });
+  const fill = (id) => readDiagram(xml).find((cell) => cell.id === id).style.fillColor;
+  assert.deepEqual(['platform', 'apps', 'stores'].map(fill), ['#F1F5F9', '#E8F1FD', '#E9F7EF']);
+});

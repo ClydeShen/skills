@@ -16,9 +16,9 @@ export const COLOR = {
   borderNetwork: '#64748B',
   borderSubtle: '#CBD5E1',
   fallbackStroke: '#94A3B8',
-  surfaceNeutral: '#F8FAFC',
-  surfaceCompute: '#EFF6FF',
-  surfaceData: '#F0FDF4',
+  surfaceNeutral: '#F1F5F9',
+  surfaceCompute: '#E8F1FD',
+  surfaceData: '#E9F7EF',
 };
 
 export const SPACING = {
