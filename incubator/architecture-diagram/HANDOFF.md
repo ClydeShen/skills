@@ -4,7 +4,7 @@ Updated 2026-12-22 in Auckland. Reply in Chinese and write repository content in
 
 ## Resume here
 
-Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `33d20eb`; `285b488` contains the four approved layout changes. See the root handoff for the files left uncommitted.
+Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `de57275`; `285b488` contains the four approved layout changes. See the root handoff for the files left uncommitted.
 
 **The next session starts with the drawing flaws in "Work in order", step 1; the owner agreed to start on 2026-12-22.** Read `adjustTablesAndPageAfterRouting` in `ortho-layout.mjs`, `compactRanks` in `cell-layout.mjs` and `edgeLabelBox` in `routes.mjs` first. `compile.mjs --schema` owns the executable v2 format; [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the accepted seed design.
 
@@ -85,7 +85,10 @@ All runs use the same 12 seeds. Files are under the ignored `evals/.local/order-
 1. Fix the drawing flaws the owner named, one change at a time. After each, run `npm run check` and show the owner side-by-side images of before and after; the owner may reorder them.
    1. Labels and short lines: a label never leaves the page, and `check-layout.mjs` reports one that does. A line keeps enough visible length on both sides of its label, more for a dashed line than for a solid one. `defects.mjs` counts the two sides together against 32 px and ignores dashes, so it undercounts. Some drawings grow.
    2. Whole structure: align area edges that nearly match, bring neighbouring areas to similar sizes, and place components of one area in rows or columns. Stretch only neighbours that are already close, so that no large empty area appears. First measure these three features on the 20 existing scenarios: they were checked by hand on `azure-hub-spoke`, `hybrid-factory-telemetry` and `aws-booking-network` only, after the ranking was known.
-   3. A line that loops around a whole area, such as Azure Firewall to the file server in `azure-hub-spoke` under `spaced`: move a component before accepting the loop.
+   3. A line that loops around a whole area, such as Azure Firewall to the file server in `azure-hub-spoke` under `spaced`: move a component before accepting the loop. If loops remain, try these untested fallbacks one at a time and compare images:
+      - Negotiated rerouting (PathFinder, as in chip routing and traffic assignment): every line takes its best route, crowded channels get more expensive, and all lines route again for a limited number of rounds. Today `routeEdges` routes one line after another and repairs locally, so a late line can be forced around. Routing already takes most of the time; bound the rounds and measure with `DIAGRAM_PROFILE`.
+      - Route the main path before the other lines. `orderedEdges` now sorts mainly by direct sight and distance.
+      - Do not merge lines into a shared road: the reader can no longer tell which ends belong together. Do not retry roads before components: the route-first experiment failed on page width.
    4. Small jogs and lines too close together, such as Azure Firewall to the HR web app and the solid line beside the dashed logs line in `azure-hub-spoke` under `spread`.
 
    Keep the selection rule and its weights during these changes. Rank again on new scenarios after them: the present 20 have all been used.
