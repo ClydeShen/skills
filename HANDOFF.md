@@ -2,7 +2,7 @@
 
 Updated 2026-12-22 for the architecture-diagram handoff. The other skill notes are from 2026-12-16. Reply to the owner in Chinese and keep repository content in English. Resume with `carryon`. The long history of the tech-humanizer rounds is in `git show 26e56b3:HANDOFF.md`.
 
-**Resume [architecture-diagram](incubator/architecture-diagram/HANDOFF.md) on `work/architecture-diagram-routing-research`: label room, long loops and even areas are fixed and accepted, and the owner closed the drawing iterations. Of the owner's five tasks listed there, icons and speed are done. Next are tokens, the review standard and cleaning `evals/.local`. The other skills wait: the owner said on 2026-12-22 to work only on architecture-diagram.** Preserve untracked files, other skills and published snapshots.
+**Resume [architecture-diagram](incubator/architecture-diagram/HANDOFF.md) on `work/architecture-diagram-routing-research`: label room, long loops and even areas are fixed and accepted, and the owner closed the drawing iterations. Of the owner's five tasks listed there, icons and speed are done, and tokens is in progress with an uncommitted slim text. Next are the review standard and cleaning `evals/.local`. The other skills wait: the owner said on 2026-12-22 to work only on architecture-diagram.** Preserve untracked files, other skills and published snapshots.
 
 ## Goal and order of work (owner, 2026-12-15)
 
@@ -94,8 +94,8 @@ Tools in the ignored `evals/.local/case-design/`: `table.mjs <run> table`, `tabl
 
 ## Git state
 
-- The active checkout is `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `348b898`.
-- Nothing is left uncommitted. The two untracked pnpm files were deleted with the owner's consent.
+- The active checkout is `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `d2fc1f9`.
+- Uncommitted: the slim `SKILL.md` and `tools/README.md` of architecture-diagram, waiting for the evaluation and the owner. The two untracked pnpm files were deleted with the owner's consent.
 - The former grid placement work was merged in #90. Leave the other worktrees, the prior swing experiment and the owner's excluded `confluence/` and `research/harness/formal-verification/` directories untouched. Keep `evals/.local/` and credentials out of commits.
 - The empty tech-humanizer worktree and branch were removed. Finding kept for stage B: remote `work/tech-humanizer-trial` (`5f4b8bb`) holds only the 12-path package delta (valid under `skills-ref`); final cases/suite and the 60/93 run are not recoverable without the stash. The stash is present in this checkout (`stash@{0}` on 2026-12-22): do not drop it.
 - Local branch `work/diagram-professional-layout` predates this session; it was not inspected or changed.
