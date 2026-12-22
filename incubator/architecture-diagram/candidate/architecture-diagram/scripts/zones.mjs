@@ -116,6 +116,13 @@ export function advanceZone(path, index, next) {
 
 export class PlacementConflict extends Error {}
 
+export class WidthConflict extends PlacementConflict {
+  constructor(width) {
+    super('The placement exceeds the page width. Split the view into connected pages.');
+    this.width = width;
+  }
+}
+
 export class RouteConflict extends PlacementConflict {
   constructor(edge, path) {
     super(
@@ -123,4 +130,15 @@ export class RouteConflict extends PlacementConflict {
     );
     this.edge = edge.id;
   }
+}
+
+export function spineOrder({ spine = [], nodes }) {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const ids = [...new Set(spine)].filter((id) => byId.has(id));
+  const hosted = (id) => (byId.get(id).role === 'workload' ? byId.get(id).boundary : null);
+  return ids.slice(1).map((id, i) => {
+    const host = hosted(id);
+    const back = host ? ids.slice(0, i + 1).findLast((other) => byId.get(other).boundary === host) : undefined;
+    return [back && hosted(back) ? back : ids[i], id];
+  });
 }

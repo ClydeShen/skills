@@ -1,12 +1,17 @@
 import { TRACK } from './cell-layout.mjs';
 import { SPACING } from './design-tokens.mjs';
 import { count as bump, span } from './profile.mjs';
-import { PlacementConflict } from './zones.mjs';
+import { PlacementConflict, spineOrder, WidthConflict } from './zones.mjs';
 
 const DEMAND_FREE = 2;
 const DEMAND_WEIGHT = 12;
 const DEMAND_SUPPORT = 0.5;
 const DEMAND_BASE_GAP = 24;
+const PEER_MIN = 3;
+const PEER_COST = 150;
+const NARROW_ROUNDS = 3;
+const NARROW_MIN = 3;
+const NARROW_ENOUGH = 12;
 
 export function demandCost(edges, colGap, rowGap) {
   const cols = new Float64Array(colGap.length + 1);
@@ -127,6 +132,16 @@ function placementGraph(spec, demandOn) {
     if (i !== undefined && i < count && !spine.includes(i)) spine.push(i);
   }
   const spineOn = spine.length >= 2;
+  const spinePairs = spineOrder({ spine: spine.map((i) => nodes[i].id), nodes }).map((pair) =>
+    pair.map((id) => ids.get(id)),
+  );
+  let alignPeers = false;
+  const peers = [];
+  for (const group of groups) {
+    if (group === root) continue;
+    const row = children[group].filter((i) => (i < count ? nodes[i].role === 'workload' : members[i].length));
+    if (row.length >= PEER_MIN) peers.push(row);
+  }
   const boxes = Array.from({ length: root + 1 }, () => ({ l: 0, r: 0, t: 0, b: 0 }));
   const before = new Int32Array(count * 3 + 4);
   function compact(pos, axis) {
@@ -174,6 +189,8 @@ function placementGraph(spec, demandOn) {
   const margins = Array.from({ length: count }, () => ({ l: 0, r: 0, t: 0, b: 0, gap: 0 }));
   const half = nodes.map((n) => (n.iconTitle ? Math.min(60, Math.max(36, (n.label?.length ?? 0) * 3.8)) : 56));
   let profile = 0;
+  let widthRoom = SPACING.maxPageWidth - 28;
+  let estimatedWidth = 0;
   const demandEdges = links.map((e) => ({ x1: 0, y1: 0, x2: 0, y2: 0, main: e.main }));
   const rowGap = [];
   const ancestors = nodes.map((_, i) => {
@@ -217,9 +234,10 @@ function placementGraph(spec, demandOn) {
     let width = 0,
       height = 160;
     for (let i = 0; i < w; i++) width += margins[i].l + margins[i].r + margins[i].gap;
+    estimatedWidth = width;
     for (let i = 0; i < h; i++) height += margins[i].t + margins[i].b + 24;
     return (
-      Math.max(0, width - SPACING.maxPageWidth + 28) * (profile === 2 ? 5 : 1.3) +
+      Math.max(0, width - widthRoom) * (profile === 2 ? 5 : 1.3) +
       Math.max(0, height - width) * (profile === 2 ? 1 : 0.23) +
       Math.abs(height - width * 0.8) * 0.07 +
       (height + width) * 0.04
@@ -229,8 +247,8 @@ function placementGraph(spec, demandOn) {
     if (!measure(pos)) return Infinity;
     let ties = 0;
     if (spineOn) {
-      for (let k = 1; k < spine.length; k++) {
-        const d = pos[2 * spine[k] + spineAxis] - pos[2 * spine[k - 1] + spineAxis];
+      for (const [a, b] of spinePairs) {
+        const d = pos[2 * b + spineAxis] - pos[2 * a + spineAxis];
         if (d < 0) return Infinity;
         if (d === 0) ties++;
       }
@@ -238,6 +256,11 @@ function placementGraph(spec, demandOn) {
     const w = boxes[root].r + 1,
       h = boxes[root].b + 1;
     let cost = pageCost(w, h) + 90 * Math.max(0, w - limit) ** 2 + w * h + 30 * ties;
+    for (const row of alignPeers ? peers : []) {
+      const xs = new Set(row.map((i) => boxes[i].l)).size;
+      const ys = new Set(row.map((i) => boxes[i].t)).size;
+      cost += PEER_COST * (Math.min(xs, ys) - 1);
+    }
     if (demandOn) {
       cost += span('place.demandCost', () => {
         for (let k = 0; k < links.length; k++) {
@@ -332,8 +355,21 @@ function placementGraph(spec, demandOn) {
   function spineStart(width) {
     const axis = spineAxis;
     const rank = new Array(count).fill(null);
-    for (const [k, i] of spine.entries()) rank[i] = k;
+    const from = new Map(spinePairs.map(([a, b]) => [b, a]));
+    for (const [k, i] of spine.entries()) {
+      const prior = from.get(i);
+      rank[i] = k === 0 ? 0 : rank[prior] + (prior === spine[k - 1] ? 1 : 0);
+    }
     const queue = [...spine];
+    for (const row of alignPeers ? peers : []) {
+      const known = [...new Set(row.flatMap((i) => members[i].map((j) => rank[j])).filter((r) => r !== null))];
+      if (known.length !== 1) continue;
+      for (const j of row.flatMap((i) => members[i])) {
+        if (rank[j] !== null) continue;
+        rank[j] = known[0];
+        queue.push(j);
+      }
+    }
     const shifted = Boolean(width & 1);
     for (let q = 0; q < queue.length; q++) {
       const p = queue[q];
@@ -576,7 +612,24 @@ function placementGraph(spec, demandOn) {
     return proposals.sort((a, b) => Number(a.repeat) - Number(b.repeat));
   }
   const legal = (pos) => Number.isFinite(score(pos.slice()));
-  return { initial, search, alternatives, limit, legal, spineOn, setProfile: (value) => (profile = value) };
+  const widthOf = (pos) => {
+    score(pos.slice());
+    return estimatedWidth;
+  };
+  return {
+    initial,
+    search,
+    alternatives,
+    limit,
+    legal,
+    spineOn,
+    widthOf,
+    narrow: (room) => {
+      widthRoom = room;
+      alignPeers = true;
+    },
+    setProfile: (value) => (profile = value),
+  };
 }
 
 export function placeAndRoute(spec, evaluate, confirm, { evenAreas = false, demandCost: demandOn = false } = {}) {
@@ -614,6 +667,7 @@ export function placeAndRoute(spec, evaluate, confirm, { evenAreas = false, dema
   const finalists = [];
   const rejected = new Set();
   const retries = [];
+  const overruns = [];
   const compare = (a, b) => (a.report?.errors.length ?? 0) - (b.report?.errors.length ?? 0) || a.score - b.score;
   const limitReached = () => best && !best.report?.errors.length && routed + routeFailures >= routeLimit;
   const attempt = ({ pos, profile = 2 }, first = []) => {
@@ -631,6 +685,7 @@ export function placeAndRoute(spec, evaluate, confirm, { evenAreas = false, dema
       finalists.push(result);
     } catch (error) {
       if (!(error instanceof PlacementConflict)) throw error;
+      if (error instanceof WidthConflict) overruns.push(error.width - graph.widthOf(pos));
       if (error.edge) {
         routeFailures++;
         failed.set(error.edge, 3);
@@ -641,6 +696,29 @@ export function placeAndRoute(spec, evaluate, confirm, { evenAreas = false, dema
   for (const candidate of candidates) {
     attempt(candidate);
     if ((best?.clean && routed >= 3) || routed >= (count < 20 ? 12 : 14)) break;
+  }
+  const mostTooWide = overruns.length > routed;
+  const wide = routed;
+  const loose = mostTooWide ? finalists.splice(0) : [];
+  if (mostTooWide) best = undefined;
+  for (let round = 0; mostTooWide && round < NARROW_ROUNDS && routed - wide < NARROW_MIN; round++) {
+    const overrun = overruns.sort((a, b) => a - b)[Math.floor(overruns.length * 0.75)];
+    graph.narrow(SPACING.maxPageWidth - Math.max(28, overrun));
+    const narrow = [];
+    for (let i = 0; i < starts; i++) {
+      const profile = i % 3;
+      setProfile(profile);
+      narrow.push({ ...search(initial(1 + ((i + 1) % limit)), 5077 + 7919 * i, null, budget), profile });
+    }
+    narrow.sort((a, b) => a.cost - b.cost);
+    for (const candidate of narrow) {
+      attempt(candidate);
+      if (routed - wide >= NARROW_ENOUGH) break;
+    }
+  }
+  if (!best && loose.length) {
+    finalists.push(...loose);
+    best = loose.sort(compare)[0];
   }
   if (!best) {
     for (let i = 0; i < 4; i++) {

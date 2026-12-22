@@ -32,7 +32,7 @@ import { diagramProperties } from './properties.mjs';
 import { formatPair, iconName, isUnbundled, productIconByLabel, resolveIcon } from './resolve-icon.mjs';
 import { bendCount } from './routes.mjs';
 import { normalizeSeed, SeedError } from './seed.mjs';
-import { PlacementConflict, zoneModel } from './zones.mjs';
+import { PlacementConflict, WidthConflict, zoneModel } from './zones.mjs';
 
 export function getSchemaDoc() {
   return {
@@ -1239,20 +1239,19 @@ function placeOnceTimed(spec, g, { entries, vendorIcons }, verify, first, channe
   const p = channels ? 'pass2.' : 'pass1.';
   const spacing = strict ? makeGrid(Math.min(4, g.size)) : g;
   const hierarchy = buildHierarchy(spec, entries, spacing, { compact: strict });
-  const tooWide = ({ absBox }) => {
+  const pageWidth = ({ absBox }) => {
     const boxes = [...absBox.values()];
     const left = Math.min(spec.title ? Math.max(8, g.size) : Infinity, ...boxes.map((b) => b.x));
-    return Math.max(...boxes.map((b) => b.x + b.w)) - left > SPACING.maxPageWidth;
+    return Math.max(...boxes.map((b) => b.x + b.w)) - left;
   };
   let layout;
   if (!strict) layout = layoutCells(spec, hierarchy, spacing);
   else {
     for (const labelRoom of [1, 0.5, 0]) {
       layout = span(p + 'compactRanks', () => compactRanks(spec, hierarchy, spacing, channels, labelRoom, even));
-      if (!tooWide(layout)) break;
+      if (pageWidth(layout) <= SPACING.maxPageWidth) break;
     }
-    if (tooWide(layout))
-      throw new PlacementConflict('The placement exceeds the page width. Split the view into connected pages.');
+    if (pageWidth(layout) > SPACING.maxPageWidth) throw new WidthConflict(pageWidth(layout));
   }
   const tables = layoutTables(spec, layout, hierarchy.hasBorderNetworkSibling, g);
   const edges = span(p + 'routeEdges', () => routeEdges(spec, layout, tables, g, { strict, first }));

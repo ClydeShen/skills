@@ -3,7 +3,7 @@ import { expectedFromDrawing } from './expected-zones.mjs';
 import { findBestEntry } from './find-icon.mjs';
 import { boundaryPlacement, checkEmbeddedIcons, iconPlacement, sha256 } from './icons.mjs';
 import { edgeRoute, segments } from './routes.mjs';
-import { samePath, zoneModel } from './zones.mjs';
+import { samePath, spineOrder, zoneModel } from './zones.mjs';
 
 const text = (value) => plain(value).replace(/\s+/g, ' ');
 const symbolKeys = ['shape', 'resIcon', 'grIcon', 'prIcon', 'vendorIcon', 'image'];
@@ -270,8 +270,7 @@ export function diagramProperties(seed, { entries, vendorIcons }, { zones: model
             });
         }
       }
-      for (let i = 1; i < spine.length; i++) {
-        const [a, b] = [spine[i - 1], spine[i]];
+      for (const [a, b] of spineOrder({ spine, nodes: spec.nodes })) {
         const [boxA, boxB] = [rects.get(a), rects.get(b)];
         if (!usable(boxA) || !usable(boxB)) continue;
         const size = axis === 'x' ? 'w' : 'h';

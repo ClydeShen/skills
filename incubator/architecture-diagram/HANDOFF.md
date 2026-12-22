@@ -1,16 +1,52 @@
 # Architecture Diagram handoff
 
-Updated 2026-12-22 in Auckland. Reply in Chinese and write repository content in English. The orchestrator plans and verifies; Sonnet (or Haiku for small tasks) subagents execute with disjoint write scopes. Tell executors never to run `npm run fix`, `git checkout` or `git restore`, and never to delete a `.local` directory: one reverted the orchestrator's edits.
+Updated 2026-12-23 in Auckland. Reply in Chinese and write repository content in English. The orchestrator plans and verifies; Sonnet (or Haiku for small tasks) subagents execute with disjoint write scopes. Tell executors never to run `npm run fix`, `git checkout` or `git restore`, and never to delete a `.local` directory: one reverted the orchestrator's edits.
 
 ## Resume here
 
-Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `8615390`.
+Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `99b0a8d`.
 
-**The release is on hold for the layout of large diagrams.** On 2026-12-22 the owner accepted the icon change and the eight release runs at `8615390`. Redrawing the README examples then showed that the two large ones are worse than the published version, so nothing was pushed and the examples were not replaced. The owner then asked for restrained area colour, which the [design system](./candidate/architecture-diagram/references/design-system.md#restrained-colour) now defines.
+**The owner said on 2026-12-23 to start this work in this session: make large diagrams as tidy as the published ones.** The release stays on hold until the owner accepts the images. Page orientation does not matter to the owner.
 
-1. **Large layout, waiting for the owner's go.** Proposed: run the published package and the current one on `example-aws-order-platform` and `example-azure-knowledge-platform` until each has two or more runs (six Claude runs), to confirm the gap and compare cost. Then make the compiler place peers of one group in aligned rows or columns. Cause not verified: the agent placed components in the published version, the script does now. Seeds for local redraws without model calls: `evals/.local/speed/style-cmp/{aws-orders,azure-knowledge}.json`. Published images: `examples/`. Pages: `evals/.local/example-compare.html` and `release-compare.html`.
-2. Known flaws in those images: Lambda functions scattered in their group; long clickstream and SNS lines; `1 route` passes over AKS; the replication line circles the store diagram; a wrapped title touches the boundary; a DNS line crosses a scope title.
-3. **Then release** by the [release sequence](../../docs/REPOSITORY-STRUCTURE.md#release-sequence). The package changed after the measurement, so repeat it. Measured at `8615390` (Claude, new review prompt): assistant 8, 7; document Q&A 7, 7; cross-cloud 7, 6.5; store 6.5, 7; triggers 18 of 18; mean 0.58 USD and 162 s a run. Examples, one run each: AWS 6.5, Azure 6. Replace the README examples with the new package's output, and correct its texts about them. The owner still approves the exact source commit and digest.
+### Why the new drawings look untidy
+
+The published Azure example assigns columns first and then draws lines. The new search only rewards short lines, few bends and few crossings, so the services that one group calls end up on every side of it. The scoring prefers this: a hand placement in the published style scores 2175, the search finds 1237 (lower is better, though that one was refused as too wide). `forward` in `place.mjs` also exempts data, messaging and external targets from sitting after their caller. The owner's best example is the area around `Chat front end` in `examples/azure-knowledge-platform/diagram.png`:
+
+- The caller sits at the middle of its targets (its centre is y 792; the two middle targets are at 735 and 850). Whole grid rows cannot give this for an even number of targets.
+- All four lines leave on one side, with evenly spaced ports in the same order as the targets.
+- Turns nest: the outer two lines turn at x 750, the inner two at x 780, so nothing crosses.
+- The labels stand near one x.
+
+### Work, in order
+
+1. **Azure first.** Assign columns by role: entry, workloads, then the services they call. Order the targets so that those of one caller are neighbours and a shared one (`Azure AI Search`) stands between the groups. Centre each caller on its targets, half rows allowed. Route one caller's lines together as one comb (ports, nested turns, aligned labels). Then route the remaining lines with the present router around it. An independent flow, such as device data, gets its own row or column; monitoring and deployment go to the edges.
+2. **Show the owner** Azure beside the published image, with attention to `Chat front end`, before any wider use.
+3. **Then AWS.** A target that has a next step of its own (`SQS`, `EventBridge`) follows its flow and is not forced into the lane.
+4. **Restore icons** (below), then recheck the 20 accepted seeds. Layout changes must stay limited to large drawings: those 20 are byte-identical now.
+5. **Then release** by the [release sequence](../../docs/REPOSITORY-STRUCTURE.md#release-sequence). The package changed after the measurement, so repeat it. Replace the README examples with the new output and correct the texts about them. The owner approves the exact source commit and digest.
+
+### Done on 2026-12-23, in this commit
+
+- **Width.** The search estimated pages 100 to 300 px narrower than they are drawn, so 35 to 44 of 48 candidates of the two large seeds were refused at 1400 px and a poor fallback was drawn. When refusals outnumber routed candidates, `placeAndRoute` measures the error, narrows the search and searches again. The 1400 px limit is unchanged.
+- **Aligned peers.** In that narrow search only, `PEER_COST` keeps three or more workloads or sub-scopes of one group in one row or column. Applied everywhere, it changed 10 accepted drawings.
+- **Spine.** `spineOrder` in `zones.mjs` orders a workload that is reached again through a queue after its own group, not after the queue. The search and `properties.mjs` share it. The strict order made one column of functions illegal.
+- Crossings/bends/advisories: AWS 0/22/1 to 0/15/3 and Azure 2/21/8 to 0/22/2. Tests: `evals/wide-layout.test.mjs`. The owner has seen these images and still finds them untidy.
+
+### Icons
+
+The owner asked why the new drawings show boxes where the published ones show icons. No artwork is missing; two rules cause it: actors are always boxes, and a custom workload never takes its host's icon. The preview in `evals/.local/speed/ico/scripts/compile.mjs` (end of `resolveIdentities`) gives actors the `Users` icon when the drawing has one cloud, and workloads directly inside Lambda, Function Apps or App Services the icon of that platform. The owner has seen it and has not objected or confirmed. Proposed and unconfirmed: workloads in Kubernetes clusters stay boxes; `Devices` takes its exact title; `Web app` stays a box. State the icon rule to the owner with the images. It changes the schema text, `SKILL.md`, `references/`, tests, and the earlier decision on actors below.
+
+### Experiment and tools
+
+All in the ignored `evals/.local/speed/`:
+
+- `lane/` is `ico/` plus one rule in `place.mjs`: targets of a peer group share one column after the group. Azure improved clearly (0/20/2, seven services in one column); the line to Redis still leaves on the left. AWS got worse, from 17 to 30 bends. Drawings: `ab/lane/`, `ab/ico/`, `ab/now/`.
+- `bash sync.sh now` copies the package; `V=1 node ab.mjs <pkgA> <pkgB> aws-orders,azure-knowledge` compares two copies in under a minute. Without seed names it takes all 22 and about two minutes. `base/` is the package at `99b0a8d`.
+- `manual.mjs`, `why.mjs` and `peer1/azure.cells.json` score a hand placement and list refusals. Seeds: `style-cmp/`. Render one drawing at a time: parallel renders in different folders mixed up two images.
+
+### Cost comparison
+
+Published package, new review prompt, runs in `evals/.local/published-large/`: Azure 7 and 7, mean 3.13 USD and 817 s; AWS first run 7. The second AWS run was still going when this was written. New package at `8615390`, one run each: Azure 6; AWS 6.5, 0.68 USD and 190 s. So the published quality costs several times more; keep new work in scripts.
 
 Do not reopen other layout tuning without a new flaw from the owner or a trial. `compile.mjs --schema` owns the executable v2 format; [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the accepted seed design.
 
@@ -32,7 +68,7 @@ Do not reopen other layout tuning without a new flaw from the owner or a trial. 
 
 - The cramped look is a composition problem, not a line-gap problem. Fix the whole layout, not single gaps.
 - Approved after two image rankings: remove the spine band cost, delete `grow.mjs`, lay out several settings per diagram and select by bends, and keep the run time bounded.
-- Actors are plain boxes: icon resolution skips them (`ACTOR_ICON_IGNORED` note).
+- Actors are plain boxes: icon resolution skips them (`ACTOR_ICON_IGNORED` note). Under review since 2026-12-23, see Icons above.
 - [Note 0008](../../research/diagrams/architecture-diagram/0008-c4-model-views-and-seed-structure.md): the order of the five adjustments and seven glossary terms are approved.
 - [Note 0010](../../research/diagrams/architecture-diagram/0010-relationships-with-scope-endpoints.md): scope endpoints keep the peer-parent test, a scope end means the whole scope, and `via` holds components only. The contract text is in `references/composition.md` and the schema.
 
