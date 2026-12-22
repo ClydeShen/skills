@@ -4,9 +4,9 @@ Updated 2026-12-22 in Auckland. Reply in Chinese and write repository content in
 
 ## Resume here
 
-Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `40473b7`; it also holds the even areas change. See the root handoff for the files left uncommitted.
+Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `34dd621`. See the root handoff for the files left uncommitted.
 
-**The next session continues "Work in order", step 1, with the components that stand alone (1.2, second part).** Read `placeAndRoute` in `place.mjs` and `evenOut` in `cell-layout.mjs` first. `compile.mjs --schema` owns the executable v2 format; [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the accepted seed design.
+**The owner closed the drawing iterations on 2026-12-22: the result is good enough. The next session starts at "Work in order", step 2, and heads for evaluation and release.** Do not reopen layout tuning without a new flaw from the owner or a trial. `compile.mjs --schema` owns the executable v2 format; [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the accepted seed design.
 
 ## Owner decisions of 2026-12-21
 
@@ -31,6 +31,8 @@ Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not p
 - [Note 0010](../../research/diagrams/architecture-diagram/0010-relationships-with-scope-endpoints.md): scope endpoints keep the peer-parent test, a scope end means the whole scope, and `via` holds components only. The contract text is in `references/composition.md` and the schema.
 
 - Accepted on images, later the same day: visible line beside labels (`6a50063`), no long loops (`40473b7`, even at two more crossings on store-11), and even areas.
+
+- The skill keeps to cloud and system architecture. Software modules and processing flows stay out of scope for now.
 
 ## How a person reads a diagram (owner, 2026-12-22)
 
@@ -89,30 +91,19 @@ All runs use the same 12 seeds. Files are under the ignored `evals/.local/order-
 
 ## Open questions for the owner
 
-- Widen the scope to software modules and processing flows, after the drawing flaws, by changing the description and adding a few non-cloud scenarios without a decision shape? Proposed on 2026-12-22, not answered.
 - The new seeds showed icon gaps: Google Cloud Pub/Sub, Dataflow, Firestore, Cloud Scheduler and App Engine, and Azure Container Apps have no bundled icon, `Amazon S3` does not resolve, and the caption "Storage account" raises `FLATTENED_SCOPE`. These are the scenario author's observations, not verified separately. Handle them with the gold labels?
 - Gold icon labels, reviewed without web lookup (`evals/.local/gold-review-2026-12-22.md`): add the Grafana rows and compare vendors in the test? Does AWS "Git Repository" for `Git repository` count as borrowing? Not checked: whether the compiler's `needVendor` guard stops `Grafana` in an Azure scope from taking the Azure icon.
 - [Agent awareness research](../../research/skill-design/agent-awareness/0001-api-surface-projections.md): run its first experiment, a uniform `--help` and `--schema` per agent-facing script measured by a paired eval?
 
 ## Work in order
 
-1. Fix the drawing flaws the owner named, one change at a time. After each, run `npm run check` and show the owner side-by-side images of before and after; the owner may reorder them.
-   1. Labels and short lines: done.
-   2. Whole structure: even areas are done. Next, bring the 16 components that stand alone into a row or column of their area. Try it on the picked drawing and keep it only if nothing gets worse.
-   3. A line that loops around a whole area: long loops are done. Left is a line that goes around an area without much extra length, such as Azure Firewall to the file server in `azure-hub-spoke` under `spaced`: move a component before accepting the loop. If loops remain, try these untested fallbacks one at a time and compare images:
-      - Negotiated rerouting (PathFinder, as in chip routing and traffic assignment): every line takes its best route, crowded channels get more expensive, and all lines route again for a limited number of rounds. Today `routeEdges` routes one line after another and repairs locally, so a late line can be forced around. Routing already takes most of the time; bound the rounds and measure with `DIAGRAM_PROFILE`.
-      - Route the main path before the other lines. `orderedEdges` now sorts mainly by direct sight and distance.
-      - Do not merge lines into a shared road: the reader can no longer tell which ends belong together. Do not retry roads before components: the route-first experiment failed on page width.
-   4. Small jogs and lines too close together, such as Azure Firewall to the HR web app and the solid line beside the dashed logs line in `azure-hub-spoke` under `spread`.
-
-   Keep the selection rule and its weights during these changes. Rank again on new scenarios after them: the present 20 have all been used.
-
+1. Drawing flaws: closed. Known and accepted for now: 16 components that stand alone, Azure Firewall to the file server around the HR area in `azure-hub-spoke`, and small jogs or close lines. If a trial brings them back, first move a component, then try negotiated rerouting (PathFinder) with bounded rounds, or route the main path first. Do not merge lines into a shared road or retry roads before components.
 2. Fix the gold-label findings the owner accepts.
 3. Make an explicit `view.spine` the instructed default in `SKILL.md`; keep derivation as the fallback.
 4. Continue with the remaining note 0008 adjustments in the approved order, one at a time, each with its own side-by-side review.
 5. Later evaluation: local-only workflow smoke (`EVAL_LOCAL_ONLY=true`, `npm run eval:scenario -- --skill architecture-diagram --agent local`, Qwen4-35B-A3B, thinking off, temperature 0.6), then `--agent local` with NVIDIA review and `--agent nvidia --baseline f7b7537`, and a representative Codex `gpt-6.1-terra` trial. Record results in [evaluation.md](./evaluation.md). Release approval remains open.
 
-The owner decides after each change in step 1, on the images.
+Show the owner side-by-side images for any later change that alters drawings. Rank on new scenarios before release: the present 20 have all been used.
 
 ## Evidence and limits
 
