@@ -2,30 +2,37 @@
 
 Updated 2026-12-23 in Auckland. Reply in Chinese and write repository content in English. The orchestrator plans and verifies; Sonnet (or Haiku for small tasks) subagents execute with disjoint write scopes. Tell executors never to run `npm run fix`, `git checkout` or `git restore`, and never to delete a `.local` directory: one reverted the orchestrator's edits.
 
+## Purpose (owner, 2026-12-23)
+
+**The published skill draws very good diagrams, with a clearer structure than the new algorithm. Bring the new version back to that result.** The published version costs several times more, so the new one must reach it with scripts. The owner also wants the skill itself to know what a good diagram is, instead of judging every image.
+
 ## Resume here
 
-Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `99b0a8d`.
+Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. Page shape does not matter to the owner.
 
-**The owner said on 2026-12-23 to start this work in this session: make large diagrams as tidy as the published ones.** The release stays on hold until the owner accepts the images. Page orientation does not matter to the owner.
+**The owner said on 2026-12-23 that the new version can be prepared for release.** Release the package as it is on this branch, without the icon preview and `lanes.mjs`. The composition work below follows the release. A check of the committed versions found the package sound: `ded12b5` changed only the two large drawings of 22, and all 555 tests pass.
 
-### Why the new drawings look untidy
+### What the new version lost
 
-The published Azure example assigns columns first and then draws lines. The new search only rewards short lines, few bends and few crossings, so the services that one group calls end up on every side of it. The scoring prefers this: a hand placement in the published style scores 2175, the search finds 1237 (lower is better, though that one was refused as too wide). `forward` in `place.mjs` also exempts data, messaging and external targets from sitting after their caller. The owner's best example is the area around `Chat front end` in `examples/azure-knowledge-platform/diagram.png`:
+The published [composition.md](../../skills/architecture-diagram/references/composition.md) tells the agent how to compose. Commit `e7cb3f7` (#88, 2026-12-16) removed these rules from the candidate, and the scripts did not take them over:
 
-- The caller sits at the middle of its targets (its centre is y 792; the two middle targets are at 735 and 850). Whole grid rows cannot give this for an even number of targets.
-- All four lines leave on one side, with evenly spaced ports in the same order as the targets.
-- Turns nest: the outer two lines turn at x 750, the inner two at x 780, so nothing crosses.
-- The labels stand near one x.
+| Published rule                                                                           | New version                                                                               |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| "Assign roles": origin on the left, core in the centre, data and downstream on the right | `place.mjs` exempts data, messaging and external targets from standing after their caller |
+| Control and monitoring at the top, support at the bottom                                 | The seed has the roles `control` and `operations`; no script uses them for placement      |
+| Each kind of flow has its own lane; the runtime path runs through the middle             | No lanes: a component goes where its lines are short                                      |
+| A service that two flows share stands between them                                       | No such rule                                                                              |
+| Peers align on shared lines with equal gaps                                              | Only in the narrow search of large drawings (`PEER_COST`)                                 |
 
-### Work, in order
+The seed already holds a role for every component, so these rules need no new field and no positions from the agent. Two fresh runs of the published skill (`evals/.local/published-large/`, Azure 1 and AWS 1) show the same composition as the published examples, so it comes from the skill text and not only from the repeated refinement of the examples.
 
-1. **Azure first.** Assign columns by role: entry, workloads, then the services they call. Order the targets so that those of one caller are neighbours and a shared one (`Azure AI Search`) stands between the groups. Centre each caller on its targets, half rows allowed. Route one caller's lines together as one comb (ports, nested turns, aligned labels). Then route the remaining lines with the present router around it. An independent flow, such as device data, gets its own row or column; monitoring and deployment go to the edges.
-2. **Show the owner** Azure beside the published image, with attention to `Chat front end`, before any wider use.
-3. **Then AWS.** A target that has a next step of its own (`SQS`, `EventBridge`) follows its flow and is not forced into the lane.
-4. **Restore icons** (below), then recheck the 20 accepted seeds. Layout changes must stay limited to large drawings: those 20 are byte-identical now.
-5. **Then release** by the [release sequence](../../docs/REPOSITORY-STRUCTURE.md#release-sequence). The package changed after the measurement, so repeat it. Replace the README examples with the new output and correct the texts about them. The owner approves the exact source commit and digest.
+### After the release: composition rules (direction confirmed by the owner)
 
-### Done on 2026-12-23, in this commit
+Put the published composition rules into placement as the starting structure, for every diagram and not for one page shape. Let the search and router only refine inside it. Compare Azure and AWS with the published images, and `azure-hub-spoke` with its present image. The first question is whether the overall structure matches the published one.
+
+Do not extend `lanes.mjs` in `evals/.local/speed/tidy/`: it copies one page shape and does not fit AWS. Do not answer a flaw with one more cost in `place.mjs`; the search itself prefers the untidy result (a hand placement in the published style scores 2175, the search finds 1237, lower is better).
+
+### Done on 2026-12-23, in `ded12b5`
 
 - **Width.** The search estimated pages 100 to 300 px narrower than they are drawn, so 35 to 44 of 48 candidates of the two large seeds were refused at 1400 px and a poor fallback was drawn. When refusals outnumber routed candidates, `placeAndRoute` measures the error, narrows the search and searches again. The 1400 px limit is unchanged.
 - **Aligned peers.** In that narrow search only, `PEER_COST` keeps three or more workloads or sub-scopes of one group in one row or column. Applied everywhere, it changed 10 accepted drawings.
@@ -46,9 +53,9 @@ All in the ignored `evals/.local/speed/`:
 
 ### Cost comparison
 
-Published package, new review prompt, runs in `evals/.local/published-large/`: Azure 7 and 7, mean 3.13 USD and 817 s; AWS first run 7. The second AWS run was still going when this was written. New package at `8615390`, one run each: Azure 6; AWS 6.5, 0.68 USD and 190 s. So the published quality costs several times more; keep new work in scripts.
+Published package, new review prompt, runs in `evals/.local/published-large/`: Azure 7 and 7, mean 3.13 USD and 817 s; AWS 7 and 7, mean 3.85 USD and 1027 s. New package at `8615390`, one run each: Azure 6; AWS 6.5, 0.68 USD and 190 s. So the published quality costs several times more; keep new work in scripts.
 
-Do not reopen other layout tuning without a new flaw from the owner or a trial. `compile.mjs --schema` owns the executable v2 format; [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the accepted seed design.
+`compile.mjs --schema` owns the executable v2 format; [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the accepted seed design.
 
 ## Owner decisions of 2026-12-21
 
