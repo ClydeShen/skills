@@ -934,7 +934,7 @@ function validateDrawingSpec(spec, entries, { semanticOnly, source, version }) {
             from: e.from,
             to: e.to,
             label: e.label,
-            message: `${relationshipLabel} "${e.id}" ("${e.label}") points into store/config ${componentName} "${e.to}". Point reads from the store to its reader. See references/relationships.md.`,
+            message: `${relationshipLabel} "${e.id}" ("${e.label}") points into store/config ${componentName} "${e.to}". Point reads from the store to its reader.`,
           });
         }
       }

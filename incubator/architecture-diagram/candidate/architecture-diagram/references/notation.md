@@ -4,11 +4,11 @@ Keep one visual vocabulary across all pages; omit C4 type tags from canvas.
 
 ## Elements and icons
 
-- Name the service exactly in `icon`; the compiler resolves it and prints fixes (`find-icon.mjs --batch` looks names up first; `--boundary --batch` for boundaries). Keep official colours; never crop, stretch, recolour, or borrow icons; use plain-box fallback if none fits.
+- Keep official icon colours; never crop, stretch or recolour icons.
 - Separate named endpoints/resources (inbound/outbound); attach rulesets to resources/`notesTable`, not hop boxes.
-- Keep node captions nouns-only (no edge verbs: `forward`, `route`, `query`, `inspect`); add role/type only to disambiguate.
-- **Repeated & standby**: represent repeated stacks once; use a standby same-stack component with `role: "workload"`, `icon: null` and no vendor, plus components for actual differences. Never draw a lonely single-DB standby box without its active counterpart and boundary context. Show fleets with stacked icons.
-- Keep people and external systems outside deployment boundaries. Never imply unstated security/subnet properties via lock icons or styles. Nesting: [cloud-conventions.md](./cloud-conventions.md).
+- Add a role or type to a caption only to disambiguate.
+- Never draw a lonely single-DB standby box without its active counterpart and boundary context. Show fleets with stacked icons.
+- Never imply unstated security/subnet properties via lock icons or styles. Nesting: [cloud-conventions.md](./cloud-conventions.md).
 
 ## Visual hierarchy
 
@@ -19,8 +19,7 @@ Keep one visual vocabulary across all pages; omit C4 type tags from canvas.
 ## Connectors
 
 - `compile.mjs` enforces orthogonal `#334155` `1.5px` strokes and single filled `block` arrowheads. Never use dotted lines, double-headed arrows (use two edges), or non-block ends.
-- **Directionality**: calls and queries → callee or database; message, secret, config and repository pulls → reader (`resource -> reader`); writes → store.
-- **Two line kinds**: **Solid** (`main`) = requests, data, ingestion, tunnels; **Dashed** (`support`) = DNS, deployment, management, telemetry, secrets, replication. Split ([composition.md](./composition.md#split-the-view)) before a 3rd kind.
+- **Two line kinds**: solid (`main`) and dashed (`support`). Ingestion and tunnels are `main`; management is `support`. Split ([composition.md](./composition.md#split-the-view)) before a 3rd kind.
 
 ## Key
 
@@ -28,11 +27,10 @@ Required when ≥2 line/end kinds appear (`compile.mjs` places the `Key` in a fr
 
 ## Step numbers
 
-Use the original step numbers on their corresponding interactions in `spec.json`. For a multi-hop step, number its first new interaction, not an earlier entry chain, and preserve every subsequent hop. The compiler uses them as labels, independently of placement. Note source discrepancies in `agent-report.md`.
+Keep the original step numbers. For a multi-hop step, preserve every hop after the numbered one. The compiler uses them as labels, independently of placement. Note source discrepancies in `agent-report.md`.
 
-## Labels, forbidden symbols & unconfirmed claims
+## Labels
 
-- **Forbidden symbols**: NEVER use `→`, `↔`, `->`, `·`, or `•` in any visible text.
-- Keep edge labels to 1–3 words; omit obvious forwarding and `[unspecified]` placeholders; fold normal responses unless failure or essential payload needs a return edge.
-- Show DNS as resolution, not HTTP forwarding; separate auth/DNS from app traffic; distinguish origin retrieval from CDN delivery.
-- Use `notesTable` only for repeated rules (e.g., firewall allowances) or facts local labels cannot carry. Keep unconfirmed claims in `agent-report.md`.
+- Keep edge labels to 1–3 words; omit `[unspecified]` placeholders; fold normal responses unless failure or essential payload needs a return edge.
+- Show DNS as resolution, not HTTP forwarding; separate authentication from application traffic; distinguish origin retrieval from CDN delivery.
+- Use `notesTable` only for repeated rules (e.g., firewall allowances) or facts local labels cannot carry.

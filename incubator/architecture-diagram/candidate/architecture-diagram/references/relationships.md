@@ -17,20 +17,19 @@ Prefer **position & nesting → connectors → shape**; ensure greyscale readabi
 
 ## Cloud relationships
 
-| Concern    | Relationship                   | Draw                                                                                  |
-| ---------- | ------------------------------ | ------------------------------------------------------------------------------------- |
-| Network    | Peering, VPN, firewall, NAT    | Hop through each firewall/VPN/gateway icon on path (split edge into hops)             |
-| Network    | Private endpoint               | Icon on boundary; caller connects to it                                               |
-| Traffic    | Load balancing / CDN           | Line into LB → target group; Viewers → CDN → origin                                   |
-| Traffic    | DNS & supporting hops          | `support`: client → DNS → endpoint; if via Firewall/VPN/TGW, route through hops       |
-| Data       | Read, write, store             | Calls/writes → API/DB; queue/secret/config/repo/registry → reader (`store -> reader`) |
-| Data       | Cache in front of DB           | App connects to each; omit cache→DB line unless stated                                |
-| Data       | Replication, standby, backup   | Dashed edge between same icons in own boundaries; dashed to backup store              |
-| Events     | Queue, topic, stream, schedule | Producer → intermediary → consumer                                                    |
-| Identity   | Auth, tokens, key vault        | Ordered edges naming token once; dashed `resource -> reader` for secret pulls         |
-| Security   | Many-to-many firewall rules    | `notesTable` of allowances when topology would be unreadable                          |
-| Operations | Monitoring, logging, CI/CD     | Shared band/boundary (no per-resource spam); separate view or control lane            |
-| Resilience | Failover, disaster recovery    | Standby boundary with a same-stack node, actual differences and failover paths        |
+| Concern    | Relationship                   | Draw                                                                       |
+| ---------- | ------------------------------ | -------------------------------------------------------------------------- |
+| Network    | Peering, VPN, firewall, NAT    | Hop through each firewall/VPN/gateway icon on path (split edge into hops)  |
+| Network    | Private endpoint               | Icon on boundary; caller connects to it                                    |
+| Traffic    | Load balancing / CDN           | Line into LB → target group; Viewers → CDN → origin                        |
+| Traffic    | DNS & supporting hops          | `support`: client → DNS → endpoint                                         |
+| Data       | Cache in front of DB           | App connects to each; omit cache→DB line unless stated                     |
+| Data       | Replication, standby, backup   | Dashed edge between same icons in own boundaries; dashed to backup store   |
+| Events     | Queue, topic, stream, schedule | Producer → intermediary → consumer                                         |
+| Identity   | Auth, tokens, key vault        | Ordered edges naming token once                                            |
+| Security   | Many-to-many firewall rules    | `notesTable` of allowances when topology would be unreadable               |
+| Operations | Monitoring, logging, CI/CD     | Shared band/boundary (no per-resource spam); separate view or control lane |
+| Resilience | Failover, disaster recovery    | Standby boundary and failover paths                                        |
 
 ## Uncertain relationships
 

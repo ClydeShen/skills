@@ -164,10 +164,26 @@ The historical reviewer was a model, not independent human approval. A person mu
 
 ### Seed-matched local and NVIDIA evidence on 2026-12-20
 
-The current and previous local compiler records in `evals/.local/seed-r2/` were compared by seed digest, not scenario label. The matched rows are `qcross` (`7b3b78ec05f6`), `7` (`5ccd4a19ca45`), `freshc2` (`070e86d59e06`) and `qstore` (`368a5a8c40a0`). The code identifiers are `b93d8d78a7e5` (current) and `67bb97757a59` (previous). These are local deterministic compiler measurements; they are not model scores or evidence that local-only runs produce better diagrams.
+The current and previous local compiler records were compared by seed digest, not scenario label. The matched rows are `qcross` (`7b3b78ec05f6`), `7` (`5ccd4a19ca45`), `freshc2` (`070e86d59e06`) and `qstore` (`368a5a8c40a0`). The code identifiers are `b93d8d78a7e5` (current) and `67bb97757a59` (previous). These are local deterministic compiler measurements; they are not model scores or evidence that local-only runs produce better diagrams.
 
 For the four matched seeds, crossing pairs were unchanged at 0, 0, 0 and 3 (current) versus 0, 0, 0 and 4 (previous). Advisories were 0, 0, 1 and 10 versus 0, 0, 8 and 10. Errors were zero throughout. Widths were 1440, 1424, 1360 and 1392 versus 1440, 1424, 512 and 1408; the `freshc2` previous output was 3520 high and had 8 advisories, while the current output was 1456 high with 1 advisory. `qstore` retained 10 advisories and 3 current crossings. The older `old` case (seed `737256fc80fb`) has no matching current row, so it is not compared. These counts describe checker output and geometry, not visual quality.
 
-The local-only clean scenario runs are in `evals/.local/scenario-architecture-diagram-{dPZPvl,ZBpIuX,fBd49V}`. Their source findings include a support-assistant seed with an incorrect MCP path and a cross-cloud seed that places a DNS resolver on the HTTPS flow. Those issues affect semantic correctness and are reasons not to infer quality from layout metrics. The NVIDIA online-store attempt in `scenario-architecture-diagram-kZ532O/aws-online-store-1` ended with `review-error.txt` containing `timeout`; it produced no usable review result. NVIDIA baseline inputs differ from the local-only inputs, so those runs cannot be ranked against one another.
+The files of this comparison and of the three local-only clean scenario runs were deleted on 2026-12-22, so these results cannot be checked again. The source findings of the clean runs include a support-assistant seed with an incorrect MCP path and a cross-cloud seed that places a DNS resolver on the HTTPS flow. Those issues affect semantic correctness and are reasons not to infer quality from layout metrics. The NVIDIA online-store attempt in `scenario-architecture-diagram-kZ532O/aws-online-store-1` ended with `review-error.txt` containing `timeout`; it produced no usable review result. NVIDIA baseline inputs differ from the local-only inputs, so those runs cannot be ranked against one another.
 
 Recorded timings are individual observations, not estimates: for example, current matched compiler times were 1.429 s (`qcross`), 2.896 s (`7`), 6.734 s (`freshc2`) and 60.883 s (`qstore`), compared with 0.388 s, 1.566 s, 7.582 s and 80.492 s respectively in the previous log. Single samples do not establish typical runtime.
+
+### Slim skill text on 2026-12-22
+
+`SKILL.md` went from 10.4 kB to 6.4 kB: `--schema` alone holds the field formats, and `SKILL.md` holds the rules that need judgement. GLM 5.3 Flash wrote seeds for the four scenarios, three times per text, with the old text of `348b898` in the same run. A program scored each seed on listed source facts and clean validation. No image was drawn or judged.
+
+| Scenario                | Old  | Slim |
+| ----------------------- | ---- | ---- |
+| aws-support-assistant   | 0.88 | 0.94 |
+| azure-document-qa       | 0.94 | 0.92 |
+| cross-cloud-private-api | 1.00 | 0.95 |
+| aws-online-store        | 0.96 | 0.93 |
+| Mean                    | 0.95 | 0.94 |
+
+- The first slim text scored 0.84 against 0.93 (run `model-2026-12-22T02-45-18-361Z-a85155`). It drew DNS as main traffic in 3 of 3 runs, reversed the call from GitHub Actions to OpenAI in 3 of 3 and listed parallel calls as one spine. The final text states the line kinds, the arrow direction for calls that only read, and the spine rule. The table is from run `model-2026-12-22T04-09-24-136Z-796982`.
+- The owner accepted the text on 2026-12-22. The rules were repaired on the same four scenarios, and twelve samples per text show only that it is not clearly worse. The model did not read `references/`.
+- Still weak: the spine of the online store failed validation in 2 of 3 slim runs and 1 of 3 old runs.

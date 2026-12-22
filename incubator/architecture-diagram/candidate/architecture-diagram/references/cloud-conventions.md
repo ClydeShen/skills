@@ -4,19 +4,16 @@ Read **All clouds** and **Boundaries**, plus only the cloud sections present. Wr
 
 ## All clouds
 
-- Use official service names and exact icons ([notation.md](./notation.md#elements-and-icons)).
-- Global services sit outside regions; regional in regions (outside zones); zonal in zones. Do not force unknown region membership; coarsen the view or stop when a choice is required ([composition.md](./composition.md)).
-- Keep PaaS outside subnets unless injected (show private access via boundary endpoint icon). Keep subnets whenever the source distinguishes public and private membership. Omit unspecified subnet details.
+- Regional services sit in regions, outside zones; zonal services sit in zones.
+- Keep PaaS outside subnets unless injected (show private access via boundary endpoint icon). Omit unspecified subnet details.
 
 ## Boundaries
 
-Model stated deployment scopes as nested `scopes[]` with a `parent` chain. Preserve exposure, residency and containment. Never flatten a boundary name into a member caption.
+Preserve exposure and residency. Never flatten a boundary name into a member caption.
 
 - **Fold levels**: draw a level only if it separates trust/failure/exposure domains or holds ≥2 drawn members. Fold single regions into parent titles; omit non-decisive subnets.
 - **Service-as-boundary**: put service icon top-left beside title; never duplicate it inside.
 - **Cloud corner markers**: provide the boundary identity in `icon` and set its `vendor`. Use `node scripts/find-icon.mjs --boundary --batch "..."` to check ambiguous identities. Drawn AWS, Azure, or Google Cloud boundaries carry their marker and top-left title (never add a cloud outline solely for a logo, or reuse the cloud mark on deeper scopes like Subscriptions/VNets). Use text-only `--boundary` for generic boundaries.
-
-Use the human-readable boundary identity for `icon`; never put internal catalog keys in the seed.
 
 - **Titles & styles**: titles top-left inside outline. Draw zones only for zonal redundancy. Never draw NSGs/SGs as boundaries outside a security view (use `notesTable` or `agent-report.md`). Nest ≤3 outlines per view (light fills don't count).
 
