@@ -23,11 +23,11 @@ Describe the source as a semantic seed, `spec.json`; scripts place, route, draw 
 Run `node scripts/compile.mjs --schema` from the package directory; it defines every field. Set `view.spine` to the main path in reading order: each two neighbours share one `main` hop, so include every `via` intermediary. Components that one caller uses in turn are branches; continue the spine through one of them. Describe one view per page, and [split the view](references/composition.md#split-the-view) only on the limits given there.
 
 - **Icons**: name each managed service exactly as the provider does, even when the caption is abbreviated. A platform mark belongs on its boundary, not on the application it runs. Use `icon: null` for a product without a bundled icon; never substitute a related logo.
-- **Containment**: nest real scopes and keep each stated distinction, such as public and private subnets. Actors, third parties and global services stay outside regions and networks; managed messaging and control services stay outside private networks unless the source places them there. If uncertainty forces an unsupported membership, stop or coarsen the view.
+- **Containment**: nest real scopes and keep each stated distinction, such as public and private subnets or separately named endpoints. Workloads sit inside their cluster. Actors, third parties and global services stay outside regions and networks; managed messaging and control services stay outside private networks unless the source places them there. If uncertainty forces an unsupported membership, stop or coarsen the view.
 - **Direction**: an arrow starts at the caller and points to the API, service or store it calls, even when the call only reads. Only messages, secrets, config, repositories and registries point to their reader (`resource -> reader`). Draw two one-way edges instead of a double-headed arrow.
 - **Line kinds**: `main` for requests and data; `support` for DNS and other name resolution, secrets, deployment, telemetry and replication.
-- **Paths**: show each named gateway, firewall or VPN as a component in `via` of the interaction that traverses it. A DNS query that shares hops with application traffic gets its own parallel `support` edges through every one of them. Omit `zones`; record an unknown physical route in the report.
-- **Repeated and standby**: describe a repeated deployment once. In a standby region use one “Same stack” component (`role: "workload"`, `icon: null`, no vendor) plus separate components for actual differences, and keep the failover and replication paths.
+- **Paths**: show each named gateway, firewall or VPN as a component in `via` of the interaction that traverses it. A supporting flow that shares hops with application traffic, such as a DNS query, gets its own parallel `support` edges through every one of them. Omit `zones` unless the source states an [exceptional route](references/composition.md#connector-paths); record an unknown physical route in the report.
+- **Repeated and standby**: describe a repeated deployment once. In a standby region use one “Same stack” component (`role: "workload"`, `icon: null`, no vendor) plus separate components for actual differences, each connected to its stated path, and keep the failover and replication paths. Never reduce the standby to a database alone.
 - **Labels**: nouns on components, short verbs on edges, none for obvious forwarding. Do not use `·`, `→`, `->` or `•`. Keep prose in the report.
 
 Read a reference when its topic is in the source:
@@ -51,7 +51,7 @@ node scripts/check-layout.mjs diagram.drawio
 node scripts/check-steps.mjs <source.md> diagram.drawio
 ```
 
-Run `check-steps.mjs` only when the source numbers its steps. Fix facts in the seed, never in the XML. If no placement works, compare the reported relationship with the source, then split the view or report the blocker. Record unavoidable `Check` items in `agent-report.md`.
+Run `check-steps.mjs` only when the source numbers its steps. Fix facts in the seed, never in the XML, and never drop a relationship, hop or scope to improve the layout. If no placement works, compare the reported relationship with the source, then split the view or report the blocker. Record unavoidable `Check` items in `agent-report.md`.
 
 On exit 3 the previous good files remain. If a fallback is appropriate, compile XML only to a new filename, give the browser link and say that visual inspection was skipped.
 

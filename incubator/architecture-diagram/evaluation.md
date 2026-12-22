@@ -187,3 +187,13 @@ Recorded timings are individual observations, not estimates: for example, curren
 - The first slim text scored 0.84 against 0.93 (run `model-2026-12-22T02-45-18-361Z-a85155`). It drew DNS as main traffic in 3 of 3 runs, reversed the call from GitHub Actions to OpenAI in 3 of 3 and listed parallel calls as one spine. The final text states the line kinds, the arrow direction for calls that only read, and the spine rule. The table is from run `model-2026-12-22T04-09-24-136Z-796982`.
 - The owner accepted the text on 2026-12-22. The rules were repaired on the same four scenarios, and twelve samples per text show only that it is not clearly worse. The model did not read `references/`.
 - Still weak: the spine of the online store failed validation in 2 of 3 slim runs and 1 of 3 old runs.
+
+### Spine repair on 2026-12-22
+
+The compiler now connects `view.spine` itself: it adds skipped intermediaries of a main path and leaves out parallel calls of one caller and components with support hops only. A gap that points to a missing relationship is still an error.
+
+- Replayed on 24 saved GLM answers to the committed text, answers with a validation finding fell from 20 to 17. Icon names cause 12 of the remaining findings.
+- The spines of the 20 local seeds did not change, and their 60 drawings stayed byte-identical.
+- A text without the spine rule was rejected (run `model-2026-12-22T05-08-15-421Z-8cc9a0`, 12 samples per text). It missed 4 source relationships against 0, wrote 4.1k output tokens against 3.2k and needed rework in 9 of 12 answers against 10. The committed text also gave one answer with invalid JSON.
+- The same committed text averaged 3.9k output tokens in one run and 3.2k in the next, so token differences of this size are noise at 12 samples. No token saving of the slim text is shown.
+- Five rules that the slim text had narrowed were restored from the text of `348b898`. The final combination was not evaluated on its own.

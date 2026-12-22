@@ -97,7 +97,7 @@ function derivePaths(flows, expanded) {
 
 const SPINE_SEARCH_LIMIT = 50000;
 
-function validateSpine(spine, direction, componentIds, scopeIds, edges) {
+function checkSpineIds(spine, direction, componentIds, scopeIds) {
   if (direction !== 'lr' && direction !== 'tb')
     throw new SeedError('INVALID_SPINE', 'Set view.direction to "lr" or "tb", or omit it for "lr".');
   if (spine === undefined) return;
@@ -111,18 +111,46 @@ function validateSpine(spine, direction, componentIds, scopeIds, edges) {
   }
   if (new Set(spine).size !== spine.length)
     throw new SeedError('INVALID_SPINE', 'view.spine lists each component at most once.');
-  for (let i = 1; i < spine.length; i++) {
-    const [a, b] = [spine[i - 1], spine[i]];
-    if (
-      !edges.some(
-        (hop) => hop.kind === 'main' && ((hop.from === a && hop.to === b) || (hop.from === b && hop.to === a)),
-      )
-    )
+}
+
+function shortestMainPath(from, to, visited, mainHops) {
+  const queue = [[from]];
+  const seen = new Set([...visited, from]);
+  while (queue.length) {
+    const path = queue.shift();
+    for (const hop of mainHops) {
+      if (hop.from !== path.at(-1) || seen.has(hop.to)) continue;
+      if (hop.to === to) return [...path.slice(1), to];
+      seen.add(hop.to);
+      queue.push([...path, hop.to]);
+    }
+  }
+}
+
+function connectSpine(spine, scopeIds, edges) {
+  const mainHops = edges.filter(({ kind, from, to }) => kind === 'main' && !scopeIds.has(from) && !scopeIds.has(to));
+  const adjacent = (a, b) => mainHops.some(({ from, to }) => (from === a && to === b) || (from === b && to === a));
+  const calls = (a, b) => mainHops.some(({ from, to }) => from === a && to === b);
+  const onlySupports = (id) => !mainHops.some(({ from, to }) => from === id || to === id);
+  const connected = [spine[0]];
+  for (const id of spine.slice(1)) {
+    if (connected.includes(id)) continue;
+    const last = connected.at(-1);
+    const steps = adjacent(last, id) ? [id] : shortestMainPath(last, id, connected, mainHops);
+    const isBranch = calls(connected.at(-2), id);
+    if (steps) connected.push(...steps);
+    else if (!isBranch && !onlySupports(id))
       throw new SeedError(
         'INVALID_SPINE',
-        `view.spine: ${a} and ${b} share no main hop. List the named intermediaries of a via chain in the spine, or use a main relationship.`,
+        `view.spine: no main path leads from ${last} to ${id}. Add the missing relationship or correct the spine.`,
       );
   }
+  if (connected.length < 2)
+    throw new SeedError(
+      'INVALID_SPINE',
+      `view.spine: ${spine[0]} has no main path to another listed component. Check which relationships are main, or omit the spine.`,
+    );
+  return connected;
 }
 
 function deriveSpine(components, scopeIds, edges) {
@@ -240,8 +268,10 @@ export function normalizeSeed(spec, errors) {
       if (!key.some((item) => item.kind === kind)) key.push({ kind, label });
   }
   const direction = spec.view.direction ?? 'lr';
-  validateSpine(spec.view.spine, direction, componentIds, scopeIds, edges);
-  const spine = spec.view.spine ? [...spec.view.spine] : deriveSpine(components, scopeIds, edges);
+  checkSpineIds(spec.view.spine, direction, componentIds, scopeIds);
+  const spine = spec.view.spine
+    ? connectSpine(spec.view.spine, scopeIds, edges)
+    : deriveSpine(components, scopeIds, edges);
   if (notesTable) checkFields(notesTable, 'notesTable', { title: isText, headers: Array.isArray, rows: Array.isArray });
   return { title: spec.view.title, boundaries, nodes, edges, key, notesTable, primaryPaths, spine, direction };
 }

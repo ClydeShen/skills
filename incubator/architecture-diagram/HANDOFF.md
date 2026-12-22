@@ -4,9 +4,9 @@ Updated 2026-12-22 in Auckland. Reply in Chinese and write repository content in
 
 ## Resume here
 
-Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `eb4af63`.
+Stay in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `a26ae86`.
 
-**On 2026-12-22 the owner closed the drawing iterations and took the current drawings (`34dd621`) as the new baseline. Tasks 1, 2, 3 and 5 in "Work in order" are done. Task 4 has its prompt and waits for the owner's choice of baseline runs.** Do not reopen layout tuning without a new flaw from the owner or a trial. `compile.mjs --schema` owns the executable v2 format; [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the accepted seed design.
+**On 2026-12-22 the owner closed the drawing iterations and took the current drawings (`34dd621`) as the new baseline. Tasks 1, 2, 3 and 5 in "Work in order" are done. Continue with "Next: fewer repair rounds" below; the baseline runs of task 4 come after it.** Do not reopen layout tuning without a new flaw from the owner or a trial. `compile.mjs --schema` owns the executable v2 format; [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the accepted seed design.
 
 ## Owner decisions of 2026-12-21
 
@@ -95,6 +95,18 @@ All runs use the same 12 seeds. Files are under the ignored `evals/.local/order-
 - No bundled icon exists for Google Cloud Pub/Sub, Dataflow, Firestore, Cloud Scheduler and App Engine, so they stay plain boxes. Azure Container Apps also stays plain: the catalog has `Worker Container App`, but no source confirmed that it is the service's icon.
 - [Agent awareness research](../../research/skill-design/agent-awareness/0001-api-surface-projections.md): its first experiment, a uniform `--help` and `--schema` per agent-facing script measured by a paired eval, waits until the five tasks are done (owner, 2026-12-22).
 
+## Next: fewer repair rounds
+
+- **Owner's goal (2026-12-22):** fewer total tokens in one real use (thinking and repair included, eval judge excluded), faster, and more accurate diagrams. Quality must not get worse, and the key content and drawing standards accepted in earlier sessions must not change.
+- Most tokens go into writing `spec.json`, thinking included: 1.7k output for a simple source, 5k to 8k for a complex one. Reading `SKILL.md` and the schema costs about 3k. Shorter text shows no measured saving, so move work into scripts instead.
+- Done: the compiler repairs the spine ([evaluation](./evaluation.md#spine-repair-on-2026-12-22)).
+- **Do next, agreed by the owner:** let the compiler settle clear icon cases, the cause of 12 of the 17 remaining findings.
+  1. A named product without a bundled icon (`UNRESOLVED_COMPONENT_ICON`, such as Datadog or Grafana) becomes a plain box with a note.
+  2. `icon: null` or a missing icon whose label exactly matches a bundled product (`MISSING_SERVICE_ICON`, such as Cloudflare or Salesforce) takes that icon with a note.
+  3. Ambiguous names stay an error, such as `Blob Storage` with several close titles. Never borrow the icon of another provider or product.
+  4. This changes the "error, let the author fix it" part of [note 0009](../../research/diagrams/architecture-diagram/0009-accurate-icon-selection-from-long-catalogs.md); update the note, the 72-row fixture and its tests. Check that a custom workload never takes a product icon by its label.
+- Check: replay with `node evals/.local/seed-suite/rework.mjs <old package> <new package> <slim run> <accepted run>`; `cost.mjs <run> <old package> <new package>` lists tokens, missed facts and rework. Then `bash evals/.local/speed/sync.sh now` and, in `evals/.local/speed`, `node bench.mjs now all all 12` for the 60 drawings (one minute). **Show the owner the images that change before the commit.**
+
 ## Work in order
 
 The owner set tasks 1 to 5 on 2026-12-22.
@@ -102,7 +114,7 @@ The owner set tasks 1 to 5 on 2026-12-22.
 1. **Icons: done.** Cloud titles that spell another product (`PROVIDER_NAME_ONLY` in `resolve-icon.mjs`) need the provider's name, so `Grafana`, `Prometheus` and `Git repository` no longer take cloud icons. `Amazon S3` and `Azure Managed Grafana` resolve, and the fixture compares the vendor. The seed `aws-support-assistant-2` had borrowed the Azure icon for Grafana Cloud; its local copy now has `icon: null`, so its drawings differ from `E1/`.
 2. **Speed: done.** The router computes static costs on first use and filters obstacles, labels and scope rules per row and column. All 60 drawings of the 20 seeds are byte-identical. Compiling store-11 took 41.2 and 37.7 s before, 32.8 and 23.7 s after. Tried without enough gain: reused search buffers (4%), a direction-aware heuristic (3% fewer steps), skipping repeated layouts (rare). A further gain needs fewer routed layouts, which changes drawings. `evals/.local/speed/` has `sync.sh <name>`, which copies the package, and `bench.mjs <name> all all 14`, which compares all 60 drawings with `ref.json` in about one minute.
 3. **Tokens: done.** The owner accepted the slim `SKILL.md` (10.4 kB to 6.4 kB) on 2026-12-22; [evaluation.md](./evaluation.md#slim-skill-text-on-2026-12-22) has the comparison. `references/` went from 19.1 kB to about 15.5 kB by removing rules that `SKILL.md` or `--schema` states. No evaluation reads `references/`. To compare texts again, use `evals/.local/seed-suite/suite2.mjs` (corrected fact patterns), and never `suite.mjs`.
-   - Open: the spine of the online store still fails validation often. `BACKWARDS_STORE_READER_ARROW` also asks for bucket and blob reads to point to the reader, which `SKILL.md` does not say.
+   - Open: `BACKWARDS_STORE_READER_ARROW` also asks for bucket and blob reads to point to the reader, which `SKILL.md` does not say.
 4. **Review standard: prompt done, runs open.** The owner accepted `evals/baseline/review-prompt.md` on 2026-12-22. `baseline.json`, its scores and the reference images still describe `f7b7537`. **The owner decides** which agent makes the new baseline runs and when; then replace commit, scores and outputs together. Rank on new scenarios: the present 20 have all been used.
 5. **Clean `evals/.local`: done**, from 365 MB to 141 MB. Kept: the runs that documents cite, the tech-humanizer files, the 20 seeds, the tools, the rankings, `select-r1/E1/` (the reference drawings) and `select-r1/s1/` (the drawings behind the rankings), and `worktree-patches/`. Passages above that name other run folders describe deleted files.
 

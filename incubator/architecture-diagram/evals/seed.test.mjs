@@ -304,8 +304,14 @@ test('invalid spines and directions fail with INVALID_SPINE', () => {
       /zone.*scope/,
     ],
     [(seed) => (seed.view.spine = ['a', 'b', 'a']), /at most once/],
-    [(seed) => (seed.view.spine = ['a', 'c']), /a and c.*main hop/],
-    [(seed) => (seed.view.spine = ['a', 'd']), /a and d.*main hop/],
+    [(seed) => (seed.view.spine = ['a', 'd']), /a has no main path/],
+    [
+      (seed) => {
+        seed.relationships = seed.relationships.filter(({ id }) => id !== 'r2');
+        seed.view.spine = ['user', 'a', 'b', 'c'];
+      },
+      /no main path leads from a to b/,
+    ],
     [(seed) => (seed.view.direction = 'rl'), /direction/],
   ]) {
     const seed = chain();
@@ -316,15 +322,24 @@ test('invalid spines and directions fail with INVALID_SPINE', () => {
   }
 });
 
-test('a via chain needs its named intermediaries in the spine', () => {
+test('a spine gains the intermediaries of a main path that it skips', () => {
   const seed = chain();
   seed.relationships = [{ id: 'call', from: 'a', to: 'c', kind: 'main', via: ['b'] }];
   seed.view.spine = ['a', 'b', 'c'];
   assert.deepEqual(spineOf(seed), ['a', 'b', 'c']);
   seed.view.spine = ['a', 'c'];
-  const error = spineError(seed);
-  assert.equal(error.code, 'INVALID_SPINE');
-  assert.match(error.message, /via/);
+  assert.deepEqual(spineOf(seed), ['a', 'b', 'c']);
+});
+
+test('a spine leaves out parallel calls of one caller and components with support hops only', () => {
+  const seed = chain();
+  const call = (id, from, to, kind = 'main') => ({ id, from, to, kind });
+  seed.relationships = [call('r1', 'user', 'a'), call('r2', 'a', 'b'), call('r3', 'a', 'c'), call('r4', 'a', 'd')];
+  seed.view.spine = ['user', 'a', 'b', 'c', 'd'];
+  assert.deepEqual(spineOf(seed), ['user', 'a', 'b']);
+  seed.relationships = [call('r1', 'user', 'a'), call('r2', 'a', 'b'), call('r3', 'user', 'd', 'support')];
+  seed.view.spine = ['user', 'd', 'a', 'b'];
+  assert.deepEqual(spineOf(seed), ['user', 'a', 'b']);
 });
 
 test('an omitted spine is the longest main path from an actor', () => {
