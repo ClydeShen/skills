@@ -163,7 +163,6 @@ test('an actor is always a plain box: its icon and vendor are ignored with one n
     assert.equal(report.notes, undefined);
     plain(spec);
   }
-  // Non-actor behaviour is unchanged: the same ambiguous icon on a service is still an error.
   const service = validateSpec(
     {
       version: 2,
@@ -181,7 +180,6 @@ test('an actor is always a plain box: its icon and vendor are ignored with one n
 test('an unbundled product never borrows a cloud service of the same name', () => {
   assert.equal(resolve('Grafana', 'Grafana').status, 'unknown');
   assert.equal(resolve('Grafana', 'AWS').status, 'unknown');
-  // The provider's own name still selects its icon, and the refusal does not offer the icon it refused.
   assert.deepEqual(resolve('Grafana', 'Azure'), { status: 'unknown', candidates: [] });
   assert.equal(resolve('Azure Grafana').title, 'Grafana');
   assert.equal(resolve('Azure OpenAI', 'AWS').status, 'unknown');
@@ -261,7 +259,6 @@ test('synthetic round trip: no catalog title or variant resolves to a different 
       if (found.status === 'ambiguous') tally.ambiguous++;
       else if (found.status !== 'resolved') tally.unresolved++;
       else if (found.vendor === pair.vendor && found.title === pair.title) tally.same++;
-      // A variant that spells another catalog title exactly is that title.
       else if (found.via === 'exact') tally.otherExact++;
       else bad.push(`${query} (${formatPair(pair)}) -> ${formatPair(found)} via ${found.via}`);
     }

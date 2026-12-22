@@ -2,8 +2,6 @@ import { deflateRawSync } from 'node:zlib';
 import { styleOf } from './diagram.mjs';
 import { checkEmbeddedIcons, sha256 } from './icons.mjs';
 
-// draw.io stores user-object attributes on cell.value, not always on mxCell.
-// This function is also serialized into the browser renderer.
 export function annotationMetadata(cell) {
   const read = (key) => cell.value?.getAttribute?.(key) || cell[key] || null;
   return { annotationKind: read('annotationKind'), annotationFor: read('annotationFor') };
@@ -46,7 +44,6 @@ export function referencedAssets(source, catalog, icons = { entries: [] }) {
   return files;
 }
 
-// Needs no installation. Browsers do not send the part after # to the server, so the diagram stays on the device.
 export function editorLink(xml) {
   const data = deflateRawSync(encodeURIComponent(xml)).toString('base64');
   return `https://app.diagrams.net/#R${encodeURIComponent(data)}`;

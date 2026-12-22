@@ -130,7 +130,6 @@ const PULL_LABEL_RE = /\b(?:read|reads|reading|pull|pulls|pulling|poll|polls|pol
 const VERB_PREFIX_RE = /^(Forward|Route|Send|Call|Query|Invoke|Push|Pull|Sync|Inspect|Resolve)\b/i;
 const ROUTE_NOUN_PREFIX_RE = /^Route\s+(?:53|Tables?|Filters?|Servers?|Reflectors?)\b/i;
 const FORBIDDEN_TEXT_RE = /[·→←↔⇒•●]|<-+>?|-+>/;
-// A storage account is a resource, not a deployment scope.
 const FLATTENED_BOUNDARY_RE = /\b(VPC|VNet|Subnet|(?<!\bstorage )Account|Region)\b/i;
 const ACTOR_NODE_RE =
   /\b(Customer|Customers|User|Users|Employee|Employees|Shopper|Shoppers|Staff|Developer|Developers|Admin|Admins)\b/i;
@@ -272,8 +271,6 @@ function suggestBoundaryTitles(entries, query, { vendor = null, kind = null, lab
     .map((x) => x.title);
 }
 
-// The agent names the service; resolveIcon maps it to one catalog title or reports why not.
-// Suggestions never become artwork without the author's explicit selection.
 function resolveIdentities(spec, entries) {
   const scopes = new Map((spec.boundaries ?? []).map((b) => [b?.id, b]));
   const vendorOf = (item, scopeId) => {
@@ -288,15 +285,12 @@ function resolveIdentities(spec, entries) {
   const icons = new Map();
   const resolveItem = (item, boundary) => {
     if (item.iconTitle) return item;
-    // People are drawn as plain boxes; their icon and vendor never select artwork.
     if (!boundary && item.role === 'actor') return item;
     if (boundary && !item.icon) {
       const title = defaultScopeIcon(item.kind, item.vendor);
       if (title) return { ...item, iconTitle: title };
     }
     if (!item.icon || typeof item.icon !== 'string') return item;
-    // Blob Storage is broader than a container. Only select the resource
-    // icon if the component explicitly identifies itself as a container.
     const query =
       item.vendor === 'Azure' && /^(?:Azure )?Blob Storage$/i.test(item.icon) && /\bcontainer\b/i.test(item.label)
         ? 'Blob Storage container'
@@ -385,7 +379,6 @@ const LEGACY_FIELDS = {
   seed: ['title', 'boundaries', 'nodes', 'edges', 'key', 'notesTable'],
   boundaries: ['id', 'label', 'parent', 'kind', 'level', 'vendor', 'icon', 'iconTitle'],
   nodes: ['id', 'label', 'boundary', 'role', 'vendor', 'icon', 'iconTitle', 'cell'],
-  // Saved drafts may include the former flow annotation. V2 uses flows instead.
   edges: ['id', 'from', 'to', 'kind', 'label', 'step', 'flow', 'zones', 'evidence'],
   key: ['kind', 'label'],
   notesTable: ['title', 'headers', 'rows'],
@@ -876,7 +869,6 @@ function validateDrawingSpec(spec, entries, { semanticOnly, source, version }) {
       const found = resolved.icons.get(n);
       if (found) errors.push(unresolvedIconError(n, found, effVendor));
     } else if (v2 && n.icon === undefined && !['workload', 'actor'].includes(n.role) && n.label) {
-      // An omitted icon is a claim of nothing; offer the label's service but never apply it.
       const found = resolveIcon(entries, n.label, { vendor: effVendor, needVendor: true });
       if (found.status === 'resolved')
         warnings.push({
@@ -971,7 +963,6 @@ function validateDrawingSpec(spec, entries, { semanticOnly, source, version }) {
     return { ok: errors.length === 0, errors, warnings, ...(notes.length ? { notes } : {}), spec };
   }
 
-  // Older saved specifications use a complete grid. Do not silently mix formats.
   const cellOf = new Map();
   for (const n of nodes) {
     if (!n?.id) continue;
@@ -1186,8 +1177,6 @@ function loadEntries() {
 }
 
 function connectorMentions(ids) {
-  // Match IDs in the checker’s connector and connector-label diagnostics.
-  // An ID can contain punctuation or spaces and may prefix another ID.
   const names = [...ids]
     .sort((a, b) => b.length - a.length)
     .map((id) => RegExp.escape(id))
@@ -1200,10 +1189,6 @@ function connectorMentions(ids) {
 
 function compilePlacement(spec, g, assets, verify, first, demandPass = true, even = false) {
   const strict = Boolean(verify);
-  // Spacing is decided before routing, so the first pass only knows node extents. In strict mode the routes it
-  // produces are measured (tracks per rank gap and boundary wall) and the grid is compacted again with that
-  // demand; the second result replaces the first only if it fits the page and scores lower
-  // (the score already charges crossings, issues, bends and detours).
   count('evaluate');
   const one = placeOnce(spec, g, assets, verify, first, null, even);
   if (!strict || !demandPass) return one.result;
@@ -1241,7 +1226,6 @@ function placeOnceTimed(spec, g, { entries, vendorIcons }, verify, first, channe
   let layout;
   if (!strict) layout = layoutCells(spec, hierarchy, spacing);
   else {
-    // Room beside labels is worth less than a good placement, so a page that would be too wide gives it up.
     for (const labelRoom of [1, 0.5, 0]) {
       layout = span(p + 'compactRanks', () => compactRanks(spec, hierarchy, spacing, channels, labelRoom, even));
       if (!tooWide(layout)) break;
@@ -1317,8 +1301,6 @@ function placeOnceTimed(spec, g, { entries, vendorIcons }, verify, first, channe
     }
   }
   report.errors.push(...properties.errors);
-  // A crossing can read as a connection. A bend only changes the shape
-  // of a route, so prefer a bounded detour that keeps relationships distinct.
   const score =
     report.crossings.length * 900 +
     issues.length * 85 +
@@ -1341,22 +1323,15 @@ function placeOnceTimed(spec, g, { entries, vendorIcons }, verify, first, channe
   };
 }
 
-// No single setting wins on every diagram, so each one is laid out in full and the results compete.
-// demandPass widens the gaps that routing filled; demandCost spreads the traffic already during placement.
 export const LAYOUT_SETTINGS = [
   { name: 'spaced', demandPass: true, demandCost: false },
   { name: 'tight', demandPass: false, demandCost: false },
   { name: 'spread', demandPass: true, demandCost: true },
 ];
-// Owner rankings follow the number of bends; a crossing weighs a few bends, not the 50 or more of the search score.
 const CROSSING_BENDS = 2.5;
-// A line that loops around a whole area loses the reader at once. Past this detour each unit costs extra when the
-// search picks its drawing; charging it during the search would lead drawings without a loop astray.
 const LOOP = 240;
 const LOOP_COST = 2;
-// Drawings one delivery may render before it gives up.
 const MAX_RENDERS = 4;
-// Safety limit for a crashed or runaway worker; a normal layout ends far below it.
 const SETTING_TIMEOUT_MS = 120_000;
 
 export const compareLayouts = (a, b) =>
@@ -1372,8 +1347,6 @@ export function layoutSetting(input, { demandPass, demandCost }, { grid = SPACIN
   return placeAndRoute(input, evaluate, confirm, { demandCost, evenAreas: true });
 }
 
-// Lay out every setting at once: the first on this thread, the others on workers. compileSpine is synchronous, so
-// the workers answer through ports that are read after Atomics.wait.
 function layoutSettings(input, grid, assets) {
   const done = new Int32Array(new SharedArrayBuffer(4));
   const runs = LAYOUT_SETTINGS.slice(1).map((setting) => {
@@ -1417,15 +1390,12 @@ export function compileSpine(spec, { grid = SPACING.grid, inspect, source } = {}
   if (!report.ok) throw new Error(report.errors.map((e) => e.message).join('\n'));
   const semantic = report.spec;
   if (semantic.nodes.some((n) => n.cell)) return compilePlacement(semantic, makeGrid(grid), assets, false);
-  // Only the source audit uses evidence. The generator receives no source
-  // prose, reference image, comparison score or expected geometry.
   const input = { ...semantic, edges: (semantic.edges ?? []).map(({ evidence, ...edge }) => edge) };
   const ranked = span('layoutSettings', () => layoutSettings(input, grid, assets));
   if (ranked[0].report.errors.length) throw new Error(ranked[0].report.errors.join('\n'));
   count(`settings.${ranked[0].setting.name}`);
   if (!inspect) return ranked[0];
   const verify = diagramProperties(semantic, assets);
-  // Settings can agree on a drawing, and the repair search starts from a refused one: render each drawing once.
   const answers = new Map();
   let last;
   const confirm = (xml) => {
@@ -1437,8 +1407,6 @@ export function compileSpine(spec, { grid = SPACING.grid, inspect, source } = {}
     }
     return answers.get(xml);
   };
-  // Render only the chosen layout. When the viewer refuses it, try the next setting; when it refuses them all, the
-  // best setting searches again with the viewer's objections.
   for (const result of ranked.filter((r) => !r.report.errors.length)) {
     const properties = span('confirm', () => confirm(result.xml));
     if (properties.ok) return { ...result, properties };
@@ -1502,7 +1470,6 @@ function parseCliArgs(argv) {
   };
 }
 
-// Set exitCode and return instead of process.exit(): exiting at once truncates output written to a pipe.
 function main(argv) {
   init();
   const { specPath, outPath, render, grid, schema, validate, semanticOnly, source, verify } = parseCliArgs(argv);

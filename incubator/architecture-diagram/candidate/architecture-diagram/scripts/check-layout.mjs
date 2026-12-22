@@ -30,10 +30,8 @@ import {
 } from './routes.mjs';
 import { routeZones, samePath } from './zones.mjs';
 
-// An element wider than two icons and taller than one, drawn behind others, is a boundary to the reader.
 const ICON_SPAN = 120;
 
-// One page as the rules see it: its cells, their page positions, and the boundaries among them.
 function pageModel(xml) {
   const cells = readDiagram(xml);
   const { byId, boxes } = absolute(cells);
@@ -48,8 +46,6 @@ function pageModel(xml) {
   return page;
 }
 
-// Errors are faults whatever the design, and each has a fix that keeps the meaning.
-// Checks ask a person or agent to look. Crossings lists each crossing connector pair, for tools.
 export function checkLayout(xml, paths = new Map()) {
   const errors = [];
   const checks = [];
@@ -91,7 +87,6 @@ function checkPage(xml, paths) {
     const top = Math.min(...vertices.map((c) => boxes.get(c.id).y));
     const bottom = Math.max(...vertices.map((c) => boxes.get(c.id).y + boxes.get(c.id).h));
     const [width, height] = [right - left, bottom - top];
-    // A page over 1400 units shrinks below readable text at the usual document width.
     if (width > 1400)
       errors.push(
         `Page is ${Math.round(width)} wide; keep it at most 1400. Draw identical repeated structures once with a count, fold boundary levels, or split the view.`,
@@ -116,11 +111,9 @@ function checkPage(xml, paths) {
       const actual = route && routeZones(route, page.walls);
       if (actual && samePath(path, actual)) page.paths.set(edge.id, path);
     }
-    // An oval start marks a port on a boundary; only a real arrowhead points both ways.
     if (startArrow && !['none', 'oval', 'dash'].includes(startArrow) && endArrow !== 'none') {
       errors.push(`Double-headed connector ${name(edge)}. Draw one arrow from the initiator, or two connectors.`);
     }
-    // Straight or curved connectors cut across the page; routes must run in lanes, horizontally and vertically.
     if (edge.style.edgeStyle !== 'orthogonalEdgeStyle')
       errors.push(
         `Connector ${name(edge)} is not orthogonal. Set edgeStyle=orthogonalEdgeStyle and route it in its lane.`,
@@ -139,7 +132,6 @@ function checkPage(xml, paths) {
       ...ancestorIds(byId.get(edge.source) ?? {}, byId),
       ...ancestorIds(byId.get(edge.target) ?? {}, byId),
     ]);
-    // Only an explicit route is reliable here: without waypoints, draw.io chooses the path.
     if (edge.points.length) {
       for (const cell of vertices) {
         const ancestors = ancestorIds(cell, byId);
@@ -168,7 +160,6 @@ function checkPage(xml, paths) {
     }
   }
 
-  // A child leaving its parent's box looks like a mistake and misstates membership.
   for (const cell of vertices) {
     const parent = byId.get(cell.parent);
     const box = boxes.get(cell.id);
@@ -178,7 +169,6 @@ function checkPage(xml, paths) {
     }
   }
 
-  // Siblings that overlap without one holding the other cover each other's text or symbol.
   for (const [parent, siblings] of Map.groupBy(
     vertices.filter((c) => boxes.get(c.id).w && boxes.get(c.id).h),
     (c) => c.parent,
@@ -209,8 +199,6 @@ function checkPage(xml, paths) {
   return { errors, checks, crossings: crossed.pairs };
 }
 
-// A dashed line too short for three dashes reads as solid, so its kind and key row are lost.
-// draw.io scales the dash pattern by the stroke width unless fixDash is set.
 function shortDashes({ edges, boxes }) {
   const found = [];
   for (const edge of edges) {
@@ -227,7 +215,6 @@ function shortDashes({ edges, boxes }) {
   return found;
 }
 
-// An overview box links to its detail page with draw.io's page link; a link to a missing page is dead.
 export function pageLinks(xml) {
   const pages = pagesOf(xml);
   const ids = new Set(pages.map((p) => p.id));
@@ -236,7 +223,6 @@ export function pageLinks(xml) {
     .map((m) => `A page link points to page id "${m[1]}", which the file does not contain.`);
 }
 
-// The same element keeps its symbol on every page, so a reader recognises it across views.
 export function iconsAcrossPages(xml) {
   const pages = pagesOf(xml);
   if (pages.length < 2) return [];
@@ -257,7 +243,6 @@ export function iconsAcrossPages(xml) {
   return found;
 }
 
-// Boundaries are containers and large background areas; membership is geometric, as a reader sees it.
 function boundariesOf({ cells, boxes, vertices }) {
   const parents = new Set(cells.map((c) => c.parent));
   return vertices.filter((c) => {
@@ -266,7 +251,6 @@ function boundariesOf({ cells, boxes, vertices }) {
   });
 }
 
-// Boundaries whose outline a route crosses more often than its ends require: once if one end is inside, never otherwise.
 function extraOutlineCrossings(route, edge, boundaries, boxes) {
   const samples = [];
   for (const [p, q] of segments(route)) {
@@ -291,14 +275,11 @@ function extraOutlineCrossings(route, edge, boundaries, boxes) {
   return found;
 }
 
-// A route may cross a boundary's outline only where its ends require.
-// Extra crossings and long detours are reported, because a reader takes every bend and crossing as meaning.
 function routeIntegrity({ boxes, edges, boundaries, paths }) {
   const found = [];
   for (const edge of edges) {
     const route = edgeRoute(edge, boxes);
     if (!route) continue;
-    // An exact, verified itinerary supersedes inference from the endpoints.
     const extra = paths.has(edge.id) ? [] : extraOutlineCrossings(route, edge, boundaries, boxes);
     for (const { boundary, inSource: a, inTarget: b } of extra) {
       found.push(
@@ -312,14 +293,11 @@ function routeIntegrity({ boxes, edges, boundaries, paths }) {
     const length = segments(route).reduce((sum, [p, q]) => sum + Math.hypot(q.x - p.x, q.y - p.y), 0);
     const [start, end] = [route[0], route.at(-1)];
     const direct = Math.abs(end.x - start.x) + Math.abs(end.y - start.y);
-    // A two-bend route around the outside is a deliberate channel; extra bends, or a loop between
-    // aligned ends that could join straight, are detours.
     const aligned = Math.min(Math.abs(end.x - start.x), Math.abs(end.y - start.y)) < 10;
     if (length > direct + 80 && (route.length > 4 || aligned))
       found.push(
         `Connector ${edge.id} detours ${Math.round(length - direct)} units beyond the direct route. Move an element or port instead of bending around it.`,
       );
-    // A short step between two long parallel runs is a jog: it adds bends that mean nothing.
     const runs = segments(route).map(([p, q]) => Math.hypot(q.x - p.x, q.y - p.y));
     for (let i = 1; i < runs.length - 1; i++)
       if (runs[i] >= 3 && runs[i] < 60 && runs[i - 1] > runs[i] && runs[i + 1] > runs[i]) {
@@ -337,8 +315,6 @@ function routeIntegrity({ boxes, edges, boundaries, paths }) {
   return found;
 }
 
-// Connectors carry the same meaning when their labels, ignoring step numbers, and their line styles match.
-// An unlabelled connector states no meaning, so it never shares one.
 const meaningOf = (edge) => ({
   label: plain(edge.value)
     .replace(/^[A-Za-z]?\d+[.):]?\s*/, '')
@@ -351,7 +327,6 @@ function sameMeaning(e, f) {
   return a.label !== '' && a.label === b.label && a.dashed === b.dashed && a.width === b.width;
 }
 
-// A run shared by connectors of different meaning merges them into one line for the reader: an error.
 function sharedSegments({ edges, boxes }) {
   const found = [];
   const routed = edges.map((edge) => ({ edge, route: edgeRoute(edge, boxes) })).filter((r) => r.route);
@@ -367,17 +342,11 @@ function sharedSegments({ edges, boxes }) {
   return found;
 }
 
-// Only three connector encodings carry a meaning readers share: a line relates, a solid line is the
-// direct relation, and one arrowhead gives direction. Everything else is a convention a key must name.
-// One kind of each: solid and dashed lines, two weights, one filled arrowhead. See the connector
-// encoding research. Vendor boundary styles are the vendor's notation; any other boundary is a thin solid
-// outline whose title names its kind, so a dashed, coloured or heavier custom boundary needs a key too.
 const ARROWS = new Set(['block', 'classic', 'blockThin', 'classicThin']);
 const COLOUR_WORDS = /colou?r|red|blue|green|orange|purple|grey|gray|black|yellow|pink|teal/;
 function keyRules({ vertices, edges, boxes, boundaries }) {
   const found = [];
   const checks = [];
-  // The key is a native table; its own text and its rows' and cells' text count.
   const byParent = Map.groupBy(vertices, (c) => c.parent);
   const withDescendants = (c) => [c, ...(byParent.get(c.id) ?? []).flatMap(withDescendants)];
   const tables = vertices.filter((c) => c.style.shape === 'table');
@@ -400,7 +369,6 @@ function keyRules({ vertices, edges, boxes, boundaries }) {
       `Connectors use ${widths.length} line weights (${widths.join(', ')}). Readers barely tell weights apart: give every connector one weight, and show the main path by its place and step numbers.`,
     );
   const colours = [...new Set(edges.map((e) => (e.style.strokeColor ?? '').toLowerCase()).filter(Boolean))];
-  // A key is needed only when connectors come in two or more kinds; one kind of line explains itself.
   const kinds = new Set(
     edges.map((e) =>
       [dashed(e), Number(e.style.strokeWidth) || 1, (e.style.strokeColor ?? '').toLowerCase()].join('|'),
@@ -428,7 +396,6 @@ function keyRules({ vertices, edges, boxes, boundaries }) {
         );
   }
   if (!declared) {
-    // Any end beyond the one filled arrowhead is an added kind: the key must name it.
     const endKind = (e) => {
       const start = e.style.startArrow;
       const end = e.style.endArrow ?? 'classic';
@@ -470,7 +437,6 @@ function keyRules({ vertices, edges, boxes, boundaries }) {
   return { errors: found, checks };
 }
 
-// Views split from one diagram share one notation: a key entry means the same on every page.
 export function keyAcrossPages(xml) {
   const pages = pagesOf(xml).map((page) => page.xml);
   if (pages.length < 2) return [];
@@ -516,7 +482,6 @@ function crossings({ edges, boxes }) {
       const [a, b] = [routed[i], routed[j]];
       const { crossed, shared } = routeContact(a.route, b.route);
       const [e, f] = [a.edge, b.edge];
-      // Only fixed ports can be swapped; without them draw.io chooses the sides.
       const sameSide =
         e.style.exitX !== undefined && f.style.exitX !== undefined && sharesPortSide(portEnds(e), portEnds(f));
       if (crossed) pairs.push({ edges: [e.id, f.id], sameSide });
@@ -534,15 +499,8 @@ function crossings({ edges, boxes }) {
   return { errors, checks, pairs };
 }
 
-// Parallel lines read as separate only with room between them. Two runs of different connectors that stay
-// side by side for more than OVERLAP units, or a run that follows an outline or an icon edge, should keep
-// the gap that the router and the nudging pass aim for. Under MINIMUM the lines read as one thick line:
-// that is reported as an item to check, not an error, because a dense view can leave no room and the
-// fix (move an element or a port) is a design choice. The target only feeds the metric.
 export const SEPARATION = { overlap: 40, minimum: 10, target: 24, wallTarget: 16 };
 
-// Gaps between parallel runs of different connectors, and between a run and the outline or edge it follows.
-// A connector's end stubs are not measured against the elements they attach to.
 function separationOf({ edges, boxes, vertices, byId }) {
   const pairs = [];
   const walls = [];
@@ -602,8 +560,6 @@ function separationOf({ edges, boxes, vertices, byId }) {
   return { pairs, walls };
 }
 
-// The measure for tests and metric scripts: the smallest gap between connectors, the smallest gap to an
-// outline or icon edge, and how many connector pairs or runs fall under the target.
 export function lineSeparation(xml) {
   const pages = pagesOf(xml);
   const found = (pages.length > 1 ? pages.map((p) => p.xml) : [xml]).map((x) => separationOf(pageModel(x)));
@@ -639,8 +595,6 @@ function separationChecks(page) {
   ];
 }
 
-// Every boundary title sits in the same place, so a reader finds each scope's name the same way.
-// Only a corner icon, when the boundary has one, comes before the title.
 const TABLE_SHAPES = new Set(['table', 'tableRow', 'partialRectangle']);
 function boundaryTitles({ boundaries }) {
   return boundaries
@@ -652,9 +606,6 @@ function boundaryTitles({ boundaries }) {
     );
 }
 
-// A boundary that represents a service is that service: a member named like the boundary repeats it.
-// The small icon in a boundary's top-left corner marks the boundary and is not a member.
-// Each nested outline is one more question for the reader; past three, the view should split.
 const VENDOR_WORDS = new Set(['amazon', 'aws', 'azure', 'microsoft', 'google', 'cloud', 'gcp']);
 const nameWords = (value) =>
   plain(value)
@@ -675,7 +626,6 @@ function boundaryMembers({ byId, boxes, vertices, boundaries }) {
         `${cell.id} repeats the boundary ${boundary.id} it sits in. Mark the boundary with its icon at the top left and attach its connectors to the boundary instead.`,
       );
   }
-  // Light fills without a stroke separate without adding an outline, so only outlined boundaries count.
   const outlined = (c) =>
     ids.has(c.id) &&
     c.style.strokeColor !== 'none' &&
@@ -693,11 +643,6 @@ function boundaryMembers({ byId, boxes, vertices, boundaries }) {
   return found;
 }
 
-// Bends the reader takes as meaning should come from the layout, not from avoiding text.
-// When ends could be joined straight, or with one bend, the extra bends of the actual route are
-// reported if that simpler route is clear, or blocked only by movable text. A simpler route through
-// another element or its caption, an extra boundary outline or a new crossing is blocked, so going around
-// is reasonable.
 const turns = (n) => (n === 1 ? 'bends once' : `bends ${n} times`);
 
 function simplerRoutes(page) {
@@ -738,8 +683,6 @@ function simplerRoutes(page) {
           const then = routeContact(candidate, routes.get(other.id));
           return (then.crossed && !now.crossed) || (then.shared > 10 && now.shared <= 10);
         });
-      // A caption or boundary title belongs to its element; a route through it is blocked. Connector labels
-      // and free text can move, so a detour around them is the problem to report.
       const text = texts.filter((x) => x.owner !== edge.id && hits(x.box));
       if (blocked || text.some((x) => x.kind === 'caption' || x.kind === 'title')) return null;
       return text;
@@ -760,7 +703,6 @@ function simplerRoutes(page) {
   return found;
 }
 
-// Estimated text boxes of captions, boundary titles, free text and connector labels.
 function textBoxes({ cells, boxes, vertices, edges }, routes) {
   const parents = new Set(cells.map((c) => c.parent));
   const texts = [];
@@ -783,7 +725,6 @@ const describe = (t) =>
   ({ label: `connector label ${t.owner}`, title: `title of ${t.owner}`, text: `text ${t.owner}` })[t.kind] ??
   `caption of ${t.owner}`;
 
-// Captions, boundary titles and connector labels must not cover each other or a line.
 function labelCollisions(page) {
   const { byId, boxes, vertices, edges } = page;
   const found = [];
@@ -796,8 +737,6 @@ function labelCollisions(page) {
       if (a.owner !== b.owner && overlaps(a.box, b.box))
         found.push(`The ${describe(a)} and the ${describe(b)} overlap or nearly touch.`);
     }
-  // A caption or title must not sit on another icon, and text must not straddle an outline:
-  // that reads as belonging to both sides. Text wholly inside a boundary sits on its background.
   for (const t of texts)
     for (const cell of vertices) {
       const box = boxes.get(cell.id);
@@ -807,8 +746,6 @@ function labelCollisions(page) {
       } else if (t.kind === 'label' || !ancestorIds(byId.get(t.owner), byId).has(cell.id))
         found.push(`The ${describe(t)} covers ${cell.id}.`);
     }
-  // A connector label belongs on its own line; set apart, it could label any line. At a bend it
-  // reads as hanging from the corner rather than naming the segment.
   for (const t of texts.filter((x) => x.kind === 'label')) {
     if (t.box.x < 0 || t.box.y < 0)
       found.push(`The ${describe(t)} leaves the page and is clipped. Move the drawing or the label onto the page.`);
@@ -819,7 +756,6 @@ function labelCollisions(page) {
     else if (route.slice(1, -1).some((p) => overlaps({ x: p.x - 3, y: p.y - 3, w: 6, h: 6 }, t.box)))
       found.push(`The ${describe(t)} sits on a bend. Put it on a straight segment.`);
   }
-  // A connector must not run through any caption or title, including those of its own ends.
   for (const edge of edges) {
     const route = routes.get(edge.id);
     if (!route) continue;

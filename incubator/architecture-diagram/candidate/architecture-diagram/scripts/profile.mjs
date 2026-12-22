@@ -1,5 +1,3 @@
-// Opt-in profiler. Active only when init() sees DIAGRAM_PROFILE; otherwise every call is a pass-through.
-// Span totals are inclusive: a span nested in another is counted in both.
 import { statSync, writeFileSync } from 'node:fs';
 
 let target = null;
@@ -44,7 +42,6 @@ export function count(name, n = 1) {
   if (target) counters.set(name, (counters.get(name) ?? 0) + n);
 }
 
-// extra.files lists output paths; their sizes are recorded. Never throws: profiling must not fail a run.
 export function flush(extra = {}) {
   if (!target) return;
   const wallMs = performance.now() - t0;
@@ -53,9 +50,7 @@ export function flush(extra = {}) {
   for (const file of extra.files ?? []) {
     try {
       files[file] = statSync(file).size;
-    } catch {
-      /* missing optional output */
-    }
+    } catch {}
   }
   const profile = {
     wallMs: round(wallMs),
@@ -68,7 +63,5 @@ export function flush(extra = {}) {
   };
   try {
     writeFileSync(target, JSON.stringify(profile, null, 2) + '\n');
-  } catch {
-    /* ignore */
-  }
+  } catch {}
 }

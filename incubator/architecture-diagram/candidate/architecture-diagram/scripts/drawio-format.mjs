@@ -1,5 +1,3 @@
-// draw.io's own file layout: one element per line, two-space indentation, " />" for empty elements.
-// Some importers, such as Lucidchart, reject a valid draw.io file written any other way.
 export function formatDrawio(xml) {
   const tokens = xml.match(/<!--[\s\S]*?-->|<[^>]+>|[^<]+/g) ?? [];
   const lines = [];
@@ -7,7 +5,6 @@ export function formatDrawio(xml) {
   let textOpen = false;
   for (const token of tokens) {
     if (!token.startsWith('<')) {
-      // Text content, such as a compressed diagram, stays inline with its element.
       if (token.trim() && lines.length) {
         lines[lines.length - 1] += token.trim();
         textOpen = true;

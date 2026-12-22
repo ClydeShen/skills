@@ -1,5 +1,3 @@
-// Derive the expected facts from the seed alone. No layout ranks, routing
-// candidates or assertions embedded in the output participate in this check.
 import { absolute, captionBox, inside, overlaps, plain, readDiagram, styleOf } from './diagram.mjs';
 import { expectedFromDrawing } from './expected-zones.mjs';
 import { findBestEntry } from './find-icon.mjs';
@@ -17,8 +15,6 @@ function reaches(p, b, artwork) {
   if (!usable(b)) return false;
   const dx = Math.max(b.x - p.x, p.x - b.x - b.w);
   const dy = Math.max(b.y - p.y, p.y - b.y - b.h);
-  // Native stencils may inset a terminal to the visible contour of the
-  // symbol. The XML port and container borders still have to be exact.
   return artwork ? Math.max(dx, dy) < 1 : Math.abs(Math.max(dx, dy)) < 1;
 }
 
@@ -28,9 +24,6 @@ function cutsText([a, b], t) {
   return a[x] > t[x] && a[x] < t[x] + t[w] && Math.max(a[y], b[y]) > t[y] && Math.min(a[y], b[y]) < t[y] + t[h];
 }
 
-// Clip each observed segment against every box independently of the
-// router's grid and directional costs. Work with continuous lengths so
-// a short excursion between two outside vertices is still a violation.
 export function observedZones(points, walls) {
   const visits = [];
   for (const [index, [p, q]] of segments(points).entries()) {
@@ -75,7 +68,6 @@ export function observedZones(points, walls) {
   return { path: visits.map((v) => v.zone), visits };
 }
 
-// options.zones replaces the normalizer; tests use it to prove the cross-check.
 export function diagramProperties(seed, { entries, vendorIcons }, { zones: model } = {}) {
   const spec = structuredClone(seed);
   const zones = model ?? zoneModel(spec);
@@ -126,7 +118,6 @@ export function diagramProperties(seed, { entries, vendorIcons }, { zones: model
         { normalizer: a, independent: b },
       ]);
   }
-  // The view spine is an ordered node list; each step must be a main edge.
   const spine = Array.isArray(spec.spine) && spec.spine.length > 1 ? spec.spine : [];
   const axis = spec.direction === 'tb' ? 'y' : 'x';
   for (let i = 1; i < spine.length; i++) {
@@ -219,8 +210,6 @@ export function diagramProperties(seed, { entries, vendorIcons }, { zones: model
       const symbol = symbols.get(id);
       if (symbol && symbolKeys.some((k) => !(k === 'image' && symbol.vendorIcon) && s[k] !== symbol[k]))
         fail(id, 'icon differs from the seed');
-      // Plain component fallbacks need a visible body. Artwork and container
-      // backgrounds may deliberately be transparent, so leave those alone.
       if (
         spec.nodes.some((node) => node.id === id) &&
         !symbolKeys.some((key) => symbol?.[key]) &&
@@ -235,9 +224,6 @@ export function diagramProperties(seed, { entries, vendorIcons }, { zones: model
       errors.push(error.message);
     }
 
-    // Use actual rectangles and polylines, including those returned by the
-    // viewer when available. The editable parent alone cannot prove which
-    // side of a boundary the reader will see a component on.
     function geometry(rects, metrics) {
       const layer = metrics ? 'render' : 'XML';
       const walls = boundaries.map(({ id }) => ({ id, box: rects.get(id) }));
@@ -284,7 +270,6 @@ export function diagramProperties(seed, { entries, vendorIcons }, { zones: model
             });
         }
       }
-      // Consecutive spine nodes must advance along the view direction.
       for (let i = 1; i < spine.length; i++) {
         const [a, b] = [spine[i - 1], spine[i]];
         const [boxA, boxB] = [rects.get(a), rects.get(b)];

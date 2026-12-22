@@ -2,8 +2,6 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { readDiagram } from './diagram.mjs';
 
-// A source orders steps with a top-level numbered list ("1. ...") or inline markers ("(1) ...").
-// Nested list items refine a step and are not steps of their own.
 export function sourceSteps(text, { allowSingle = false } = {}) {
   const steps = new Set();
   for (const line of text.split(/\r?\n/)) {
@@ -23,8 +21,6 @@ const lines = (value = '') =>
     .split('\n')
     .map((line) => line.trim());
 
-// A connector label line numbers a step when it starts with the number, optionally after a series letter:
-// "1 retrieve", "2. Search", "Q3". One label may carry several lines, such as a request and its reply.
 export function diagramSteps(xml) {
   const steps = new Set();
   for (const cell of readDiagram(xml)) {

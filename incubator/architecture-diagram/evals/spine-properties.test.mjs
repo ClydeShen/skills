@@ -22,14 +22,12 @@ const spineIssues = (result) =>
   result.violations.filter((v) => spineCodes.includes(v.code) || (v.code === 'EXPECTATION_MISMATCH' && v.spine));
 const run = (spec, doc = xml, render) => diagramProperties(spec, assets)(doc, render);
 
-// Read a node's geometry attribute and replace one coordinate in the XML.
 function move(doc, id, attribute, value) {
   const pattern = new RegExp(`(<mxCell id="${id}"[^>]*>\\s*<mxGeometry[^>]*?\\b${attribute}=")[^"]*"`);
   assert.match(doc, pattern);
   return doc.replace(pattern, `$1${value}"`);
 }
 
-// Absolute ordering is forced by moving both nodes far apart in their own parent frame.
 const forward = move(move(xml, 'checkout', 'x', -3000), 'payments', 'x', 3000);
 const forwardY = move(move(xml, 'checkout', 'y', -3000), 'payments', 'y', 3000);
 const spec = (extra) => ({ ...drawing, ...extra });
@@ -68,7 +66,6 @@ test('the top-to-bottom direction checks the y axis', () => {
     [['payments', 'checkout']],
   );
   assert.match(found[0].reason, /top to bottom/);
-  // The same geometry is fine when the view reads left to right and x is ordered.
   const lr = run(spec({ spine: ['checkout', 'payments'], direction: 'lr' }), forward);
   assert.deepEqual(spineIssues(lr), []);
 });

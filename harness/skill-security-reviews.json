@@ -4,10 +4,10 @@
     {
       "package": "incubator/architecture-diagram/candidate/architecture-diagram",
       "file": "scripts/render.mjs",
-      "sha256": "707c30a27aff06e545a1ae490c5923f13085c864ed77ce600e1b9a138a5281a9",
+      "sha256": "5a0087b312be067be1b49a24142b005725945f3f98734c00252fc5a28ccc0f78",
       "rule_id": "COMMAND_INJECTION_JS_CHILD_PROCESS",
-      "reviewed_on": "2026-12-19",
-      "reason": "Author review of the renderer after adding the XML input digest to the local viewer report. The digest only enters JSON. The Git, draw.io Desktop and Chromium calls still pass separate argument arrays without a shell. Operator settings DIAGRAM_BROWSER, DRAWIO_CLI, DRAWIO_CHECKOUT and PATH are trusted. Diagram content cannot select the executable. Keep the shell injection findings visible as INFO and repeat the review if the file or scanner changes."
+      "reviewed_on": "2026-12-22",
+      "reason": "Author review of the renderer after removing its comments; the code tokens equal those reviewed on 2026-12-19, which added the XML input digest to the local viewer report. The digest only enters JSON. The Git, draw.io Desktop and Chromium calls still pass separate argument arrays without a shell. Operator settings DIAGRAM_BROWSER, DRAWIO_CLI, DRAWIO_CHECKOUT and PATH are trusted. Diagram content cannot select the executable. Keep the shell injection findings visible as INFO and repeat the review if the file or scanner changes."
     },
     {
       "package": "skills/architecture-diagram",

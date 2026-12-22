@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -409,4 +409,22 @@ test('compact spacing keeps outlines apart and wide titles off the next column',
   const boxes = absolute(readDiagram(titled)).boxes;
   assert.ok(gap(boxes.get('acct'), boxes.get('c')) >= 16);
   assert.deepEqual(checkLayout(titled).errors, []);
+});
+
+test('the code carries no comments; reasons belong in names, tests or research note 0012', () => {
+  const found = ['../candidate/architecture-diagram/scripts/', './'].flatMap((folder) => {
+    const url = new URL(folder, import.meta.url);
+    return readdirSync(url)
+      .filter((file) => file.endsWith('.mjs'))
+      .flatMap((file) =>
+        readFileSync(new URL(file, url), 'utf8')
+          .split('\n')
+          .flatMap((line, i) =>
+            /^\s*(?:\/\/|\/\*)|[;,{})\]]\s+\/\/ /.test(line) && !line.includes('biome-ignore')
+              ? [`${file}:${i + 1}`]
+              : [],
+          ),
+      );
+  });
+  assert.deepEqual(found, []);
 });

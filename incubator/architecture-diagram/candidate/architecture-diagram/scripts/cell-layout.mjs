@@ -1,24 +1,16 @@
-// Saved grid seeds use fixed cells. Semantic seeds use the same containment tree and inferred ranks.
-// Each row and column takes only the space its content needs: icon and caption extents, every boundary edge
-// that opens or closes there, a connector label crossing the gap, and the length a dashed connector needs to
-// show its dashes.
 import { renderedTextSize, setStyleKey } from './ortho-layout.mjs';
 import { LABEL_ROOM } from './routes.mjs';
 
 const SIDE = 16;
-// Room for one connector track in a rank gap or along a boundary wall, matching the router's track pitch.
 export const TRACK = 24;
 const COL_CLEAR = 16;
 const ROW_CLEAR = 24;
 const ROW_LABEL_CLEAR = 40;
-// check-layout asks for 73; one 16-unit grid step of headroom absorbs snapping of nodes and outlines.
 const DASH_MIN = 96;
-// Share of the common span that both neighbours must already cover before they are stretched to it.
 const EVEN_SHARE = 0.6;
 const PAGE_LEFT = 40;
 const PAGE_TOP = 72;
 
-/** Boxes of each boundary in cells, from its members and its child boundaries' members. */
 export function cellBoxes(hierarchy) {
   const { nodes, boundaryMap } = hierarchy;
   const boxes = new Map();
@@ -53,7 +45,6 @@ export function layoutCells(spec, hierarchy, g) {
     [...boxes].filter(([, box]) => box[key] === value).reduce((s, [id]) => s + size(boundaryMap.get(id)), 0);
   const labelOf = (e) => (e.step != null ? `${e.step} ${e.label ?? ''}` : e.label || '');
 
-  // Connectors between two nodes in neighbouring rows of one column, or neighbouring columns of one row.
   const between = (axis, a, b) =>
     edges.filter((e) => {
       const [p, q] = [nodeById.get(e.from), nodeById.get(e.to)];
@@ -61,7 +52,6 @@ export function layoutCells(spec, hierarchy, g) {
       const [same, along] = axis === 'row' ? ['c', 'r'] : ['r', 'c'];
       return p[same] === q[same] && ((p[along] === a && q[along] === b) || (p[along] === b && q[along] === a));
     });
-  // A dashed connector from a boundary outline to a node in the next row or column.
   const outlineDashed = (axis, a, b) =>
     edges.some((e) => {
       if (e.kind !== 'support') return false;
@@ -73,8 +63,6 @@ export function layoutCells(spec, hierarchy, g) {
       return (box[hi] === a && at === b) || (at === a && box[lo] === b);
     });
 
-  // Outlines round outward to the grid on both sides, so a gap that holds a boundary edge keeps one grid step of
-  // headroom; `extra` widens the gap before a column when a boundary title is wider than its own columns.
   const placeColumns = (extra) => {
     const colX = new Map();
     let x = PAGE_LEFT + edgesAt('c0', cols[0], () => SIDE) + halfW(cols[0]);
@@ -144,7 +132,6 @@ export function layoutCells(spec, hierarchy, g) {
     }
     return overflow;
   };
-  // A title wider than its columns pushes the following columns right until no boundary overflows its gap.
   const extra = new Map();
   for (let round = 0; round <= boundaries.length; round++) {
     const overflow = place(placeColumns(extra));
@@ -174,19 +161,8 @@ function relativePositions(absBox, hierarchy) {
   return { absBox, boundaries, boundaryMap, rootBoundaries, nodes, rootNodes };
 }
 
-// Compute the least separation between ranks that accommodates each actual
-// pair of neighbours. Packing each axis independently avoids charging the
-// widest caption and the deepest stack of borders to unrelated rows.
-//
-// `channels` (optional) is the demand that routing measured on a first pass, see `measureDemand`. It only widens:
-// the free channel between two ranks grows to hold its parallel tracks and labels, and a boundary wall grows to
-// hold the connectors running along its inside. A channel that is already roomy stays as it is.
-//
-// `labelRoom` scales the line kept beside each label along the columns; a page at its width limit gives it up first.
-// `even` stretches a boundary to the edges of a neighbour of similar size, see `evenOut`.
 export function compactRanks(spec, hierarchy, g, channels = null, labelRoom = 1, even = false) {
   const { nodes, boundaries, boundaryMap, postOrder } = hierarchy;
-  // Extra padding beyond today's: the SIDE padding already hosts one tight track; the title band is never free.
   const wallPad = (b, side) => {
     const tracks = channels?.walls?.get(b.id)?.[side] ?? 0;
     return side === 'top' ? tracks * TRACK : Math.max(0, tracks * TRACK - SIDE);
@@ -194,8 +170,6 @@ export function compactRanks(spec, hierarchy, g, channels = null, labelRoom = 1,
   const spans = cellBoxes(hierarchy);
   const byId = new Map([...boundaries, ...nodes].map((item) => [item.id, item]));
   for (const n of nodes) spans.set(n.id, { c0: n.c, c1: n.c, r0: n.r, r1: n.r });
-  // If a column carries traffic below an icon, use the opposite side for
-  // its caption. The port, routing and packing passes see the same box.
   const demand = new Map();
   for (const e of spec.edges ?? []) {
     const a = byId.get(e.from),
@@ -264,9 +238,6 @@ export function compactRanks(spec, hierarchy, g, channels = null, labelRoom = 1,
         }
       }
     }
-    // At a shared rank, leave a usable label slot between the outermost
-    // disjoint scopes on the path. Adjacent dashed ports need three dashes, and
-    // a labelled line needs room beside its label.
     for (const e of spec.edges ?? []) {
       let a = byId.get(e.from),
         b = byId.get(e.to);
@@ -309,9 +280,6 @@ export function compactRanks(spec, hierarchy, g, channels = null, labelRoom = 1,
       }
       return at;
     };
-    // Measured demand is a minimum for the free channel between the content of neighbouring ranks (their
-    // icon and caption extents), so one more constraint `previous rank + extents + demand` is enough: it never
-    // shrinks a gap and leaves multi-rank constraints intact.
     const axisDemand = horizontal ? channels?.cols : channels?.rows;
     if (axisDemand?.size) {
       const reach = (rank, key) =>
@@ -334,7 +302,6 @@ export function compactRanks(spec, hierarchy, g, channels = null, labelRoom = 1,
     n.extRight = cols[n.c] + n.extHalfW;
     absBox.set(n.id, { x: n.absX, y: n.absY, w: n.iconW, h: n.iconH });
   }
-  // Sibling boundaries stacked along one axis that open or close on the same rank share that outer edge.
   const align = (group) => {
     const box = (b) => absBox.get(b.id);
     const set = (b, x0, y0, x1, y1) => {
@@ -367,8 +334,6 @@ export function compactRanks(spec, hierarchy, g, channels = null, labelRoom = 1,
       }
     }
   };
-  // Areas of nearly the same size with edges out of line look unplanned. Stretch both to their common edges when
-  // each already covers most of that span and only empty space is taken; a bigger stretch would add a void.
   const evenOut = (group, nodes) => {
     const taken = new Map([
       ...group.map((b) => [b, absBox.get(b.id)]),
@@ -429,9 +394,6 @@ export function compactRanks(spec, hierarchy, g, channels = null, labelRoom = 1,
   return layout;
 }
 
-// Measure what the routed connectors need from the grid: for every rank gap and boundary wall, how many
-// connectors run parallel to it at the same time (a sweep over their extents, so lines in different stretches
-// share a track) and how wide or tall the labels sitting in a gap are.
 export function measureDemand(edges, layout, hierarchy) {
   const { cols, rows } = layout.ranks;
   const { nodes, boundaries } = hierarchy;

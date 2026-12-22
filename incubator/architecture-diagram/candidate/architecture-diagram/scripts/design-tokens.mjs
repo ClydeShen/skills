@@ -1,5 +1,3 @@
-// Single source of truth for draw.io diagram typography, palette, spacing, and style presets.
-
 export const TYPE = {
   h1: { size: 22, bold: true, color: '#0F172A' },
   h2: { size: 16, bold: true, color: '#1E293B' },

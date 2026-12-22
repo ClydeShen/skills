@@ -26,7 +26,6 @@ const components = [
 const rel = (id, from, to, extra = {}) => ({ id, from, to, ...extra });
 const derive = (relationships) => expectedZones({ scopes, components, relationships }).paths;
 
-// Hand-computed from the contract, never from zoneModel.
 const cases = [
   ['sibling subnets under one VPC', rel('r', 'web', 'app'), [['pub', 'vpc', 'priv']]],
   ['deep nesting up to an ancestor scope member', rel('r', 'db', 'web'), [['deep', 'priv', 'vpc', 'pub']]],
@@ -93,7 +92,6 @@ test('the verifier reports EXPECTATION_MISMATCH when the normalizer disagrees', 
   const { xml } = compileSpine(seed);
   const drawing = normalizeSeed(seed);
   const honest = diagramProperties(drawing, assets)(xml);
-  // The bare normalized drawing carries no resolved icons; only zone codes matter here.
   assert.deepEqual(
     honest.violations.filter((v) => ['EXPECTATION_MISMATCH', 'ZONE_PATH', 'MEMBERSHIP'].includes(v.code)),
     [],

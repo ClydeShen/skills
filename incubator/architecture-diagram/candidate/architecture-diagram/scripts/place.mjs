@@ -1,28 +1,13 @@
-// Deterministic multistart placement. The annealer works on ranks, before
-// measuring text or assigning ports. Each scope moves as a unit or rearranges
-// its own children. A move can never reparent an element.
-
 import { TRACK } from './cell-layout.mjs';
 import { SPACING } from './design-tokens.mjs';
 import { count as bump, span } from './profile.mjs';
 import { PlacementConflict } from './zones.mjs';
 
-// RUDY-style routing demand per rank gap, charged when a setting asks for it. Each edge puts one track of
-// demand on the column gaps its vertical leg can use (spread over the dx gaps of its bounding box) and one on
-// the row gaps its horizontal leg can use (spread over the dy gaps). A gap carries DEMAND_FREE tracks inside
-// the node margins; the gap width the page cost already estimates adds one track per TRACK beyond the 24 base.
-// Each track over capacity costs DEMAND_WEIGHT squared: one over ~ one rank of wire (10-14), two over ~ 48,
-// the price of one crossing (36-65). Support edges
-// count DEMAND_SUPPORT of a main edge because they reroute more freely.
 const DEMAND_FREE = 2;
 const DEMAND_WEIGHT = 12;
 const DEMAND_SUPPORT = 0.5;
 const DEMAND_BASE_GAP = 24;
 
-/**
- * Convex congestion penalty over rank gaps. edges: {x1, y1, x2, y2, main} in compacted ranks; colGap[k] and
- * rowGap[k] are the widths between rank k-1 and k (index 0 unused). Pure and deterministic.
- */
 export function demandCost(edges, colGap, rowGap) {
   const cols = new Float64Array(colGap.length + 1);
   const rows = new Float64Array(rowGap.length + 1);
@@ -79,8 +64,6 @@ export function flowJoins(spec) {
   for (const path of spec.primaryPaths ?? []) {
     for (let i = 1; i < path.length; i++) include(byId.get(path[i - 1]), byId.get(path[i]));
   }
-  // Consecutive numbered relationships also express order when their
-  // endpoints meet, even when each step is a separate flow entry.
   const byStep = Map.groupBy(
     edges.filter((e) => Number.isInteger(e.step)),
     (e) => e.step,
@@ -137,8 +120,6 @@ function placementGraph(spec, demandOn) {
   const entry = items.map((item) => item.role === 'actor' || item.role === 'entry');
   const actor = items.map((item) => item.role === 'actor');
   const reverse = items.map((item) => ['data', 'messaging', 'external'].includes(item.role));
-  // View spine: node indices that must progress forward along one axis. The
-  // constraint is hard (see spineLegal); equal ranks only cost extra.
   const spineAxis = spec.direction === 'tb' ? 1 : 0;
   const spine = [];
   for (const id of spec.spine ?? []) {
@@ -189,8 +170,6 @@ function placementGraph(spec, demandOn) {
     return true;
   }
 
-  // Estimate congestion before the more expensive port and track search.
-  // Penalize blocked sightlines, angular crossings and long main paths.
   const limit = Math.min(7, Math.ceil(Math.sqrt(count * 1.8)));
   const margins = Array.from({ length: count }, () => ({ l: 0, r: 0, t: 0, b: 0, gap: 0 }));
   const half = nodes.map((n) => (n.iconTitle ? Math.min(60, Math.max(36, (n.label?.length ?? 0) * 3.8)) : 56));
@@ -202,8 +181,6 @@ function placementGraph(spec, demandOn) {
     for (let j = parents[i]; j !== root; j = parents[j]) chain.push(j);
     return chain;
   });
-  // Estimate rendered width and height from the actual stacks of borders
-  // and horizontal label lengths. Six columns can be wider than seven.
   function pageCost(w, h) {
     for (let i = 0; i < Math.max(w, h); i++) {
       const m = margins[i];
@@ -250,8 +227,6 @@ function placementGraph(spec, demandOn) {
   }
   function score(pos) {
     if (!measure(pos)) return Infinity;
-    // compact() maps ranks strictly monotonically, so the order and the ties
-    // of the spine survive it; check the compacted ranks.
     let ties = 0;
     if (spineOn) {
       for (let k = 1; k < spine.length; k++) {
@@ -347,10 +322,6 @@ function placementGraph(spec, demandOn) {
     }
     return cost;
   }
-  // Grow a legal start outward from the spine. Spine node k takes axis rank k,
-  // every other node joins the rank of a placed neighbour, and each scope then
-  // stacks its children on the cross axis (lowest free offset, spine-carrying
-  // children first) so siblings with overlapping axis intervals never overlap.
   const near = Array.from({ length: count }, () => []);
   for (const { a, b } of links) {
     if (a < count && b < count && a !== b) {
@@ -407,8 +378,6 @@ function placementGraph(spec, demandOn) {
   }
   function initial(width) {
     if (spineOn) return spineStart(width);
-    // A depth-first column of leaves is always legal, including for
-    // disconnected components and trees consisting of single-child scopes.
     const pos = new Int32Array(count * 2);
     function pack(i) {
       if (i < count) return [1, 1];
@@ -458,7 +427,6 @@ function placementGraph(spec, demandOn) {
       const mode = rand();
       const axis = rand() < 0.5 ? 0 : 1;
       if (mode < 0.19) {
-        // Mirror or rotate the contents of a whole scope.
         const scope = groups[Math.floor(rand() * groups.length)];
         const pivot = members[scope];
         let first = count,
@@ -492,7 +460,6 @@ function placementGraph(spec, demandOn) {
           next[2 * j + 1] += dy;
         }
       } else if (mode < 0.48) {
-        // Reorder a complete row or column, crossing subtree boundaries.
         const from = current[group[0] * 2 + axis],
           to = current[2 * Math.floor(rand() * count) + axis];
         if (from === to) continue;
@@ -510,7 +477,6 @@ function placementGraph(spec, demandOn) {
         if (axis === 0) dx += step;
         else dy += step;
         if (rand() < 0.2) {
-          // Insert space for the move instead of waiting for a vacancy.
           const at = current[anchor + axis] + (axis ? dy : dx) + (step < 0 ? 1 : 0);
           for (let c = axis; c < next.length; c += 2) if (next[c] >= at) next[c]++;
           if (step < 0) {
@@ -536,9 +502,6 @@ function placementGraph(spec, demandOn) {
     }
     return { pos: best, cost: minimum };
   }
-  // Move one of the troubled endpoints, or its entire enclosing scope. Keep
-  // alternatives that preserve all sibling separations. A low proxy cost is
-  // only a shortlist criterion, the decision always uses full routing.
   function alternatives(pos, feedback, seen, critical) {
     const proposals = [];
     const tried = new Set();
@@ -592,8 +555,6 @@ function placementGraph(spec, demandOn) {
           visit(next, item);
         }
       }
-      // Keep tracks that already share a rank aligned while moving them
-      // together out of a congested channel.
       if (critical?.size) {
         for (const axis of [0, 1]) {
           const from = pos[anchor + axis];
@@ -606,7 +567,6 @@ function placementGraph(spec, demandOn) {
         }
       }
     }
-    // Diversify the first round so a single hub cannot use every route trial.
     proposals.sort((a, b) => (affected.get(b.item) ?? 0) - (affected.get(a.item) ?? 0) || a.cost - b.cost);
     const first = new Set();
     for (const proposal of proposals) {
@@ -615,7 +575,6 @@ function placementGraph(spec, demandOn) {
     }
     return proposals.sort((a, b) => Number(a.repeat) - Number(b.repeat));
   }
-  // Whether a position satisfies the hard constraints, on a copy.
   const legal = (pos) => Number.isFinite(score(pos.slice()));
   return { initial, search, alternatives, limit, legal, spineOn, setProfile: (value) => (profile = value) };
 }
@@ -631,8 +590,6 @@ export function placeAndRoute(spec, evaluate, confirm, { evenAreas = false, dema
   const candidates = [];
   const budget = Math.min(24000, count * 800);
   const starts = count < 4 ? 2 : count < 20 ? 14 : 24;
-  // Keep candidates optimized for compact connections, flow continuity,
-  // and page shape. Compare only routed results across these objectives.
   const groups = [[], [], []];
   for (let i = 0; i < starts; i++) {
     const start = initial(1 + ((i + 1) % limit));
@@ -653,8 +610,6 @@ export function placeAndRoute(spec, evaluate, confirm, { evenAreas = false, dema
     conflict,
     routed = 0,
     routeFailures = 0;
-  // Large cases spend more on each full scene route. Keep enough trials
-  // for all three placement profiles and reserve the rest for feedback.
   const routeLimit = Math.max(24, Math.ceil(1150 / Math.max(1, spec.edges?.length ?? 0)));
   const finalists = [];
   const rejected = new Set();
@@ -687,8 +642,6 @@ export function placeAndRoute(spec, evaluate, confirm, { evenAreas = false, dema
     attempt(candidate);
     if ((best?.clean && routed >= 3) || routed >= (count < 20 ? 12 : 14)) break;
   }
-  // If all candidates failed, guide new global moves with the blocked nets.
-  // A column of scopes also provides a narrow alternative to a wide rank.
   if (!best) {
     for (let i = 0; i < 4; i++) {
       attempt(search(candidates[i % candidates.length].pos, 8321 + i, failed, budget));
@@ -698,9 +651,6 @@ export function placeAndRoute(spec, evaluate, confirm, { evenAreas = false, dema
     if (!best) throw conflict;
   }
 
-  // Real routed crossings, bends and detours change the net weights and
-  // therefore the next placement. Explore a second arrangement as well so
-  // the first winner cannot trap the entire search in a local minimum.
   const second = finalists.sort(compare).find((candidate) => candidate.profile !== best.profile);
   for (let i = 0; i < (count < 20 ? 5 : 7) && (!best.clean || (count >= 5 && i < 1)); i++) {
     const start = i % 3 === 2 ? (second ?? best) : best;
@@ -708,16 +658,12 @@ export function placeAndRoute(spec, evaluate, confirm, { evenAreas = false, dema
     setProfile(profile);
     attempt({ ...search(start.pos, 991 + 3571 * i, start.feedback, Math.ceil(budget / 2)), profile });
   }
-  // Re-route the competing connections in both orders. This can move a
-  // third edge or change ports even when a single rip-up could not help.
   function reorder() {
     const first = [...(best.critical ?? [])];
     if (!first.length) return;
     const winner = best;
     const pairs = winner.report?.crossings ?? [];
     if (pairs.length) {
-      // Try routing one member of each crossing before the unrestricted
-      // connectors. Reversing the precedence gives the other members a turn.
       for (const side of [0, 1]) {
         if (best.clean) break;
         attempt(winner, [...new Set(pairs.map(({ edges }) => edges[side]))]);
@@ -740,12 +686,10 @@ export function placeAndRoute(spec, evaluate, confirm, { evenAreas = false, dema
     if (!best.clean) reorder();
     if (best === prior) break;
   }
-  // Loops count only here, among the drawings the search has already found.
   const compareFinal = (a, b) =>
     (a.report?.errors.length ?? 0) - (b.report?.errors.length ?? 0) ||
     a.score + (a.loops ?? 0) - b.score - (b.loops ?? 0);
   best = finalists.sort(compareFinal)[0];
-  // Even out neighbouring areas of the chosen drawing only: trying it during the search would change its course.
   if (evenAreas && !best.report.errors.length) {
     const nodes = spec.nodes.map((n, i) => ({ ...n, cell: [best.pos[i * 2], best.pos[i * 2 + 1]] }));
     try {
@@ -766,9 +710,6 @@ export function placeAndRoute(spec, evaluate, confirm, { evenAreas = false, dema
       if (!(error instanceof PlacementConflict)) throw error;
     }
   }
-  // A viewer can wrap text or route a port differently from the XML
-  // reconstruction. Only render finalists, and use a counterexample to
-  // reserve the affected tracks and move the implicated endpoints.
   while (confirm && best && !best.report.errors.length) {
     const observed = span('confirm', () => confirm(best.xml));
     if (observed.ok) return { ...best, properties: observed, attempts: seen.size, retries };

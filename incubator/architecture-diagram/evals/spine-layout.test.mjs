@@ -6,7 +6,6 @@ const node = (id, boundary = null) => ({ id, label: id, boundary });
 const scope = (id, parent = null) => ({ id, label: id, parent, kind: 'network' });
 const link = (from, to) => ({ id: from + '-' + to, from, to, kind: 'main' });
 
-// Evaluate every candidate with a stub router and record the layouts it sees.
 function place(spec) {
   const seen = [];
   const result = placeAndRoute(spec, (candidate) => {
@@ -41,7 +40,6 @@ function check(spec) {
   for (const cells of seen) assertProgress(spec, cells);
   const cells = spec.nodes.map((_, i) => [result.pos[2 * i], result.pos[2 * i + 1]]);
   assertProgress(spec, cells);
-  // Deterministic.
   assert.deepEqual(place(spec).seen, seen);
   return cells;
 }
@@ -64,8 +62,6 @@ for (const direction of ['lr', 'tb', undefined])
 
 for (const direction of ['lr', 'tb'])
   test(`interleaved scopes are stacked (${direction})`, () => {
-    // Scope A holds spine nodes 1 and 4, scope B holds 2 and 3: their axis
-    // intervals overlap, so the scopes must be stacked on the cross axis.
     const ids = ['s0', 's1', 's2', 's3', 's4', 's5'];
     const spec = {
       direction,

@@ -203,7 +203,6 @@ export function suggestTitles(entries, query, { vendor = null, limit = 3 } = {})
     .map((x) => x.title);
 }
 
-// Lookup for the agent: resolveIcon decides, so the compiler and this command always agree.
 export function batchResolveIcons(entries, queries, { vendor = null, boundary = false } = {}) {
   return queries.map((query) => {
     const found = resolveIcon(entries, query.trim(), { vendor });

@@ -21,7 +21,6 @@ const catalog = JSON.parse(
 const entries = iconEntries(catalog, loadVendorIcons()).filter((e) => e.usable);
 const g = makeGrid(4);
 
-// The line between two neighbours, from the side of one to the facing side of the other.
 const lineLength = (cell, kind, label, labelRoom) => {
   const spec = {
     boundaries: [],
@@ -72,7 +71,6 @@ test('a compiled label keeps line on both sides, also on a route with bends', ()
       if (Math.abs(off) > 2 || at < Math.min(from, to) || at > Math.max(from, to)) return [];
       return [Math.min(Math.abs(at - from), Math.abs(at - to)) - half];
     });
-    // The label steps along the route in hundredths of its length, so allow a few units.
     assert.ok(Math.max(...sides) >= room - 4, `${edge.id} shows ${sides} beside its label`);
     measured++;
   }

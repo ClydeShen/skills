@@ -129,7 +129,6 @@ function splitOverlongToken(token, fontSize, maxW) {
     }
   }
   if (cur) lines.push(cur);
-  // If any piece without delimiters still exceeds maxW, split by character.
   const out = [];
   for (const piece of lines) {
     if (tokenW(piece) <= maxW) {
@@ -204,8 +203,6 @@ function resolveNode(node, entries, g, compact) {
   const labelW = isFallback ? iconW : Math.max(Math.min(CAPTION_WIDTH, 120), Math.ceil(placement.width));
   const style = isFallback ? placement.style : setStyleKey(placement.style, 'labelWidth', labelW);
   const cap = isFallback ? { w: 0, h: 0 } : renderedTextSize(labelHtml, TYPE.body.size, labelW);
-  // A wrapped draw.io caption occupies the full label box even when both
-  // lines are shorter than its maximum width.
   if (compact && cap.h > 1.5 * TYPE.body.size) cap.w = Math.max(cap.w, labelW + 2);
   const capH = cap.h > 0 ? cap.h + 4 : 0;
   const [c, r] = node.cell;
@@ -305,8 +302,6 @@ function resolveBoundary(boundary, entries, hasBorderNetworkSibling, g) {
   let style;
   let marker = null;
 
-  // A native group carries its own corner symbol. Replacing its style with
-  // a generic logical group would discard the requested identity.
   if ((boundary.kind === 'logical' || boundary.kind === 'cluster') && entry?.palette !== 'aws4Groups') {
     bp = entry ? boundaryPlacement(entry) : { kind: 'logical', marker: null };
     style = STYLE_PRESETS.logicalGroup;
@@ -351,7 +346,6 @@ function resolveBoundary(boundary, entries, hasBorderNetworkSibling, g) {
   return b;
 }
 
-/** Build the boundary hierarchy and resolve icons, captions and boundary titles for the cells the spec gives. */
 export function buildHierarchy(spec, entries, g, { compact = false } = {}) {
   const rawBoundaries = spec.boundaries ?? [];
   const hasBorderNetworkSibling = rawBoundaries.some((b) => b.kind !== 'logical');
@@ -380,7 +374,6 @@ export function buildHierarchy(spec, entries, g, { compact = false } = {}) {
     }
   }
 
-  // A boundary's column span comes from its members' cells; a boundary one column wide wraps its title.
   const span = (b) => {
     for (const c of b.childBoundaries) span(c);
     const cols = [...b.childNodes.map((n) => n.c), ...b.childBoundaries.flatMap((c) => [c.minCol, c.maxCol])];
@@ -405,7 +398,6 @@ export function buildHierarchy(spec, entries, g, { compact = false } = {}) {
 
 export function layoutTables(spec, layout, hasBorderNetworkSibling, g) {
   const { absBox, rootBoundaries, nodes } = layout;
-  // A root node's caption hangs below its icon; tables placed below must clear the caption too.
   const topBoxes = [
     ...rootBoundaries.map((b) => absBox.get(b.id)),
     ...nodes
@@ -530,10 +522,8 @@ export function layoutTables(spec, layout, hasBorderNetworkSibling, g) {
   return { notes, key, pageWidth, pageHeight, tableStroke };
 }
 
-// The same white margin as on the right.
 const PAGE_MARGIN = 16;
 
-// Move the whole drawing, title included, so that its width and every relative position stay the same.
 function shiftRight(dx, tables, routed, layout) {
   tables.shiftX = dx;
   for (const box of layout.absBox.values()) box.x += dx;
@@ -555,8 +545,6 @@ function shiftRight(dx, tables, routed, layout) {
 
 export function adjustTablesAndPageAfterRouting(tables, routed, layout, g, compact = false) {
   if (!routed.length && !compact) return;
-  // Slide the key into unused space only after routing. Moving it before
-  // search can close a channel and force a long bypass on another edge.
   const key = tables.key;
   if (compact && key) {
     const boxes = [
@@ -612,14 +600,11 @@ export function adjustTablesAndPageAfterRouting(tables, routed, layout, g, compa
   tables.pageWidth = Math.min(SPACING.maxPageWidth, Math.max(tables.pageWidth, g.ceil(maxRouteX + 16)));
   tables.pageHeight = Math.max(tables.pageHeight, g.ceil(maxRouteY + 20));
   if (compact) {
-    // A connector left of every element can carry its label past the page edge, where it is clipped.
     if (minRouteX < PAGE_MARGIN) {
       const dx = g.ceil(PAGE_MARGIN - minRouteX);
       shiftRight(dx, tables, routed, layout);
       maxRouteX += dx;
     }
-    // The content width limit excludes the white margin. Never clip a wall
-    // or an arrow to meet it, and keep small graphs renderable too.
     const right = Math.max(
       ...[...layout.absBox.values()].map((b) => b.x + b.w),
       ...layout.rootNodes.map((n) => n.extRight),
@@ -782,7 +767,6 @@ function portCoord(box, side, frac) {
 }
 
 function clusterCoords(entries) {
-  // entries: [{ v, prio }] preserving fractional precision for port rails (prio >= 2).
   entries.sort((a, b) => a.v - b.v || b.prio - a.prio);
   const out = [];
   for (const item of entries) {
@@ -805,8 +789,6 @@ function clusterCoords(entries) {
   return out.map((o) => o.v);
 }
 
-// The rules that hold a connector in place while it is routed or moved: it keeps to the outlines its ends
-// require, stays off outlines and icons, and does not run through text.
 export function routeRules({ absBox, boundaryBoxes, solidIcons, textObstacles, nodeMap, strict }) {
   const countExtraBoundaryCrossings = (route, fromId, toId) => {
     const samples = [];
@@ -863,17 +845,8 @@ export function routeRules({ absBox, boundaryBoxes, solidIcons, textObstacles, n
   return { countExtraBoundaryCrossings, countBorderGrazes, hasRouteObstacleHit };
 }
 
-// Nudging: after every route is final, spread parallel runs of different connectors that share a channel
-// and move runs off the outlines and icon edges they hug. This follows the nudging step of orthogonal
-// connector routing (Wybrow, Marriott and Stuckey, GD 2009) with one change: the order of the runs in a
-// channel is not derived from their neighbours but kept, and where runs coincide both orders are tried and
-// the one with fewer crossings is kept. Each move is checked against the routes as they are, so a move that
-// would add a crossing, a shared run, a hit on text or an icon, or another outline crossing is skipped.
-// What a run costs for running beside another within the nudging distance: it grows with the length they
-// share and shrinks to nothing at the distance where lines read as separate.
 const crowding = (dist, overlap) => Math.round((overlap * (NUDGE.close - dist) * 8) / (NUDGE.close - 6));
 
-// Weight of each unit of line missing beside a label: above the pull to the middle of the route, below any collision.
 const LABEL_SHORTFALL = 4;
 
 export const NUDGE = { target: 32, close: 24, hug: 16, overlap: 20, rounds: 10 };
@@ -895,7 +868,6 @@ export function nudgeRoutes(routes, ctx) {
     });
   const along = (a, b, lo, hi) => Math.min(b, hi) - Math.max(a, lo);
 
-  // The nearest things on each side of a run, and the nearest that stop it from moving.
   const surroundings = (r, run) => {
     const { vertical, c, lo, hi } = run;
     const found = [];
@@ -930,7 +902,7 @@ export function nudgeRoutes(routes, ctx) {
         near.highBlock = Math.min(near.highBlock, f.o0);
         if (f.ov > NUDGE.overlap && f.o0 - c < near.highGap)
           Object.assign(near, { highGap: f.o0 - c, highMovable: f.movable });
-      } else if (!f.movable && f.ov > 2) return null; // the run passes over an icon or text: leave it
+      } else if (!f.movable && f.ov > 2) return null;
     }
     return near;
   };
@@ -977,8 +949,6 @@ export function nudgeRoutes(routes, ctx) {
             Math.abs(endCoord(o, false) - coord) < (boundaryIds.has(id) ? 12 : 8))),
     );
 
-  // Move one run of a route to a new position across its direction. The end runs slide their port along
-  // the side of the element. Returns whether the move was legal and made.
   const move = (r, run, target) => {
     const { i, vertical } = run;
     const old = r.route;
@@ -1058,8 +1028,6 @@ export function nudgeRoutes(routes, ctx) {
     return n;
   };
 
-  // Where a run should sit, given what is on each side of it: apart from a neighbour by the target gap,
-  // sharing the room with another run, and clear of an outline or an icon by the hug margin.
   const wanted = (run, near) => {
     const { lowGap, highGap, lowMovable, highMovable } = near;
     const needLow = lowGap < (lowMovable ? NUDGE.close : NUDGE.hug + 0.5);
@@ -1097,7 +1065,6 @@ export function nudgeRoutes(routes, ctx) {
       const near = run && surroundings(r, run);
       if (!near) continue;
       if (near.tie) {
-        // Two runs on one line: separate them both ways and keep the order with fewer crossings.
         const mate = near.tie;
         if (mate.id < r.id) continue;
         const mateRun = runsOf(mate.route).find(
@@ -1139,10 +1106,6 @@ export function nudgeRoutes(routes, ctx) {
   return moved;
 }
 
-/**
- * Stage 3: Standard 2D Orthogonal Visibility-Grid A* Router with Track Reservation,
- * Monotonic Boundary Crossings, Same-Side Port Ordering, and 2-Pass Label Placement.
- */
 export function routeEdges(spec, layout, tables, g, { strict = false, first = [] } = {}) {
   const { absBox, boundaries, nodes } = layout;
   const edges = spec.edges ?? [];
@@ -1166,7 +1129,6 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
       const szCheck = textSize(n.labelHtml, TYPE.body.size, labelW);
       const szRender = renderedTextSize(n.labelHtml, TYPE.body.size, labelW);
       const w = Math.max(szCheck.w, szRender.w, n.capW) + (strict ? 4 : 0);
-      // draw.io adds text spacing between the icon and its external caption.
       const h = Math.max(szCheck.h, szRender.h) + (strict ? 6 : 0);
       textObstacles.push({
         owner: n.id,
@@ -1194,7 +1156,6 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
       box: { x: box.x + 2 + spacingLeft, y: box.y + 2, w, h },
       checkBox: { x: box.x + 2 + spacingLeft, y: box.y + 2, w: szCheck.w, h: szCheck.h },
     });
-    // Native corner marks live in the container style, outside its title.
     if (b.style.includes('grIcon=')) {
       const marker = { x: box.x, y: box.y, w: 26, h: 26 };
       textObstacles.push({ owner: b.id, kind: 'title', box: marker, checkBox: marker });
@@ -1241,7 +1202,6 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
     });
   }
 
-  // Pre-compute pair tracks and monotonic directional port slots.
   const pairGroups = new Map();
   for (const e of edges) {
     const key = [e.from, e.to].sort().join('|');
@@ -1338,7 +1298,6 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
     inSideSlot,
   );
 
-  // Build 2D Orthogonal Visibility Grid (port rails + demand corridor multi-tracks).
   const nodeBoxes = nodes.map((n) => absBox.get(n.id));
   const boundaryBoxList = boundaryBoxes.map((o) => o.box);
   const structuralBoxes = [...nodeBoxes, ...boundaryBoxList];
@@ -1377,7 +1336,6 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
         if (hi < lo) continue;
         const mid = (lo + hi) / 2;
         outEntries.push({ v: mid, prio: 1 });
-        // A wide channel gets rails a reading distance off each wall; a narrow one keeps the stub distance.
         const rail = gap >= 56 ? WALL_RAIL : MIN_STUB;
         if (b - rail >= a + 4) {
           outEntries.push({ v: b - rail, prio: 1 });
@@ -1404,7 +1362,6 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
   const yTopBound = Math.max(4, Math.min(sceneMinY - 36, titleBottom + 8));
   const yBotBound = sceneMaxY + 36;
 
-  // Run on structural walls/nodes first so local corner markers/captions never suppress full-height channels.
   populateCorridorTracks(boundaryBoxList, xLeftBound, xRightBound, yTopBound, yBotBound, 10);
   populateCorridorTracks(structuralBoxes, xLeftBound, xRightBound, yTopBound, yBotBound, 10);
   populateCorridorTracks(
@@ -1418,8 +1375,6 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
   );
   populateCorridorTracks(allSceneBoxes, xLeftBound, xRightBound, yTopBound, yBotBound, 10);
 
-  // Perpendicular clearance rails outside every structural wall: one a reading distance off, and the
-  // stub distance as a lower-priority fallback for tight channels.
   for (const box of structuralBoxes) {
     for (const [off, prio] of [
       [WALL_RAIL, 2],
@@ -1432,7 +1387,6 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
     }
   }
 
-  // Outer perimeter tracks for clean bypass channels (>= 16px clear of outer walls).
   for (const ox of [sceneMinX - 28, sceneMinX - 18, sceneMaxX + 18, sceneMaxX + 28]) {
     if (ox >= 4 && ox <= SPACING.maxPageWidth - 10) xsEntries.push({ v: ox, prio: 1 });
   }
@@ -1440,7 +1394,6 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
     if (oy >= Math.max(4, titleBottom + 6)) ysEntries.push({ v: oy, prio: 1 });
   }
 
-  // Add node & boundary alignment rails + active port fractions.
   const STD_FRACS = [0.22, 0.3, 0.35, 0.5, 0.65, 0.7, 0.78];
   const EDGE_FALLBACK_FRACS = [0.125, 0.24, 0.76, 0.875];
   for (const n of nodes) {
@@ -1501,10 +1454,7 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
     return lo;
   };
 
-  // Order edges: aligned same-row first, then same-col, then by shortest Manhattan distance.
   const orderedEdges = [...edges].sort((a, b) => {
-    // Reserve channels for previously congested links before filling them
-    // with short connections. Leave the normal order intact for other nets.
     const priority = (e) => (first.includes(e.id) ? first.indexOf(e.id) : first.length);
     if (priority(a) !== priority(b)) return priority(a) - priority(b);
     const rank = (e) => {
@@ -1537,7 +1487,7 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
 
   const chosenRoutes = [];
   const placedLabels = [];
-  const usedSidePorts = new Map(); // `${entityId}|${side}` -> [{ coord, edgeId }]
+  const usedSidePorts = new Map();
 
   const hasPortConflict = (entityId, side, coord, minGap = 8) => {
     const list = usedSidePorts.get(`${entityId}|${side}`);
@@ -1581,13 +1531,10 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
 
     const addPort = (side, frac, bonus = 0) => {
       if (!Number.isFinite(frac) || frac < 0.05 || frac > 0.95) return;
-      // Rounding a port to thousandths on a large container can create a
-      // subpixel dogleg in the viewer and split the label's host segment.
       const f = strict ? frac : Math.round(frac * 1000) / 1000;
       const pt = portCoord(box, side, f);
       const coord = side === 'left' || side === 'right' ? pt.y : pt.x;
       if (hasPortConflict(selfId, side, coord, isBnd ? 12 : 8)) return;
-      // Reject ports covered by own text obstacle (caption below node or title at boundary top-left)
       const stubLen = 8;
       const travelSide = routeSide(side, selfId, zone);
       const stubEnd =
@@ -1664,7 +1611,6 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
         if (alignCenter >= 0.06 && alignCenter <= 0.94) addPort(side, alignCenter, dirBonus - 30);
         for (const f of BND_FRACS) addPort(side, f, dirBonus);
       } else {
-        // Also align with opposite box's standard ports if facing
         for (const ofrac of [0.22, 0.3, 0.5, 0.7, 0.78]) {
           const targetCoord = isLR ? otherBox.y + ofrac * otherBox.h : otherBox.x + ofrac * otherBox.w;
           const af = isLR ? (targetCoord - box.y) / box.h : (targetCoord - box.x) / box.w;
@@ -1807,7 +1753,6 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
       if (contact.crossed) score += 3500;
       if (contact.crossed && sharesSideWith(e, exitSide, entrySide, prev)) score += 500000;
 
-      // Parallel proximity check (avoid visually fused lines within 1..6px and tight crowding within 16px)
       for (const s1 of segs) {
         const v1 = Math.abs(s1[0].x - s1[1].x) < 1;
         for (const s2 of segments(prev.route)) {
@@ -1862,7 +1807,6 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
       if (lscore >= bestLabelScore) break;
       let lbox;
 
-      // Prefer horizontal segment slightly when equal
       let dist = ((gx + 1) / 2) * totalLen;
       let onHoriz = true;
       let shortfall = 0;
@@ -1911,12 +1855,10 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
     return { bestGeomX, bestLabelScore, labelBox: bestBox };
   };
 
-  // Precompute static obstacle, text, and border-graze costs once for all grid segments.
   const paddedTexts = textObstacles.map((t) => padRect(t.box, 1.5));
   const paddedSolids = solidIcons.map((o) => ({ id: o.id, pad: padRect(o.box, 2), shrink: shrinkRect(o.box, 2) }));
 
   const hugCost = (p, q, box) => {
-    // Hot path: test the distance first and allocate nothing.
     const horizontal = Math.abs(p.y - q.y) < 0.5;
     if (!horizontal && Math.abs(p.x - q.x) >= 0.5) return 0;
     const gap = horizontal
@@ -1949,7 +1891,6 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
         break;
       }
     }
-    // A run beside an outline or an icon edge within hugging distance reads as drawn on it.
     for (const box of structuralBoxes) cost += hugCost(p, q, box);
     return cost;
   };
@@ -1967,7 +1908,6 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
     }
   }
 
-  // Run Visibility-Grid A* for an edge with exact directed boundary crossing costs.
   const runVisibilityAStar = (e, startPorts, endPorts, myNormLabel, minStub = MIN_STUB, repair = false) => {
     const fromId = e.from;
     const toId = e.to;
@@ -1999,7 +1939,6 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
         tIn: contract ? contract.target.has(id) : containsPoint(box, tc),
       });
     }
-    // Only committed tracks near this row or column can affect a step.
     const occupiedSegments = chosenRoutes.flatMap((prev) =>
       segments(prev.route).map(([a, b]) => ({
         a,
@@ -2083,7 +2022,6 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
       let cost = 0;
       for (const br of bndRules) {
         const { x, y, w, h } = br.box;
-        // A step that stays outside the box or inside it makes no transition.
         if (
           Math.max(p.x, q.x) < x ||
           Math.min(p.x, q.x) > x + w ||
@@ -2105,8 +2043,6 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
 
     const stubSegmentCost = (p, q) => dynamicUndirectedCost(p, q, true) + dirBoundaryCost(p, q);
 
-    // Grid step costs are computed on first use: A* visits a small part of the grid, and each
-    // cost scans every obstacle and committed route. The cached values equal the eager ones.
     const hBase = new Float64Array(Ny * Math.max(1, Nx - 1)).fill(Number.NaN);
     const hRightCost = new Float64Array(hBase.length).fill(Number.NaN);
     const hLeftCost = new Float64Array(hBase.length).fill(Number.NaN);
@@ -2138,8 +2074,6 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
 
     const layerSize = 2 * Nx * Ny;
     const totalGridStates = layerSize * (itinerary?.length ?? 1);
-    // Each state needs at least 13 bytes before the search heap. Avoid an
-    // unbounded dense allocation for repeated visits to the same zones.
     if (totalGridStates > 8_000_000)
       throw new Error(
         'The route search for ' +
@@ -2203,7 +2137,6 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
       }
     }
 
-    // Index valid entry stubs by grid state (ix, iy, dir)
     const goalTransitions = new Map();
     for (const ep of endPorts) {
       const step = firstSafeGridStep(ep);
@@ -2271,8 +2204,6 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
         }
       }
 
-      // For an explicit transit, a visit to the same grid point in a later
-      // zone is a different state. Ordinary paths only need one grid layer.
       const relax = (x, y, direction, cost) => {
         if (!Number.isFinite(cost) || (contract && cost >= 3500000)) return;
         const nextPhase = itinerary
@@ -2318,7 +2249,6 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
     };
   };
 
-  // Route each edge through Visibility-Grid A* + direct 0/1-bend fast path + Top-K label scoring.
   for (const e of orderedEdges) {
     const s = absBox.get(e.from);
     const t = absBox.get(e.to);
@@ -2333,7 +2263,6 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
     const endPorts = buildPortCandidates(e.to, e.from, false, inSideSlot.get(e.id), mInfo, edgePath.at(-1));
     const candidateEvalPool = [];
 
-    // 1. Direct 0-bend and 1-bend aligned candidates across top ports
     for (const sp of startPorts) {
       for (const ep of endPorts) {
         if (
@@ -2410,7 +2339,6 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
       }
     }
 
-    // 2. Primary Multi-Port Visibility-Grid A* search + conditional alternate-side runs
     const scE = centreOf(s);
     const tcE = centreOf(t);
     const mostlyHorizE = Math.abs(tcE.x - scE.x) >= Math.abs(tcE.y - scE.y);
@@ -2547,7 +2475,6 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
 
     if (!candidateEvalPool.length && paths.has(e.id)) throw new RouteConflict(e, paths.get(e.id).path);
     if (!candidateEvalPool.length) {
-      // Emergency fallback using default port center
       const sp = portCoord(s, centreOf(t).x >= centreOf(s).x ? 'right' : 'left', 0.5);
       const ep = portCoord(t, centreOf(t).x >= centreOf(s).x ? 'left' : 'right', 0.5);
       const ev = evaluateCandidateRoute(e, sp, ep, [], styleBase, labelText, myNormLabel);
@@ -2580,7 +2507,6 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
     }
     if (!best) continue;
 
-    // Reserve committed ports on source & target
     const sKey = `${e.from}|${best.exitSide}`;
     if (!usedSidePorts.has(sKey)) usedSidePorts.set(sKey, []);
     usedSidePorts.get(sKey).push({
@@ -2620,8 +2546,6 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
     });
   }
 
-  // Revisit conflicted connectors against all committed routes, without letting a
-  // lower crossing count buy new detours, boundary violations or same-side crossings.
   const conflictCounts = new Map();
   for (let i = 0; i < chosenRoutes.length; i++) {
     const a = chosenRoutes[i];
@@ -2750,12 +2674,10 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
     chosenRoutes.splice(index, 0, r);
   }
 
-  // Spread parallel runs and move runs off outlines before the labels settle on the final lines.
   span('nudgeRoutes', () =>
     nudgeRoutes(chosenRoutes, { absBox, boundaryBoxes, solidIcons, textObstacles, nodeMap, boundaryIds, strict }),
   );
 
-  // Pass 2: Global post-routing label refinement across ALL final routes.
   for (let pass = 0; pass < 3; pass++) {
     let changed = false;
     for (let idx = 0; idx < chosenRoutes.length; idx++) {

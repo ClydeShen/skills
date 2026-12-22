@@ -42,7 +42,6 @@ test('only the chosen layout is rendered, and a refused one gives way to the nex
   const offered = [];
   const inspect = (xml) => {
     offered.push(xml);
-    // The first drawing comes back without its connectors, as a viewer that disagrees would report it.
     return { xml: offered.length === 1 ? xml.replace(/<mxCell[^>]*edge="1"[\s\S]*?<\/mxCell>/g, '') : xml };
   };
   const result = compileSpine(seed(), { inspect });

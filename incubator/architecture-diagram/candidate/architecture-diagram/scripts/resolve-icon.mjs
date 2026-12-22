@@ -1,14 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-// Resolves the service name an agent writes to exactly one bundled icon title, or reports why not.
-// Rule order, stopping at the first rule that yields exactly one title:
-//   exact title -> normalized title -> derived acronym -> curated alias.
-// There is no score-based or prefix-based fallback: a product variant links to its family only
-// through an entry in assets/icon-aliases.json. Callers pick the artwork with findBestEntry.
-
 const CLOUDS = new Set(['aws', 'azure', 'google cloud']);
-// Cloud titles that spell another maker's product or a generic thing. Only a name with the provider's own prefix or a
-// curated alias selects them, so "Grafana" in an Azure scope is not taken for Azure Managed Grafana.
 const PROVIDER_NAME_ONLY = new Set([
   'AWS|Git Repository',
   'Azure|Grafana',
@@ -59,7 +51,6 @@ const words = (s) =>
     .toLowerCase()
     .split(/[^a-z0-9]+/)
     .filter(Boolean);
-// Case, plural, spacing and punctuation insensitive key.
 const key = (s) =>
   words(s)
     .filter((w) => w !== 'and')
@@ -68,7 +59,6 @@ const key = (s) =>
 const lower = (s) => String(s).trim().toLowerCase().replace(/\s+/g, ' ');
 const pairId = (item) => `${item.vendor}|${item.title}`;
 
-// The name an author writes to select this icon.
 export const iconName = (item) => (PROVIDER_NAME_ONLY.has(pairId(item)) ? `${item.vendor} ${item.title}` : item.title);
 
 function add(map, k, item) {
@@ -134,7 +124,6 @@ function trigrams(s) {
 
 const isCloud = (vendor) => CLOUDS.has(String(vendor).toLowerCase());
 
-// Pools are searched in order; the first pool with a match for a rule decides that rule.
 function poolFilters(vendor) {
   const v = vendor?.toLowerCase();
   if (!v) return [() => true];
@@ -164,7 +153,6 @@ function candidatesFor(index, query, filters) {
       mass += idf(t);
       score += (idf(t) * f * (k1 + 1)) / (f + k1 * (1 - b + (b * d.tokens.length) / index.avg));
     }
-    // A candidate must share at least half of the query's distinguishing words, so "Datadog Agent" does not list every agent.
     if (score > 0 && mass >= qMass / 2) bm25.push({ item: d.item, score });
     let shared = 0;
     for (const g of qTri) if (d.tri.has(g)) shared++;
@@ -191,23 +179,12 @@ function candidatesFor(index, query, filters) {
 
 const result = (status, extra) => ({ status, ...extra });
 
-/**
- * @param {object[]} entries usable catalog and vendor-icon entries
- * @param {string} query the service name as written
- * @param {{vendor?: string|null, aliases?: object, needVendor?: boolean}} [options] vendor is the component vendor or the
- *   one inherited from its scopes. With needVendor, a cloud-only match for a name that carries neither a vendor context nor
- *   a provider prefix is ambiguous, so an unbundled product such as Grafana never borrows a cloud service of the same name.
- * @returns {{status: 'resolved', vendor: string, title: string, via: string} |
- *   {status: 'ambiguous', matches: {vendor: string, title: string}[]} |
- *   {status: 'unknown', candidates: {vendor: string, title: string}[]}}
- */
 export function resolveIcon(entries, query, { vendor = null, aliases = defaultAliases(), needVendor = false } = {}) {
   const index = indexOf(entries, aliases);
   const raw = String(query ?? '').trim();
   if (!raw) return result('unknown', { candidates: [] });
   const prefix = inferVendorFromPrefix(raw);
   if (prefix && vendor && prefix.toLowerCase() !== vendor.toLowerCase()) {
-    // "Azure OpenAI" under an AWS scope names another provider's service; never borrow it.
     const own = poolFilters(vendor).slice(0, 1);
     const exactRaw = findIn(index.exact, lower(raw), own[0]);
     if (exactRaw?.length === 1) return result('resolved', { ...exactRaw[0], via: 'exact' });
@@ -227,7 +204,6 @@ export function resolveIcon(entries, query, { vendor = null, aliases = defaultAl
     alias: (f) => aliasKeys.flatMap((k) => findIn(index.aliasMap, k, f) ?? []),
   };
   const all = Object.keys(rules);
-  // The scope vendor is tried with every rule before the third-party vendors are.
   const attempts = prefix ? [...base.map((f) => [f, ['exact']]), [scoped[0], all]] : base.map((f) => [f, all]);
   let ambiguous = null;
   for (const [filter, names] of attempts) {

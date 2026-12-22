@@ -62,4 +62,5 @@ Try your own scenario before reading the examples. In [Issue #7](https://github.
 - [Active package](./candidate/architecture-diagram/SKILL.md): installed instructions and runtime resources.
 - [Evaluation](./evaluation.md) and the [baseline](./evals/baseline/README.md): the quality boundary every change is checked against, and how to check it.
 - [Authoring tools](./tools/README.md): local checks and rendering setup.
+- [Reasons behind the compiler code](../../research/diagrams/architecture-diagram/0012-reasons-behind-the-compiler-code.md): the code has no comments; read this before changing a constant or a search step.
 - [Requirements](../../research/diagrams/architecture-diagram/requirements-and-observed-style-2026-10-28.md) and [layout guidance](../../knowledge/diagrams/architecture-layout.md): design basis.

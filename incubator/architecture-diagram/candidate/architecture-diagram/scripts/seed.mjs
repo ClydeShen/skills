@@ -83,14 +83,12 @@ function derivePaths(flows, expanded) {
         continue;
       }
       for (const hop of hops) {
-        // In a numbered sequence, the next interaction can begin a new branch.
         if (previous?.to !== hop.from) paths.push([]);
         paths.at(-1).push(hop.id);
         previous = hop;
       }
     }
   }
-  // Preserve direction through named intermediaries even on unnumbered paths.
   for (const [id, hops] of expanded)
     if (hops[0].kind === 'main' && hops.length > 1 && !used.has(id)) paths.push(hops.map((hop) => hop.id));
   for (const [hop, step] of numbered) hop.step = step;
@@ -127,7 +125,6 @@ function validateSpine(spine, direction, componentIds, scopeIds, edges) {
   }
 }
 
-// Longest simple directed main path from an actor (else from an entry without incoming main hops).
 function deriveSpine(components, scopeIds, edges) {
   const main = edges.filter((hop) => hop.kind === 'main' && !scopeIds.has(hop.from) && !scopeIds.has(hop.to));
   const out = new Map();

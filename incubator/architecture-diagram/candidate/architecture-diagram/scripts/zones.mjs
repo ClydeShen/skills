@@ -1,5 +1,3 @@
-// null is the exterior of the drawn scopes. A node's direct parent defines all
-// inclusions and exclusions. This is a drawing contract, not a network trace.
 export function zoneModel(spec) {
   const parent = new Map((spec.boundaries ?? []).map((b) => [b.id, b.parent ?? null]));
   const member = new Map(spec.nodes.map((n) => [n.id, n.boundary ?? null]));
@@ -13,7 +11,6 @@ export function zoneModel(spec) {
     return result;
   }
   function directPath(edge) {
-    // An edge to a container terminates at its perimeter, on the caller's side.
     const endpoint = (id, other) => {
       if (member.has(id)) return member.get(id);
       const inside = ancestry(member.has(other) ? member.get(other) : parent.get(other)).includes(id);
@@ -64,9 +61,6 @@ export function samePath(a, b) {
   return a.length === b.length && a.every((id, i) => id === b[i]);
 }
 
-// Intersect an orthogonal segment with open rectangle interiors. Splitting at
-// every wall catches a thin crossing even when neither endpoint is inside.
-// A point touch has zero length and advancing along a wall is ambiguous.
 export function traceZones(p, q, walls) {
   const horizontal = Math.abs(q.x - p.x) >= Math.abs(q.y - p.y);
   const a = horizontal ? p.x : p.y;
@@ -89,7 +83,6 @@ export function traceZones(p, q, walls) {
     hits.push({ id, start, stop });
   }
   cuts.sort((x, y) => x - y);
-  // Of the containing intervals, the shortest is the innermost scope.
   hits.sort((x, y) => x.stop - x.start - (y.stop - y.start));
   const result = [];
   for (let i = 1; i < cuts.length; i++) {
@@ -111,8 +104,6 @@ export function routeZones(route, walls) {
   return result;
 }
 
-// A search state includes progress along a specified non-minimal itinerary.
-// A segment can cross several nested walls during one grid step.
 export function advanceZone(path, index, next) {
   if (!next) return -1;
   for (const id of next) {

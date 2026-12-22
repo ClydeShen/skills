@@ -46,7 +46,6 @@ test('the separation measure flags a run beside an outline and skips the stub at
   assert.equal(lineSeparation(hug(40)).closeWalls, 0);
 });
 
-// A scene of two icons with connectors that leave a and enter b through one vertical channel.
 function scene({ channels, walls = [] }) {
   const absBox = new Map([
     ['a', { x: 0, y: 0, w: 72, h: 72 }],
@@ -115,7 +114,6 @@ test('nudging spreads two and three runs of one channel to the target gap', () =
 });
 
 test('nudging never adds a crossing or changes the outlines a route crosses', () => {
-  // Routes that already cross stay no more tangled, and each keeps the outlines it crosses.
   const zone = { id: 'zone', box: { x: 100, y: -50, w: 130, h: 400 } };
   const tangled = scene({
     walls: [zone],

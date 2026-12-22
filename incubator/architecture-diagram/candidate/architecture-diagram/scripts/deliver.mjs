@@ -7,7 +7,6 @@ import { count, flush, init, span } from './profile.mjs';
 
 const renderer = fileURLToPath(new URL('./render.mjs', import.meta.url));
 
-// Stage every candidate in isolation. Only the bytes actually inspected may be delivered.
 export function deliver(
   spec,
   output,

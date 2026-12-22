@@ -108,7 +108,6 @@ test('non-minimal paths require stated evidence and an adjacent, ordered itinera
   assert.deepEqual(actual, edge.zones);
   assert.deepEqual(checkLayout(xml).errors, []);
   assert.equal(verifyDiagram(spec, xml).ok, true);
-  // Adding an assertion to the file cannot conceal a real excursion.
   const annotated = xml.replace('id="api-data"', 'id="api-data" data-zones="%5B%22west%22%5D"');
   const original = verifyDiagram(seed(), annotated);
   assert.equal(original.ok, false);
@@ -333,7 +332,6 @@ test('saved drawings reject invisible captions and plain component bodies', () =
     verifyDiagram(spec, changeStyle('fillOpacity=0;strokeOpacity=0;')).errors.join(' '),
     /api: hidden plain component/,
   );
-  // A transparent fill with an outline remains a visible fallback.
   assert.equal(verifyDiagram(spec, changeStyle('fillOpacity=0;')).ok, true);
 });
 

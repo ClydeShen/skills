@@ -43,7 +43,6 @@ test('two tracks in a column gap grow a tight gap to hold them and leave a roomy
   const base = lay();
   const wide = lay({ cols: new Map([[1, { tracks: 8, label: 0 }]]) });
   const gap = (l) => colX(l, 1) - colX(l, 0);
-  // The free channel between the icons' extents must hold the tracks, so a tight gap grows by the shortfall.
   assert.ok(gap(wide) - gap(base) >= 8 * TRACK - (gap(base) - 112));
   const rows = lay({ rows: new Map([[1, { tracks: 8, label: 10 }]]) });
   const rowGap = (l) => l.layout.ranks.rows[1] - l.layout.ranks.rows[0];
@@ -61,7 +60,6 @@ test('wall demand widens the padding between a boundary wall and its content', (
   };
   const base = inset(lay());
   const wall = inset(lay({ walls: new Map([['a', { left: 1, right: 2, top: 1 }]]) }));
-  // The 16-unit side padding already hosts one tight track; a wall grows to tracks x TRACK, the title band never counts.
   assert.equal(wall.left - base.left, TRACK - 16);
   assert.ok(wall.right - base.right >= 2 * TRACK - 16);
   assert.equal(wall.top - base.top, TRACK);

@@ -2,11 +2,9 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { COLOR, SPACING, TYPE } from './design-tokens.mjs';
 
-// One display standard for every icon source.
 export const ICON_SIZE = SPACING.iconSize;
 export const WIDE_HEIGHT = SPACING.wideHeight;
 export const WIDE_MAX_WIDTH = SPACING.wideMaxWidth;
-// Captions get a fixed width, so they wrap to at most a few lines and their footprint is predictable.
 export const CAPTION_WIDTH = SPACING.captionWidth;
 const WIDE_RATIO = SPACING.wideRatio;
 const LABEL = `html=1;whiteSpace=wrap;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;fontSize=${TYPE.body.size};fontColor=${TYPE.body.color};`;
@@ -31,7 +29,6 @@ export const FALLBACK = {
 
 export const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 export const dataUri = (svg) => `data:image/svg+xml,${Buffer.from(svg, 'utf8').toString('base64')}`;
-// Official artwork is SVG where the vendor publishes one, PNG otherwise; both embed the same way.
 export const artwork = (entry) => (entry.png ? Buffer.from(entry.png, 'base64') : Buffer.from(entry.svg, 'utf8'));
 export const entryUri = (entry) => (entry.png ? `data:image/png,${entry.png}` : dataUri(entry.svg));
 const isVendorIcon = (entry) => Boolean(entry.svg || entry.png);
@@ -40,7 +37,6 @@ export function loadVendorIcons(url = new URL('../assets/vendor-icons.json', imp
   return JSON.parse(readFileSync(url, 'utf8'));
 }
 
-// Searchable entries for find-icon: vendor icons look like usable catalog entries.
 export function iconEntries(catalog, icons) {
   return [...catalog.entries, ...icons.entries.map((e) => ({ ...e, usable: true }))];
 }
@@ -52,7 +48,6 @@ function withoutKeys(style, keys) {
     .join(';');
 }
 
-// Size and caption placement for a catalog or vendor-icon entry; the artwork itself is never changed.
 export function iconPlacement(entry) {
   const ratio = entry.aspect ?? entry.width / entry.height;
   let width, height, kind;
@@ -82,8 +77,6 @@ export function iconPlacement(entry) {
 }
 
 const styleAttributes = /\bstyle="([^"]*)"/g;
-// A title marker identifies its parent boundary; it is not another deployed resource.
-// A boundary without an identity keeps the same outline and title place as a marked one, without the marker.
 const boundaryStyle = (spacingLeft) =>
   `rounded=0;container=1;collapsible=0;html=1;fillColor=none;strokeColor=${COLOR.borderNetwork};strokeWidth=1;verticalAlign=top;align=left;spacingLeft=${spacingLeft};fontSize=${TYPE.h2.size};fontStyle=1;fontColor=${TYPE.h2.color};`;
 export const PLAIN_BOUNDARY = { kind: 'plain-boundary', style: boundaryStyle(8), marker: null };
@@ -108,7 +101,6 @@ export function boundaryPlacement(entry) {
 
 const vendorIconId = (style) => style.match(/(?:^|;)vendorIcon=([^;]+)/)?.[1];
 
-// Writes each referenced icon's exact artwork into its cell, replacing any earlier copy.
 export function embedVendorIcons(xml, icons) {
   const byId = new Map(icons.entries.map((e) => [e.id, e]));
   let count = 0;
@@ -127,7 +119,6 @@ export function embedVendorIcons(xml, icons) {
   return { xml: output, count };
 }
 
-// Every embedded image must be the catalogued artwork for the icon its cell names.
 export function checkEmbeddedIcons(xml, icons) {
   const byId = new Map(icons.entries.map((e) => [e.id, e]));
   const hashes = new Set(icons.entries.map((e) => e.sha256));
