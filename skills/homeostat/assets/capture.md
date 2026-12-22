@@ -48,7 +48,7 @@ Use this rule in daily work, setup and the maintenance steps. Record a signal wh
 
 ## Tell people
 
-- Say it only in the task that recorded the event, when this rule set the lesson to `recurring` or the event is dated after its prevention's `Effective`. Add one line at the end of that task's report: `<ID> needs the maintenance steps.` Say it once.
+- Say it only in the task that recorded the event, when this rule set the lesson to `recurring` or the event is dated after its prevention's `Effective`. Make it the last line of that task's report, alone and with nothing after it: `<ID> needs the maintenance steps.` Say it once.
 - For a lesson with `Serious: yes`, tell the user at once instead of that line.
 - When an epic ends, list the IDs of open `recurring` lessons in one line for the user. Skip the line when there are none.
 

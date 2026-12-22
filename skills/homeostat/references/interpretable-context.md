@@ -30,6 +30,22 @@ A router is an `AGENTS.md` that only routes. Write it as a decision table with t
 
 The templates are the [harness router](../assets/harness-agents.md) and the [artifacts router](../assets/artifacts-agents.md).
 
+## Names and places
+
+Design the whole project as context for the agent: each name and path lets it choose without opening, each reference keeps it from missing what a change affects, and it reads only what the task needs. The [naming rules](../assets/naming.md) hold the actions. A change takes two routes:
+
+- **Down, to find the place:** entry point, router, folder, file, function. A router covers only the files it lists; everywhere else, the path is the router.
+- **Across, to find everything it affects:** from the changed thing to each caller, test, document and rule that refers to it, also in other modules. No router covers this route; a reference search does, when names are distinct and consistent.
+
+Both routes cross many boundaries, and each crossing has two distances:
+
+- **Linguistic:** does the idea keep its word, or must the agent translate, such as from `order` in the glossary to `purchase` in a folder? A name that hides what the code does is the same gap.
+- **Logistics:** how much more does the agent open and read, and how much of it does the task not need?
+
+Agree on the scope at setup. Suggest the whole project when it is new. In an existing project, suggest the folders that agents maintain on their own, at least `harness/`; widen it when the user wants the rest renamed.
+
+To judge names in use, doctor lists the names in scope and reports each pair that could be confused and each name that does not say what it holds. For references, it takes two or three functions or documents that recent commits changed, searches for each name, and reports references in other modules, references under another word and unrelated matches. It also reports files that commits keep changing together in different modules. These are facts for the user; no limit exists.
+
 ## Weight
 
 No validated single measure of bloat exists ([research](https://github.com/ClydeShen/skills/blob/main/research/harness/agent-driven-delivery/0014-no-validated-bloat-index-exists-so-doctor-should-use-vendor-limits-and-exact-checks.md)). Judge weight with these parts only, and never add them into one score. Measure each file, and each task's path (the entry point, the routers whose rows match, and the files they name), not the project total: a large project stays healthy when each path stays light.

@@ -34,10 +34,11 @@ Check these stages in order for each selected part. Skip a stage only when it ca
 3. **Works:** if the check command is selected or needed, run it under the read-only rules. The [proof method](proof.md) adds temporary errors to files. Use it for a selected check or connection only if the user agrees to that temporary change. Otherwise, give the red-green proof the verdict `not checked: needs approval`. You may reuse evidence only if you confirm that the check, its configuration and its tool versions are unchanged. Say when you reuse evidence.
 4. **Makes sense:** use evidence to judge each question that applies to the selected parts:
    - Does the glossary explain the special terms in INTENT?
-   - Does another project record show a way to reach each INTENT outcome? If not, report a question, not a proved problem.
+   - Does another project record show a way to reach each active intent in INTENT? If not, report a question, not a proved problem.
    - Does INTENT contain only stable meaning?
    - Are rules, checks, terms and records current, consistent and free of repeats?
    - Does each agent-facing file and router keep its [weight](interpretable-context.md#weight)? Report each part as that table says.
+   - If the project has naming rules, do the names and places in their scope meet them? Judge them as [names and places](interpretable-context.md#names-and-places) says.
    - Does each line of the entry point meet **Always-loaded instructions** in the [writing rules template](../assets/writing-rules.md)? Report each line that repeats another file, copies what one look shows, or points without a clear case.
    - Does each rule say when it applies and how it is checked?
    - Is each lesson, rule and check still useful?
