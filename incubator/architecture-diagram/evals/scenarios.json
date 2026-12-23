@@ -1,10 +1,32 @@
 {
   "prompt": "Use the architecture-diagram skill to create diagram.drawio from scenario.md. Write your companion account to agent-report.md.",
   "input_file": "scenario.md",
-  "after": [
-    ["node", "{package}/scripts/render.mjs", "diagram.drawio"],
-    ["node", "{package}/scripts/check-layout.mjs", "diagram.drawio"]
-  ],
+  "nvidia": {
+    "prompt": "Return only the semantic seed from the supplied schema. Follow the skill guidance and trace every source step to its interactions. Each relationship may occur in at most one flow: omit shared prefixes from later steps. Use flows: [] for unnumbered sources unless an ordered main path helps placement. Do not invent facts or force unknown membership.",
+    "seed": "spec.json",
+    "require_clean_validation": true,
+    "image": "diagram.png",
+    "reference": "baseline/{baseline}/diagram.png",
+    "schema": [
+      [
+        "node",
+        "-e",
+        "for(const f of process.argv.slice(1)) console.log(require('node:fs').readFileSync(f,'utf8'))",
+        "{package}/SKILL.md"
+      ],
+      ["node", "{package}/scripts/compile.mjs", "--schema"]
+    ],
+    "validate": [
+      ["node", "{package}/scripts/compile.mjs", "--validate", "spec.json", "--semantic", "--source", "scenario.md"]
+    ],
+    "after": [
+      ["node", "{package}/scripts/deliver.mjs", "spec.json", "diagram.drawio", "--source", "scenario.md"],
+      ["node", "{package}/scripts/check-text.mjs", "diagram.drawio"],
+      ["node", "{package}/scripts/check-steps.mjs", "scenario.md", "diagram.drawio"],
+      ["node", "{package}/scripts/check-layout.mjs", "diagram.drawio"]
+    ]
+  },
+  "after": [["node", "{package}/scripts/check-layout.mjs", "diagram.drawio"]],
   "review": {
     "prompt": "baseline/review-prompt.md",
     "files": {
@@ -34,7 +56,29 @@
     {
       "id": "aws-online-store",
       "source": "scenarios/c.md",
-      "baseline": "c"
+      "baseline": "c",
+      "claims": [
+        {
+          "id": "a",
+          "text": "The diagram shows a storefront service and a checkout service.",
+          "critical": true
+        },
+        {
+          "id": "b",
+          "text": "The diagram shows a payments service and Stripe.",
+          "critical": true
+        },
+        {
+          "id": "c",
+          "text": "The diagram shows AWS Aurora, EventBridge and an SQS queue.",
+          "critical": true
+        },
+        {
+          "id": "d",
+          "text": "The diagram depicts an Azure Cosmos DB service.",
+          "expect": "not_drawn"
+        }
+      ]
     },
     {
       "id": "example-aws-order-platform",

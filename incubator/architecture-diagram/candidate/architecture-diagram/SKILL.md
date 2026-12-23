@@ -9,80 +9,52 @@ metadata:
 
 # Architecture Diagram
 
-Deliver `<diagram>.drawio`, `<diagram>.png` (per page), and `agent-report.md`. Most readers see only the PNG: communicate via alignment, nested boundaries, exact vendor icons, and short labels.
-
-You decide what the diagram says; the scripts decide where it goes. Do your part fully and leave theirs to them.
-
-| You decide (in `spec.json`)                                                                                                                | Scripts decide                                                    |
-| ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| Facts, assumptions and open questions; what to ask the user                                                                                | —                                                                 |
-| Every element, boundary, nesting and relationship, its direction and whether it is main or support                                         | —                                                                 |
-| Each element's identity, from `find-icon.mjs`; a plain box when none fits                                                                  | Icon artwork, size and embedding                                  |
-| Where each node sits: its `cell` `[col, row]`, by the rules in [composition.md](references/composition.md#place-cells); labels and the key | Coordinates, spacing, routing, label positions                    |
-| Fixes to what `--validate` and `check-layout.mjs` report in your spec; the image review and report                                         | Layout and geometry checks; never edit XML geometry to clear them |
+Describe the source as a semantic seed, `spec.json`; scripts place, route, draw and check it. Deliver `spec.json`, `<diagram>.drawio`, `<diagram>.png` (per page) and `agent-report.md`. Most readers see only the PNG.
 
 ## 1. Establish the architecture
 
-1. Extract instances, roles, boundaries, interactions, and conditions before asking; ask which scenario if multiple.
-2. Drop struck-out text; record omitted rules, schemas, sample data, and unrelated alerting in `agent-report.md`.
-3. Separate **facts**, **inferences**, **unspecified details**, and **recommendations**. Never present inferred paths or recommended infra as facts.
-4. User intent beats vendor practice. State conflicts and a recommended fix before drawing (wait only if a central path depends on an open choice). Never invent exposure, subnets, protocols, or security.
+1. Extract actors, components, boundaries and interactions. Trace each interaction to its subject and verb; keep an intermediary only on the interaction whose clause names it. Expand lists of callees into separate relationships for main interactions; when every member of a runtime group shares the same supporting relationship (such as `secrets`, `telemetry`, `monitoring` or `deploy`), wrap them in a shared logical scope (for example, `Backends`) and attach one supporting edge to that scope boundary instead of repeating lines per member. Keep setup and support paths distinct from the interactions they enable.
+2. For each numbered source step, put its number on the first interaction of that step's verb, not the setup path.
+3. Do not invent topology, exposure, subnets, protocols or security. When the source conflicts with itself or vendor practice, state the conflict and recommended fix; wait if a central path depends on a choice.
+4. In `agent-report.md`, separate facts, inferences, unspecified details and recommendations. Drop struck-out text; record omitted rules, schemas, sample data and unrelated alerting there.
 
-## 2. Discover icons and schema
+## 2. Write `spec.json`
 
-Run scripts from the package directory; **never read `.mjs` source or catalog JSON**.
+Run `node scripts/compile.mjs --schema` from the package directory; it defines every field. Set `view.spine` to the main system path in reading order, starting at the first system entry or workload and ending at the core system exit: each two neighbours share one `main` hop, so include every `via` intermediary, and do not include external actors (`role: "actor"`). Do not invent an unstated `use` edge between an actor and a web app or client; keep `via` intermediaries (such as `WAF` or `CloudFront`) on the interaction whose subject performs it (for example, the user loading the web app through them). Components that one caller uses in turn are branches; continue the spine through one of them. Describe one view per page, and [split the view](references/composition.md#split-the-view) only on the limits given there.
 
-1. Batch lookup every service and boundary by its source name, before shortening the display caption. Group known providers with `--vendor <v>`:
-   ```text
-   node scripts/find-icon.mjs --batch "Service1,Service2,..."
-   node scripts/find-icon.mjs --boundary --batch "Boundary1,Boundary2,..."
-   ```
-   Copy `match.vendor` to `vendor` and `match.title` to `iconTitle`. If an identity stays unresolved, use a plain box; a suggestion is not an icon match.
-2. Inspect the schema once: `node scripts/compile.mjs --schema`.
+- **Icons**: name each managed service exactly as the provider does, even when the caption is abbreviated. A platform mark belongs on its boundary, not on the application it runs. Use `icon: null` for a product without a bundled icon; never substitute a related logo.
+- **Containment**: nest real scopes and keep each stated distinction, such as public and private subnets or separately named endpoints. Workloads sit inside their cluster. Actors, third parties and global services stay outside regions and networks; managed messaging and control services stay outside private networks unless the source places them there. If uncertainty forces an unsupported membership, stop or coarsen the view.
+- **Direction**: an arrow starts at the caller and points to the API, service or store it calls, even when the call only reads. Only messages, secrets, config, repositories and registries point to their reader (`resource -> reader`). Draw two one-way edges instead of a double-headed arrow.
+- **Line kinds**: `main` for requests and data; `support` for DNS and other name resolution, secrets, deployment, telemetry and replication.
+- **Paths**: show each named gateway, firewall or VPN as a component in `via` of the interaction that traverses it. A supporting flow that shares hops with application traffic, such as a DNS query, gets its own parallel `support` edges through every one of them. Omit `zones` unless the source states an [exceptional route](references/composition.md#connector-paths); record an unknown physical route in the report.
+- **Repeated and standby**: describe a repeated deployment once. In a standby region use one “Same stack” component (`role: "workload"`, `icon: null`, no vendor) plus separate components for actual differences, each connected to its stated path, and keep the failover and replication paths. Never reduce the standby to a database alone.
+- **Labels**: nouns on components, short verbs on edges, none for obvious forwarding. Do not use `·`, `→`, `->` or `•`. Keep prose in the report.
 
-## 3. Compose via `spec.json` (default)
+Read a reference when its topic is in the source:
 
-Lay out one view on one page (`main` solid, `support` dashed). Split pages only on limits in [composition.md](references/composition.md#split-the-view).
+- [composition.md](references/composition.md): splitting views, uncertain membership, exceptional routes.
+- [relationships.md](references/relationships.md): how to draw network, data, event, identity and resilience relationships.
+- [cloud-conventions.md](references/cloud-conventions.md): [boundaries](references/cloud-conventions.md#boundaries) and the AWS, Azure and Google Cloud hierarchies.
+- [notation.md](references/notation.md): key, notes table, accessibility.
+- [drawio.md](references/drawio.md): [icon lookup](references/drawio.md#exact-icon-lookup), Jenkins attribution, multi-page links.
+- [design-system.md](references/design-system.md): typography, colours and custom colour checks.
 
-References (read when needed):
+## 3. Validate and deliver
 
-- [design-system.md](references/design-system.md): Blur Test, prose-on-canvas ban, WCAG tokens, `--presets`.
-- [composition.md](references/composition.md): [Split the view](references/composition.md#split-the-view), 3×3 grid, nesting, routing.
-- [notation.md](references/notation.md): standby rules, WCAG 2.2 AA & SC 1.4.1, directionality, `Key`, labels.
-- [relationships.md](references/relationships.md): network, DNS, data, events, identity, resilience.
-- [cloud-conventions.md](references/cloud-conventions.md): [Boundaries](references/cloud-conventions.md#boundaries) (corner markers), AWS/Azure/GCP, review.
-- [drawio.md](references/drawio.md): [Exact icon lookup](references/drawio.md#exact-icon-lookup), Jenkins attribution, manual XML fallback.
-
-Core invariants:
-
-- **Blur Test & cells**: place every node in a `cell` so the flows read at a glance ([Place cells](references/composition.md#place-cells)); no prose on canvas.
-- **Nested boundaries**: model every Cloud, Account, Region, VPC, VNet, Subnet, and Cluster as nested `boundaries[]` (`parent` chain). NEVER flatten boundary names into node captions or use `·`, `→`, `->`, `•` inside labels.
-- **Direction & path fidelity**: calls → callee; reads/pulls/polls/syncs from a store (queue, secret, config, repo, registry) → reader (`store -> reader`). No double-headed arrows. Connect supporting flows (e.g., DNS) traversing shared network hops (Firewall, VPN Gateway, Site-to-Site VPN, Transit Gateway) as parallel `support` edges through those hops — never shortcut past them.
-- **Repeated & standby**: draw identical repeated stacks once (`×3: dev, test, prod`; `Standby: same stack`); never draw a lonely single-DB standby box without its active counterpart and boundary context.
-- **Resource & label fidelity**: separate named endpoints/resources; attach rules to resources/notes, not hop boxes. Nouns on nodes; verbs on edges.
-
-Write `spec.json` (cells, never pixel coordinates, XML, or styles). Fix **every `--validate` error AND warning** before compiling:
+Compare every step, endpoint, intermediary and scope in the seed with its source clause. Then resolve every validation error and warning; a suggested icon is a candidate, not proof.
 
 ```text
-node scripts/compile.mjs --validate spec.json
-node scripts/compile.mjs spec.json diagram.drawio
+node scripts/compile.mjs --validate spec.json --semantic --source <source.md>
+node scripts/deliver.mjs spec.json diagram.drawio --source <source.md>
+node scripts/check-text.mjs diagram.drawio
+node scripts/check-layout.mjs diagram.drawio
+node scripts/check-steps.mjs <source.md> diagram.drawio
 ```
 
-`--validate` reports cells that share a cell or break a boundary rectangle; compiling runs the same check first. After compiling, fix crossings and page shape that `check-layout.mjs` reports by moving cells.
+Run `check-steps.mjs` only when the source numbers its steps. Fix facts in the seed, never in the XML, and never drop a relationship, hop or scope to improve the layout. If no placement works, compare the reported relationship with the source, then split the view or report the blocker. Record unavoidable `Check` items in `agent-report.md`.
 
-## Check the file
+On exit 3 the previous good files remain. If a fallback is appropriate, compile XML only to a new filename, give the browser link and say that visual inspection was skipped.
 
-After every edit, run from the package directory:
+## 4. Inspect
 
-1. `node scripts/finalize.mjs <diagram.drawio>`
-2. `node scripts/check-text.mjs <diagram.drawio>`
-3. `node scripts/check-layout.mjs <diagram.drawio>`
-4. `node scripts/check-steps.mjs <source> <diagram.drawio>` (if source numbers steps)
-
-Fix every `Error` via `spec.json` (cells, boundaries)—never by deleting, relabelling, or moving nodes out of boundaries. Record unavoidable `Check` items in `agent-report.md`.
-
-## 5. Inspect and deliver
-
-Run `node scripts/render.mjs <diagram.drawio>` and inspect every PNG at overview and readable scale after every fix (exit 3: deliver `.drawio`, pass on the browser link, note visual check skipped).
-
-Verify flow clarity, path traceability, branch vs broadcast clarity, and pruned labels. Record scope/splits, facts vs assumptions/unconfirmed claims/risks/deviations, and checks + render status in `agent-report.md`.
+Inspect every delivered PNG at overview and readable scale, and compare it with the source, branch by branch: a verified diagram matches the seed, not the source. After an edit to the `.drawio`, run `node scripts/finalize.mjs diagram.drawio`, then `node scripts/compile.mjs --verify spec.json diagram.drawio --source <source.md>`. Deliver and verify each page of a split view with its own seed before merging. Record splits, assumptions, risks, deviations, checks and render status in `agent-report.md`.

@@ -177,7 +177,7 @@ export function createVisionJudgeProvider({
   sleep = pause,
 }) {
   // Every attempt, including a retry, takes its place in the schedule shared by all NVIDIA requests.
-  async function request(messages) {
+  async function request(messages, structured = true) {
     let lastError = 'request failed';
     let wait = 0;
     for (let attempt = 0; attempt <= retries; attempt++) {
@@ -195,7 +195,9 @@ export function createVisionJudgeProvider({
             temperature,
             max_tokens: maxTokens,
             stream: false,
-            response_format: { type: 'json_schema', json_schema: { name: 'verdicts', schema: verdictSchema } },
+            ...(structured && {
+              response_format: { type: 'json_schema', json_schema: { name: 'verdicts', schema: verdictSchema } },
+            }),
             ...extraBody,
           }),
         });
@@ -215,6 +217,23 @@ export function createVisionJudgeProvider({
 
   return {
     id: () => `vision-judge:${model}`,
+    async reviewImage(prompt, source, imagePath) {
+      const image = `data:image/png;base64,${(await readFile(imagePath)).toString('base64')}`;
+      const { content } = await request(
+        [
+          { role: 'system', content: prompt },
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: source },
+              { type: 'image_url', image_url: { url: image, detail: 'high' } },
+            ],
+          },
+        ],
+        false,
+      );
+      return content ?? '';
+    },
     async callApi(_prompt, context) {
       const { image_path: imagePath, claims } = context.vars;
       const image = `data:image/png;base64,${(await readFile(imagePath)).toString('base64')}`;

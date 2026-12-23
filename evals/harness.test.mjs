@@ -99,6 +99,12 @@ test('model mode requires explicit settings and never silently selects a paid pr
     EVAL_REASONING_EFFORT: 'low',
   });
   assert.deepEqual(effort.config.passthrough, { reasoning_effort: 'low' });
+  const noThinking = modelProvider({
+    EVAL_MODEL: 'm',
+    EVAL_API_BASE_URL: 'http://localhost/v1',
+    EVAL_ENABLE_THINKING: 'false',
+  });
+  assert.deepEqual(noThinking.config.passthrough, { chat_template_kwargs: { enable_thinking: false } });
   assert.throws(
     () => modelProvider({ EVAL_MODEL: 'm', EVAL_API_BASE_URL: 'http://localhost/v1', EVAL_REASONING_EFFORT: 'huge' }),
     /EVAL_REASONING_EFFORT/,

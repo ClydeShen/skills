@@ -10,7 +10,7 @@ npm run eval -- --suite incubator/architecture-diagram/evals/suite.mjs
 node incubator/architecture-diagram/tools/validate.mjs incubator/architecture-diagram/evals/fixtures/scenario-01.drawio
 ```
 
-The repository validator checks legacy fixtures using the active package catalog. For new outputs, use the package's finalize, text, layout, step and render scripts in [SKILL.md](../candidate/architecture-diagram/SKILL.md#check-the-file). The suite above is synthetic clarification replay; neither establishes model quality. Behavioral changes use the [baseline comparison](../evals/baseline/README.md); measured status belongs in the [evaluation record](../evaluation.md).
+The repository validator checks legacy fixtures using the active package catalog. For new outputs, use the package's finalize, text, layout, step and render scripts in [SKILL.md](../candidate/architecture-diagram/SKILL.md#3-validate-and-deliver). The suite above is synthetic clarification replay; neither establishes model quality. Behavioral changes use the [baseline comparison](../evals/baseline/README.md); measured status belongs in the [evaluation record](../evaluation.md).
 
 ## Render locally
 

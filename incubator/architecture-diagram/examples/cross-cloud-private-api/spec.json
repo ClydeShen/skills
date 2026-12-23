@@ -1,0 +1,237 @@
+{
+  "version": 2,
+  "view": {
+    "title": "Private access from Azure integration workloads to Amazon API Gateway",
+    "spine": ["func", "azfw", "vpngw", "s2s", "tgw", "vpce", "apigw", "lambda"],
+    "direction": "lr"
+  },
+  "scopes": [
+    {
+      "id": "azure",
+      "label": "Microsoft Azure",
+      "parent": null,
+      "kind": "cloud",
+      "vendor": "Azure",
+      "icon": "Microsoft Azure"
+    },
+    {
+      "id": "spoke",
+      "label": "Spoke VNets ×3: dev, test, prod",
+      "parent": "azure",
+      "kind": "network",
+      "vendor": "Azure",
+      "icon": "Virtual Networks"
+    },
+    {
+      "id": "hub",
+      "label": "Hub VNet",
+      "parent": "azure",
+      "kind": "network",
+      "vendor": "Azure",
+      "icon": "Virtual Networks"
+    },
+    {
+      "id": "dnsvnet",
+      "label": "DNS extension VNet",
+      "parent": "azure",
+      "kind": "network",
+      "vendor": "Azure",
+      "icon": "Virtual Networks"
+    },
+    { "id": "aws", "label": "AWS Cloud", "parent": null, "kind": "cloud", "vendor": "AWS", "icon": "AWS Cloud" },
+    {
+      "id": "netacct",
+      "label": "Network services account",
+      "parent": "aws",
+      "kind": "account",
+      "vendor": "AWS",
+      "icon": "AWS Account"
+    },
+    {
+      "id": "ingress",
+      "label": "Ingress VPC 10.1.0.0/20",
+      "parent": "netacct",
+      "kind": "network",
+      "vendor": "AWS",
+      "icon": "VPC"
+    },
+    {
+      "id": "inspection",
+      "label": "Inspection VPC 10.2.0.0/24",
+      "parent": "netacct",
+      "kind": "network",
+      "vendor": "AWS",
+      "icon": "VPC"
+    },
+    {
+      "id": "egress",
+      "label": "Egress VPC 10.3.0.0/20",
+      "parent": "netacct",
+      "kind": "network",
+      "vendor": "AWS",
+      "icon": "VPC"
+    },
+    {
+      "id": "wlacct",
+      "label": "Workload accounts ×3: dev, test, prod",
+      "parent": "aws",
+      "kind": "account",
+      "vendor": "AWS",
+      "icon": "AWS Account"
+    }
+  ],
+  "components": [
+    { "id": "func", "label": "Function App or Logic App", "inside": "spoke", "role": "workload", "icon": null },
+    {
+      "id": "azin",
+      "label": "Private Resolver inbound endpoint",
+      "inside": "dnsvnet",
+      "role": "service",
+      "vendor": "Azure",
+      "icon": "DNS Private Resolver"
+    },
+    {
+      "id": "azout",
+      "label": "Private Resolver outbound endpoint",
+      "inside": "dnsvnet",
+      "role": "service",
+      "vendor": "Azure",
+      "icon": "DNS Private Resolver"
+    },
+    {
+      "id": "ruleset",
+      "label": "DNS forwarding ruleset",
+      "inside": "azure",
+      "outside": ["spoke", "hub", "dnsvnet"],
+      "role": "control",
+      "vendor": "Azure",
+      "icon": null
+    },
+    {
+      "id": "azfw",
+      "label": "Azure Firewall",
+      "inside": "hub",
+      "role": "service",
+      "vendor": "Azure",
+      "icon": "Firewalls"
+    },
+    {
+      "id": "vpngw",
+      "label": "Azure VPN Gateway",
+      "inside": "hub",
+      "role": "service",
+      "vendor": "Azure",
+      "icon": "Virtual Network Gateways"
+    },
+    {
+      "id": "s2s",
+      "label": "AWS Site-to-Site VPN",
+      "inside": "aws",
+      "outside": ["ingress", "inspection", "egress", "wlacct"],
+      "role": "service",
+      "vendor": "AWS",
+      "icon": "Site-to-Site VPN"
+    },
+    {
+      "id": "tgw",
+      "label": "Transit Gateway",
+      "inside": "aws",
+      "outside": ["ingress", "inspection", "egress", "wlacct"],
+      "role": "service",
+      "vendor": "AWS",
+      "icon": "Transit Gateway"
+    },
+    {
+      "id": "r53in",
+      "label": "Route 53 Resolver inbound endpoint",
+      "inside": "ingress",
+      "role": "service",
+      "vendor": "AWS",
+      "icon": "Route 53 Resolver"
+    },
+    {
+      "id": "phz",
+      "label": "Private hosted zone execute-api",
+      "inside": "aws",
+      "outside": ["ingress", "inspection", "egress", "wlacct"],
+      "role": "data",
+      "vendor": "AWS",
+      "icon": "Hosted Zone"
+    },
+    {
+      "id": "nfw",
+      "label": "AWS Network Firewall",
+      "inside": "inspection",
+      "role": "service",
+      "vendor": "AWS",
+      "icon": "Network Firewall"
+    },
+    {
+      "id": "vpce",
+      "label": "execute-api VPC endpoint",
+      "inside": "egress",
+      "role": "entry",
+      "vendor": "AWS",
+      "icon": "Endpoints"
+    },
+    {
+      "id": "r53out",
+      "label": "Route 53 Resolver outbound endpoint",
+      "inside": "egress",
+      "role": "service",
+      "vendor": "AWS",
+      "icon": "Route 53 Resolver"
+    },
+    {
+      "id": "apigw",
+      "label": "Private REST API",
+      "inside": "wlacct",
+      "role": "entry",
+      "vendor": "AWS",
+      "icon": "API Gateway"
+    },
+    {
+      "id": "lambda",
+      "label": "Lambda function",
+      "inside": "wlacct",
+      "role": "workload",
+      "vendor": "AWS",
+      "icon": "Lambda"
+    }
+  ],
+  "relationships": [
+    { "id": "api", "from": "func", "to": "tgw", "kind": "main", "label": "HTTPS 443", "via": ["azfw", "vpngw", "s2s"] },
+    { "id": "inspect", "from": "tgw", "to": "nfw", "kind": "main", "label": "inspect" },
+    { "id": "inspected", "from": "nfw", "to": "tgw", "kind": "main", "label": "return" },
+    { "id": "toendpoint", "from": "tgw", "to": "vpce", "kind": "main" },
+    { "id": "toapi", "from": "vpce", "to": "apigw", "kind": "main" },
+    { "id": "invoke", "from": "apigw", "to": "lambda", "kind": "main", "label": "invoke" },
+    { "id": "dnsq", "from": "func", "to": "azin", "kind": "support", "label": "DNS query" },
+    { "id": "dnsfwd", "from": "azin", "to": "azout", "kind": "support", "label": "match rule" },
+    { "id": "rules", "from": "ruleset", "to": "azout", "kind": "support", "label": "rules" },
+    {
+      "id": "dnsaws",
+      "from": "azout",
+      "to": "r53in",
+      "kind": "support",
+      "label": "DNS 53",
+      "via": ["azfw", "vpngw", "s2s", "tgw"]
+    },
+    { "id": "resolve", "from": "r53in", "to": "phz", "kind": "support", "label": "resolve" }
+  ],
+  "flows": [
+    { "step": 1, "sequence": ["api", "dnsq", "dnsfwd"] },
+    { "step": 2, "sequence": ["dnsaws"] },
+    { "step": 3, "sequence": ["resolve"] },
+    { "step": 4, "sequence": ["inspect", "inspected"] },
+    { "step": 5, "sequence": ["toendpoint", "toapi", "invoke"] }
+  ],
+  "notesTable": {
+    "title": "Firewall rules per environment (Azure Firewall and AWS Network Firewall)",
+    "headers": ["Source", "Destination", "Port"],
+    "rows": [
+      ["Spoke subnet", "Route 53 inbound endpoint IP", "53"],
+      ["Spoke subnet", "*.execute-api.{region}.amazonaws.com", "443"]
+    ]
+  }
+}

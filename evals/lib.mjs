@@ -225,7 +225,15 @@ export function modelProvider(env, selection = 'auto', generation) {
       temperature,
       max_tokens: tokenLimit(env, 'EVAL_MAX_TOKENS', 2048),
       showThinking: false,
-      ...(effort ? { passthrough: { reasoning_effort: effort } } : {}),
+      ...(effort || env.EVAL_ENABLE_THINKING === 'false'
+        ? {
+            passthrough: {
+              ...(effort ? { reasoning_effort: effort } : {}),
+              // llama.cpp and vLLM templates: a thinking model otherwise spends max_tokens on reasoning and returns no content.
+              ...(env.EVAL_ENABLE_THINKING === 'false' ? { chat_template_kwargs: { enable_thinking: false } } : {}),
+            },
+          }
+        : {}),
     },
   };
 }

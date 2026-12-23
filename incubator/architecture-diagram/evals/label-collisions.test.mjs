@@ -121,7 +121,6 @@ test('routes that leave a shared region, pass through a foreign one, detour or j
 
 test('crossing connectors and swappable ports are reported; a clear outside channel is not', () => {
   const pts = (...p) => `<Array as="points">${p.map(([x, y]) => `<mxPoint x="${x}" y="${y}"/>`).join('')}</Array>`;
-  // The connector to the lower target leaves from the higher port, so the two cross.
   const swapped = page(
     icon('agent', 0, 100, 'Agent'),
     icon('up', 300, 0, 'Upper'),
@@ -135,7 +134,6 @@ test('crossing connectors and swappable ports are reported; a clear outside chan
     ),
   );
 
-  // A long connector through the middle crosses another; around the top it crosses nothing and is not a detour.
   const body = [
     icon('ci', 0, 200, 'CI'),
     icon('db', 700, 400, 'Index'),
@@ -231,7 +229,6 @@ test('a clear one-bend route reports the extra bend of a Z', () => {
 });
 
 test('a detour around a movable connector label is reported; one around a caption or element is not', () => {
-  // A tall label of another connector sits on the straight line between a and b.
   const label = 'one&lt;br&gt;two&lt;br&gt;three&lt;br&gt;four';
   const aroundLabel = page(
     icon('a', 0, 0, 'App'),
@@ -244,7 +241,6 @@ test('a detour around a movable connector label is reported; one around a captio
   assert.deepEqual(simpler(aroundLabel), [
     'Connector z bends 2 times to avoid the connector label other. A bend around text reads as part of the route; move an element or the text so that a straight route is clear.',
   ]);
-  // The same detour around another element's caption is reasonable: the caption belongs to its icon.
   const aroundCaption = page(
     icon('a', 0, 0, 'App'),
     icon('b', 600, 0, 'Store'),
@@ -268,7 +264,6 @@ test('numbered steps that tangle are told to swap ports; numbers out of spatial 
     const { errors, checks } = checkLayout(xml);
     return [...errors, ...checks].filter((w) => /Swap their ports|[Ss]teps? /.test(w));
   };
-  // A reader finds the numbers on the page; 1, 3, 2 from top to bottom is fine when nothing crosses.
   const untangled = fan(
     edge('s3', 'agent', 't2', 'exitX=1;exitY=0.5;entryX=0;entryY=0.5;', '3. Step'),
     edge('s2', 'agent', 't3', 'exitX=1;exitY=0.75;entryX=0;entryY=0.5;', '2. Step', waypoints([236, 254], [236, 436])),
@@ -294,11 +289,14 @@ test('round 3 semantic routing trials report the tangle and avoidable bends visi
       'Connector runTf bends 2 times, but a one-bend route is clear: leave the right of actions and enter the top of tf.',
     ),
   );
-  // Steps reading 1, 3, 2 do not cross there, so they are not reported.
-  assert.ok(!a.some((w) => /Swap their ports|[Ss]teps? /.test(w)));
-  // Write embeddings goes around the Embeddings API icon; that channel is reasonable.
-  assert.ok(!a.some((w) => w.startsWith('Connector index ') && /route is clear|to avoid/.test(w)));
-  // Steps 2 and 3 cross; swapping their ports untangles them.
+  assert.ok(
+    !a.some((w) => /Swap their ports|[Ss]teps? /.test(w)),
+    'steps out of order without a crossing are accepted',
+  );
+  assert.ok(
+    !a.some((w) => w.startsWith('Connector index ') && /route is clear|to avoid/.test(w)),
+    'a channel around an icon is accepted',
+  );
   assert.ok(
     trial('round3-b').includes('Connectors answer and store share a side of one element and cross. Swap their ports.'),
   );
@@ -380,7 +378,6 @@ test('a run shared by connectors of different meaning is an error; identical con
   assert.ok(!a.errors.some((m) => /segment/.test(m)));
 });
 
-// A native draw.io key table: a "Key" title, then one row per entry with an empty sample cell and its meaning.
 const keyTable = (...rows) =>
   `<mxCell id="key" value="Key" style="shape=table;childLayout=tableLayout;container=1;startSize=24;collapsible=0;fontSize=12;" vertex="1" parent="1"><mxGeometry x="0" y="500" width="300" height="${24 + 24 * rows.length}" as="geometry"/></mxCell>${rows
     .map(
@@ -417,9 +414,7 @@ test('mixed connector styles need a key for every style; dotted lines and a seco
   );
   assert.deepEqual(keyErrors(two('', 'dashed=1;', ['Solid: call', 'Dashed: secrets'])), []);
   assert.deepEqual(keyErrors(two('', '')), []);
-  // One kind of line, even dashed, needs no key.
-  assert.deepEqual(keyErrors(two('dashed=1;', 'dashed=1;')), []);
-  // Key text outside a table does not count.
+  assert.deepEqual(keyErrors(two('dashed=1;', 'dashed=1;')), [], 'one kind of line needs no key');
   const loose = page(
     icon('a', 0, 0, 'App'),
     icon('b', 400, 0, 'Store'),
@@ -448,7 +443,6 @@ test('ends other than one filled arrowhead, and dashed, coloured or uneven custo
   assert.equal(houses('dashed=1;', '').length, 1);
   assert.equal(houses('strokeColor=#0078D4;', 'strokeColor=#E7157B;').length, 1);
   assert.equal(houses('strokeWidth=1;', 'strokeWidth=3;').length, 1);
-  // A vendor group style is the vendor's notation.
   const aws =
     '<mxCell id="region" value="Region" style="shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_region;dashed=1;container=1;" vertex="1" parent="1"><mxGeometry x="0" y="200" width="300" height="200" as="geometry"/></mxCell>';
   assert.deepEqual(

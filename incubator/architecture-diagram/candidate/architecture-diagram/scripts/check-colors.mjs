@@ -1,7 +1,6 @@
 import { existsSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-// WCAG relative luminance for opaque sRGB pairs; no diagram semantics or screenshot inference.
 export function contrastRatio(foreground, background) {
   const luminance = (color) => {
     if (!/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(color)) throw new Error('Use opaque #RGB or #RRGGBB colours.');

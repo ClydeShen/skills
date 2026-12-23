@@ -1,73 +1,108 @@
 # Architecture Diagram handoff
 
-Updated: 2026-11-11 (UTC). This is the consolidated continuation guide, not a parallel task tracker. Read root [AGENTS.md](../../AGENTS.md), inspect the working tree and fetch the relevant branches before changing anything.
+Updated 2026-12-24. Reply in Chinese and write repository content in English.
 
-## Current state
+## Goal (owner)
 
-The fourth revision, a README-only change, is published at [`skills/architecture-diagram/`](../../skills/architecture-diagram/README.md) (source `534e2496b49705f7a5f1f1a1a231624dac4ffea4`, digest `97f51d5933865246d4e8787221059517f804a65244b7506a26f4c2dc4c7e9f4d`) once the owner has approved that source and digest and the release pull request has merged. The first revision (source `fd453ea34a46b250c0e70a53969f7f95eac1b2fe`) passed all three audit partners; later revisions have no audit result of their own. All carry 75 bundled icons. Install with `npx --yes skills@1.7.4 add ClydeShen/skills --skill architecture-diagram`. Its regression, checks and open items are in the [release record](./evaluation.md#release-record). Two things remain open:
+**The published skill draws very good diagrams with a clear structure. Bring the new version to that result or better, at the low cost of the new version. Fix this first, then release.** The skill itself must know what a good architecture diagram is, so that the owner does not have to judge every image.
 
-1. **Re-reading the skills.sh audit.** All three partners (Gen Agent Trust Hub, Socket, Snyk) passed the first revision on 2026-11-11 and have not re-audited the later ones; the [release record](./evaluation.md#skillssh-audit) has the details. Read the skill page again after each new revision. The audit carries a timestamp, not a revision or digest, so say that the binding to a snapshot is inferred. Gen Agent Trust Hub notes that rendering runs Chromium with `--no-sandbox`; consider keeping the sandbox where the host allows it.
-2. **Retained-artwork grants and output attribution.** The owner approved MIT only for original content and the exclusion of 19 unclear-rights entries. A supplier MIT or CC0 label is not proof of all copyright and trademark permissions. Exact grants for the Azure and Google Cloud provider marks and the Jenkins output attribution are open in the [rights research](../../research/diagrams/architecture-diagram/0003-bundled-icon-rights-need-explicit-notices.md).
+## Where things stand
 
-## Next revision
+- The generalized changes from `cand-final` are now in the candidate package (`candidate/architecture-diagram/scripts/`), with unit tests in `evals/platform-icons.test.mjs` and `evals/icon-resolution.test.mjs`:
+  1. Icon rule (`withPlatformIcons`, `redrawnWithPlatformIcons`, `verifyDiagram`): the arrangement is chosen with boxes, then redrawn with platform icons. A node keeps its box (`keptBoxes`) when keeping the icon would add a crossing, bend, error, or a parallel run closer than 10 px (`SEPARATION.minimum`) between unrelated edges.
+  2. `WALL_RAIL` group side ports in `ortho-layout.mjs`: a group side offers ports beside the other endpoint at `WALL_RAIL`.
+  3. `levelSide` even slots in `ortho-layout.mjs`: several lines between two level boxes take even slots when redrawn.
+  4. Inspect fallback in `place.mjs`: `confirm(best.xml, best)` passes the candidate so `compile.mjs` (`confirmRedrawn`) redraws it with platform icons.
+- Sealed test (`held-3`, `held-4`) completed: `composedSetting` failed `cameOutClean` on both (`held-3`: 5 crossings / 33 bends / 1 error / `dropped: 1`; `held-4`: `turnedAway: 1`) and fell back to standard search.
+- Owner decisions of 2026-12-23/24:
+  - Accepted the generalized changes only: icon rule (`withPlatformIcons`, `redrawnWithPlatformIcons`, `keptBoxes` reversion on added crossings/bends/10px proximity/errors), `WALL_RAIL` group side ports, `levelSide` even slots, and `confirm(best.xml, best)` inspect fallback.
+  - Dropped `compose.mjs`, `roles.mjs`, `port-plan.mjs`, and `composedSetting` + `fansFirst` (only helped `azure-knowledge`, did not generalize across 3+ scenarios).
+  - Accepted the final `cand-final` output (`aws-orders` 0/13/2 vs 0/15/3, 20 of 22 seeds identical to `comp0`) as the new baseline for algorithmic diagram generation.
+  - Before Stage E release replaces the initially published version's examples (`examples/`, referenced by `skills/architecture-diagram/README.md`), archive/save a copy of the initially published version's diagrams (`.drawio` and `.png`) as a permanent reference for future algorithm/skill optimization.
+- All candidate scratch/ablation code of the earlier experiments remains in the ignored `evals/.local/speed/` (this machine only).
+- Findings from the earlier experiments:
+  - Weighted costs in the search failed (`comp1`): over 22 seeds, bends rose from 204 to 305 and small drawings got worse.
+  - Adopting fans one by one after the old router failed, because old lines hold the space. Fans first worked on `azure-knowledge`, but composed placement across all diagrams raised crossings from 8 to 16 and bends from 224 to 290 over 23 seeds and failed `cameOutClean` on `held-1`, `held-2`, `held-3`, and `held-4`.
+  - Bend totals are a warning sign, not the goal. By `bends.py`, the tidy Azure image has 25 bends and the published one 19. A bend is a flaw only when a clear simpler route exists.
+- Known and left alone:
+  - The router measures a wrapped group title as one line: `renderedTextSize` replaces `<br>` before it decodes `&lt;br&gt;`. The fix changes 16 seeds, some for the worse. Its own task.
+  - The hub firewall to the file server still loops with 3 bends. Routing lines one by one with fixed placement has this limit. A real fix computes placement and routing together, its own project. `compare5/line-ends.md` holds the audit.
+- The published composition rules are in [composition.md](../../skills/architecture-diagram/references/composition.md).
 
-A new revision starts at `internal`, is compared with the [baseline](./evals/baseline/README.md), and needs its own snapshot and the owner's approval of it.
+## Principles (owner)
 
-- **Consumer icon libraries** (branch `codex/architecture-icon-libraries`, based on an older `main`; [PR #45](https://github.com/ClydeShen/skills/pull/45) was closed unmerged on 2026-11-11 and the branch is kept). The feature reads local draw.io image libraries named by `ARCHITECTURE_ICON_LIBRARIES` (host path delimiter for several files) and by the lookup-only `--library <file>`. Supported single-image SVG and PNG entries, including compressed library XML, join exact title or ID lookup, placement, finalization and SHA-256 render checks; the same setting must apply to lookup, finalization and rendering. The pinned `jgraph/drawio-libs` Integration library at commit `ddeb033ab84b5b5408ab9e90858906638b5d72cc` (`libs/integration/apps-and-system-logos.xml`) gave 147 supported entries out of 154, and Ansible, Terraform symbol and Terraform wordmark passed lookup, embedding and PNG and SVG rendering. Re-apply it on current `main` rather than rebuilding it, then:
-  - run `npm run eval:trigger -- --skill architecture-diagram --agent claude --repeat 3 --baseline <ref>` and `npm run eval:scenario -- --skill architecture-diagram --agent claude --repeat 2`; a score from any other runner is not evidence;
-  - add targeted coverage for the configured-library path (Ansible and Terraform), the missing-image fallback, ambiguous symbol or wordmark selection and a final deliverable with embedded images, with the library source and hash as a declared test dependency, and test an actual Lucidchart import where one is available;
-  - record scores, the baseline comparison and limits in the pull request and the evaluation record.
+- **Division of work.** The agent turns the document into the seed: components, zones, membership, relationships, direction, type, icon and label. It writes no positions. The algorithm places and routes.
+- **One seed, two uses.** It generates the diagram and independently verifies it: `seed -> generator <-> verification -> diagram`.
+- **Zones have meaning.** A line that enters or leaves a zone states that data does so. Never route out of a zone only to avoid a crossing.
+- **Routing feeds back into the whole layout**, not only into small swaps.
+- **The diagram grows from the algorithm.** No positions by hand and no rule for one drawing. A rule must hold in at least three different scenarios, and also when the input order, ids or number of services change.
+- The professional reference is the C4 model ([note 0008](../../research/diagrams/architecture-diagram/0008-c4-model-views-and-seed-structure.md)). [Diagram ADR 0001](../../research/diagrams/adr/0001-derive-diagrams-and-checks-from-one-semantic-seed.md) holds the seed design.
 
-## Start here
+## How a person reads a diagram (owner)
 
-- Authoring source: [candidate/architecture-diagram](./candidate/architecture-diagram/SKILL.md). The published package is its verified snapshot in `skills/`; edit the source, never the snapshot. The [initiative README](./README.md) owns installation and lifecycle status.
-- Quality boundary: the [baseline](./evals/baseline/README.md). No change may lower the output quality below it. [Evaluation](./evaluation.md) says how to check this, and [evals/README.md](./evals/README.md) maps the folder.
-- Research behind the rules: [connector encoding conventions](../../research/diagrams/architecture-diagram/connector-encoding-conventions-2026-11-04.md), [vendor diagram conventions](../../research/diagrams/architecture-diagram/vendor-diagram-conventions-2026-10-28.md) and [vendor icon sources](../../research/diagrams/architecture-diagram/vendor-icon-sources-2026-11-02.md). The shared layout principles are in [architecture layout](../../knowledge/diagrams/architecture-layout.md).
+These concepts explain priorities. The owner's numbers in the discussion were intuition: never turn them into weights or scores.
 
-## Owner direction
+- **Structure comes first.** The eye takes in the blurred whole before any line: aligned area edges, neighbouring areas of similar size, components in rows or columns. Good lines rarely rescue a poor structure.
+- **Then the eye follows a line from one end.** A bend slows it, a crossing slows it more, and one long loop can lose the reader at once. Attention recovers at each component.
+- **Small flaws add up:** jogs, lines too close together, short lines.
+- **Dashed lines are harder to follow** and need more length and few bends. Short dashed lines are the worst, then short labelled lines.
+- **A label is the road sign: keep it on its line,** with visible line on both sides, away from bends, crossings and arrowheads.
+- Page shape does not matter.
 
-- Improve the skill, not one diagram. A good result must come from a fresh session that has only the package and a scenario, not from an agent repairing output with the context of the authoring conversation.
-- No change may lower the output quality below the baseline (owner, 2026-11-05).
-- The owner added [baseline visual standards](./evals/baseline/README.md#owner-approved-baseline-standards) on 2026-11-06: correct cloud corner markers for AWS/Azure/GCP, Level A colour-independent meaning and AA-derived contrast guidance. Earlier scored images remain historical measurements; the new rubric does not retroactively change their scores.
-- Layout must express meaning, not mathematical tidiness. The main flow runs through the middle; build, ingestion, management and telemetry use their own lanes; boundaries nest as the platform nests them. Treat a source's numbered steps as an unordered list while laying out; once the layout is settled, number them by the execution order the drawn architecture implies. Readers find the sequence by its numbers, so 1, 3, 2 in space is fine, while tangled lines are not. A line that leaves and re-enters a boundary reads as data leaving it. Never delete, merge or move an element out of its boundary to clear a check.
-- Placement follows the user's instructions and intent first, then the vendor's standard practice and platform constraints where the source is silent, named as inference. An obvious conflict between the two is reported before drawing, with a recommendation.
-- Prefer notation readers already know. Do not use self-invented rules of unclear meaning; where a package convention is used, the key states its meaning. Use one filled arrowhead, solid and dashed lines only (no dotted), one line weight, no hue without a second cue, and no notation-specific ends unless the key declares the notation. A view with two or more kinds of line has a key, drawn as a native draw.io table titled "Key" with a sample line and its meaning per row; a view with one kind needs none. Boundaries follow the same standard: vendor boundary styles as the vendor defines them, every other boundary a thin solid neutral outline named by its title.
-- Two kinds of line carry a view: solid for the main flow, dashed for supporting flows such as deployment, management, telemetry, secrets and DNS. A third kind of line or end is a last resort: first split the view; if a kind is still added, the key explains it, and split views share one notation across their pages.
-- An arrowhead points where the request or data moves. A call points to the service it calls. A read, pull, poll or sync of a queue, secret store, configuration, repository or registry points from the store to its reader; an arrow into one says the sender writes there. An arrow that reads as the reverse of the real flow is a correctness error.
-- Draw one view by default. Split only when a laid-out page still breaks a hard limit (a third kind of line, wider than 1400 units, more than three nested outlines, two crossing main directions), into as few pages as fix it. Split views are pages of one file with the same names, symbols and line meanings, and overview boxes link to their detail pages.
-- Draw an identical repeated structure, such as environments or a warm-standby region with the same stack, once with its count and names; draw copies only where they differ. A page wider than 1400 units is a layout-check error.
-- Icons must be real upstream artwork that travels with the package, shown at one standard size. Never draw or recolor an icon; use the plain-box fallback when none exists.
-- Output must import into Lucidchart as well as open in draw.io.
-- Icons: offer as many useful icons as practical for drawing, and do not hold the skill for exhaustive bundled-logo clearance. Prefer native drawing-tool libraries and consumer-selected external libraries over redistributing every icon. Preserve correct identity and upstream artwork. A library's availability is not blanket permission, but ordinary diagram output and software-asset redistribution are different questions.
-- Talk to the owner in Chinese; write repository content in English.
+The area around `Chat front end` in the published Azure example shows what comfortable lines are: the caller stands at the middle of its targets, all its lines leave one side in the order of the targets, turns nest, and labels stand near one x.
 
-## What the package does now
+The owner confirmed on 2026-12-23 that `evals/.local/speed/ab/tidy/azure-knowledge.png` is the fix they remember, and it is the target for line ends in the Azure drawing: each fan leaves one side in target order, turns nest, and lines enter the facing side. The code is `planLanes` and `combRoutes` in `evals/.local/speed/tidy/scripts/lanes.mjs` (uncommitted). Reuse its joint row order, half rows and grouped routing, but not its template, which fits one page shape and not AWS.
 
-- `find-icon.mjs` looks up the draw.io catalog (AWS, Azure, Google Cloud, Kubernetes) and the pinned vendor catalog, with provenance and SHA-256. The first conservative rights exclusion removed 19 vendor entries; lookup supplies a plain-box fallback, not a borrowed mark. This does not clear all retained artwork: see [rights research](../../research/diagrams/architecture-diagram/0003-bundled-icon-rights-need-explicit-notices.md) and [package notices](./candidate/architecture-diagram/THIRD-PARTY-NOTICES.md). Boundary lookup supplies AWS's native corner style or a provider marker; retained Azure/GCP mark grants still need exact-artwork confirmation before release.
-- `finalize.mjs` embeds vendor artwork and rewrites the file in draw.io's own layout, one element per line. Lucidchart rejects any other layout of the same XML. `check-layout.mjs` errors and `render.mjs` refuses until the file is finalized.
-- `check-layout.mjs` estimates caption, boundary-title and connector-label boxes and connector routes. It reports text collisions, labels away from their line or on a bend, connectors through captions, connectors that leave and re-enter or pass through a boundary, detours, jogs, crossings, ports to swap, bends that a clear straight or one-bend route would avoid, members named like the boundary they sit in, and more than three nested outlines. A segment shared by connectors of different meaning is an error. Errors also cover mixed connector styles without a key entry for each, dotted lines, more than one weight, ends other than one filled arrowhead that the key does not name, a page wider than 1400 units, key entries that differ between pages, page links to missing pages, and custom boundaries with dashed, multi-colour or multi-weight outlines. It reports dashed lines too short to show their dashes and an element whose symbol changes between pages.
-- `check-steps.mjs` compares a source's numbered steps (top-level `1.` items or inline `(1)`) with the step numbers on connector label lines. `render.mjs` writes one PNG per page.
-- `check-colors.mjs` measures an opaque sRGB foreground/background pair against AA text/graphics guidance. Level A colour-independent meaning still needs visual review; the calculator does not certify a diagram. Native vendor artwork remains unchanged.
-- `tools/build-vendor-icons.mjs` regenerates the vendor icons, and `--check-latest` reports newer upstream versions.
+## Next steps
 
-## Decisions
+1. **Archive initial examples.** Before overwriting `examples/` (the initially published version's diagrams referenced by `skills/architecture-diagram/README.md`), save a copy of its `.drawio` and `.png` files as a permanent reference for future algorithm and skill optimization.
+2. **Release (Stage E).** Follow the [release sequence](../../docs/REPOSITORY-STRUCTURE.md#release-sequence): measure again with `--case example-aws-order-platform` and `--case example-azure-knowledge-platform` (the default run leaves them out), update the package README and `examples/` ("four files", `spec.json` is new), and get owner approval of the exact source commit and digest.
 
-Not adopted, by first-principles review on 2026-11-06: markdownlint, because Prettier formats Markdown and the repository link check already catches the link and anchor failures that occurred; Lychee, because the link check covers local links more strictly, and remote links in frozen research are expected to rot and would make a gate depend on third-party hosts.
+## Working mode (owner)
 
-## Known issues
+- All execution goes to a subagent team: the main session only assigns and checks. Subagents run the drawings and edit the content. Use Sonnet, or Haiku for small tasks, with separate write scopes.
+- Subagents never run `npm run fix`, `git checkout` or `git restore`, and never delete a `.local` directory.
+- Messages reach executors only between turns, so a correction sent during a subagent's run waits for its turn to end.
+- Run all 22 seeds before tuning on one image.
+- The context-usage warning shown to subagents is the main session's number, not theirs.
+- A drawing subagent returns the image paths, the counts and a short finding. The main session opens only the few images that a decision needs, and sends the owner side-by-side images with `SendUserFile`.
+- Work in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `da8f2d8`. Nothing is uncommitted after that commit.
 
-Evaluation setup checked on 2026-11-06: the shared runner supports prompt-response caching while independent/tool runs stay fresh. A 1-scenario Codex generation plus 1 NVIDIA assessment smoke was authorized. Codex 0.163.0 failed before generation with a read-only-filesystem app-server initialization error, including after setting supported temporary state/log directories. No diagram or new quality score exists; no NVIDIA call was made. Keep both attempts recorded as infrastructure failures, not zero quality scores. Full scenario/trigger comparisons and shared scenario orchestration remain pending. The latest network failure and the owner's decision to continue in Claude are recorded above. Do not loosen the sandbox or reuse authoring-context output as a clean run.
+## Evidence
 
-Fix one when evaluation shows it often, or when it misleads readers.
+Measured on 2026-12-23 with Claude as agent and reviewer, two runs each. Logs are in `evals/.local/release-0b7cfc57/`, images in the named folders under `evals/.local/`.
 
-- The key has no row for what an arrowhead means.
-- A dashed boundary, such as an AWS Region, reads like a dashed connector, and the key lists no boundary style.
-- The key word "supporting flow" names several unlike dashed relationships.
-- A repeated standby region drawn as a single database reader does not show "same stack".
-- Names drift between pages of one file.
-- A collinear but non-overlapping pair of lines reads as one bus.
-- An overview that links to one of several detail pages does not show which boxes have detail pages.
-- Fresh sessions in the Codex sandbox cannot render: `render.mjs` stops with `listen EPERM`, so they never see their image.
-- Not verified: repeatability across many runs, Codex, offline Desktop use on another machine, and redistribution terms for icons whose licence requires attribution (Jenkins, CC-BY-SA-3.0) or limits use (Microsoft Fabric).
+| Scenario                 | Candidate | Reference                | Images                                 |
+| ------------------------ | --------- | ------------------------ | -------------------------------------- |
+| AWS support assistant    | 8, 8      | baseline 7               | `scenario-architecture-diagram-F3bpDb` |
+| Azure document Q&A       | 7.5, 8    | baseline 7.5             | same                                   |
+| Cross-cloud private API  | 6, 7      | baseline 7               | same                                   |
+| **AWS online store**     | **6, 6**  | baseline 6.75, line 6.25 | same                                   |
+| **AWS order platform**   | **6, 6**  | published version 7, 7   | `scenario-architecture-diagram-3p3U7n` |
+| Azure knowledge platform | 7, 7      | published version 7, 7   | `scenario-architecture-diagram-Z84Asd` |
 
-Update this handoff by consolidation when the continuation state changes.
+- The baseline scores predate the present review prompt (`a26ae86`), so they are a guide only. The published version on the two platforms used the present prompt (`published-large/`).
+- Cost of one run: candidate 0.57 to 0.76 USD and 154 to 217 s; published 3.13 to 3.85 USD and 817 to 1027 s.
+- Trigger: 17 of 18 with one provider failure, then 3 of 3 for that case.
+- The package is sound: 555 tests pass, and `ded12b5` changed only the two large drawings of 22.
+
+## Release
+
+Follow the [release sequence](../../docs/REPOSITORY-STRUCTURE.md#release-sequence) after archiving the initially published examples: measure again with `--case example-aws-order-platform` and `--case example-azure-knowledge-platform` in addition, because the default run leaves them out. Then update the package README and `examples/` from these runs: the images, the quoted reports, the claims about each image and "four files" (`spec.json` is new). The owner approves the exact source commit and digest.
+
+## Decisions to keep (owner)
+
+- [The approved visual standards](./evals/baseline/README.md#owner-approved-baseline-standards), one view by default, editable draw.io and Lucidchart-compatible output, zero runtime dependencies, plain boxes instead of borrowed icons except as the icon rule below allows.
+- **Icon rule**, approved by the owner on 2026-12-23 and implemented in the candidate package (`withPlatformIcons`, `redrawnWithPlatformIcons`, `verifyDiagram`): actors take the `Users` icon when the diagram has one cloud (`AWS` or `Azure`); workloads in `Lambda`, `Function Apps` or `App Services` take the icon of that platform; workloads in `Kubernetes` stay boxes; any icon that would add crossings, bends, errors, or <10 px parallel proximity reverts to a box (`keptBoxes`).
+- Input is technical documents plus user decisions; code and IaC reverse engineering, software modules and general flowcharts stay out of scope.
+- `view.spine` and `view.direction` stay. Two line kinds, `main` and `support`.
+- Area tints follow what a group holds (`references/design-system.md`).
+- Seed changes are structural, not a growing vocabulary. The remaining adjustments of note 0008 follow the release.
+- Code has no comments; reasons go into names, tests or [note 0012](../../research/diagrams/architecture-diagram/0012-reasons-behind-the-compiler-code.md).
+
+## Tools
+
+- Use Node.js 24: in Git Bash `export PATH="/c/Users/Kuraido/AppData/Local/nvm/v24.23.0:$PATH"`.
+- In `evals/.local/speed/`: `bash sync.sh <name>` copies the package, and `V=1 node ab.mjs <copyA> <copyB> [seed,...]` compares two copies on the 22 seeds in about two minutes. It writes `.drawio` files to `ab/<copy>/`. The seeds of the two platforms are in `style-cmp/`.
+- The gates of `npm run check` (`check:repo`, `check:static`, `test`, `eval`) can run at the same time.
+- Results are in [evaluation.md](./evaluation.md). Earlier experiments are in the history of this file.

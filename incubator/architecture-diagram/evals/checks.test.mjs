@@ -187,8 +187,9 @@ test('boundary routes preserve nested membership and cross only necessary domain
     ),
     [],
   );
-  for (const [source, target, points] of [
+  for (const [name, source, target, points] of [
     [
+      'escape and re-entry in the same scope',
       'a',
       'b',
       [
@@ -197,8 +198,9 @@ test('boundary routes preserve nested membership and cross only necessary domain
         [10, 85],
         [80, 85],
       ],
-    ], // Same-domain escape and re-entry.
+    ],
     [
+      'escape from a shared outer scope',
       'a',
       'c',
       [
@@ -208,8 +210,9 @@ test('boundary routes preserve nested membership and cross only necessary domain
         [205, 160],
         [205, 50],
       ],
-    ], // Shared outer domain escape.
+    ],
     [
+      'transit through an unrelated scope',
       'd',
       'e',
       [
@@ -218,8 +221,9 @@ test('boundary routes preserve nested membership and cross only necessary domain
         [250, 165],
         [400, 165],
       ],
-    ], // Unrelated-domain transit.
+    ],
     [
+      're-entry of the source scope',
       'a',
       'd',
       [
@@ -231,8 +235,9 @@ test('boundary routes preserve nested membership and cross only necessary domain
         [400, 160],
         [400, 45],
       ],
-    ], // Re-enter source domain.
+    ],
     [
+      'a route along a boundary',
       'd',
       'e',
       [
@@ -241,9 +246,9 @@ test('boundary routes preserve nested membership and cross only necessary domain
         [300, 165],
         [400, 165],
       ],
-    ], // Following a boundary is ambiguous.
+    ],
   ])
-    assert.ok(validateBoundaryRoutes(nodes, route(source, target, points)).length, JSON.stringify(points));
+    assert.ok(validateBoundaryRoutes(nodes, route(source, target, points)).length, name);
   assert.ok(
     validateBoundaryRoutes(
       nodes,
@@ -321,7 +326,7 @@ test('local comments have explicit subjects; legend cells stay editable and tria
     edge = altered.metrics.find((m) => m.id === 'request');
   const note = altered.metrics.find((m) => m.id === 'token');
   note.bounds = { x: 700, y: edge.points[0].y - 10, w: 100, h: 30 };
-  note.text = null; // Even blank sticker padding must not hide a call.
+  note.text = null;
   assert.ok(validateRender(altered).some((e) => e.includes('line crosses annotation token')));
   const covered = structuredClone(report);
   covered.metrics.find((m) => m.id === 'token').bounds = covered.metrics.find((m) => m.id === 'cognito').body;
@@ -436,7 +441,6 @@ test('layout errors catch a broken parent edge, small text and double-headed arr
   const port = page(
     box('a', 0, 0, 72, 72) + box('b', 200, 0, 72, 72) + line('e', 'a', 'b', 'startArrow=oval;endArrow=block;'),
   );
-  // A dot at a line's end is no common notation: it needs a key entry, and then it is no error.
   assert.match(checkLayout(port).errors.join(' '), /other than one filled arrowhead/);
   const keyed = page(
     box('a', 0, 0, 72, 72) +

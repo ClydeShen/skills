@@ -3,7 +3,9 @@ import { COLOR, SPACING, STYLE_PRESETS, TYPE } from './design-tokens.mjs';
 import { centreOf, containsPoint, inside, overlaps, textSize } from './diagram.mjs';
 import { findBestEntry } from './find-icon.mjs';
 import { boundaryPlacement, CAPTION_WIDTH, FALLBACK, iconPlacement, PLAIN_BOUNDARY } from './icons.mjs';
-import { crosses, edgeLabelBox, edgeRoute, minimumDashLength, segments, sideOf } from './routes.mjs';
+import { span } from './profile.mjs';
+import { crosses, edgeLabelBox, edgeRoute, LABEL_ROOM, minimumDashLength, segments, sideOf } from './routes.mjs';
+import { advanceZone, RouteConflict, routeZones, samePath, traceZones, zoneModel } from './zones.mjs';
 
 export function makeGrid(gridSize) {
   const g = Number(gridSize) || SPACING.grid;
@@ -127,7 +129,6 @@ function splitOverlongToken(token, fontSize, maxW) {
     }
   }
   if (cur) lines.push(cur);
-  // If any piece without delimiters still exceeds maxW, split by character.
   const out = [];
   for (const piece of lines) {
     if (tokenW(piece) <= maxW) {
@@ -190,9 +191,9 @@ function measureFallbackBox(rawLabel, placement, g) {
   return { boxW, boxH, labelHtml };
 }
 
-function resolveNode(node, entries, g) {
+function resolveNode(node, entries, g, compact) {
   const entry = findBestEntry(entries, node.vendor, node.iconTitle, false);
-  const placement = entry ? iconPlacement(entry) : FALLBACK;
+  const placement = entry ? iconPlacement(entry) : compact ? { ...FALLBACK, width: 112, height: 64 } : FALLBACK;
   const rawLabel = node.label || node.id;
   const isFallback = placement.kind === 'fallback';
   const fallbackMetrics = isFallback ? measureFallbackBox(rawLabel, placement, g) : null;
@@ -202,6 +203,7 @@ function resolveNode(node, entries, g) {
   const labelW = isFallback ? iconW : Math.max(Math.min(CAPTION_WIDTH, 120), Math.ceil(placement.width));
   const style = isFallback ? placement.style : setStyleKey(placement.style, 'labelWidth', labelW);
   const cap = isFallback ? { w: 0, h: 0 } : renderedTextSize(labelHtml, TYPE.body.size, labelW);
+  if (compact && cap.h > 1.5 * TYPE.body.size) cap.w = Math.max(cap.w, labelW + 2);
   const capH = cap.h > 0 ? cap.h + 4 : 0;
   const [c, r] = node.cell;
   return {
@@ -300,7 +302,7 @@ function resolveBoundary(boundary, entries, hasBorderNetworkSibling, g) {
   let style;
   let marker = null;
 
-  if (boundary.kind === 'logical') {
+  if ((boundary.kind === 'logical' || boundary.kind === 'cluster') && entry?.palette !== 'aws4Groups') {
     bp = entry ? boundaryPlacement(entry) : { kind: 'logical', marker: null };
     style = STYLE_PRESETS.logicalGroup;
     if (hasBorderNetworkSibling) style = setStyleKey(style, 'strokeColor', 'none');
@@ -344,8 +346,12 @@ function resolveBoundary(boundary, entries, hasBorderNetworkSibling, g) {
   return b;
 }
 
-/** Build the boundary hierarchy and resolve icons, captions and boundary titles for the cells the spec gives. */
-export function buildHierarchy(spec, entries, g) {
+function surfaceFor(nodes) {
+  if (nodes.some(({ role }) => role === 'workload')) return COLOR.surfaceCompute;
+  return nodes.length && nodes.every(({ role }) => role === 'data') ? COLOR.surfaceData : COLOR.surfaceNeutral;
+}
+
+export function buildHierarchy(spec, entries, g, { compact = false } = {}) {
   const rawBoundaries = spec.boundaries ?? [];
   const hasBorderNetworkSibling = rawBoundaries.some((b) => b.kind !== 'logical');
 
@@ -362,7 +368,7 @@ export function buildHierarchy(spec, entries, g) {
     }
   }
 
-  const nodes = (spec.nodes ?? []).map((n) => resolveNode(n, entries, g));
+  const nodes = (spec.nodes ?? []).map((n) => resolveNode(n, entries, g, compact));
   const rootNodes = [];
   for (const n of nodes) {
     if (n.boundary && boundaryMap.has(n.boundary)) {
@@ -373,7 +379,11 @@ export function buildHierarchy(spec, entries, g) {
     }
   }
 
-  // A boundary's column span comes from its members' cells; a boundary one column wide wraps its title.
+  for (const b of boundaries) {
+    if (getStyleMap(b.style).fillColor === COLOR.surfaceNeutral)
+      b.style = setStyleKey(b.style, 'fillColor', surfaceFor(b.childNodes));
+  }
+
   const span = (b) => {
     for (const c of b.childBoundaries) span(c);
     const cols = [...b.childNodes.map((n) => n.c), ...b.childBoundaries.flatMap((c) => [c.minCol, c.maxCol])];
@@ -381,7 +391,10 @@ export function buildHierarchy(spec, entries, g) {
     b.maxCol = Math.max(...cols);
   };
   for (const b of rootBoundaries) span(b);
-  for (const b of boundaries) computeBoundaryTitleMetrics(b, b.rawLabel, g);
+  for (const b of boundaries) {
+    if (compact) b.basePadTop = 36;
+    computeBoundaryTitleMetrics(b, b.rawLabel, g);
+  }
 
   const postOrder = [];
   const visit = (b) => {
@@ -395,12 +408,11 @@ export function buildHierarchy(spec, entries, g) {
 
 export function layoutTables(spec, layout, hasBorderNetworkSibling, g) {
   const { absBox, rootBoundaries, nodes } = layout;
-  // A root node's caption hangs below its icon; tables placed below must clear the caption too.
   const topBoxes = [
     ...rootBoundaries.map((b) => absBox.get(b.id)),
     ...nodes
       .filter((n) => !n.boundary)
-      .map((n) => ({ x: n.extLeft, y: n.absY, w: n.extRight - n.extLeft, h: n.totalH })),
+      .map((n) => ({ x: n.extLeft, y: n.absY - (n.above ?? 0), w: n.extRight - n.extLeft, h: n.totalH })),
   ];
   const diagramLeft = topBoxes.length ? Math.min(...topBoxes.map((b) => b.x)) : 16;
   const diagramRight = topBoxes.length ? Math.max(...topBoxes.map((b) => b.x + b.w)) : 1340;
@@ -491,14 +503,15 @@ export function layoutTables(spec, layout, hasBorderNetworkSibling, g) {
     );
     const meaningColW = g.ceil(Math.min(320, maxLabelW));
     const keyW = sampleColW + meaningColW;
-    const rowH = g.ceil(28);
+    const rowH = g.ceil(
+      Math.max(28, ...spec.key.map((k) => renderedTextSize(k.label, TYPE.caption.size, meaningColW - 20).h + 10)),
+    );
     const headerH = g.ceil(TYPE.caption.headerStartSize);
     const keyH = g.ceil(headerH + spec.key.length * rowH);
     const keyX = Math.max(diagramLeft, Math.floor((diagramRight - keyW) / 8) * 8);
     let keyY = g.ceil(bottomBelow(keyX, keyW) + 24);
-    if (notes && notes.x < keyX + keyW && keyX < notes.x + notes.w && keyY < notes.y + notes.h + 16) {
+    if (notes && notes.x < keyX + keyW && keyX < notes.x + notes.w && keyY < notes.y + notes.h + 16)
       keyY = g.ceil(notes.y + notes.h + 24);
-    }
     key = {
       x: keyX,
       y: keyY,
@@ -519,8 +532,53 @@ export function layoutTables(spec, layout, hasBorderNetworkSibling, g) {
   return { notes, key, pageWidth, pageHeight, tableStroke };
 }
 
-export function adjustTablesAndPageAfterRouting(tables, routed, layout, g) {
-  if (!routed.length) return;
+const PAGE_MARGIN = 16;
+
+function shiftRight(dx, tables, routed, layout) {
+  tables.shiftX = dx;
+  for (const box of layout.absBox.values()) box.x += dx;
+  for (const b of layout.boundaries) b.absX += dx;
+  for (const b of layout.rootBoundaries) b.relX += dx;
+  for (const n of layout.nodes) {
+    n.absX += dx;
+    n.extLeft += dx;
+    n.extRight += dx;
+  }
+  for (const n of layout.rootNodes) n.relX += dx;
+  for (const table of [tables.key, tables.notes]) if (table) table.x += dx;
+  for (const r of routed) {
+    r.route = r.route.map((p) => ({ ...p, x: p.x + dx }));
+    r.points = r.points.map((p) => ({ ...p, x: p.x + dx }));
+    if (r.labelBox) r.labelBox = { ...r.labelBox, x: r.labelBox.x + dx };
+  }
+}
+
+export function adjustTablesAndPageAfterRouting(tables, routed, layout, g, compact = false) {
+  if (!routed.length && !compact) return;
+  const key = tables.key;
+  if (compact && key) {
+    const boxes = [
+      ...layout.rootBoundaries.map((b) => layout.absBox.get(b.id)),
+      ...layout.rootNodes.map((n) => ({ x: n.extLeft, y: n.absY - n.above, w: n.extRight - n.extLeft, h: n.totalH })),
+      ...routed.map((e) => e.labelBox).filter(Boolean),
+      ...(tables.notes ? [tables.notes] : []),
+    ];
+    const bottom = Math.max(...boxes.map((b) => b.y + b.h));
+    const left = Math.min(...boxes.map((b) => b.x));
+    if (key.y + key.h > bottom) {
+      const tracks = routed.flatMap((e) => segments(e.route));
+      search: for (let y = g.ceil(Math.max(bottom - key.h, 56)); y < key.y; y += g.size) {
+        for (let x = key.x; x >= left; x -= g.size) {
+          const candidate = padRect({ x, y, w: key.w, h: key.h }, 12);
+          if (boxes.some((b) => overlaps(b, candidate)) || tracks.some((s) => crosses(s, candidate))) continue;
+          key.x = x;
+          key.y = y;
+          tables.pageHeight = g.ceil(y + key.h + 24);
+          break search;
+        }
+      }
+    }
+  }
   let maxRouteX = 0;
   let maxRouteY = 0;
   let minRouteX = Infinity;
@@ -551,7 +609,19 @@ export function adjustTablesAndPageAfterRouting(tables, routed, layout, g) {
   }
   tables.pageWidth = Math.min(SPACING.maxPageWidth, Math.max(tables.pageWidth, g.ceil(maxRouteX + 16)));
   tables.pageHeight = Math.max(tables.pageHeight, g.ceil(maxRouteY + 20));
-  void layout;
+  if (compact) {
+    if (minRouteX < PAGE_MARGIN) {
+      const dx = g.ceil(PAGE_MARGIN - minRouteX);
+      shiftRight(dx, tables, routed, layout);
+      maxRouteX += dx;
+    }
+    const right = Math.max(
+      ...[...layout.absBox.values()].map((b) => b.x + b.w),
+      ...layout.rootNodes.map((n) => n.extRight),
+    );
+    tables.pageWidth = Math.max(400, g.ceil(Math.max(right, maxRouteX) + 16));
+    tables.pageHeight = Math.max(300, tables.pageHeight);
+  }
 }
 
 class MinHeap {
@@ -663,18 +733,18 @@ function boundaryTransitionCounts(p, q, box) {
   if (Math.abs(p.y - q.y) < 0.5) {
     const y = (p.y + q.y) / 2;
     if (y > box.y && y < box.y + box.h) {
-      if (p.x < box.x && q.x > box.x) entered++;
-      else if (q.x < box.x && p.x > box.x) exited++;
-      if (p.x > box.x + box.w && q.x < box.x + box.w) entered++;
-      else if (q.x > box.x + box.w && p.x < box.x + box.w) exited++;
+      if (p.x <= box.x && q.x > box.x) entered++;
+      else if (q.x < box.x && p.x >= box.x) exited++;
+      if (p.x >= box.x + box.w && q.x < box.x + box.w) entered++;
+      else if (q.x >= box.x + box.w && p.x < box.x + box.w) exited++;
     }
   } else if (Math.abs(p.x - q.x) < 0.5) {
     const x = (p.x + q.x) / 2;
     if (x > box.x && x < box.x + box.w) {
-      if (p.y < box.y && q.y > box.y) entered++;
-      else if (q.y < box.y && p.y > box.y) exited++;
-      if (p.y > box.y + box.h && q.y < box.y + box.h) entered++;
-      else if (q.y > box.y + box.h && p.y < box.y + box.h) exited++;
+      if (p.y <= box.y && q.y > box.y) entered++;
+      else if (q.y < box.y && p.y >= box.y) exited++;
+      if (p.y >= box.y + box.h && q.y < box.y + box.h) entered++;
+      else if (q.y >= box.y + box.h && p.y < box.y + box.h) exited++;
     }
   }
   return { entered, exited };
@@ -707,7 +777,6 @@ function portCoord(box, side, frac) {
 }
 
 function clusterCoords(entries) {
-  // entries: [{ v, prio }] preserving fractional precision for port rails (prio >= 2).
   entries.sort((a, b) => a.v - b.v || b.prio - a.prio);
   const out = [];
   for (const item of entries) {
@@ -730,11 +799,324 @@ function clusterCoords(entries) {
   return out.map((o) => o.v);
 }
 
-/**
- * Stage 3: Standard 2D Orthogonal Visibility-Grid A* Router with Track Reservation,
- * Monotonic Boundary Crossings, Same-Side Port Ordering, and 2-Pass Label Placement.
- */
-export function routeEdges(spec, layout, tables, g) {
+export function routeRules({ absBox, boundaryBoxes, solidIcons, textObstacles, nodeMap, strict }) {
+  const countExtraBoundaryCrossings = (route, fromId, toId) => {
+    const samples = [];
+    for (const [p, q] of segments(route)) {
+      const steps = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / 4));
+      for (let i = 0; i < steps; i++) {
+        samples.push({ x: p.x + ((q.x - p.x) * i) / steps, y: p.y + ((q.y - p.y) * i) / steps });
+      }
+    }
+    samples.push(route.at(-1));
+    const sBox = absBox.get(fromId);
+    const tBox = absBox.get(toId);
+    let extra = 0;
+    for (const { id, box } of boundaryBoxes) {
+      if (id === fromId || id === toId) continue;
+      const a = containsPoint(box, centreOf(sBox));
+      const b = containsPoint(box, centreOf(tBox));
+      let count = 0;
+      for (let i = 1; i < samples.length; i++) {
+        if (containsPoint(box, samples[i]) !== containsPoint(box, samples[i - 1])) count++;
+      }
+      if (count > (a === b ? 0 : 1)) extra++;
+    }
+    return extra;
+  };
+
+  const countBorderGrazes = (route) => {
+    let grazes = 0;
+    for (const [p, q] of segments(route)) {
+      if (Math.hypot(q.x - p.x, q.y - p.y) < 4) continue;
+      for (const { box } of boundaryBoxes) {
+        if (isBorderGraze(p, q, box)) grazes++;
+      }
+    }
+    return grazes;
+  };
+
+  const hasRouteObstacleHit = (route, fromId, toId) => {
+    const segs = segments(route);
+    for (const obs of solidIcons) {
+      if (obs.id === fromId || obs.id === toId) {
+        if (nodeMap.has(obs.id) && segs.some((s) => crosses(s, shrinkRect(obs.box, 3)))) return true;
+        continue;
+      }
+      if (segs.some((s) => crosses(s, obs.box))) return true;
+    }
+    for (const t of textObstacles) {
+      if (segs.some((s) => crosses(s, t.checkBox) || (strict && crosses(s, t.box)))) return true;
+      if (segs.some((s) => crosses(s, t.box))) return true;
+    }
+    return false;
+  };
+
+  return { countExtraBoundaryCrossings, countBorderGrazes, hasRouteObstacleHit };
+}
+
+const crowding = (dist, overlap) => Math.round((overlap * (NUDGE.close - dist) * 8) / (NUDGE.close - 6));
+
+const LABEL_SHORTFALL = 4;
+
+export const NUDGE = { target: 32, close: 24, hug: 16, overlap: 20, rounds: 10 };
+
+export function nudgeRoutes(routes, ctx) {
+  const { absBox, boundaryBoxes, solidIcons, textObstacles, boundaryIds = new Set(), strict = false } = ctx;
+  const rules = routeRules({ nodeMap: new Map(), ...ctx });
+  const thick = [...solidIcons.map((o) => o.box), ...textObstacles.map((t) => t.box)];
+  const walls = boundaryBoxes.map((b) => b.box);
+  const round2 = (v) => Math.round(v * 100) / 100;
+
+  const runsOf = (route) =>
+    segments(route).map(([p, q], i) => {
+      if (Math.hypot(q.x - p.x, q.y - p.y) < 1) return null;
+      const vertical = Math.abs(p.x - q.x) < 0.5;
+      if (!vertical && Math.abs(p.y - q.y) >= 0.5) return null;
+      const [c, a, b] = vertical ? [p.x, p.y, q.y] : [p.y, p.x, q.x];
+      return { i, vertical, c, lo: Math.min(a, b), hi: Math.max(a, b) };
+    });
+  const along = (a, b, lo, hi) => Math.min(b, hi) - Math.max(a, lo);
+
+  const surroundings = (r, run) => {
+    const { vertical, c, lo, hi } = run;
+    const found = [];
+    for (const b of thick) {
+      const [a0, a1, o0, o1] = vertical ? [b.y, b.y + b.h, b.x, b.x + b.w] : [b.x, b.x + b.w, b.y, b.y + b.h];
+      const ov = along(a0, a1, lo, hi);
+      if (ov > 2) found.push({ o0, o1, ov, movable: false });
+    }
+    for (const b of walls) {
+      const [a0, a1, p0, p1] = vertical ? [b.y, b.y + b.h, b.x, b.x + b.w] : [b.x, b.x + b.w, b.y, b.y + b.h];
+      const ov = along(a0, a1, lo, hi);
+      if (ov > 2) found.push({ o0: p0, o1: p0, ov, movable: false }, { o0: p1, o1: p1, ov, movable: false });
+    }
+    for (const o of routes)
+      for (const other of runsOf(o.route)) {
+        if (!other || other.vertical !== vertical) continue;
+        const ov = along(other.lo, other.hi, lo, hi);
+        if (ov <= 2 || (o === r && Math.abs(other.i - run.i) < 2)) continue;
+        found.push({ o0: other.c, o1: other.c, ov, movable: o !== r, tie: Math.abs(other.c - c) <= 0.5, other: o });
+      }
+    const near = { lowBlock: -Infinity, highBlock: Infinity, lowGap: Infinity, highGap: Infinity };
+    for (const f of found) {
+      if (f.tie) {
+        if (f.ov > NUDGE.overlap) near.tie ??= f.other;
+        continue;
+      }
+      if (f.o1 <= c + 0.5) {
+        near.lowBlock = Math.max(near.lowBlock, f.o1);
+        if (f.ov > NUDGE.overlap && c - f.o1 < near.lowGap)
+          Object.assign(near, { lowGap: c - f.o1, lowMovable: f.movable });
+      } else if (f.o0 >= c - 0.5) {
+        near.highBlock = Math.min(near.highBlock, f.o0);
+        if (f.ov > NUDGE.overlap && f.o0 - c < near.highGap)
+          Object.assign(near, { highGap: f.o0 - c, highMovable: f.movable });
+      } else if (!f.movable && f.ov > 2) return null;
+    }
+    return near;
+  };
+
+  const baselines = new Map();
+  const baseline = (r) => {
+    if (!baselines.has(r)) {
+      baselines.set(r, {
+        zones: routeZones(r.route, boundaryBoxes),
+        extra: rules.countExtraBoundaryCrossings(r.route, r.from, r.to),
+        grazes: rules.countBorderGrazes(r.route),
+        hit: rules.hasRouteObstacleHit(r.route, r.from, r.to),
+      });
+    }
+    return baselines.get(r);
+  };
+  const snapshot = (r) => ({
+    route: r.route,
+    points: r.points,
+    exitX: r.exitX,
+    exitY: r.exitY,
+    entryX: r.entryX,
+    entryY: r.entryY,
+  });
+  const restore = (r, s) => {
+    Object.assign(r, s);
+    baselines.delete(r);
+  };
+
+  const endCoord = (o, source) => {
+    const side = source ? sideOf(o.exitX, o.exitY) : sideOf(o.entryX, o.entryY);
+    const p = source ? o.route[0] : o.route.at(-1);
+    return side === 'left' || side === 'right' ? p.y : p.x;
+  };
+  const portTaken = (r, id, side, coord) =>
+    routes.some(
+      (o) =>
+        o !== r &&
+        ((o.from === id &&
+          sideOf(o.exitX, o.exitY) === side &&
+          Math.abs(endCoord(o, true) - coord) < (boundaryIds.has(id) ? 12 : 8)) ||
+          (o.to === id &&
+            sideOf(o.entryX, o.entryY) === side &&
+            Math.abs(endCoord(o, false) - coord) < (boundaryIds.has(id) ? 12 : 8))),
+    );
+
+  const move = (r, run, target) => {
+    const { i, vertical } = run;
+    const old = r.route;
+    const last = old.length - 1;
+    if (last < 2 || Math.abs(target - run.c) < 0.5) return false;
+    const base = baseline(r);
+    if (base.zones === null || base.hit) return false;
+    const axis = vertical ? 'x' : 'y';
+    const style = { exitX: r.exitX, exitY: r.exitY, entryX: r.entryX, entryY: r.entryY };
+    let c = round2(target);
+    for (const [isEnd, source] of [
+      [i === 0, true],
+      [i === last - 1, false],
+    ]) {
+      if (!isEnd) continue;
+      const id = source ? r.from : r.to;
+      const side = source ? sideOf(r.exitX, r.exitY) : sideOf(r.entryX, r.entryY);
+      if ((side === 'left' || side === 'right') === vertical) return false;
+      const box = absBox.get(id);
+      const dim = vertical ? box.w : box.h;
+      const margin = Math.max(boundaryIds.has(id) ? 0.06 : 0.1, 6 / dim);
+      const frac = Math.min(1 - margin, Math.max(margin, (c - (vertical ? box.x : box.y)) / dim));
+      const f = strict ? frac : Math.round(frac * 1000) / 1000;
+      c = (vertical ? box.x : box.y) + f * dim;
+      if (portTaken(r, id, side, c)) return false;
+      if (vertical) style[source ? 'exitX' : 'entryX'] = f;
+      else style[source ? 'exitY' : 'entryY'] = f;
+    }
+    if (Math.abs(c - run.c) < 0.5) return false;
+    const pts = old.map((p) => ({ ...p }));
+    pts[i][axis] = c;
+    pts[i + 1][axis] = c;
+    for (const k of [i - 1, i + 1]) {
+      if (k < 0 || k >= last) continue;
+      const before = old[k + 1][axis] - old[k][axis];
+      const after = pts[k + 1][axis] - pts[k][axis];
+      const minimum = k === 0 || k === last - 1 ? 16 : 10;
+      if (before * after <= 0 || Math.abs(after) < Math.min(Math.abs(before), minimum)) return false;
+    }
+    const waypoints = pts.slice(1, -1).map((p) => ({ x: round2(p.x), y: round2(p.y) }));
+    const route = edgeRoute({ source: r.from, target: r.to, style, points: waypoints }, absBox);
+    if (!route || route.length !== pts.length) return false;
+    if (route.some((p, k) => Math.abs(p.x - pts[k].x) > 0.6 || Math.abs(p.y - pts[k].y) > 0.6)) return false;
+
+    if (rules.hasRouteObstacleHit(route, r.from, r.to)) return false;
+    const zones = routeZones(route, boundaryBoxes);
+    if (!zones || !samePath(zones, base.zones)) return false;
+    if (rules.countExtraBoundaryCrossings(route, r.from, r.to) > base.extra) return false;
+    if (rules.countBorderGrazes(route) > base.grazes) return false;
+    if (hasShortJog(route) && !hasShortJog(old)) return false;
+    const parts = segments(route);
+    for (let a = 0; a < parts.length; a++)
+      for (let b = a + 2; b < parts.length; b++) {
+        const [s, t] = [parts[a], parts[b]];
+        const sv = Math.abs(s[0].x - s[1].x) < 0.5;
+        const tv = Math.abs(t[0].x - t[1].x) < 0.5;
+        if (sv !== tv ? (sv ? runsCross(s, t) : runsCross(t, s)) : routeContact(s, t).shared > 0) return false;
+      }
+    const oldParts = segments(old);
+    for (const o of routes) {
+      if (o === r) continue;
+      const [then, now] = [routeContact(old, o.route), routeContact(route, o.route)];
+      if ((now.crossed && !then.crossed) || now.shared > then.shared + 1) return false;
+      if (o.labelBox) {
+        const box = { x: o.labelBox.x - 1.5, y: o.labelBox.y - 1.5, w: o.labelBox.w + 3, h: o.labelBox.h + 3 };
+        if (parts.some((s) => crosses(s, box)) && !oldParts.some((s) => crosses(s, box))) return false;
+      }
+    }
+    Object.assign(r, { route, points: waypoints, ...style });
+    baselines.delete(r);
+    return true;
+  };
+
+  const crossingsOf = (list) => {
+    let n = 0;
+    for (const r of list) for (const o of routes) if (o !== r && routeContact(r.route, o.route).crossed) n++;
+    return n;
+  };
+
+  const wanted = (run, near) => {
+    const { lowGap, highGap, lowMovable, highMovable } = near;
+    const needLow = lowGap < (lowMovable ? NUDGE.close : NUDGE.hug + 0.5);
+    const needHigh = highGap < (highMovable ? NUDGE.close : NUDGE.hug + 0.5);
+    if (!needLow && !needHigh) return null;
+    let shift;
+    if (needLow && needHigh) shift = (highGap - lowGap) / 2;
+    else if (needLow) {
+      const t = Math.min(lowMovable ? NUDGE.target : NUDGE.close, (lowGap + highGap) / 2);
+      shift = (t - lowGap) * (lowMovable ? 0.5 : 1);
+    } else {
+      const t = Math.min(highMovable ? NUDGE.target : NUDGE.close, (lowGap + highGap) / 2);
+      shift = -(t - highGap) * (highMovable ? 0.5 : 1);
+    }
+    shift = Math.max(-40, Math.min(40, shift));
+    const to = Math.min(near.highBlock - 4, Math.max(near.lowBlock + 4, run.c + shift));
+    return Math.abs(to - run.c) < 1 ? null : to;
+  };
+
+  let moved = 0;
+  for (let round = 0; round < NUDGE.rounds; round++) {
+    let changed = false;
+    const queue = [];
+    for (const r of routes)
+      runsOf(r.route).forEach((run, i) => {
+        if (!run) return;
+        const near = surroundings(r, run);
+        if (!near) return;
+        const tightest = Math.min(near.lowGap, near.highGap, near.tie ? 0 : Infinity);
+        if (tightest < NUDGE.close) queue.push({ r, i, tightest });
+      });
+    queue.sort((a, b) => a.tightest - b.tightest);
+    for (const { r, i } of queue) {
+      const run = runsOf(r.route)[i];
+      const near = run && surroundings(r, run);
+      if (!near) continue;
+      if (near.tie) {
+        const mate = near.tie;
+        if (mate.id < r.id) continue;
+        const mateRun = runsOf(mate.route).find(
+          (m) => m && m.vertical === run.vertical && Math.abs(m.c - run.c) <= 0.5,
+        );
+        if (!mateRun) continue;
+        let best = null;
+        for (const sign of [-1, 1]) {
+          const [a, b] = [snapshot(r), snapshot(mate)];
+          if (move(r, run, run.c + sign * 12) && move(mate, runsOf(mate.route)[mateRun.i], mateRun.c - sign * 12)) {
+            const n = crossingsOf([r, mate]);
+            if (!best || n < best.n) best = { n, sign };
+          }
+          restore(r, a);
+          restore(mate, b);
+        }
+        if (
+          best &&
+          move(r, run, run.c + best.sign * 12) &&
+          move(mate, runsOf(mate.route)[mateRun.i], mateRun.c - best.sign * 12)
+        ) {
+          changed = true;
+          moved++;
+        }
+        continue;
+      }
+      const to = wanted(run, near);
+      if (to === null) continue;
+      for (const part of [1, 0.5, 0.25]) {
+        if (move(r, run, run.c + (to - run.c) * part)) {
+          changed = true;
+          moved++;
+          break;
+        }
+      }
+    }
+    if (!changed) break;
+  }
+  return moved;
+}
+
+export function routeEdges(spec, layout, tables, g, { strict = false, first = [] } = {}) {
   const { absBox, boundaries, nodes } = layout;
   const edges = spec.edges ?? [];
   if (!edges.length) return [];
@@ -756,13 +1138,18 @@ export function routeEdges(spec, layout, tables, g) {
       const labelW = n.labelW ?? Math.max(CAPTION_WIDTH, Math.ceil(n.iconW));
       const szCheck = textSize(n.labelHtml, TYPE.body.size, labelW);
       const szRender = renderedTextSize(n.labelHtml, TYPE.body.size, labelW);
-      const w = Math.max(szCheck.w, szRender.w);
-      const h = Math.max(szCheck.h, szRender.h);
+      const w = Math.max(szCheck.w, szRender.w, n.capW) + (strict ? 4 : 0);
+      const h = Math.max(szCheck.h, szRender.h) + (strict ? 6 : 0);
       textObstacles.push({
         owner: n.id,
         kind: 'caption',
-        box: { x: b.x + b.w / 2 - w / 2, y: b.y + b.h + 2, w, h },
-        checkBox: { x: b.x + b.w / 2 - szCheck.w / 2, y: b.y + b.h + 2, w: szCheck.w, h: szCheck.h },
+        box: { x: b.x + b.w / 2 - w / 2, y: n.above ? b.y - h - 2 : b.y + b.h + 2, w, h },
+        checkBox: {
+          x: b.x + b.w / 2 - szCheck.w / 2,
+          y: n.above ? b.y - szCheck.h - 2 : b.y + b.h + 2,
+          w: szCheck.w,
+          h: szCheck.h,
+        },
       });
     }
   }
@@ -770,14 +1157,19 @@ export function routeEdges(spec, layout, tables, g) {
     const box = absBox.get(b.id);
     const szCheck = textSize(b.labelHtml, b.fontSize, box.w - 8);
     const spacingLeft = b.spacingLeft ?? 8;
-    const w = Math.ceil(szCheck.w * 1.04);
-    const h = szCheck.h;
+    const rendered = strict ? renderedTextSize(b.labelHtml, b.fontSize, Infinity) : szCheck;
+    const w = Math.ceil(Math.max(szCheck.w * 1.04, strict ? rendered.w * 1.08 : 0));
+    const h = strict ? rendered.h + 6 : szCheck.h;
     textObstacles.push({
       owner: b.id,
       kind: 'title',
       box: { x: box.x + 2 + spacingLeft, y: box.y + 2, w, h },
       checkBox: { x: box.x + 2 + spacingLeft, y: box.y + 2, w: szCheck.w, h: szCheck.h },
     });
+    if (b.style.includes('grIcon=')) {
+      const marker = { x: box.x, y: box.y, w: 26, h: 26 };
+      textObstacles.push({ owner: b.id, kind: 'title', box: marker, checkBox: marker });
+    }
   }
 
   const solidIcons = [
@@ -806,8 +1198,20 @@ export function routeEdges(spec, layout, tables, g) {
     });
   }
   const boundaryBoxes = boundaries.map((b) => ({ id: b.id, box: absBox.get(b.id) }));
+  const zones = zoneModel({ nodes, boundaries });
+  const paths = new Map();
+  for (const e of edges) {
+    if (!strict && !e.zones) continue;
+    const direct = zones.directPath(e);
+    const path = e.zones ?? direct;
+    paths.set(e.id, {
+      path,
+      transit: !samePath(path, direct),
+      source: new Set(zones.ancestry(path[0])),
+      target: new Set(zones.ancestry(path.at(-1))),
+    });
+  }
 
-  // Pre-compute pair tracks and monotonic directional port slots.
   const pairGroups = new Map();
   for (const e of edges) {
     const key = [e.from, e.to].sort().join('|');
@@ -904,7 +1308,6 @@ export function routeEdges(spec, layout, tables, g) {
     inSideSlot,
   );
 
-  // Build 2D Orthogonal Visibility Grid (port rails + demand corridor multi-tracks).
   const nodeBoxes = nodes.map((n) => absBox.get(n.id));
   const boundaryBoxList = boundaryBoxes.map((o) => o.box);
   const structuralBoxes = [...nodeBoxes, ...boundaryBoxList];
@@ -920,6 +1323,7 @@ export function routeEdges(spec, layout, tables, g) {
   const pageRightBound = Math.max(SPACING.maxPageWidth, sceneMaxX + 24);
 
   const MIN_STUB = 16;
+  const WALL_RAIL = 24;
   const xsEntries = [];
   const ysEntries = [];
 
@@ -942,11 +1346,12 @@ export function routeEdges(spec, layout, tables, g) {
         if (hi < lo) continue;
         const mid = (lo + hi) / 2;
         outEntries.push({ v: mid, prio: 1 });
-        if (b - MIN_STUB >= a + 4) {
-          outEntries.push({ v: b - MIN_STUB, prio: 1 });
+        const rail = gap >= 56 ? WALL_RAIL : MIN_STUB;
+        if (b - rail >= a + 4) {
+          outEntries.push({ v: b - rail, prio: 1 });
         }
-        if (a + MIN_STUB <= b - 4) {
-          outEntries.push({ v: a + MIN_STUB, prio: 1 });
+        if (a + rail <= b - 4) {
+          outEntries.push({ v: a + rail, prio: 1 });
         }
         if (hi - lo >= 20) {
           outEntries.push({ v: lo, prio: 1 });
@@ -967,7 +1372,6 @@ export function routeEdges(spec, layout, tables, g) {
   const yTopBound = Math.max(4, Math.min(sceneMinY - 36, titleBottom + 8));
   const yBotBound = sceneMaxY + 36;
 
-  // Run on structural walls/nodes first so local corner markers/captions never suppress full-height channels.
   populateCorridorTracks(boundaryBoxList, xLeftBound, xRightBound, yTopBound, yBotBound, 10);
   populateCorridorTracks(structuralBoxes, xLeftBound, xRightBound, yTopBound, yBotBound, 10);
   populateCorridorTracks(
@@ -981,15 +1385,18 @@ export function routeEdges(spec, layout, tables, g) {
   );
   populateCorridorTracks(allSceneBoxes, xLeftBound, xRightBound, yTopBound, yBotBound, 10);
 
-  // Explicit 16px perpendicular clearance rails outside every structural wall.
   for (const box of structuralBoxes) {
-    if (box.x - MIN_STUB >= xLeftBound) xsEntries.push({ v: box.x - MIN_STUB, prio: 2 });
-    if (box.x + box.w + MIN_STUB <= xRightBound) xsEntries.push({ v: box.x + box.w + MIN_STUB, prio: 2 });
-    if (box.y - MIN_STUB >= yTopBound) ysEntries.push({ v: box.y - MIN_STUB, prio: 2 });
-    if (box.y + box.h + MIN_STUB <= yBotBound) ysEntries.push({ v: box.y + box.h + MIN_STUB, prio: 2 });
+    for (const [off, prio] of [
+      [WALL_RAIL, 2],
+      [MIN_STUB, 1],
+    ]) {
+      if (box.x - off >= xLeftBound) xsEntries.push({ v: box.x - off, prio });
+      if (box.x + box.w + off <= xRightBound) xsEntries.push({ v: box.x + box.w + off, prio });
+      if (box.y - off >= yTopBound) ysEntries.push({ v: box.y - off, prio });
+      if (box.y + box.h + off <= yBotBound) ysEntries.push({ v: box.y + box.h + off, prio });
+    }
   }
 
-  // Outer perimeter tracks for clean bypass channels (>= 16px clear of outer walls).
   for (const ox of [sceneMinX - 28, sceneMinX - 18, sceneMaxX + 18, sceneMaxX + 28]) {
     if (ox >= 4 && ox <= SPACING.maxPageWidth - 10) xsEntries.push({ v: ox, prio: 1 });
   }
@@ -997,7 +1404,6 @@ export function routeEdges(spec, layout, tables, g) {
     if (oy >= Math.max(4, titleBottom + 6)) ysEntries.push({ v: oy, prio: 1 });
   }
 
-  // Add node & boundary alignment rails + active port fractions.
   const STD_FRACS = [0.22, 0.3, 0.35, 0.5, 0.65, 0.7, 0.78];
   const EDGE_FALLBACK_FRACS = [0.125, 0.24, 0.76, 0.875];
   for (const n of nodes) {
@@ -1058,8 +1464,9 @@ export function routeEdges(spec, layout, tables, g) {
     return lo;
   };
 
-  // Order edges: aligned same-row first, then same-col, then by shortest Manhattan distance.
   const orderedEdges = [...edges].sort((a, b) => {
+    const priority = (e) => (first.includes(e.id) ? first.indexOf(e.id) : first.length);
+    if (priority(a) !== priority(b)) return priority(a) - priority(b);
     const rank = (e) => {
       const s = absBox.get(e.from);
       const t = absBox.get(e.to);
@@ -1090,7 +1497,7 @@ export function routeEdges(spec, layout, tables, g) {
 
   const chosenRoutes = [];
   const placedLabels = [];
-  const usedSidePorts = new Map(); // `${entityId}|${side}` -> [{ coord, edgeId }]
+  const usedSidePorts = new Map();
 
   const hasPortConflict = (entityId, side, coord, minGap = 8) => {
     const list = usedSidePorts.get(`${entityId}|${side}`);
@@ -1107,59 +1514,20 @@ export function routeEdges(spec, layout, tables, g) {
   const sharesSideWith = (edge, exitSide, entrySide, other) =>
     sharesPortSide({ from: edge.from, to: edge.to, exitSide, entrySide }, ends(other));
 
-  const countExtraBoundaryCrossings = (route, fromId, toId) => {
-    const samples = [];
-    for (const [p, q] of segments(route)) {
-      const steps = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / 4));
-      for (let i = 0; i < steps; i++) {
-        samples.push({ x: p.x + ((q.x - p.x) * i) / steps, y: p.y + ((q.y - p.y) * i) / steps });
-      }
-    }
-    samples.push(route.at(-1));
-    const sBox = absBox.get(fromId);
-    const tBox = absBox.get(toId);
-    let extra = 0;
-    for (const { id, box } of boundaryBoxes) {
-      if (id === fromId || id === toId) continue;
-      const a = containsPoint(box, centreOf(sBox));
-      const b = containsPoint(box, centreOf(tBox));
-      let count = 0;
-      for (let i = 1; i < samples.length; i++) {
-        if (containsPoint(box, samples[i]) !== containsPoint(box, samples[i - 1])) count++;
-      }
-      if (count > (a === b ? 0 : 1)) extra++;
-    }
-    return extra;
-  };
+  const { countExtraBoundaryCrossings, countBorderGrazes, hasRouteObstacleHit } = routeRules({
+    absBox,
+    boundaryBoxes,
+    solidIcons,
+    textObstacles,
+    nodeMap,
+    strict,
+  });
 
-  const countBorderGrazes = (route) => {
-    let grazes = 0;
-    for (const [p, q] of segments(route)) {
-      if (Math.hypot(q.x - p.x, q.y - p.y) < 4) continue;
-      for (const { box } of boundaryBoxes) {
-        if (isBorderGraze(p, q, box)) grazes++;
-      }
-    }
-    return grazes;
-  };
+  const oppositeSide = (side) => ({ left: 'right', right: 'left', top: 'bottom', bottom: 'top' })[side];
+  const routeSide = (side, id, zone) =>
+    boundaryIds.has(id) && zones.ancestry(zone).includes(id) ? oppositeSide(side) : side;
 
-  const hasRouteObstacleHit = (route, fromId, toId) => {
-    const segs = segments(route);
-    for (const obs of solidIcons) {
-      if (obs.id === fromId || obs.id === toId) {
-        if (nodeMap.has(obs.id) && segs.some((s) => crosses(s, shrinkRect(obs.box, 3)))) return true;
-        continue;
-      }
-      if (segs.some((s) => crosses(s, obs.box))) return true;
-    }
-    for (const t of textObstacles) {
-      if (segs.some((s) => crosses(s, t.checkBox))) return true;
-      if (segs.some((s) => crosses(s, t.box))) return true;
-    }
-    return false;
-  };
-
-  const buildPortCandidates = (selfId, otherId, isSource, preferredSlot, multiTrackInfo) => {
+  const buildPortCandidates = (selfId, otherId, isSource, preferredSlot, multiTrackInfo, zone) => {
     const box = absBox.get(selfId);
     const otherBox = absBox.get(otherId);
     const isBnd = boundaryIds.has(selfId);
@@ -1173,18 +1541,18 @@ export function routeEdges(spec, layout, tables, g) {
 
     const addPort = (side, frac, bonus = 0) => {
       if (!Number.isFinite(frac) || frac < 0.05 || frac > 0.95) return;
-      const f = Math.round(frac * 1000) / 1000;
+      const f = strict ? frac : Math.round(frac * 1000) / 1000;
       const pt = portCoord(box, side, f);
       const coord = side === 'left' || side === 'right' ? pt.y : pt.x;
       if (hasPortConflict(selfId, side, coord, isBnd ? 12 : 8)) return;
-      // Reject ports covered by own text obstacle (caption below node or title at boundary top-left)
       const stubLen = 8;
+      const travelSide = routeSide(side, selfId, zone);
       const stubEnd =
-        side === 'left'
+        travelSide === 'left'
           ? { x: pt.x - stubLen, y: pt.y }
-          : side === 'right'
+          : travelSide === 'right'
             ? { x: pt.x + stubLen, y: pt.y }
-            : side === 'top'
+            : travelSide === 'top'
               ? { x: pt.x, y: pt.y - stubLen }
               : { x: pt.x, y: pt.y + stubLen };
       const stubSeg = [pt, stubEnd];
@@ -1199,13 +1567,22 @@ export function routeEdges(spec, layout, tables, g) {
       const key = `${side}|${Math.round(coord)}`;
       if (seenKey.has(key)) return;
       seenKey.add(key);
-      cands.push({ side, frac: f, pt, coord, bonus });
+      cands.push({ side, travelSide, frac: f, pt, coord, bonus });
     };
 
     const { idx, count } = multiTrackInfo;
     const pairFrac = count === 1 ? 0.5 : count === 2 ? (idx === 0 ? 0.3 : 0.7) : 0.24 + (0.52 * idx) / (count - 1);
 
     const sameColWrap = !isBnd && Math.abs(dx) < 20;
+    const levelSide =
+      spec.redrawn &&
+      count > 1 &&
+      !isBnd &&
+      !sameColWrap &&
+      Math.abs(dx) >= 20 &&
+      Math.abs(dy) < 1 &&
+      box.h === otherBox.h &&
+      (dx > 0 ? 'right' : 'left');
     let leftTraffic = 0;
     let rightTraffic = 0;
     if (sameColWrap) {
@@ -1233,6 +1610,7 @@ export function routeEdges(spec, layout, tables, g) {
         else if (side === 'left' && leftTraffic < rightTraffic) dirBonus -= 25;
       }
 
+      if (side === levelSide) addPort(side, pairFrac, -50);
       if (count > 1 && isNaturalDir) {
         addPort(side, pairFrac, -50);
       }
@@ -1252,8 +1630,14 @@ export function routeEdges(spec, layout, tables, g) {
         const alignCenter = isLR ? (oc.y - box.y) / box.h : (oc.x - box.x) / box.w;
         if (alignCenter >= 0.06 && alignCenter <= 0.94) addPort(side, alignCenter, dirBonus - 30);
         for (const f of BND_FRACS) addPort(side, f, dirBonus);
+        const [from, span, at, size] = isLR
+          ? [box.y, box.h, otherBox.y, otherBox.h]
+          : [box.x, box.w, otherBox.x, otherBox.w];
+        for (const beside of [at - WALL_RAIL, at + size + WALL_RAIL]) {
+          const frac = (beside - from) / span;
+          if (frac >= BND_FRACS[0] && frac <= BND_FRACS.at(-1)) addPort(side, frac, dirBonus);
+        }
       } else {
-        // Also align with opposite box's standard ports if facing
         for (const ofrac of [0.22, 0.3, 0.5, 0.7, 0.78]) {
           const targetCoord = isLR ? otherBox.y + ofrac * otherBox.h : otherBox.x + ofrac * otherBox.w;
           const af = isLR ? (targetCoord - box.y) / box.h : (targetCoord - box.x) / box.w;
@@ -1326,12 +1710,27 @@ export function routeEdges(spec, layout, tables, g) {
     };
     const route = edgeRoute(edgeObj, absBox);
     if (!route) return null;
+    const contract = paths.get(e.id);
+    if (contract) {
+      const actual = routeZones(route, boundaryBoxes);
+      if (!actual || !samePath(actual, contract.path) || hasRouteObstacleHit(route, e.from, e.to)) return null;
+    }
 
     let score = snappedPts.length * 25 + (route.length - 2) * 150;
-    const cleanStubs = hasCleanStubs(exitPt, entryPt, exitSide, entrySide, snappedPts, MIN_STUB);
+    const path = paths.get(e.id)?.path ?? zones.directPath(e);
+    const cleanStubs = hasCleanStubs(
+      exitPt,
+      entryPt,
+      routeSide(exitSide, e.from, path[0]),
+      routeSide(entrySide, e.to, path.at(-1)),
+      snappedPts,
+      MIN_STUB,
+    );
     if (!cleanStubs) score += 500000;
-    if (hasRouteObstacleHit(route, e.from, e.to)) score += 200000;
-    score += countExtraBoundaryCrossings(route, e.from, e.to) * 120000;
+    if (!contract) {
+      if (hasRouteObstacleHit(route, e.from, e.to)) score += 200000;
+      score += countExtraBoundaryCrossings(route, e.from, e.to) * 120000;
+    }
     score += countBorderGrazes(route) * 80000;
     if (hasShortJog(route)) score += 8000;
 
@@ -1381,7 +1780,6 @@ export function routeEdges(spec, layout, tables, g) {
       if (contact.crossed) score += 3500;
       if (contact.crossed && sharesSideWith(e, exitSide, entrySide, prev)) score += 500000;
 
-      // Parallel proximity check (avoid visually fused lines within 1..6px and tight crowding within 16px)
       for (const s1 of segs) {
         const v1 = Math.abs(s1[0].x - s1[1].x) < 1;
         for (const s2 of segments(prev.route)) {
@@ -1394,7 +1792,7 @@ export function routeEdges(spec, layout, tables, g) {
             Math.min(Math.max(s1[0][along], s1[1][along]), Math.max(s2[0][along], s2[1][along])) -
             Math.max(Math.min(s1[0][along], s1[1][along]), Math.min(s2[0][along], s2[1][along]));
           if (dist > 0.5 && dist <= 6 && ov > 10) score += 4500;
-          else if (dist > 6 && dist <= 16 && ov > 60) score += 600;
+          else if (dist > 6 && dist <= NUDGE.close && ov > 40) score += crowding(dist, ov);
         }
       }
     }
@@ -1428,31 +1826,34 @@ export function routeEdges(spec, layout, tables, g) {
       gxCandidates.push(-v, v);
     }
 
+    const measured = edgeLabelBox({ value: labelText, style: getStyleMap(styleBase) }, route);
+    const otherSegments = otherRoutes.filter((r) => r.id !== e.id).flatMap((r) => segments(r.route));
+    const room = e.kind === 'support' ? LABEL_ROOM.dashed : LABEL_ROOM.solid;
     for (const gx of gxCandidates) {
-      const edgeProbe = {
-        id: e.id,
-        value: labelText,
-        style: getStyleMap(styleBase),
-        geometry: { x: gx },
-        offset: { x: 0, y: 0 },
-      };
-      const lbox = edgeLabelBox(edgeProbe, route);
-      if (!lbox) continue;
-      const paddedLbox = padRect(lbox, 1.5);
       let lscore = Math.abs(gx) * 8;
+      if (lscore >= bestLabelScore) break;
+      let lbox;
 
-      // Prefer horizontal segment slightly when equal
       let dist = ((gx + 1) / 2) * totalLen;
       let onHoriz = true;
+      let shortfall = 0;
       for (let i = 0; i < routeSegs.length; i++) {
         if (dist <= segLengths[i] || i === routeSegs.length - 1) {
           const [p, q] = routeSegs[i];
           onHoriz = Math.abs(q.x - p.x) >= Math.abs(q.y - p.y);
+          const t = segLengths[i] ? Math.min(1, dist / segLengths[i]) : 0;
+          const { w, h } = measured;
+          lbox = { x: p.x + (q.x - p.x) * t - w / 2, y: p.y + (q.y - p.y) * t - h / 2, w, h };
+          const half = (onHoriz ? w : h) / 2;
+          for (const side of [t * segLengths[i], (1 - t) * segLengths[i]])
+            shortfall += Math.max(0, room - (side - half));
           break;
         }
         dist -= segLengths[i];
       }
       if (!onHoriz) lscore += 18;
+      lscore += shortfall * LABEL_SHORTFALL;
+      const paddedLbox = padRect(lbox, 1.5);
 
       if (bends.some((p) => overlaps({ x: p.x - 4, y: p.y - 4, w: 8, h: 8 }, lbox))) lscore += 20000;
       if (lbox.x < 4 || lbox.y < 4 || lbox.x + lbox.w > pageRightBound) lscore += 100000;
@@ -1469,12 +1870,9 @@ export function routeEdges(spec, layout, tables, g) {
         if (overlaps(paddedLbox, prevL)) lscore += 25000;
         else if (overlaps(padRect(lbox, 5), prevL)) lscore += 400;
       }
-      for (const prevR of otherRoutes) {
-        if (prevR.id === e.id) continue;
-        const pSegs = segments(prevR.route);
-        if (pSegs.some((sg) => crosses(sg, paddedLbox))) lscore += 30000;
-        else if (pSegs.some((sg) => crosses(sg, padRect(lbox, 6)))) lscore += 600;
-      }
+      const margin = padRect(lbox, 6);
+      if (otherSegments.some((sg) => crosses(sg, paddedLbox))) lscore += 30000;
+      else if (otherSegments.some((sg) => crosses(sg, margin))) lscore += 600;
       if (lscore < bestLabelScore) {
         bestLabelScore = lscore;
         bestGeomX = gx;
@@ -1484,44 +1882,78 @@ export function routeEdges(spec, layout, tables, g) {
     return { bestGeomX, bestLabelScore, labelBox: bestBox };
   };
 
-  // Precompute static obstacle, text, and border-graze costs once for all grid segments.
   const paddedTexts = textObstacles.map((t) => padRect(t.box, 1.5));
   const paddedSolids = solidIcons.map((o) => ({ id: o.id, pad: padRect(o.box, 2), shrink: shrinkRect(o.box, 2) }));
 
-  const staticSegBaseCost = (p, q) => {
+  const hugCost = (p, q, box) => {
+    const horizontal = Math.abs(p.y - q.y) < 0.5;
+    if (!horizontal && Math.abs(p.x - q.x) >= 0.5) return 0;
+    const gap = horizontal
+      ? Math.min(Math.abs(p.y - box.y), Math.abs(p.y - box.y - box.h))
+      : Math.min(Math.abs(p.x - box.x), Math.abs(p.x - box.x - box.w));
+    if (gap <= 4 || gap > NUDGE.hug + 1) return 0;
+    const shared = horizontal
+      ? Math.min(Math.max(p.x, q.x), box.x + box.w) - Math.max(Math.min(p.x, q.x), box.x)
+      : Math.min(Math.max(p.y, q.y), box.y + box.h) - Math.max(Math.min(p.y, q.y), box.y);
+    return shared > 2 ? shared * 1.5 : 0;
+  };
+
+  const everything = { solids: paddedSolids, texts: paddedTexts, bounds: boundaryBoxes, walls: structuralBoxes };
+  const nearLine = (vertical, at) => {
+    const [start, size] = vertical ? ['x', 'w'] : ['y', 'h'];
+    const touches = (b) => at < b[start] + b[size] && b[start] < at + 1;
+    const edgeGap = (b) => Math.min(Math.abs(at - b[start]), Math.abs(at - b[start] - b[size]));
+    return {
+      solids: paddedSolids.filter((o) => touches(o.pad)),
+      texts: paddedTexts.filter(touches),
+      bounds: boundaryBoxes.filter(({ box }) => edgeGap(box) <= 5),
+      walls: structuralBoxes.filter((box) => edgeGap(box) <= NUDGE.hug + 2),
+    };
+  };
+
+  const staticSegBaseCost = (p, q, stub = false, { solids, texts, bounds, walls } = everything) => {
     const len = Math.hypot(q.x - p.x, q.y - p.y);
     if (len < 0.5) return 0;
     const seg = [p, q];
     let cost = len;
-    for (const tBox of paddedTexts) {
+    if (strict && !stub) {
+      for (const obs of solids) if (crosses(seg, obs.pad)) return Infinity;
+    }
+    for (const tBox of texts) {
       if (crosses(seg, tBox)) {
         cost += 10000000;
         break;
       }
     }
-    for (const { box } of boundaryBoxes) {
+    for (const { box } of bounds) {
       if (isBorderGraze(p, q, box)) {
         cost += 4000000;
         break;
       }
     }
+    for (const box of walls) cost += hugCost(p, q, box);
     return cost;
   };
 
-  const staticHBase = new Float64Array(Ny * Math.max(1, Nx - 1));
-  for (let iy = 0; iy < Ny; iy++) {
-    for (let ix = 0; ix < Nx - 1; ix++) {
-      staticHBase[iy * (Nx - 1) + ix] = staticSegBaseCost({ x: xs[ix], y: ys[iy] }, { x: xs[ix + 1], y: ys[iy] });
+  const staticHBase = new Float64Array(Ny * Math.max(1, Nx - 1)).fill(Number.NaN);
+  const staticVBase = new Float64Array(Math.max(1, Ny - 1) * Nx).fill(Number.NaN);
+  const rowSurroundings = [];
+  const columnSurroundings = [];
+  const staticHorizontal = (idx, iy, p, q) => {
+    if (Number.isNaN(staticHBase[idx])) {
+      rowSurroundings[iy] ??= nearLine(false, p.y);
+      staticHBase[idx] = staticSegBaseCost(p, q, false, rowSurroundings[iy]);
     }
-  }
-  const staticVBase = new Float64Array(Math.max(1, Ny - 1) * Nx);
-  for (let iy = 0; iy < Ny - 1; iy++) {
-    for (let ix = 0; ix < Nx; ix++) {
-      staticVBase[iy * Nx + ix] = staticSegBaseCost({ x: xs[ix], y: ys[iy] }, { x: xs[ix], y: ys[iy + 1] });
+    return staticHBase[idx];
+  };
+  const staticVertical = (idx, ix, p, q) => {
+    if (Number.isNaN(staticVBase[idx])) {
+      columnSurroundings[ix] ??= nearLine(true, p.x);
+      staticVBase[idx] = staticSegBaseCost(p, q, false, columnSurroundings[ix]);
     }
-  }
+    return staticVBase[idx];
+  };
 
-  // Run Visibility-Grid A* for an edge with exact directed boundary crossing costs.
   const runVisibilityAStar = (e, startPorts, endPorts, myNormLabel, minStub = MIN_STUB, repair = false) => {
     const fromId = e.from;
     const toId = e.to;
@@ -1532,73 +1964,109 @@ export function routeEdges(spec, layout, tables, g) {
     const isFromNode = nodeMap.has(fromId);
     const isToNode = nodeMap.has(toId);
 
+    const contract = paths.get(e.id);
+    const itinerary = contract?.transit ? contract.path : null;
+    const path = !contract && (!isFromNode || !isToNode) ? zones.directPath(e) : null;
+    const blockedSource =
+      !isFromNode && !(contract?.source.has(fromId) ?? zones.ancestry(path[0]).includes(fromId))
+        ? shrinkRect(sBox, 2)
+        : null;
+    const blockedTarget =
+      !isToNode && !(contract?.target.has(toId) ?? zones.ancestry(path.at(-1)).includes(toId))
+        ? shrinkRect(tBox, 2)
+        : null;
     const bndRules = [];
     for (const { id, box } of boundaryBoxes) {
-      if (id === fromId || id === toId) continue;
-      bndRules.push({ id, box, sIn: containsPoint(box, sc), tIn: containsPoint(box, tc) });
+      if (itinerary || (!contract && (id === fromId || id === toId))) continue;
+      bndRules.push({
+        id,
+        box,
+        sIn: contract ? contract.source.has(id) : containsPoint(box, sc),
+        tIn: contract ? contract.target.has(id) : containsPoint(box, tc),
+      });
     }
-    const occupiedSegments = chosenRoutes.map((prev) => ({
-      segments: segments(prev.route),
-      sameMeaning: myNormLabel !== '' && myNormLabel === prev.normLabel && e.kind === prev.kind,
-    }));
+    const occupiedSegments = chosenRoutes.flatMap((prev) =>
+      segments(prev.route).map(([a, b]) => ({
+        ends: [a, b],
+        vertical: Math.abs(a.x - b.x) < 0.5,
+        ax: a.x,
+        ay: a.y,
+        minX: Math.min(a.x, b.x),
+        maxX: Math.max(a.x, b.x),
+        minY: Math.min(a.y, b.y),
+        maxY: Math.max(a.y, b.y),
+        l: Math.min(a.x, b.x) - 18,
+        r: Math.max(a.x, b.x) + 18,
+        t: Math.min(a.y, b.y) - 18,
+        btm: Math.max(a.y, b.y) + 18,
+        sameMeaning: myNormLabel !== '' && myNormLabel === prev.normLabel && e.kind === prev.kind,
+      })),
+    );
+    const rows = new Map(),
+      columns = new Map();
+    const surroundings = (vertical, at) => {
+      const [start, size] = vertical ? ['x', 'w'] : ['y', 'h'];
+      return {
+        near: occupiedSegments.filter((s) => (vertical ? s.l <= at && at <= s.r : s.t <= at && at <= s.btm)),
+        labels: placedLabels.filter((b) => at < b[start] + b[size] && b[start] < at + 1),
+      };
+    };
+    const rulesAcross = (vertical, at) => {
+      const [start, size] = vertical ? ['x', 'w'] : ['y', 'h'];
+      return bndRules.filter(({ box }) => at > box[start] && at < box[start] + box[size]);
+    };
+    const rowRules = [];
+    const columnRules = [];
 
     const dynamicUndirectedCost = (p, q, skipStatic = false) => {
       const seg = [p, q];
-      let cost = skipStatic ? staticSegBaseCost(p, q) : 0;
+      let cost = skipStatic ? staticSegBaseCost(p, q, true) : 0;
 
-      for (const obs of paddedSolids) {
-        if (obs.id === fromId || obs.id === toId) {
-          if (crosses(seg, obs.shrink)) cost += 10000000;
-          continue;
-        }
-        if (crosses(seg, obs.pad)) cost += 10000000;
-      }
-      if (!isFromNode && crosses(seg, shrinkRect(sBox, 2))) cost += 5000000;
-      if (!isToNode && crosses(seg, shrinkRect(tBox, 2))) cost += 5000000;
-
-      const isVert = Math.abs(p.x - q.x) < 0.5;
-      const segMinX = Math.min(p.x, q.x) - 18;
-      const segMaxX = Math.max(p.x, q.x) + 18;
-      const segMinY = Math.min(p.y, q.y) - 18;
-      const segMaxY = Math.max(p.y, q.y) + 18;
-
-      for (const prev of occupiedSegments) {
-        const { sameMeaning } = prev;
-        for (const [a, b] of prev.segments) {
-          if (
-            Math.max(a.x, b.x) < segMinX ||
-            Math.min(a.x, b.x) > segMaxX ||
-            Math.max(a.y, b.y) < segMinY ||
-            Math.min(a.y, b.y) > segMaxY
-          ) {
+      if (!strict || skipStatic)
+        for (const obs of paddedSolids) {
+          if (obs.id === fromId || obs.id === toId) {
+            if (crosses(seg, obs.shrink)) cost += 10000000;
             continue;
           }
-          const pv = Math.abs(a.x - b.x) < 0.5;
-          if (isVert === pv) {
-            const axis = isVert ? 'x' : 'y';
-            const along = isVert ? 'y' : 'x';
-            const dist = Math.abs(p[axis] - a[axis]);
-            const ov =
-              Math.min(Math.max(p[along], q[along]), Math.max(a[along], b[along])) -
-              Math.max(Math.min(p[along], q[along]), Math.min(a[along], b[along]));
-            if (ov > 2) {
-              if (dist <= 2) cost += sameMeaning ? 35000 : 150000;
-              else if (dist <= 6) cost += 6000;
-              else if (dist <= 16 && ov > 60) cost += 600;
-            }
-          } else {
-            const step = [p, q];
-            const crossing = repair
-              ? stepArrivesAtCrossing(step, [a, b], isVert)
-              : isVert
-                ? runsCross(step, [a, b])
-                : runsCross([a, b], step);
-            if (crossing) cost += 3500;
+          if (crosses(seg, obs.pad)) cost += 10000000;
+        }
+      if (blockedSource && crosses(seg, blockedSource)) cost += 5000000;
+      if (blockedTarget && crosses(seg, blockedTarget)) cost += 5000000;
+
+      const isVert = Math.abs(p.x - q.x) < 0.5;
+      const at = isVert ? p.x : p.y;
+      const tracks = isVert ? columns : rows;
+      let track = tracks.get(at);
+      if (!track) {
+        track = surroundings(isVert, at);
+        tracks.set(at, track);
+      }
+      const onLine = isVert ? p.x === q.x : p.y === q.y;
+      const low = isVert ? Math.min(p.y, q.y) : Math.min(p.x, q.x);
+      const high = isVert ? Math.max(p.y, q.y) : Math.max(p.x, q.x);
+      for (const prev of track.near) {
+        if (isVert ? prev.btm < low || prev.t > high : prev.r < low || prev.l > high) continue;
+        const { sameMeaning } = prev;
+        if (isVert === prev.vertical) {
+          const dist = Math.abs(at - (isVert ? prev.ax : prev.ay));
+          const ov = Math.min(high, isVert ? prev.maxY : prev.maxX) - Math.max(low, isVert ? prev.minY : prev.minX);
+          if (ov > 2) {
+            if (dist <= 2) cost += sameMeaning ? 35000 : 150000;
+            else if (dist <= 6) cost += 6000;
+            else if (dist <= NUDGE.close && ov > 10) cost += crowding(dist, ov);
           }
+        } else {
+          const crossing =
+            repair || strict
+              ? stepArrivesAtCrossing(seg, prev.ends, isVert)
+              : isVert
+                ? runsCross(seg, prev.ends)
+                : runsCross(prev.ends, seg);
+          if (crossing) cost += strict && !repair ? 1150 : 3500;
         }
       }
 
-      for (const prevL of placedLabels) {
+      for (const prevL of onLine ? track.labels : placedLabels) {
         if (crosses(seg, prevL)) {
           const ov = isVert
             ? Math.max(0, Math.min(Math.max(p.y, q.y), prevL.y + prevL.h) - Math.max(Math.min(p.y, q.y), prevL.y))
@@ -1610,9 +2078,17 @@ export function routeEdges(spec, layout, tables, g) {
       return cost;
     };
 
-    const dirBoundaryCost = (p, q) => {
+    const dirBoundaryCost = (p, q, rules = bndRules) => {
       let cost = 0;
-      for (const br of bndRules) {
+      for (const br of rules) {
+        const { x, y, w, h } = br.box;
+        if (
+          Math.max(p.x, q.x) < x ||
+          Math.min(p.x, q.x) > x + w ||
+          Math.max(p.y, q.y) < y ||
+          Math.min(p.y, q.y) > y + h
+        )
+          continue;
         const { entered, exited } = boundaryTransitionCounts(p, q, br.box);
         if (br.sIn === br.tIn) {
           if (entered > 0 || exited > 0) cost += 5000000;
@@ -1622,13 +2098,11 @@ export function routeEdges(spec, layout, tables, g) {
           if (exited > 0 || entered > 1) cost += 5000000;
         }
       }
-      return cost;
+      return contract && cost ? Infinity : cost;
     };
 
     const stubSegmentCost = (p, q) => dynamicUndirectedCost(p, q, true) + dirBoundaryCost(p, q);
 
-    // Grid step costs are computed on first use: A* visits a small part of the grid, and each
-    // cost scans every obstacle and committed route. The cached values equal the eager ones.
     const hBase = new Float64Array(Ny * Math.max(1, Nx - 1)).fill(Number.NaN);
     const hRightCost = new Float64Array(hBase.length).fill(Number.NaN);
     const hLeftCost = new Float64Array(hBase.length).fill(Number.NaN);
@@ -1641,8 +2115,12 @@ export function routeEdges(spec, layout, tables, g) {
       if (Number.isNaN(cache[idx])) {
         const p = { x: xs[ix], y: ys[iy] };
         const q = { x: xs[ix + 1], y: ys[iy] };
-        if (Number.isNaN(hBase[idx])) hBase[idx] = staticHBase[idx] + dynamicUndirectedCost(p, q, false);
-        cache[idx] = hBase[idx] + (right ? dirBoundaryCost(p, q) : dirBoundaryCost(q, p));
+        if (Number.isNaN(hBase[idx])) {
+          const fixed = staticHorizontal(idx, iy, p, q);
+          hBase[idx] = fixed === Infinity ? fixed : fixed + dynamicUndirectedCost(p, q, false);
+        }
+        rowRules[iy] ??= rulesAcross(false, p.y);
+        cache[idx] = hBase[idx] + (right ? dirBoundaryCost(p, q, rowRules[iy]) : dirBoundaryCost(q, p, rowRules[iy]));
       }
       return cache[idx];
     };
@@ -1652,13 +2130,25 @@ export function routeEdges(spec, layout, tables, g) {
       if (Number.isNaN(cache[idx])) {
         const p = { x: xs[ix], y: ys[iy] };
         const q = { x: xs[ix], y: ys[iy + 1] };
-        if (Number.isNaN(vBase[idx])) vBase[idx] = staticVBase[idx] + dynamicUndirectedCost(p, q, false);
-        cache[idx] = vBase[idx] + (down ? dirBoundaryCost(p, q) : dirBoundaryCost(q, p));
+        if (Number.isNaN(vBase[idx])) {
+          const fixed = staticVertical(idx, ix, p, q);
+          vBase[idx] = fixed === Infinity ? fixed : fixed + dynamicUndirectedCost(p, q, false);
+        }
+        columnRules[ix] ??= rulesAcross(true, p.x);
+        cache[idx] =
+          vBase[idx] + (down ? dirBoundaryCost(p, q, columnRules[ix]) : dirBoundaryCost(q, p, columnRules[ix]));
       }
       return cache[idx];
     };
 
-    const totalGridStates = 2 * Nx * Ny;
+    const layerSize = 2 * Nx * Ny;
+    const totalGridStates = layerSize * (itinerary?.length ?? 1);
+    if (totalGridStates > 8_000_000)
+      throw new Error(
+        'The route search for ' +
+          e.id +
+          ' exceeds the grid budget. Split the path at its named intermediaries or split the view.',
+      );
     const gCost = new Float64Array(totalGridStates).fill(Infinity);
     const parent = new Int32Array(totalGridStates).fill(-1);
     const closed = new Uint8Array(totalGridStates);
@@ -1674,11 +2164,11 @@ export function routeEdges(spec, layout, tables, g) {
 
     const firstSafeGridStep = (port) => {
       const pt = port.pt;
-      if (port.side === 'left' || port.side === 'right') {
+      if (port.travelSide === 'left' || port.travelSide === 'right') {
         const iy = nearestGridIdx(ys, pt.y);
         if (Math.abs(ys[iy] - pt.y) > 1.2) return null;
         let ix = nearestGridIdx(xs, pt.x);
-        if (port.side === 'right') {
+        if (port.travelSide === 'right') {
           while (ix < Nx && xs[ix] < pt.x + minStub - 0.1) ix++;
           if (ix >= Nx) return null;
         } else {
@@ -1690,7 +2180,7 @@ export function routeEdges(spec, layout, tables, g) {
       const ix = nearestGridIdx(xs, pt.x);
       if (Math.abs(xs[ix] - pt.x) > 1.2) return null;
       let iy = nearestGridIdx(ys, pt.y);
-      if (port.side === 'bottom') {
+      if (port.travelSide === 'bottom') {
         while (iy < Ny && ys[iy] < pt.y + minStub - 0.1) iy++;
         if (iy >= Ny) return null;
       } else {
@@ -1705,7 +2195,9 @@ export function routeEdges(spec, layout, tables, g) {
       if (!step) continue;
       const stubCost = stubSegmentCost(sp.pt, step.gp) + (sp.bonus || 0);
       if (stubCost >= 3500000) continue;
-      const state = (step.iy * Nx + step.ix) * 2 + step.dir;
+      const phase = itinerary ? advanceZone(itinerary, 0, traceZones(sp.pt, step.gp, boundaryBoxes)) : 0;
+      if (phase < 0) continue;
+      const state = phase * layerSize + (step.iy * Nx + step.ix) * 2 + step.dir;
       if (stubCost < gCost[state]) {
         gCost[state] = stubCost;
         parent[state] = -1;
@@ -1714,7 +2206,6 @@ export function routeEdges(spec, layout, tables, g) {
       }
     }
 
-    // Index valid entry stubs by grid state (ix, iy, dir)
     const goalTransitions = new Map();
     for (const ep of endPorts) {
       const step = firstSafeGridStep(ep);
@@ -1731,41 +2222,48 @@ export function routeEdges(spec, layout, tables, g) {
 
     let bestGoal = null;
     let bestGoalCost = Infinity;
+    const largestEndBonus = Math.max(0, ...endPorts.map((port) => -(port.bonus || 0)));
 
     while (heap.size > 0) {
       const { item: state, score: topScore } = heap.pop();
-      if (topScore > bestGoalCost + 150) break;
+      if (topScore > bestGoalCost + largestEndBonus) break;
       const curG = gCost[state];
       if (closed[state]) continue;
       closed[state] = 1;
 
       const dir = state & 1;
-      const cell = state >> 1;
+      const phase = Math.floor(state / layerSize);
+      const cell = (state % layerSize) >> 1;
       const iy = Math.floor(cell / Nx);
       const ix = cell - iy * Nx;
       const pState = parent[state];
       let inDx = 0;
       let inDy = 0;
       if (pState !== -1) {
-        const pCell = pState >> 1;
+        const pCell = (pState % layerSize) >> 1;
         const prevIy = Math.floor(pCell / Nx);
         const prevIx = pCell - prevIy * Nx;
         inDx = ix - prevIx;
         inDy = iy - prevIy;
       } else {
-        const sSide = startRef.get(state)?.port?.side;
+        const sSide = startRef.get(state)?.port?.travelSide;
         if (sSide === 'right') inDx = 1;
         else if (sSide === 'left') inDx = -1;
         else if (sSide === 'bottom') inDy = 1;
         else if (sSide === 'top') inDy = -1;
       }
 
-      const goalsHere = goalTransitions.get(state);
+      const goalsHere = goalTransitions.get(state % layerSize);
       if (goalsHere) {
         for (const gt of goalsHere) {
+          if (
+            itinerary &&
+            advanceZone(itinerary, phase, traceZones(gt.gp, gt.port.pt, boundaryBoxes)) !== itinerary.length - 1
+          )
+            continue;
           if (dir === gt.stepDir) {
-            const outDx = gt.port.side === 'left' ? 1 : gt.port.side === 'right' ? -1 : 0;
-            const outDy = gt.port.side === 'top' ? 1 : gt.port.side === 'bottom' ? -1 : 0;
+            const outDx = gt.port.travelSide === 'left' ? 1 : gt.port.travelSide === 'right' ? -1 : 0;
+            const outDy = gt.port.travelSide === 'top' ? 1 : gt.port.travelSide === 'bottom' ? -1 : 0;
             if (inDx * outDx + inDy * outDy <= 0) continue;
           }
           const tot = curG + gt.cost;
@@ -1776,55 +2274,25 @@ export function routeEdges(spec, layout, tables, g) {
         }
       }
 
-      // Neighbor moves: right, left, down, up (directed boundary costs, no 180-deg U-turns!)
-      if (ix + 1 < Nx && !(dir === 0 && inDx < 0)) {
-        const nDir = 0;
-        const nState = (iy * Nx + (ix + 1)) * 2 + nDir;
-        if (!closed[nState]) {
-          const nextG = curG + horizontalCost(iy, ix, true) + (dir !== nDir ? BEND_PENALTY : 0);
-          if (nextG < gCost[nState]) {
-            gCost[nState] = nextG;
-            parent[nState] = state;
-            heap.push(nState, nextG + heuristic(xs[ix + 1], ys[iy]));
-          }
-        }
-      }
-      if (ix - 1 >= 0 && !(dir === 0 && inDx > 0)) {
-        const nDir = 0;
-        const nState = (iy * Nx + (ix - 1)) * 2 + nDir;
-        if (!closed[nState]) {
-          const nextG = curG + horizontalCost(iy, ix - 1, false) + (dir !== nDir ? BEND_PENALTY : 0);
-          if (nextG < gCost[nState]) {
-            gCost[nState] = nextG;
-            parent[nState] = state;
-            heap.push(nState, nextG + heuristic(xs[ix - 1], ys[iy]));
-          }
-        }
-      }
-      if (iy + 1 < Ny && !(dir === 1 && inDy < 0)) {
-        const nDir = 1;
-        const nState = ((iy + 1) * Nx + ix) * 2 + nDir;
-        if (!closed[nState]) {
-          const nextG = curG + verticalCost(iy, ix, true) + (dir !== nDir ? BEND_PENALTY : 0);
-          if (nextG < gCost[nState]) {
-            gCost[nState] = nextG;
-            parent[nState] = state;
-            heap.push(nState, nextG + heuristic(xs[ix], ys[iy + 1]));
-          }
-        }
-      }
-      if (iy - 1 >= 0 && !(dir === 1 && inDy > 0)) {
-        const nDir = 1;
-        const nState = ((iy - 1) * Nx + ix) * 2 + nDir;
-        if (!closed[nState]) {
-          const nextG = curG + verticalCost(iy - 1, ix, false) + (dir !== nDir ? BEND_PENALTY : 0);
-          if (nextG < gCost[nState]) {
-            gCost[nState] = nextG;
-            parent[nState] = state;
-            heap.push(nState, nextG + heuristic(xs[ix], ys[iy - 1]));
-          }
-        }
-      }
+      const relax = (x, y, direction, cost) => {
+        if (!Number.isFinite(cost) || (contract && cost >= 3500000)) return;
+        const nextPhase = itinerary
+          ? advanceZone(itinerary, phase, traceZones({ x: xs[ix], y: ys[iy] }, { x: xs[x], y: ys[y] }, boundaryBoxes))
+          : 0;
+        if (nextPhase < 0) return;
+        const next = nextPhase * layerSize + (y * Nx + x) * 2 + direction;
+        if (closed[next]) return;
+        const nextG = curG + cost + (dir !== direction ? BEND_PENALTY : 0);
+        if (nextG >= gCost[next]) return;
+        gCost[next] = nextG;
+        parent[next] = state;
+        heap.push(next, nextG + heuristic(xs[x], ys[y]));
+      };
+      const settled = (x, y, direction) => !itinerary && gCost[(y * Nx + x) * 2 + direction] <= curG;
+      if (ix + 1 < Nx && inDx >= 0 && !settled(ix + 1, iy, 0)) relax(ix + 1, iy, 0, horizontalCost(iy, ix, true));
+      if (ix > 0 && inDx <= 0 && !settled(ix - 1, iy, 0)) relax(ix - 1, iy, 0, horizontalCost(iy, ix - 1, false));
+      if (iy + 1 < Ny && inDy >= 0 && !settled(ix, iy + 1, 1)) relax(ix, iy + 1, 1, verticalCost(iy, ix, true));
+      if (iy > 0 && inDy <= 0 && !settled(ix, iy - 1, 1)) relax(ix, iy - 1, 1, verticalCost(iy - 1, ix, false));
     }
 
     if (!bestGoal) return null;
@@ -1832,7 +2300,7 @@ export function routeEdges(spec, layout, tables, g) {
     let cur = bestGoal.endState;
     let startState = cur;
     while (cur !== -1) {
-      const cell = cur >> 1;
+      const cell = (cur % layerSize) >> 1;
       const iy = Math.floor(cell / Nx);
       const ix = cell - iy * Nx;
       revGridPts.push({ x: xs[ix], y: ys[iy] });
@@ -1852,7 +2320,6 @@ export function routeEdges(spec, layout, tables, g) {
     };
   };
 
-  // Route each edge through Visibility-Grid A* + direct 0/1-bend fast path + Top-K label scoring.
   for (const e of orderedEdges) {
     const s = absBox.get(e.from);
     const t = absBox.get(e.to);
@@ -1862,49 +2329,52 @@ export function routeEdges(spec, layout, tables, g) {
     const myNormLabel = normalizeLabelMeaning(labelText);
     const mInfo = trackInfo.get(e.id);
 
-    const startPorts = buildPortCandidates(e.from, e.to, true, outSideSlot.get(e.id), mInfo);
-    const endPorts = buildPortCandidates(e.to, e.from, false, inSideSlot.get(e.id), mInfo);
+    const edgePath = paths.get(e.id)?.path ?? zones.directPath(e);
+    const startPorts = buildPortCandidates(e.from, e.to, true, outSideSlot.get(e.id), mInfo, edgePath[0]);
+    const endPorts = buildPortCandidates(e.to, e.from, false, inSideSlot.get(e.id), mInfo, edgePath.at(-1));
     const candidateEvalPool = [];
 
-    // 1. Direct 0-bend and 1-bend aligned candidates across top ports
     for (const sp of startPorts) {
       for (const ep of endPorts) {
         if (
-          sp.side === 'right' &&
-          ep.side === 'left' &&
+          sp.travelSide === 'right' &&
+          ep.travelSide === 'left' &&
           Math.abs(sp.pt.y - ep.pt.y) <= 0.5 &&
           ep.pt.x - sp.pt.x >= MIN_STUB
         ) {
           const ev = evaluateCandidateRoute(e, sp.pt, ep.pt, [], styleBase, labelText, myNormLabel);
           if (ev) candidateEvalPool.push({ ...ev, sp, ep });
         } else if (
-          sp.side === 'left' &&
-          ep.side === 'right' &&
+          sp.travelSide === 'left' &&
+          ep.travelSide === 'right' &&
           Math.abs(sp.pt.y - ep.pt.y) <= 0.5 &&
           sp.pt.x - ep.pt.x >= MIN_STUB
         ) {
           const ev = evaluateCandidateRoute(e, sp.pt, ep.pt, [], styleBase, labelText, myNormLabel);
           if (ev) candidateEvalPool.push({ ...ev, sp, ep });
         } else if (
-          sp.side === 'bottom' &&
-          ep.side === 'top' &&
+          sp.travelSide === 'bottom' &&
+          ep.travelSide === 'top' &&
           Math.abs(sp.pt.x - ep.pt.x) <= 0.5 &&
           ep.pt.y - sp.pt.y >= MIN_STUB
         ) {
           const ev = evaluateCandidateRoute(e, sp.pt, ep.pt, [], styleBase, labelText, myNormLabel);
           if (ev) candidateEvalPool.push({ ...ev, sp, ep });
         } else if (
-          sp.side === 'top' &&
-          ep.side === 'bottom' &&
+          sp.travelSide === 'top' &&
+          ep.travelSide === 'bottom' &&
           Math.abs(sp.pt.x - ep.pt.x) <= 0.5 &&
           sp.pt.y - ep.pt.y >= MIN_STUB
         ) {
           const ev = evaluateCandidateRoute(e, sp.pt, ep.pt, [], styleBase, labelText, myNormLabel);
           if (ev) candidateEvalPool.push({ ...ev, sp, ep });
-        } else if ((sp.side === 'left' || sp.side === 'right') && (ep.side === 'top' || ep.side === 'bottom')) {
+        } else if (
+          (sp.travelSide === 'left' || sp.travelSide === 'right') &&
+          (ep.travelSide === 'top' || ep.travelSide === 'bottom')
+        ) {
           const validCorner =
-            (sp.side === 'right' ? ep.pt.x >= sp.pt.x + MIN_STUB : ep.pt.x <= sp.pt.x - MIN_STUB) &&
-            (ep.side === 'top' ? ep.pt.y >= sp.pt.y + MIN_STUB : ep.pt.y <= sp.pt.y - MIN_STUB);
+            (sp.travelSide === 'right' ? ep.pt.x >= sp.pt.x + MIN_STUB : ep.pt.x <= sp.pt.x - MIN_STUB) &&
+            (ep.travelSide === 'top' ? ep.pt.y >= sp.pt.y + MIN_STUB : ep.pt.y <= sp.pt.y - MIN_STUB);
           if (validCorner) {
             const ev = evaluateCandidateRoute(
               e,
@@ -1917,10 +2387,13 @@ export function routeEdges(spec, layout, tables, g) {
             );
             if (ev) candidateEvalPool.push({ ...ev, sp, ep });
           }
-        } else if ((sp.side === 'top' || sp.side === 'bottom') && (ep.side === 'left' || ep.side === 'right')) {
+        } else if (
+          (sp.travelSide === 'top' || sp.travelSide === 'bottom') &&
+          (ep.travelSide === 'left' || ep.travelSide === 'right')
+        ) {
           const validCorner =
-            (sp.side === 'bottom' ? ep.pt.y >= sp.pt.y + MIN_STUB : ep.pt.y <= sp.pt.y - MIN_STUB) &&
-            (ep.side === 'left' ? ep.pt.x >= sp.pt.x + MIN_STUB : ep.pt.x <= sp.pt.x - MIN_STUB);
+            (sp.travelSide === 'bottom' ? ep.pt.y >= sp.pt.y + MIN_STUB : ep.pt.y <= sp.pt.y - MIN_STUB) &&
+            (ep.travelSide === 'left' ? ep.pt.x >= sp.pt.x + MIN_STUB : ep.pt.x <= sp.pt.x - MIN_STUB);
           if (validCorner) {
             const ev = evaluateCandidateRoute(
               e,
@@ -1937,7 +2410,6 @@ export function routeEdges(spec, layout, tables, g) {
       }
     }
 
-    // 2. Primary Multi-Port Visibility-Grid A* search + conditional alternate-side runs
     const scE = centreOf(s);
     const tcE = centreOf(t);
     const mostlyHorizE = Math.abs(tcE.x - scE.x) >= Math.abs(tcE.y - scE.y);
@@ -2050,8 +2522,8 @@ export function routeEdges(spec, layout, tables, g) {
         hasCleanStubs(
           { x: c.route[0].x, y: c.route[0].y },
           { x: c.route.at(-1).x, y: c.route.at(-1).y },
-          c.exitSide,
-          c.entrySide,
+          routeSide(c.exitSide, e.from, edgePath[0]),
+          routeSide(c.entrySide, e.to, edgePath.at(-1)),
           c.points,
           MIN_STUB,
         ),
@@ -2072,8 +2544,8 @@ export function routeEdges(spec, layout, tables, g) {
       }
     }
 
+    if (!candidateEvalPool.length && paths.has(e.id)) throw new RouteConflict(e, paths.get(e.id).path);
     if (!candidateEvalPool.length) {
-      // Emergency fallback using default port center
       const sp = portCoord(s, centreOf(t).x >= centreOf(s).x ? 'right' : 'left', 0.5);
       const ep = portCoord(t, centreOf(t).x >= centreOf(s).x ? 'left' : 'right', 0.5);
       const ev = evaluateCandidateRoute(e, sp, ep, [], styleBase, labelText, myNormLabel);
@@ -2106,7 +2578,6 @@ export function routeEdges(spec, layout, tables, g) {
     }
     if (!best) continue;
 
-    // Reserve committed ports on source & target
     const sKey = `${e.from}|${best.exitSide}`;
     if (!usedSidePorts.has(sKey)) usedSidePorts.set(sKey, []);
     usedSidePorts.get(sKey).push({
@@ -2146,8 +2617,6 @@ export function routeEdges(spec, layout, tables, g) {
     });
   }
 
-  // Revisit conflicted connectors against all committed routes, without letting a
-  // lower crossing count buy new detours, boundary violations or same-side crossings.
   const conflictCounts = new Map();
   for (let i = 0; i < chosenRoutes.length; i++) {
     const a = chosenRoutes[i];
@@ -2196,8 +2665,9 @@ export function routeEdges(spec, layout, tables, g) {
     const priorSource = releasePort(r, true);
     const priorTarget = releasePort(r, false);
     const track = trackInfo.get(r.id);
-    const start = buildPortCandidates(r.from, r.to, true, outSideSlot.get(r.id), track);
-    const end = buildPortCandidates(r.to, r.from, false, inSideSlot.get(r.id), track);
+    const repairPath = paths.get(r.id)?.path ?? zones.directPath(r);
+    const start = buildPortCandidates(r.from, r.to, true, outSideSlot.get(r.id), track, repairPath[0]);
+    const end = buildPortCandidates(r.to, r.from, false, inSideSlot.get(r.id), track, repairPath.at(-1));
     const alternate = runVisibilityAStar(e, start, end, r.normLabel, MIN_STUB, true);
     const proposal = alternate
       ? evaluateCandidateRoute(
@@ -2238,10 +2708,16 @@ export function routeEdges(spec, layout, tables, g) {
         points.length <= Math.max(3, r.points.length) &&
         length <= oldLength + 80 &&
         (length <= dx + dy + 80 || (route.length <= 4 && Math.min(dx, dy) >= 10)) &&
-        hasCleanStubs(p, q, proposal.exitSide, proposal.entrySide, points) &&
+        hasCleanStubs(
+          p,
+          q,
+          routeSide(proposal.exitSide, r.from, repairPath[0]),
+          routeSide(proposal.entrySide, r.to, repairPath.at(-1)),
+          points,
+        ) &&
         !hasShortJog(route) &&
         !hasRouteObstacleHit(route, r.from, r.to) &&
-        countExtraBoundaryCrossings(route, r.from, r.to) === 0 &&
+        (paths.has(r.id) || countExtraBoundaryCrossings(route, r.from, r.to) === 0) &&
         countBorderGrazes(route) <= countBorderGrazes(r.route) &&
         (r.kind !== 'support' || length >= Math.min(oldLength, minimumDashLength(getStyleMap(r.styleBase)))) &&
         !placedLabels.some(
@@ -2269,7 +2745,10 @@ export function routeEdges(spec, layout, tables, g) {
     chosenRoutes.splice(index, 0, r);
   }
 
-  // Pass 2: Global post-routing label refinement across ALL final routes.
+  span('nudgeRoutes', () =>
+    nudgeRoutes(chosenRoutes, { absBox, boundaryBoxes, solidIcons, textObstacles, nodeMap, boundaryIds, strict }),
+  );
+
   for (let pass = 0; pass < 3; pass++) {
     let changed = false;
     for (let idx = 0; idx < chosenRoutes.length; idx++) {
@@ -2279,9 +2758,9 @@ export function routeEdges(spec, layout, tables, g) {
       const lbl = scoreLabelOnRoute(r.edge, r.route, r.styleBase, r.label, chosenRoutes, otherLabels);
       if (lbl.bestGeomX !== r.geomX) {
         r.geomX = lbl.bestGeomX;
-        r.labelBox = lbl.labelBox;
         changed = true;
       }
+      r.labelBox = lbl.labelBox;
     }
     if (!changed) break;
   }

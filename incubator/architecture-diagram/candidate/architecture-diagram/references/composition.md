@@ -1,7 +1,5 @@
 # Composition
 
-Plan on a 3×3 grid; real boundary membership overrides grid placement on conflict. You place nodes in cells; `compile.mjs` handles spacing, padding, `Key` placement, and orthogonal routing.
-
 ## Split the view
 
 Draw one view on one page (`main` solid + `support` dashed). Split pages in one `.drawio` only if folding boundaries and collapsing repeats leaves a breach: 3rd line/arrow kind, >3 nested outlines, crossing main directions, or `>1400` width at [design-system.md](./design-system.md#typography-scale-h1caption) scale.
@@ -14,34 +12,24 @@ Draw one view on one page (`main` solid + `support` dashed). Split pages in one 
 
 Multi-page rules: `Overview` first; identical names, icons, line meanings, and `Key` across pages; link overview boxes via `UserObject` `link`; show external peers by overview name; no 1-edge page; keep numbered flows whole on one page; record splits in `agent-report.md`.
 
-## Direction & 3×3 role grid
+## Membership
 
-Default **Left → Right** (Top → Bottom for tiers, Bottom → Top for layers/IoT, Right → Left for geography).
+If the source does not establish a membership, mark the uncertainty in `agent-report.md`, and ask when it affects the central path. Show independent overlapping systems in separate views when a single nesting tree cannot represent them. Never imply that one contains the other merely to fit a rectangle.
 
-|                     | Left: origin          | Center: core          | Right: destination           |
-| ------------------- | --------------------- | --------------------- | ---------------------------- |
-| **Top: control**    | DNS, identity         | Control plane, config | Monitoring, audit            |
-| **Middle: spine**   | **Clients and entry** | **Core processing**   | **Primary data, downstream** |
-| **Bottom: support** | CDN, static entry     | Queues, async work    | Backup, standby, recovery    |
+## Connector paths
 
-Start from the initiator (note inferred hops in `agent-report.md`). Lay out by role ignoring step numbers; number after layout ([notation.md](./notation.md#step-numbers)). Place shared services between flows.
+A connector shows a directed interaction. Its default drawing crosses only the borders needed to get from the source scope to the target scope. This is a visual convention. It makes no claim about the physical network.
 
-## Boundaries
+For example, two services inside `private` get the default path `["private"]`. A call to a node in sibling `public` under the same `vpc` gets `["private", "vpc", "public"]`. A connector between two root scopes passes through `null` outside both. A connector ending on a boundary means the whole scope and stops at its perimeter; model a gateway or member that acts as a component with its own relationship. When both ends are scopes, each path starts from the peer scope's parent, so sibling scopes and a scope with its direct child cross no border.
 
-Model every Cloud, Account, Region, VPC, VNet, Subnet, and Cluster as nested `boundaries[]` (`parent` chain); never flatten boundaries into node captions. Order: (1) user intent, (2) vendor practice (note inference), (3) outside if unsettled. Deployment contains logical, never reverse. Attach edges to acting elements (to a boundary only when all members act).
+Omit `zones` and `evidence` for ordinary boundary crossings; `zones` is not destination ancestry. Use it only when the source requires a nonminimal path, specifying the full ordered sequence of immediate scopes. Each step enters a child or exits to the parent. A nonminimal route or deliberate exit and return needs a literal source quote in `evidence`. Each hop of a `via` chain is checked separately.
 
-## Place cells
+## Layout and review
 
-Give every node `cell: [col, row]` (integers; columns grow right, rows grow down; one node per cell). Each boundary's members, with its child boundaries' members, fill a rectangle of cells that holds no other node; sibling boundaries never overlap.
+The compiler chooses positions, ports and label locations. It searches whole-scope and individual moves, then prioritizes connections that actually crossed or detoured. Check that the main flow reads at a glance and that every boundary and hop still conveys the original relationship. Do not resolve a conflict by dropping a hop, inventing a transit scope, adding coordinates, or editing the XML route.
 
-- **Flows**: find each separate flow, from its user or trigger to its stores; each flow runs one direction. Two flows that share services may face each other and meet at a column of shared services.
-- **Neighbours**: a service and the data store only it uses sit side by side in one row.
-- **Edges of the page**: an external party sits on the side where its connection crosses the outer boundary; egress to an external party may run back towards it.
-- **Bands**: build and deploy above; telemetry, secrets and shared support above or below the column they serve; a standby region below the primary. Draw boundaries solid ([cloud-conventions.md](./cloud-conventions.md#boundaries)).
-- **Straight lines**: put a connector's two ends in one row or column when the rules allow.
-- **Page**: at most 7 columns, wider than tall, at most 1400 wide.
+## What the checks prove
 
-## Network path fidelity
+The compiler can check a numbered sequence against a source file, but it cannot infer which call a sentence meant.
 
-- **Real network path fidelity**: when a supporting flow (e.g., DNS) traverses shared network hops (Firewall, VPN Gateway, Site-to-Site VPN, Transit Gateway), connect parallel `support` edges through those hops — never shortcut past them.
-- **Fit**: keep distinct edge meanings unmerged; mirror parallel zones; target ~16:9–3:2 (`<=1400` wide).
+`compile.mjs --verify` reads the finished cells, icons, text, line kinds, arrows and geometry, and derives the required memberships and ordered paths directly from the seed. A route that leaves and returns to a shared scope needs the same justification even if its endpoints did not move. When the browser produced a matching `.render.json`, the checker also reads the visible bounds and tracks. Regenerate stale metrics. Report any mismatch and keep the source constraints intact.

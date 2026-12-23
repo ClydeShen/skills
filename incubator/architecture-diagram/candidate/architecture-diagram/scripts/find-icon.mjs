@@ -2,6 +2,9 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { COLOR, SPACING, STYLE_PRESETS, TYPE } from './design-tokens.mjs';
 import { boundaryPlacement, FALLBACK, iconEntries, iconPlacement, loadVendorIcons, PLAIN_BOUNDARY } from './icons.mjs';
+import { formatPair, inferVendorFromPrefix, resolveIcon, stripVendorPrefix } from './resolve-icon.mjs';
+
+export { inferVendorFromPrefix, stripVendorPrefix };
 
 export function findIcons(catalog, { vendor, title, id }) {
   if (!vendor || Boolean(title) === Boolean(id)) throw new Error('Specify vendor and exactly one of title or id.');
@@ -39,8 +42,6 @@ export function findBestEntry(entries, vendor, title, forBoundary = false) {
   matches.sort((a, b) => paletteRank(a, forBoundary) - paletteRank(b, forBoundary));
   return matches[0];
 }
-
-const VENDOR_PREFIX_RE = /^(?:google\s+cloud|microsoft|amazon|azure|aws|gcp)\s+/i;
 
 const SINGULAR_PLURAL_MAP = {
   firewalls: 'firewall',
@@ -92,28 +93,6 @@ const TOKEN_ALIASES = {
   az: ['availability', 'zone'],
   db: ['database'],
 };
-
-export function stripVendorPrefix(s = '') {
-  let cur = String(s || '').trim();
-  while (cur) {
-    const next = cur.replace(VENDOR_PREFIX_RE, '').trim();
-    if (!next || next === cur) break;
-    cur = next;
-  }
-  return cur;
-}
-
-export function inferVendorFromPrefix(s = '') {
-  const m = String(s || '')
-    .trim()
-    .match(VENDOR_PREFIX_RE);
-  if (!m) return null;
-  const p = m[0].trim().toLowerCase().replace(/\s+/g, ' ');
-  if (p === 'azure' || p === 'microsoft') return 'Azure';
-  if (p === 'aws' || p === 'amazon') return 'AWS';
-  if (p === 'google cloud' || p === 'gcp') return 'Google Cloud';
-  return null;
-}
 
 export function normalizeToken(t = '') {
   const low = String(t).toLowerCase();
@@ -224,67 +203,13 @@ export function suggestTitles(entries, query, { vendor = null, limit = 3 } = {})
     .map((x) => x.title);
 }
 
-// Provider-qualified service names that differ from the catalog's stencil titles.
-// Suggestions remain advisory; an alias must name the same service, not a related resource.
-const BATCH_ALIASES = {
-  aws: {
-    ecr: 'Elastic Container Registry',
-    eks: 'Elastic Kubernetes Service',
-    sqs: 'Simple Queue Service',
-    'aws waf': 'WAF',
-    'aurora postgresql': 'Aurora',
-    opensearch: 'OpenSearch Service',
-  },
-  azure: {
-    'app service plan': 'App Service Plans',
-    azure: 'Microsoft Azure',
-    'azure ai search': 'Cognitive Search',
-    'azure cosmos db': 'Cosmos DB',
-    'azure devops': 'DevOps',
-    'azure firewall': 'Firewalls',
-    'azure openai': 'OpenAI',
-    'azure vpn gateway': 'Virtual Network Gateways',
-    'function app': 'Function Apps',
-    'key vault': 'Key Vaults',
-    'microsoft entra id': 'Entra Identity',
-  },
-};
-
 export function batchResolveIcons(entries, queries, { vendor = null, boundary = false } = {}) {
   return queries.map((query) => {
-    const name = query.trim();
-    const normalized = name.toLowerCase().replace(/\s+/g, ' ');
-    const inferred = inferVendorFromPrefix(name) ?? (normalized === 'azure' && boundary ? 'Azure' : null);
-    const scope = vendor ?? inferred;
-    const exact = findBestEntry(entries, vendor, name, boundary);
-    const ambiguous =
-      !vendor &&
-      exact &&
-      entries.some(
-        (entry) => entry.usable !== false && entry.vendor !== exact.vendor && entry.title?.toLowerCase() === normalized,
-      );
-    const aliases =
-      scope && Object.hasOwn(BATCH_ALIASES, scope.toLowerCase()) ? BATCH_ALIASES[scope.toLowerCase()] : null;
-    const localName = inferred && inferred.toLowerCase() === scope?.toLowerCase() ? stripVendorPrefix(name) : name;
-    const localKey = localName.toLowerCase().replace(/\s+/g, ' ');
-    const title = [normalized, localKey].find((key) => aliases && Object.hasOwn(aliases, key));
-    const scoped = scope && (ambiguous || !exact) ? findBestEntry(entries, scope, name, boundary) : null;
-    const best =
-      (ambiguous ? null : exact) ??
-      scoped ??
-      (title ? findBestEntry(entries, scope, aliases[title], boundary) : null) ??
-      (scope && localName !== name ? findBestEntry(entries, scope, localName, boundary) : null);
+    const found = resolveIcon(entries, query.trim(), { vendor });
+    const best = found.status === 'resolved' ? findBestEntry(entries, found.vendor, found.title, boundary) : null;
     if (!best) {
-      return {
-        query,
-        match: null,
-        placement: null,
-        did_you_mean: suggestTitles(
-          scope ? entries.filter((entry) => entry.vendor?.toLowerCase() === scope.toLowerCase()) : entries,
-          query,
-          { vendor: scope, limit: 3 },
-        ),
-      };
+      const near = found.status === 'ambiguous' ? found.matches : (found.candidates ?? []);
+      return { query, match: null, placement: null, did_you_mean: [...new Set(near.map((x) => x.title))] };
     }
     const { svg, png, ...cleanEntry } = best;
     return {
@@ -297,8 +222,18 @@ export function batchResolveIcons(entries, queries, { vendor = null, boundary = 
   });
 }
 
+export function batchLine(entries, query, { vendor = null } = {}) {
+  const found = resolveIcon(entries, query, { vendor });
+  if (found.status === 'resolved') return `${query} -> ${formatPair(found)}`;
+  if (found.status === 'ambiguous')
+    return `${query}: ambiguous: ${found.matches.map(formatPair).join('; ')}. Set vendor to choose.`;
+  return found.candidates.length
+    ? `${query}: no exact match; closest: ${found.candidates.map(formatPair).join('; ')}`
+    : `${query}: no bundled icon; use plain box`;
+}
+
 const usage =
-  'Usage: node scripts/find-icon.mjs --vendor <vendor> (--title <exact-title> | --id <exact-id>) [--boundary]\n       node scripts/find-icon.mjs [--vendor <vendor>] --batch "<Name1,Name2,...>" [--boundary]\n       node scripts/find-icon.mjs --boundary\n       node scripts/find-icon.mjs [--vendor <vendor>] --list\n       node scripts/find-icon.mjs --presets\n       node scripts/find-icon.mjs --preset <name>';
+  'Usage: node scripts/find-icon.mjs --vendor <vendor> (--title <exact-title> | --id <exact-id>) [--boundary]\n       node scripts/find-icon.mjs [--vendor <vendor>] --batch "<Name1,Name2,...>" [--boundary] [--full]\n       node scripts/find-icon.mjs --boundary\n       node scripts/find-icon.mjs [--vendor <vendor>] --list\n       node scripts/find-icon.mjs --presets\n       node scripts/find-icon.mjs --preset <name>';
 
 if (
   process.argv[1] &&
@@ -309,7 +244,7 @@ if (
     const args = process.argv.slice(2),
       options = {};
     for (let i = 0; i < args.length; i++) {
-      if (['--list', '--boundary', '--presets'].includes(args[i])) {
+      if (['--list', '--boundary', '--presets', '--full'].includes(args[i])) {
         options[args[i].slice(2)] = true;
         continue;
       }
@@ -348,6 +283,7 @@ if (
     }
     const catalog = JSON.parse(readFileSync(new URL('../assets/catalog.json', import.meta.url), 'utf8'));
     const entries = iconEntries(catalog, loadVendorIcons()).filter((e) => e.usable);
+    if (options.full && !options.batch) throw new Error(usage);
     if (options.batch) {
       if (options.title || options.id || options.list) throw new Error(usage);
       const queries = options.batch
@@ -355,11 +291,15 @@ if (
         .map((s) => s.trim())
         .filter(Boolean);
       if (!queries.length) throw new Error(usage);
-      const results = batchResolveIcons(entries, queries, {
-        vendor: options.vendor || null,
-        boundary: Boolean(options.boundary),
-      });
-      console.log(JSON.stringify(results, null, 2));
+      if (options.full) {
+        const results = batchResolveIcons(entries, queries, {
+          vendor: options.vendor || null,
+          boundary: Boolean(options.boundary),
+        });
+        console.log(JSON.stringify(results, null, 2));
+      } else {
+        for (const query of queries) console.log(batchLine(entries, query, { vendor: options.vendor || null }));
+      }
     } else if (options.list) {
       if (options.title || options.id || options.boundary) throw new Error(usage);
       const counts = {};

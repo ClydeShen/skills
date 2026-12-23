@@ -24,7 +24,7 @@ Effective 2026-11-06, the owner approved these additional acceptance standards:
 
 The package's [cloud conventions](../../candidate/architecture-diagram/references/cloud-conventions.md#boundaries) and [notation](../../candidate/architecture-diagram/references/notation.md#visual-hierarchy) own implementation guidance. The reviewer checks these standards alongside architecture correctness. An image-only assessment cannot establish full WCAG conformance or measure every contrast pair reliably.
 
-The earlier scores, commit and reference images above remain historical measurements; they have not been re-scored under these additions. In particular, baseline 02 lacks the Azure provider marker. Do not treat that omission as an accepted precedent for new output. Replacing the measured baseline still requires matching new runs, scores and reference artifacts, not only approval of a standard.
+The earlier scores, commit and reference images above remain historical measurements; they have not been re-scored under these additions. In particular, baseline 02 lacks the Azure provider marker. Do not treat that omission as an accepted precedent for new output. On 2026-12-22 the owner accepted a new [review prompt](./review-prompt.md) that judges structure before lines and labels, so scores from the earlier prompt are not comparable with new ones. Replacing the measured baseline still requires matching new runs, scores and reference artifacts, not only approval of a standard.
 
 ## How a run is made
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -20,6 +20,24 @@ const vendorIcons = loadVendorIcons(
   new URL('../candidate/architecture-diagram/assets/vendor-icons.json', import.meta.url),
 );
 const usableEntries = iconEntries(catalog, vendorIcons).filter((e) => e.usable);
+
+test('a route that reaches a boundary grid line does not pass through an unrelated region', () => {
+  const spec = JSON.parse(read('./fixtures/boundary-endpoint.spec.json'));
+  assert.equal(validateSpec(spec, usableEntries).ok, true);
+  const report = checkLayout(compileSpine(spec).xml);
+  assert.deepEqual(
+    report.checks.filter((message) => /Connector e5 passes through (eu|eu-vpc),/.test(message)),
+    [],
+  );
+});
+
+test('validation rejects an empty or incorrectly nested seed', () => {
+  assert.ok(
+    validateSpec({ spec_fields: { nodes: [{ id: 'a', cell: [0, 0] }] } }, usableEntries).errors.some(
+      (e) => e.code === 'EMPTY_NODES',
+    ),
+  );
+});
 
 test('candidate helpers work from an isolated relocated package with exact, vendor-safe icon lookup', () => {
   const entry = findIcons(catalog, { vendor: 'AWS', title: 'Lambda' });
@@ -391,4 +409,22 @@ test('compact spacing keeps outlines apart and wide titles off the next column',
   const boxes = absolute(readDiagram(titled)).boxes;
   assert.ok(gap(boxes.get('acct'), boxes.get('c')) >= 16);
   assert.deepEqual(checkLayout(titled).errors, []);
+});
+
+test('the code carries no comments; reasons belong in names, tests or research note 0012', () => {
+  const found = ['../candidate/architecture-diagram/scripts/', './'].flatMap((folder) => {
+    const url = new URL(folder, import.meta.url);
+    return readdirSync(url)
+      .filter((file) => file.endsWith('.mjs'))
+      .flatMap((file) =>
+        readFileSync(new URL(file, url), 'utf8')
+          .split('\n')
+          .flatMap((line, i) =>
+            /^\s*(?:\/\/|\/\*)|[;,{})\]]\s+\/\/ /.test(line) && !line.includes('biome-ignore')
+              ? [`${file}:${i + 1}`]
+              : [],
+          ),
+      );
+  });
+  assert.deepEqual(found, []);
 });

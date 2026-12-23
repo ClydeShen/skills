@@ -4,23 +4,16 @@ Read **All clouds** and **Boundaries**, plus only the cloud sections present. Wr
 
 ## All clouds
 
-- Use official service names and exact icons ([notation.md](./notation.md#elements-and-icons)).
-- Global services sit outside regions; regional in regions (outside zones); zonal in zones. Infer unknown regions from constraints ([composition.md](./composition.md)) and note inference.
-- Keep PaaS outside subnets unless injected (show private access via boundary endpoint icon). Overviews omit subnets; network views omit internal API chatter.
+- Regional services sit in regions, outside zones; zonal services sit in zones.
+- Keep PaaS outside subnets unless injected (show private access via boundary endpoint icon). Omit unspecified subnet details.
 
 ## Boundaries
 
-Model every Cloud, Account, Region, VPC, VNet, Subnet, and Cluster as nested `boundaries[]` (`parent` chain); NEVER flatten boundary names into node captions.
+Preserve exposure and residency. Never flatten a boundary name into a member caption.
 
 - **Fold levels**: draw a level only if it separates trust/failure/exposure domains or holds ≥2 drawn members. Fold single regions into parent titles; omit non-decisive subnets.
 - **Service-as-boundary**: put service icon top-left beside title; never duplicate it inside.
-- **Cloud corner markers**: resolve ALL boundaries in one `node scripts/find-icon.mjs --boundary --batch "..."` call. Drawn AWS, Azure, or Google Cloud boundaries carry their marker and top-left title (never add a cloud outline solely for a logo, or reuse the cloud mark on deeper scopes like Subscriptions/VNets). Use text-only `--boundary` for generic boundaries.
-
-| Cloud boundary  | Exact lookup with `--boundary`                   | Source                                            |
-| --------------- | ------------------------------------------------ | ------------------------------------------------- |
-| AWS Cloud       | `--vendor AWS --id aws4-61258b1e47d472ca`        | Native AWS Cloud boundary                         |
-| Microsoft Azure | `--vendor Azure --title "Microsoft Azure"`       | Pinned provider artwork (not Azure service)       |
-| Google Cloud    | `--vendor "Google Cloud" --title "Google Cloud"` | Pinned provider artwork (not Marketplace/Distrib) |
+- **Cloud corner markers**: provide the boundary identity in `icon` and set its `vendor`. Use `node scripts/find-icon.mjs --boundary --batch "..."` to check ambiguous identities. Drawn AWS, Azure, or Google Cloud boundaries carry their marker and top-left title (never add a cloud outline solely for a logo, or reuse the cloud mark on deeper scopes like Subscriptions/VNets). Use text-only `--boundary` for generic boundaries.
 
 - **Titles & styles**: titles top-left inside outline. Draw zones only for zonal redundancy. Never draw NSGs/SGs as boundaries outside a security view (use `notesTable` or `agent-report.md`). Nest ≤3 outlines per view (light fills don't count).
 

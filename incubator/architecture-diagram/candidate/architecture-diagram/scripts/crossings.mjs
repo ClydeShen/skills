@@ -1,18 +1,10 @@
 import { segments } from './routes.mjs';
 
-// One definition of when connectors cross, shared by the router, its repair pass and the layout check.
-// A crossing is where two lines meet strictly inside both: lines that only touch at an end or a bend read
-// as joined. The one-unit margin absorbs rounding in draw.io coordinates.
-
 const between = (value, a, b) => value > Math.min(a, b) + 1 && value < Math.max(a, b) - 1;
 
-// A vertical and a horizontal run cross when each passes inside the other.
 export const runsCross = (vertical, horizontal) =>
   between(vertical[0].x, horizontal[0].x, horizontal[1].x) && between(horizontal[0].y, vertical[0].y, vertical[1].y);
 
-// A search step charges a crossing once, at the grid point where the step arrives, so that a run made of
-// many collinear steps pays once. Only the router's repair search uses it; the final routes are judged
-// with routeContact.
 export function stepArrivesAtCrossing(step, other, stepIsVertical) {
   const [p, q] = step;
   const [a, b] = other;
@@ -23,7 +15,6 @@ export function stepArrivesAtCrossing(step, other, stepIsVertical) {
   return position > start && position <= end && between(transverse, ...(stepIsVertical ? [a.x, b.x] : [a.y, b.y]));
 }
 
-// Whether two orthogonal routes cross, and how long they run on top of each other.
 export function routeContact(first, second) {
   const vertical = ([p, q]) => p.x === q.x;
   let crossed = false;
@@ -44,8 +35,6 @@ export function routeContact(first, second) {
   return { crossed, shared };
 }
 
-// Two connectors share a side when one end of each meets the same element on the same side, whichever
-// end it is. Crossing there only needs the ports swapped. Each connector is { from, to, exitSide, entrySide }.
 export const sharesPortSide = (a, b) =>
   (a.from === b.from && a.exitSide === b.exitSide) ||
   (a.to === b.to && a.entrySide === b.entrySide) ||

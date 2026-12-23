@@ -76,7 +76,14 @@ async function main() {
   // One evaluation configuration per skill sets the NVIDIA models and parameters; the environment keeps credentials.
   const configSkill = resolveSkill({ skill, suite: suitePath }, root);
   const loaded = await loadEvalConfig(configSkill, root);
-  if (loaded) console.log(describeModels(loaded));
+  if (loaded && agent !== 'local') console.log(describeModels(loaded));
+  if (agent === 'local') {
+    const judge =
+      process.env.EVAL_LOCAL_ONLY === 'true'
+        ? 'none'
+        : (loaded?.config.nvidia.judge.model ?? 'configured NVIDIA judge');
+    console.log(`Models: generation ${process.env.EVAL_MODEL || 'configured generic model'}; judge ${judge}`);
+  }
   const { createSuite } = await import(pathToFileURL(resolve(root, suitePath)).href);
   // A suite may add a summary of its results, printed after the run; Promptfoo does not receive it.
   const { summary: summarize, ...suite } = await createSuite({

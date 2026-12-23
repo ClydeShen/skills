@@ -1,8 +1,5 @@
 import { centreOf, overlaps, plain, textSize } from './diagram.mjs';
 
-// Where draw.io draws a connector, and how two routes meet.
-// The route draw.io takes when both ports are fixed; elbows follow the side each end leaves from.
-// Without ports and waypoints, draw.io joins facing sides of aligned elements; other routes are its choice.
 export function defaultPorts(a, b, points) {
   if (points.length) return {};
   const columns = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
@@ -32,14 +29,11 @@ export function edgeRoute(edge, boxes) {
   const start = port(source, s.exitX, s.exitY);
   const end = port(target, s.entryX, s.entryY);
   const route = [start];
-  // A port on a left or right side leaves horizontally; on the top or bottom, vertically.
   let horizontal = start.side;
   for (const q of [...edge.points, end]) {
     const p = route.at(-1);
-    // draw.io treats ends within a couple of units as aligned and draws them straight.
     if (Math.abs(p.x - q.x) < 2 || Math.abs(p.y - q.y) < 2) horizontal = Math.abs(p.y - q.y) < 2;
     else if (q === end && end.side === horizontal) {
-      // Facing ports that are not level: draw.io steps across halfway, making a Z.
       const mid = horizontal ? { x: (p.x + q.x) / 2 } : { y: (p.y + q.y) / 2 };
       route.push(horizontal ? { x: mid.x, y: p.y } : { x: p.x, y: mid.y });
       route.push(horizontal ? { x: mid.x, y: q.y } : { x: q.x, y: mid.y });
@@ -56,14 +50,14 @@ export function segments(route) {
   return route.slice(1).map((q, i) => [route[i], q]);
 }
 
-// Three visible dash periods, plus clearance for the arrowhead.
 export function minimumDashLength(style) {
   const scale = style.fixDash === '1' ? 1 : Number(style.strokeWidth) || 1;
   const period = (style.dashPattern || '3 3').split(' ').reduce((sum, n) => sum + (Number(n) || 0), 0) * scale;
   return 3 * period + 10;
 }
 
-// draw.io places an edge label at x in [-1, 1] along the whole path, then shifts it by the offset.
+export const LABEL_ROOM = { solid: 20, dashed: 36 };
+
 export function edgeLabelBox(edge, route) {
   const text = plain(edge.value);
   if (!text || !route) return null;
@@ -86,11 +80,13 @@ export function edgeLabelBox(edge, route) {
   return { x, y, w: size.w + 4, h: size.h + 2 };
 }
 
-export const crosses = ([p, q], b) =>
-  overlaps(
-    { x: Math.min(p.x, q.x), y: Math.min(p.y, q.y), w: Math.abs(p.x - q.x) || 1, h: Math.abs(p.y - q.y) || 1 },
-    b,
-  );
+export function crosses(segment, b) {
+  const p = segment[0],
+    q = segment[1];
+  const x = Math.min(p.x, q.x),
+    y = Math.min(p.y, q.y);
+  return x < b.x + b.w && b.x < x + (Math.abs(p.x - q.x) || 1) && y < b.y + b.h && b.y < y + (Math.abs(p.y - q.y) || 1);
+}
 
 export const sideOf = (x, y) =>
   Number(x) === 0 ? 'left' : Number(x) === 1 ? 'right' : Number(y) === 0 ? 'top' : 'bottom';
@@ -146,7 +142,6 @@ export function directRoutes(s, t) {
   return { bends: 1, routes };
 }
 
-// Waypoints on a straight run, or steps of a unit or two that draw.io draws straight, are not bends.
 export function bendCount(route) {
   const runs = segments(route)
     .map(([p, q]) => ({ dx: q.x - p.x, dy: q.y - p.y }))

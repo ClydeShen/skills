@@ -1,0 +1,459 @@
+{
+  "_comment": "Gold labels for icon resolution, written by the research author (note 0009), not reviewed by the owner. expected: acceptable catalog titles, or null when the right result is a plain box. vendor: the vendor of the expected icon where it differs from vendorContext. label: true marks the caption of a workload or actor; the compiler never resolves those, so they are checked through the compiler, not the resolver.",
+  "rows": [
+    {
+      "vendorContext": "Azure",
+      "query": "Microsoft Entra ID",
+      "expected": ["Entra Identity"]
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "App Service",
+      "expected": ["App Services"]
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "Storage account",
+      "expected": ["Storage Accounts"]
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "Key Vault",
+      "expected": ["Key Vaults"]
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "Azure Firewall",
+      "expected": ["Firewalls"]
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "VPN Gateway",
+      "expected": ["Virtual Network Gateways"]
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "DNS Private Resolver Inbound Endpoint",
+      "expected": ["DNS Private Resolver"]
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "Azure DNS Private Resolver",
+      "expected": ["DNS Private Resolver"]
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "VPC Endpoint",
+      "expected": ["Endpoint", "Endpoints"]
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "Interface VPC endpoint",
+      "expected": ["Endpoint", "Endpoints"]
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "AWS WAF",
+      "expected": ["WAF"]
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "Aurora PostgreSQL",
+      "expected": ["Aurora"]
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "Amazon Aurora PostgreSQL",
+      "expected": ["Aurora"]
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "SQS",
+      "expected": ["Simple Queue Service"]
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "ECR",
+      "expected": ["Elastic Container Registry"]
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "EC2 Container Registry",
+      "expected": ["Elastic Container Registry"]
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "ALB",
+      "expected": ["Application Load Balancer"]
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "Amazon Bedrock",
+      "expected": ["Bedrock"]
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "Azure AI Search",
+      "expected": ["Cognitive Search", "Search Services"]
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "Azure OpenAI",
+      "expected": ["OpenAI"]
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "Azure DevOps",
+      "expected": ["DevOps"]
+    },
+    {
+      "vendorContext": "Argo",
+      "query": "Argo CD",
+      "vendor": "Argo CD",
+      "expected": ["Argo CD"]
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "ArgoCD",
+      "vendor": "Argo CD",
+      "expected": ["Argo CD"]
+    },
+    {
+      "vendorContext": null,
+      "query": "GitHub Actions",
+      "vendor": "GitHub",
+      "expected": ["GitHub Actions"]
+    },
+    {
+      "vendorContext": null,
+      "query": "GitHub",
+      "vendor": "GitHub",
+      "expected": ["GitHub"]
+    },
+    {
+      "vendorContext": null,
+      "query": "Cloudflare",
+      "vendor": "Cloudflare",
+      "expected": ["Cloudflare"]
+    },
+    {
+      "vendorContext": null,
+      "query": "OpenAI",
+      "vendor": "OpenAI",
+      "expected": ["OpenAI"]
+    },
+    {
+      "vendorContext": null,
+      "query": "Pinecone",
+      "vendor": "Pinecone",
+      "expected": ["Pinecone"]
+    },
+    {
+      "vendorContext": null,
+      "query": "Langfuse",
+      "vendor": "Langfuse",
+      "expected": ["Langfuse"]
+    },
+    {
+      "vendorContext": null,
+      "query": "Salesforce",
+      "vendor": "Salesforce",
+      "expected": ["Salesforce"]
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "Function app",
+      "expected": ["Function Apps"]
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "Logic app",
+      "expected": ["Logic Apps"]
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "Web app",
+      "expected": ["App Services"]
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "MCP server",
+      "vendor": "Model Context Protocol",
+      "expected": ["Model Context Protocol"]
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "EKS",
+      "expected": ["Elastic Kubernetes Service"]
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "Application Load Balancer",
+      "expected": ["Application Load Balancer"]
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "Lambda",
+      "expected": ["Lambda"]
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "RDS",
+      "expected": ["RDS"]
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "DynamoDB",
+      "expected": ["DynamoDB"]
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "Route 53",
+      "expected": ["Route 53"]
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "IAM",
+      "expected": ["Identity & Access Management"]
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "SNS",
+      "expected": ["Simple Notification Service"]
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "Cosmos DB",
+      "expected": ["Cosmos DB"]
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "AKS",
+      "expected": ["Kubernetes Services"]
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "Azure Kubernetes Service",
+      "expected": ["Kubernetes Services"]
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "Application Gateway",
+      "expected": ["Application Gateways"]
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "Virtual Network",
+      "expected": ["Virtual Networks"]
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "Load Balancer",
+      "expected": ["Load Balancers"]
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "Azure Monitor",
+      "expected": ["Monitor"]
+    },
+    {
+      "vendorContext": "Google Cloud",
+      "query": "Cloud Run",
+      "expected": ["Cloud Run"]
+    },
+    {
+      "vendorContext": "Google Cloud",
+      "query": "BigQuery",
+      "expected": ["BigQuery"]
+    },
+    {
+      "vendorContext": null,
+      "query": "Stripe",
+      "expected": null
+    },
+    {
+      "vendorContext": null,
+      "query": "Datadog",
+      "expected": null
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "Datadog Agent",
+      "expected": null
+    },
+    {
+      "vendorContext": null,
+      "query": "Terraform",
+      "expected": null
+    },
+    {
+      "vendorContext": "Grafana",
+      "query": "Grafana",
+      "expected": null
+    },
+    {
+      "vendorContext": "GitHub",
+      "query": "Git repository",
+      "expected": null
+    },
+    {
+      "vendorContext": null,
+      "query": "Grafana",
+      "expected": null
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "Grafana",
+      "expected": null
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "Grafana",
+      "expected": null
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "Azure Managed Grafana",
+      "expected": ["Grafana"]
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "Amazon Managed Grafana",
+      "expected": ["Managed Grafana"]
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "Prometheus",
+      "vendor": "Grafana",
+      "expected": ["Prometheus"]
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "Google Pub/Sub",
+      "expected": null
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "Git repository",
+      "expected": null
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "Amazon S3",
+      "expected": ["Simple Storage Service (S3)"]
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "S3 bucket",
+      "expected": ["Simple Storage Service (S3)"]
+    },
+    {
+      "vendorContext": "Google Cloud",
+      "query": "Pub/Sub",
+      "expected": null
+    },
+    {
+      "vendorContext": "Google Cloud",
+      "query": "Dataflow",
+      "expected": null
+    },
+    {
+      "vendorContext": "Google Cloud",
+      "query": "Firestore",
+      "expected": null
+    },
+    {
+      "vendorContext": "Google Cloud",
+      "query": "App Engine",
+      "expected": null
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "Cart service",
+      "expected": null,
+      "label": true
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "Catalog service",
+      "expected": null,
+      "label": true
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "Checkout",
+      "expected": null,
+      "label": true
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "Payments",
+      "expected": null,
+      "label": true
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "Fulfilment",
+      "expected": null,
+      "label": true
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "Storefront",
+      "expected": null,
+      "label": true
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "Search",
+      "expected": null,
+      "label": true
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "Assistant",
+      "expected": null,
+      "label": true
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "Standby stack",
+      "expected": null,
+      "label": true
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "Agents",
+      "expected": null,
+      "label": true
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "EKS nodes",
+      "expected": null
+    },
+    {
+      "vendorContext": "Azure",
+      "query": "DNS Forwarding Ruleset",
+      "expected": null
+    },
+    {
+      "vendorContext": null,
+      "query": "Customer",
+      "expected": null,
+      "label": true
+    },
+    {
+      "vendorContext": null,
+      "query": "Shopper",
+      "expected": null,
+      "label": true
+    },
+    {
+      "vendorContext": "AWS",
+      "query": "Payment gateway",
+      "expected": null,
+      "label": true
+    }
+  ]
+}

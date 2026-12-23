@@ -13,7 +13,6 @@ test('annotation metadata survives draw.io user-object and mxCell encodings', ()
   assert.deepEqual(annotationMetadata(metadata), metadata);
   const decoded = { value: { getAttribute: (key) => metadata[key] } };
   assert.deepEqual(annotationMetadata(decoded), metadata);
-  // Exercise the same standalone function representation executed in Chromium.
   assert.deepEqual(Function(`return (${annotationMetadata.toString()})`)()(decoded), metadata);
   assert.deepEqual(annotationMetadata({ value: 'ordinary text' }), { annotationKind: null, annotationFor: null });
 });
