@@ -1,8 +1,5 @@
-// The diagram as a reader sees it: cells, their page positions and the estimated space their text takes.
 export const attributes = (tag) =>
   Object.fromEntries([...tag.matchAll(/([\w:-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
-// A draw.io style string: "key=value" pairs, and flags such as "text" without a value.
-// A value keeps every "=" after the first, as in a data URI.
 export const styleOf = (style = '') =>
   Object.fromEntries(
     style
@@ -79,7 +76,6 @@ export const ancestorIds = (cell, byId) => {
 };
 export const isText = (cell) => 'text' in cell.style || 'edgeLabel' in cell.style;
 
-// Text geometry is estimated, not measured: Helvetica averages about 0.5 em per character.
 export const plain = (value = '') =>
   value
     .replace(/&lt;br\s*\/?&gt;|<br\s*\/?>/gi, '\n')
@@ -108,7 +104,6 @@ export function textSize(value, fontSize = 11, wrap = Infinity) {
   return { w: Math.min(width, wrap), h: lines * fontSize * 1.2 };
 }
 
-// The caption of an icon whose label sits outside it, below or beside.
 export function captionBox(cell, box) {
   const text = plain(cell.value);
   if (!text || isText(cell) || cell.style.container === '1') return null;
@@ -125,7 +120,6 @@ export function captionBox(cell, box) {
   return { x, y: box.y + box.h / 2 - size.h / 2, w: size.w, h: size.h };
 }
 
-// A standalone text cell, such as a caption drawn separately: its text, aligned within the cell.
 export function freeTextBox(cell, box) {
   const text = plain(cell.value);
   if (!text || !('text' in cell.style)) return null;
@@ -135,7 +129,6 @@ export function freeTextBox(cell, box) {
   return { x, y, w: size.w, h: size.h };
 }
 
-// The title of a boundary drawn inside its top edge.
 export function titleBox(cell, box, holdsChildren) {
   const text = plain(cell.value);
   if (!text || !holdsChildren || cell.style.verticalAlign !== 'top') return null;
@@ -147,7 +140,6 @@ export function titleBox(cell, box, holdsChildren) {
   return { x, y: box.y + spacing + (Number(cell.style.spacingTop) || 0), w: size.w, h: size.h };
 }
 
-// Each <diagram> element is one page; split views are pages of one file.
 export function pagesOf(xml) {
   return [...xml.matchAll(/<diagram\b([^>]*)>([\s\S]*?)<\/diagram>/g)].map((m, index) => {
     const a = attributes(`<diagram ${m[1]}>`);
@@ -155,6 +147,5 @@ export function pagesOf(xml) {
   });
 }
 
-// Whether a point lies strictly inside a box.
 export const containsPoint = (b, p) => p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h;
 export const centreOf = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });

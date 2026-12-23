@@ -3,7 +3,6 @@ import { fileURLToPath } from 'node:url';
 import { formatDrawio } from './drawio-format.mjs';
 import { checkEmbeddedIcons, embedVendorIcons, loadVendorIcons } from './icons.mjs';
 
-// Prepares a diagram for delivery: embeds vendor artwork and writes draw.io's own file layout.
 export function finalize(xml, icons = loadVendorIcons()) {
   const { xml: embedded, count } = embedVendorIcons(xml, icons);
   checkEmbeddedIcons(embedded, icons);
