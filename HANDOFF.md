@@ -27,7 +27,7 @@ Not in this goal: `to-epic` (draft) and `meta-thinking` (internal, its effect ag
 
 ## 2. architecture-diagram
 
-Follow [the skill handoff](incubator/architecture-diagram/HANDOFF.md#work-in-order).
+Follow [the skill handoff](incubator/architecture-diagram/HANDOFF.md#work-in-order). Its code is frozen; the next step is the owner's three decisions on the five images in `evals/.local/speed/compare5/`.
 
 ## 3. Release the four skills
 
@@ -92,8 +92,7 @@ Tools in the ignored `evals/.local/case-design/`: `table.mjs <run> table`, `tabl
 
 ## Git state
 
-- The active checkout is `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `b7cfc57`.
-- Nothing is uncommitted after that commit.
+- The active checkout is `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `024fcad`. Nothing is uncommitted after that commit.
 - The former grid placement work was merged in #90. On 2026-12-22 the owner had all other worktrees removed; the unsaved edits of two are in `evals/.local/worktree-patches/`, and the swing experiment remains only as branch `work/architecture-diagram-swing-b`. Leave the owner's excluded `confluence/` and `research/harness/formal-verification/` directories untouched. Keep `evals/.local/` and credentials out of commits.
 - The empty tech-humanizer worktree and branch were removed. Finding kept for stage B: remote `work/tech-humanizer-trial` (`5f4b8bb`) holds only the 12-path package delta (valid under `skills-ref`); final cases/suite and the 60/93 run are not recoverable without the stash. The stash is present in this checkout (`stash@{0}` on 2026-12-22): do not drop it.
 - See the active skill handoff for the latest NVIDIA trials and limits.

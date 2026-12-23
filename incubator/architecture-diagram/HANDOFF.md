@@ -1,17 +1,37 @@
 # Architecture Diagram handoff
 
-Updated 2026-12-23 in Auckland. Reply in Chinese and write repository content in English.
+Updated 2026-12-23. Reply in Chinese and write repository content in English.
 
 ## Goal (owner)
 
 **The published skill draws very good diagrams with a clear structure. Bring the new version to that result or better, at the low cost of the new version. Fix this first, then release.** The skill itself must know what a good architecture diagram is, so that the owner does not have to judge every image.
 
-## Working mode (owner)
+## Where things stand
 
-- The main session plans, assigns and verifies. **It does not run drawings and does not edit content itself: subagents do both.** Use Sonnet, or Haiku for small tasks, with separate write scopes.
-- A drawing subagent returns the image paths, the counts and a short finding. The main session opens only the few images that a decision needs, and sends the owner side-by-side images with `SendUserFile`.
-- Tell subagents never to run `npm run fix`, `git checkout` or `git restore`, and never to delete a `.local` directory.
-- Work in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `b7cfc57`.
+- The package and the published snapshot are unchanged. All candidate code of this work is in the ignored `evals/.local/speed/` (this machine only):
+  - `comp0/`: the package before this work.
+  - `comp4-final/`: the merged result, a frozen copy of `comp4/` (identical). Use it for the images and the tests.
+  - `comp4-noicons/`: the result before the icon rule.
+  - `comp1/`, `comp2/`, `comp3/`, `comp5/`: superseded. Their notes are `comp1-notes.md`, `comp2-notes.md` and `comp3-notes.md`.
+- What `comp4` adds to the package code:
+  1. Composed placement (`compose.mjs`, `roles.mjs`), used only when the graph has the platform shape: a group with 3+ workloads that send main lines outside it, at least one on the spine, and one outside node that sends main lines to 3+ of them. The composition is kept only if the drawing comes out clean: no dropped fan, no hub line leaving away from its target, 0 crossings, 0 errors. Otherwise the old search runs unchanged.
+  2. Fans first (`port-plan.mjs`, `ortho-layout.mjs`): in composed drawings, grouped lines are routed before all others. This fixed the line ends in Azure.
+  3. Icon rule: the arrangement is chosen with boxes, then drawn again with icons. A node keeps its box when the icon would add a bend or a crossing. In that comparison only, parallel runs closer than 10 px count as a crossing.
+  4. A group side offers a port beside the other end (orders "logs, metrics": 3 bends to 1). Several lines between two level boxes take even slots. The inspect fallback in `deliver.mjs` is fixed (one line in `place.mjs`).
+- Findings:
+  - Weighted costs in the search failed (`comp1`): over 22 seeds, bends rose from 204 to 305 and small drawings got worse.
+  - Adopting fans one by one after the old router failed, because old lines hold the space. Fans first worked.
+  - Composed placement for all diagrams failed: over 23 seeds, crossings rose from 8 to 16 and bends from 224 to 290. It helps only `azure-knowledge`. The unseen seeds `held-1` and `held-2` (`speed/held/`) fall back to the old search, so the evidence for composition is one drawing.
+  - Azure takes about 1 s against about 23 s for the search. A failed composition costs 1 to 5 s extra.
+  - `comp4` against `comp4-noicons` on 23 seeds: no seed has more crossings or bends, except the store after the last correction (one visible crossing instead of a hidden one).
+  - Bend totals are a warning sign, not the goal. By `bends.py`, the tidy Azure image has 25 bends and the published one 19. A bend is a flaw only when a clear simpler route exists.
+- Known and left alone:
+  - The router measures a wrapped group title as one line: `renderedTextSize` replaces `<br>` before it decodes `&lt;br&gt;`. The fix changes 16 seeds, some for the worse. Its own task.
+  - The hub firewall to the file server still loops with 3 bends. Routing lines one by one with fixed placement has this limit. A real fix computes placement and routing together, its own project. `compare5/line-ends.md` holds the audit.
+- Owner decisions of 2026-12-23:
+  - `aws-orders`: the old placement (targets on both sides of the Lambda group, Shopper on top) is better than the new one ("图2更好").
+  - Freeze the code. No more detail tuning: one final test, then the owner decides on the images.
+- The published composition rules are in [composition.md](../../skills/architecture-diagram/references/composition.md). The candidate does not yet apply them as a whole; composed placement covers only the platform shape above.
 
 ## Principles (owner)
 
@@ -33,30 +53,34 @@ These concepts explain priorities. The owner's numbers in the discussion were in
 - **A label is the road sign: keep it on its line,** with visible line on both sides, away from bends, crossings and arrowheads.
 - Page shape does not matter.
 
-## The cause to fix
-
-The published [composition.md](../../skills/architecture-diagram/references/composition.md) holds the rules that make its structure clear. Commit `e7cb3f7` (#88) removed them from the candidate when scripts took over the layout, and no script applies them:
-
-| Published rule                                                               | Candidate now                                                                                     |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| "Assign roles": origin left, core in the centre, data and downstream right   | `forward` in `place.mjs` exempts data, messaging and external targets from following their caller |
-| Control and monitoring at the top, support at the bottom                     | The seed has the roles `control` and `operations`; no script places by them                       |
-| Each kind of flow has its own lane; the runtime path runs through the middle | No lanes                                                                                          |
-| A service that two flows share stands between them                           | No such rule                                                                                      |
-| Peers align on shared lines with equal gaps                                  | Only in the narrow search of large drawings                                                       |
-
-The seed already gives every component a role, so the rules need no new field. Fresh runs of the published skill show the same clear composition as its examples, so the rules cause it.
-
 The area around `Chat front end` in the published Azure example shows what comfortable lines are: the caller stands at the middle of its targets, all its lines leave one side in the order of the targets, turns nest, and labels stand near one x.
+
+The owner confirmed on 2026-12-23 that `evals/.local/speed/ab/tidy/azure-knowledge.png` is the fix they remember, and it is the target for line ends in the Azure drawing: each fan leaves one side in target order, turns nest, and lines enter the facing side. The code is `planLanes` and `combRoutes` in `evals/.local/speed/tidy/scripts/lanes.mjs` (uncommitted). Reuse its joint row order, half rows and grouped routing, but not its template, which fits one page shape and not AWS.
 
 ## Work in order
 
-1. **Restore the composition rules in the algorithm** as the starting structure of every diagram: "Choose one direction", "Assign roles", "Route" and "Align" of the published file. The search and the router refine inside that structure. Build it in a copy under `evals/.local/`; the package stays unchanged until step 3.
-2. **Draw five scenarios together from the first attempt:** Azure knowledge platform, AWS order platform, AWS online store, `azure-hub-spoke` and cross-cloud private API. Compare the first two with the published images. The first question is whether the overall structure is as clear as the published one. **Show the owner the images.**
-3. **Move it into the package** with tests after the owner accepts the structure. List every drawing of the 22 seeds that changes. Small diagrams must not get worse.
-4. **Release** (below).
+The code is frozen. The next step is the owner's decisions.
 
-Two flaws to check in the new images: in the online store, the Datadog and `resolve` lines almost merge on the left edge and Route 53 stands far from the entry; in one Azure run the seed put only API Management inside the region. The second is a membership error in the seed, not a layout error.
+1. **Check the candidate.** Confirm that `comp4-final` is frozen, and look at the five images `compare5/<name>-new.png`: `azure-knowledge`, `aws-orders`, `aws-online-store`, `azure-hub-spoke` and `cross-cloud-private-api`. `compare5/index.html` shows each beside the published and the former version. The store must show the Shopper icon and two separate lines at the left edge.
+2. **Final test.** Draw the two sealed seeds, `held/sealed/held-3` and `held-4`, with `comp0` and `comp4-final`. Record the result. Do not tune on them.
+3. **Send the owner the side-by-side images and stop for three decisions:**
+   - (a) accept the five images;
+   - (b) keep composed placement and fans first (about 1,200 lines that so far help one diagram shape), or drop them and ship only the icon rule and the small line fixes. Without them, Azure returns to the `comp0` line ends. The owner's principle "a rule must hold in at least three different scenarios" is not met by composed placement yet (one scenario so far), so the sealed test in step 2 matters for this decision;
+   - (c) `check-layout.mjs` (about line 666) warns about the turns of fans, in the style the owner approved, and an agent that follows it would undo them. If (b) is keep, exempt fan lines from that check.
+4. **After acceptance,** move into the package with tests: fans, the shape condition, the clean check, the ranking, the icon rule and the inspect fallback. Rename `port-plan.mjs`. Check that the result does not depend on input order or ids. Run `npm run check` and `npm run skill:check`. List every drawing of the 22 seeds that changes.
+5. **Release** (below).
+
+Two flaws to check in the new images: in the online store, Route 53 still stands far from the entry; in one Azure run the seed put only API Management inside the region, a membership error in the seed, not a layout error.
+
+## Working mode (owner)
+
+- All execution goes to a subagent team: the main session only assigns and checks. Subagents run the drawings and edit the content. Use Sonnet, or Haiku for small tasks, with separate write scopes.
+- Subagents never run `npm run fix`, `git checkout` or `git restore`, and never delete a `.local` directory.
+- Messages reach executors only between turns, so a correction sent during a subagent's run waits for its turn to end.
+- Run all 22 seeds before tuning on one image.
+- The context-usage warning shown to subagents is the main session's number, not theirs.
+- A drawing subagent returns the image paths, the counts and a short finding. The main session opens only the few images that a decision needs, and sends the owner side-by-side images with `SendUserFile`.
+- Work in `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `024fcad`.
 
 ## Evidence
 
@@ -78,18 +102,17 @@ Measured on 2026-12-23 with Claude as agent and reviewer, two runs each. Logs ar
 
 ## Release
 
-After step 3, follow the [release sequence](../../docs/REPOSITORY-STRUCTURE.md#release-sequence). Measure again, with `--case example-aws-order-platform` and `--case example-azure-knowledge-platform` in addition, because the default run leaves them out. Then update the package README and `examples/` from these runs: the images, the quoted reports, the claims about each image and "four files" (`spec.json` is new). The owner approves the exact source commit and digest.
+After step 4, follow the [release sequence](../../docs/REPOSITORY-STRUCTURE.md#release-sequence). Measure again, with `--case example-aws-order-platform` and `--case example-azure-knowledge-platform` in addition, because the default run leaves them out. Then update the package README and `examples/` from these runs: the images, the quoted reports, the claims about each image and "four files" (`spec.json` is new). The owner approves the exact source commit and digest.
 
 ## Decisions to keep (owner)
 
-- [The approved visual standards](./evals/baseline/README.md#owner-approved-baseline-standards), one view by default, editable draw.io and Lucidchart-compatible output, zero runtime dependencies, plain boxes instead of borrowed icons.
+- [The approved visual standards](./evals/baseline/README.md#owner-approved-baseline-standards), one view by default, editable draw.io and Lucidchart-compatible output, zero runtime dependencies, plain boxes instead of borrowed icons except as the icon rule below allows.
+- **Icon rule**, approved by the owner on 2026-12-23 and not in the package yet: actors take the `Users` icon when the diagram has one cloud; workloads in Lambda, Function Apps or App Services take the icon of that platform; workloads in Kubernetes stay boxes. A preview is in `evals/.local/speed/ico/`.
 - Input is technical documents plus user decisions; code and IaC reverse engineering, software modules and general flowcharts stay out of scope.
 - `view.spine` and `view.direction` stay. Two line kinds, `main` and `support`.
 - Area tints follow what a group holds (`references/design-system.md`).
 - Seed changes are structural, not a growing vocabulary. The remaining adjustments of note 0008 follow the release.
 - Code has no comments; reasons go into names, tests or [note 0012](../../research/diagrams/architecture-diagram/0012-reasons-behind-the-compiler-code.md).
-
-**Open for the owner:** the icon rule. The owner asked why the published diagrams have icons where the new ones have boxes. Proposed: actors take the `Users` icon when the diagram has one cloud; workloads in Lambda, Function Apps or App Services take the icon of that platform; workloads in Kubernetes stay boxes. A preview is in `evals/.local/speed/ico/`.
 
 ## Tools
 
