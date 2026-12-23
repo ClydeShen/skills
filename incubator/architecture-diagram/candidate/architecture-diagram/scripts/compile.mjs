@@ -4,9 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { MessageChannel, receiveMessageOnPort, Worker } from 'node:worker_threads';
 import { upstreamVersion } from './catalog.mjs';
 import { compactRanks, layoutCells, measureDemand } from './cell-layout.mjs';
-import { checkLayout } from './check-layout.mjs';
+import { checkLayout, lineSeparation, SEPARATION } from './check-layout.mjs';
 import { compareSteps, sourceSteps } from './check-steps.mjs';
 import { COLOR, SPACING, STYLE_PRESETS } from './design-tokens.mjs';
+import { readDiagram } from './diagram.mjs';
 import { finalize } from './finalize.mjs';
 import {
   findBestEntry,
@@ -269,6 +270,24 @@ function suggestBoundaryTitles(entries, query, { vendor = null, kind = null, lab
     .sort((a, b) => b.score - a.score || a.title.length - b.title.length || a.title.localeCompare(b.title))
     .slice(0, limit)
     .map((x) => x.title);
+}
+
+const CLOUDS_WITH_USERS_ICON = ['AWS', 'Azure'];
+const HOSTS_SHOWN_ON_THEIR_WORKLOADS = ['Lambda', 'Function Apps', 'App Services'];
+
+function withPlatformIcons({ boundaries, nodes }, kept = []) {
+  const skipped = kept instanceof Set ? kept : new Set(kept);
+  const scopes = new Map(boundaries.map((b) => [b.id, b]));
+  const allClouds = new Set(boundaries.filter((b) => b.kind === 'cloud' && b.vendor).map((b) => b.vendor));
+  const usersCloud =
+    allClouds.size === 1 && CLOUDS_WITH_USERS_ICON.includes([...allClouds][0]) ? [...allClouds][0] : null;
+  return nodes.map((n) => {
+    if (n.iconTitle || skipped.has(n.id)) return n;
+    if (n.role === 'actor' && usersCloud) return { ...n, vendor: usersCloud, iconTitle: 'Users' };
+    const host = scopes.get(n.boundary);
+    if (n.role !== 'workload' || !HOSTS_SHOWN_ON_THEIR_WORKLOADS.includes(host?.iconTitle)) return n;
+    return { ...n, vendor: host.vendor, iconTitle: host.iconTitle };
+  });
 }
 
 function resolveIdentities(spec, entries, version) {
@@ -1359,11 +1378,65 @@ export const compareLayouts = (a, b) =>
   a.bends + CROSSING_BENDS * a.report.crossings.length - (b.bends + CROSSING_BENDS * b.report.crossings.length) ||
   a.score - b.score;
 
+function evaluator(g, assets, verify, demandPass) {
+  return (candidate, first, even) => ({
+    ...compilePlacement(candidate, g, assets, verify, first, demandPass, even),
+    drawn: {
+      places: candidate.nodes.map(({ cell }) => ({ cell })),
+      first,
+      even,
+    },
+  });
+}
+
+function redrawnWithPlatformIcons(result, input, { grid, assets }) {
+  const decorated = withPlatformIcons(input);
+  const iconised = decorated.flatMap((n, i) => (n === input.nodes[i] ? [] : [i]));
+  if (!iconised.length) return { ...result, keptBoxes: [] };
+  const { places, first, even } = result.drawn;
+  const drawWith = (boxed) => {
+    const shown = decorated.map((n, i) => (boxed.has(i) ? input.nodes[i] : n));
+    const verify = diagramProperties({ ...input, nodes: shown }, assets);
+    const evaluate = evaluator(makeGrid(grid), assets, verify, result.setting.demandPass);
+    const nodes = shown.map((n, i) => ({ ...n, ...places[i] }));
+    try {
+      return { ...result, ...evaluate({ ...input, redrawn: true, nodes }, first, even), boxed };
+    } catch (error) {
+      if (!(error instanceof PlacementConflict)) throw error;
+      return null;
+    }
+  };
+  const ends = new Map((input.edges ?? []).map((e) => [e.id, [e.from, e.to]]));
+  const unrelated = ({ a, b }) => !ends.get(a)?.some((end) => ends.get(b)?.includes(end));
+  const readAsCrossings = ({ report, xml }) =>
+    report.crossings.length +
+    lineSeparation(xml).pairs.filter((p) => p.gap > 1 && p.gap < SEPARATION.minimum && unrelated(p)).length;
+  const boxedCrossings = readAsCrossings(result);
+  const added = (drawn) =>
+    !drawn ||
+    drawn.report.errors.length > result.report.errors.length ||
+    (drawn.properties?.errors?.length ?? 0) > (result.properties?.errors?.length ?? 0)
+      ? Infinity
+      : Math.max(0, readAsCrossings(drawn) - boxedCrossings) * CROSSING_BENDS + Math.max(0, drawn.bends - result.bends);
+  let best = drawWith(new Set());
+  const boxed = new Set();
+  while (added(best) > 0 && boxed.size < iconised.length) {
+    const trials = iconised.filter((i) => !boxed.has(i)).map((i) => ({ i, drawn: drawWith(new Set([...boxed, i])) }));
+    const chosen = trials.sort(
+      (a, b) => added(a.drawn) - added(b.drawn) || input.nodes[a.i].id.localeCompare(input.nodes[b.i].id),
+    )[0];
+    boxed.add(chosen.i);
+    best = chosen.drawn;
+  }
+  if (!best || added(best) > 0) return { ...result, keptBoxes: iconised.map((i) => input.nodes[i].id) };
+  return { ...best, keptBoxes: [...best.boxed].map((i) => input.nodes[i].id) };
+}
+
 export function layoutSetting(input, { demandPass, demandCost }, { grid = SPACING.grid, assets, confirm } = {}) {
   const g = makeGrid(grid);
   const loaded = assets ?? loadEntries();
   const verify = diagramProperties(input, loaded);
-  const evaluate = (candidate, first, even) => compilePlacement(candidate, g, loaded, verify, first, demandPass, even);
+  const evaluate = evaluator(g, loaded, verify, demandPass);
   return placeAndRoute(input, evaluate, confirm, { demandCost, evenAreas: true });
 }
 
@@ -1409,36 +1482,54 @@ export function compileSpine(spec, { grid = SPACING.grid, inspect, source } = {}
   );
   if (!report.ok) throw new Error(report.errors.map((e) => e.message).join('\n'));
   const semantic = report.spec;
-  if (semantic.nodes.some((n) => n.cell)) return compilePlacement(semantic, makeGrid(grid), assets, false);
+  if (semantic.nodes.some((n) => n.cell))
+    return compilePlacement({ ...semantic, nodes: withPlatformIcons(semantic) }, makeGrid(grid), assets, false);
   const input = { ...semantic, edges: (semantic.edges ?? []).map(({ evidence, ...edge }) => edge) };
   const ranked = span('layoutSettings', () => layoutSettings(input, grid, assets));
   if (ranked[0].report.errors.length) throw new Error(ranked[0].report.errors.join('\n'));
   count(`settings.${ranked[0].setting.name}`);
-  if (!inspect) return ranked[0];
-  const verify = diagramProperties(semantic, assets);
+  const redrawn = (result) => redrawnWithPlatformIcons(result, input, { grid, assets });
+  if (!inspect) return redrawn(ranked[0]);
+  const verifyFor = (kept) => diagramProperties({ ...semantic, nodes: withPlatformIcons(semantic, kept) }, assets);
   const answers = new Map();
   let last;
-  const confirm = (xml) => {
+  const confirm = (xml, kept = []) => {
     if (!answers.has(xml)) {
       if (answers.size >= MAX_RENDERS) return last;
       const observed = inspect(xml);
-      last = span('confirm.verify', () => verify(observed.xml, observed.render));
+      last = span('confirm.verify', () => verifyFor(kept)(observed.xml, observed.render));
       answers.set(xml, last);
     }
     return answers.get(xml);
   };
-  for (const result of ranked.filter((r) => !r.report.errors.length)) {
-    const properties = span('confirm', () => confirm(result.xml));
+  for (const candidate of ranked.filter((r) => !r.report.errors.length)) {
+    const result = redrawn(candidate);
+    const properties = span('confirm', () => confirm(result.xml, result.keptBoxes));
     if (properties.ok) return { ...result, properties };
   }
-  return { ...layoutSetting(input, ranked[0].setting, { grid, assets, confirm }), setting: ranked[0].setting };
+  const { setting } = ranked[0];
+  let lastRedrawn = null;
+  const confirmRedrawn = (_, candidate) => {
+    lastRedrawn = redrawn({ ...candidate, setting });
+    return confirm(lastRedrawn.xml, lastRedrawn.keptBoxes);
+  };
+  const fallback = layoutSetting(input, setting, { grid, assets, confirm: confirmRedrawn });
+  return lastRedrawn ? { ...lastRedrawn, properties: fallback.properties } : redrawn({ ...fallback, setting });
 }
 
 export function verifyDiagram(spec, xml, render, { source } = {}) {
   const assets = loadEntries();
   const report = prepareSpec(spec, assets.entries, { semanticOnly: true, source });
   if (!report.ok) return { ok: false, errors: report.errors.map((e) => e.message) };
-  return diagramProperties(report.spec, assets)(xml, render);
+  const cells = new Map(readDiagram(xml).map((c) => [c.id, c]));
+  const kept = report.spec.nodes
+    .filter((n) => !n.iconTitle)
+    .filter((n) => {
+      const style = cells.get(n.id)?.style;
+      return style && !style.shape && !style.image;
+    })
+    .map((n) => n.id);
+  return diagramProperties({ ...report.spec, nodes: withPlatformIcons(report.spec, kept) }, assets)(xml, render);
 }
 
 const USAGE =

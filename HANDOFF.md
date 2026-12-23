@@ -1,20 +1,20 @@
 # Handoff: tune four skills, then release them
 
-Updated 2026-12-23 for the architecture-diagram handoff. The other skill notes are from 2026-12-16. Reply to the owner in Chinese and keep repository content in English. Resume with `carryon`. The long history of the tech-humanizer rounds is in `git show 26e56b3:HANDOFF.md`.
+Updated 2026-12-24 for the architecture-diagram closing handoff. The other skill notes are from 2026-12-16. Reply to the owner in Chinese and keep repository content in English. Resume with `carryon`. The long history of the tech-humanizer rounds is in `git show 26e56b3:HANDOFF.md`.
 
-**Resume [architecture-diagram](incubator/architecture-diagram/HANDOFF.md) on `work/architecture-diagram-routing-research`. The owner decided on 2026-12-23: restore the clear structure of the published version first, then release. The main session plans and verifies; subagents run the drawings and edit the content. The other skills wait.** Preserve untracked files, other skills and published snapshots.
+**Resume [architecture-diagram](incubator/architecture-diagram/HANDOFF.md) on `work/architecture-diagram-routing-research`. The owner decided on 2026-12-23/24 to accept the generalized changes and the `cand-final` output as the new algorithmic baseline; archive the initially published version's examples first, then run Stage E release. The main session plans and verifies; subagents run the drawings and edit the content. The other skills wait.** Preserve untracked files, other skills and published snapshots.
 
 ## Goal and order of work (owner, 2026-12-15)
 
-**Tune `homeostat`, `intent-modeling`, `tech-humanizer` and `architecture-diagram`, then release all four.** Stage C is the current priority. Stage B remains open.
+**Tune `homeostat`, `intent-modeling`, `tech-humanizer` and `architecture-diagram`, then release all four.** Stage C is complete; Stage E release for `architecture-diagram` (after archiving initial examples) and Stage B remain.
 
-| Stage | Work                                                                                                      | Done when                                                                                        |
-| ----- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| A ✅  | `homeostat` and `intent-modeling`: paired runs and fixes, merged in #85 and #86 (section 1)               | Done 2026-12-15                                                                                  |
-| B     | `tech-humanizer`: bring the final text and cases to a clean branch (section 4)                            | The owner has decided on the fixed-phrase checks, and one full run of the final text is recorded |
-| C now | `architecture-diagram`: one change at a time, each judged by the owner on side-by-side images (section 2) | The owner accepts the images of the released text, or of each change                             |
-| D     | Real trials by the owner, with the trial branches, while A to C run                                       | The owner reports no blocking problem for each skill                                             |
-| E     | Release the four skills (section 3)                                                                       | Four verified snapshots are in `skills/`, installed once from GitHub, with the audits recorded   |
+| Stage | Work                                                                                                             | Done when                                                                                        |
+| ----- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| A ✅  | `homeostat` and `intent-modeling`: paired runs and fixes, merged in #85 and #86 (section 1)                      | Done 2026-12-15                                                                                  |
+| B     | `tech-humanizer`: bring the final text and cases to a clean branch (section 4)                                   | The owner has decided on the fixed-phrase checks, and one full run of the final text is recorded |
+| C ✅  | `architecture-diagram`: generalized icon rule, routing fixes, sealed test, and `cand-final` baseline (section 2) | Done 2026-12-24                                                                                  |
+| D     | Real trials by the owner, with the trial branches, while A to C run                                              | The owner reports no blocking problem for each skill                                             |
+| E     | Release the four skills (section 3)                                                                              | Four verified snapshots are in `skills/`, installed once from GitHub, with the audits recorded   |
 
 Not in this goal: `to-epic` (draft) and `meta-thinking` (internal, its effect against no skill is not measured).
 
@@ -27,7 +27,17 @@ Not in this goal: `to-epic` (draft) and `meta-thinking` (internal, its effect ag
 
 ## 2. architecture-diagram
 
-Follow [the skill handoff](incubator/architecture-diagram/HANDOFF.md#work-in-order). Its code is frozen; the next step is the owner's three decisions on the five images in `evals/.local/speed/compare5/`.
+Follow [the skill handoff](incubator/architecture-diagram/HANDOFF.md#next-steps).
+
+- **Sealed test (`held-3`, `held-4`) completed:** `composedSetting` failed `cameOutClean` on both (`held-3`: 5 crossings / 33 bends / 1 error / `dropped: 1`; `held-4`: `turnedAway: 1`) and fell back to standard search.
+- **Owner decisions (2026-12-23/24):**
+  - Accepted the generalized changes only (now in `incubator/architecture-diagram/candidate/architecture-diagram/scripts/` with tests in `evals/platform-icons.test.mjs` and `evals/icon-resolution.test.mjs`): icon rule (`withPlatformIcons`, `redrawnWithPlatformIcons`, `keptBoxes` reversion on added crossings/bends/10px proximity/errors), `WALL_RAIL` group side ports, `levelSide` even slots, and `confirm(best.xml, best)` inspect fallback.
+  - Dropped `compose.mjs`, `roles.mjs`, `port-plan.mjs`, and `composedSetting` + `fansFirst` (only helped `azure-knowledge`, did not generalize across 3+ scenarios).
+  - Accepted the final `cand-final` output (`aws-orders` 0/13/2 vs 0/15/3, 20 of 22 seeds identical to `comp0`) as the new baseline for algorithmic diagram generation.
+  - Before Stage E release replaces the initially published version's examples (`incubator/architecture-diagram/examples/`, referenced by `skills/architecture-diagram/README.md`), archive a copy of the initially published version's diagrams (`.drawio` and `.png`) as a permanent reference for future algorithm/skill optimization.
+- **Next steps:**
+  1. Archive the initially published version's diagrams (`incubator/architecture-diagram/examples/`, `.drawio` and `.png`) before overwriting them.
+  2. Run the Stage E release sequence ([`docs/REPOSITORY-STRUCTURE.md#release-sequence`](docs/REPOSITORY-STRUCTURE.md#release-sequence)): measure again with `--case example-aws-order-platform` and `--case example-azure-knowledge-platform`, update package README and `examples/`, and get owner approval of the exact source commit and digest.
 
 ## 3. Release the four skills
 
@@ -92,7 +102,7 @@ Tools in the ignored `evals/.local/case-design/`: `table.mjs <run> table`, `tabl
 
 ## Git state
 
-- The active checkout is `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `024fcad`. Nothing is uncommitted after that commit.
+- The active checkout is `D:\Repos\skills` on `work/architecture-diagram-routing-research`, not pushed. The commit that holds this handoff has parent `da8f2d8`. Nothing is uncommitted after that commit.
 - The former grid placement work was merged in #90. On 2026-12-22 the owner had all other worktrees removed; the unsaved edits of two are in `evals/.local/worktree-patches/`, and the swing experiment remains only as branch `work/architecture-diagram-swing-b`. Leave the owner's excluded `confluence/` and `research/harness/formal-verification/` directories untouched. Keep `evals/.local/` and credentials out of commits.
 - The empty tech-humanizer worktree and branch were removed. Finding kept for stage B: remote `work/tech-humanizer-trial` (`5f4b8bb`) holds only the 12-path package delta (valid under `skills-ref`); final cases/suite and the 60/93 run are not recoverable without the stash. The stash is present in this checkout (`stash@{0}` on 2026-12-22): do not drop it.
 - See the active skill handoff for the latest NVIDIA trials and limits.

@@ -1574,6 +1574,15 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
     const pairFrac = count === 1 ? 0.5 : count === 2 ? (idx === 0 ? 0.3 : 0.7) : 0.24 + (0.52 * idx) / (count - 1);
 
     const sameColWrap = !isBnd && Math.abs(dx) < 20;
+    const levelSide =
+      spec.redrawn &&
+      count > 1 &&
+      !isBnd &&
+      !sameColWrap &&
+      Math.abs(dx) >= 20 &&
+      Math.abs(dy) < 1 &&
+      box.h === otherBox.h &&
+      (dx > 0 ? 'right' : 'left');
     let leftTraffic = 0;
     let rightTraffic = 0;
     if (sameColWrap) {
@@ -1601,6 +1610,7 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
         else if (side === 'left' && leftTraffic < rightTraffic) dirBonus -= 25;
       }
 
+      if (side === levelSide) addPort(side, pairFrac, -50);
       if (count > 1 && isNaturalDir) {
         addPort(side, pairFrac, -50);
       }
@@ -1620,6 +1630,13 @@ export function routeEdges(spec, layout, tables, g, { strict = false, first = []
         const alignCenter = isLR ? (oc.y - box.y) / box.h : (oc.x - box.x) / box.w;
         if (alignCenter >= 0.06 && alignCenter <= 0.94) addPort(side, alignCenter, dirBonus - 30);
         for (const f of BND_FRACS) addPort(side, f, dirBonus);
+        const [from, span, at, size] = isLR
+          ? [box.y, box.h, otherBox.y, otherBox.h]
+          : [box.x, box.w, otherBox.x, otherBox.w];
+        for (const beside of [at - WALL_RAIL, at + size + WALL_RAIL]) {
+          const frac = (beside - from) / span;
+          if (frac >= BND_FRACS[0] && frac <= BND_FRACS.at(-1)) addPort(side, frac, dirBonus);
+        }
       } else {
         for (const ofrac of [0.22, 0.3, 0.5, 0.7, 0.78]) {
           const targetCoord = isLR ? otherBox.y + ofrac * otherBox.h : otherBox.x + ofrac * otherBox.w;

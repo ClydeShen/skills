@@ -789,7 +789,7 @@ export function placeAndRoute(spec, evaluate, confirm, { evenAreas = false, dema
     }
   }
   while (confirm && best && !best.report.errors.length) {
-    const observed = span('confirm', () => confirm(best.xml));
+    const observed = span('confirm', () => confirm(best.xml, best));
     if (observed.ok) return { ...best, properties: observed, attempts: seen.size, retries };
     retries.push(observed);
     bump('confirmRetries');

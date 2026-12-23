@@ -156,23 +156,27 @@ test('a third-party product takes its own icon by its exact label, and nothing e
   assert.equal(taken({ label: 'Cart', icon: null, role: 'service' }, 'AWS'), undefined);
 });
 
-test('an actor is always a plain box: its icon and vendor are ignored with one note', () => {
-  const seed = (actor) => ({
+test('an actor ignores requested icon and vendor, and takes its cloud Users icon only in a single-cloud diagram', () => {
+  const seed = (
+    actor,
+    scopes = [{ id: 'cloud', label: 'AWS', parent: null, kind: 'cloud', vendor: 'AWS' }],
+    extraComponents = [],
+    extraRelationships = [],
+  ) => ({
     version: 2,
     view: { title: 'Actors' },
-    scopes: [{ id: 'cloud', label: 'AWS', parent: null, kind: 'cloud', vendor: 'AWS' }],
+    scopes,
     components: [
       { id: 'user', label: 'User', role: 'actor', inside: null, ...actor },
-      { id: 'fn', label: 'Handler', role: 'workload', inside: 'cloud', icon: null },
+      { id: 'fn', label: 'Handler', role: 'workload', inside: scopes[0]?.id ?? null, icon: null },
+      ...extraComponents,
     ],
-    relationships: [{ id: 'r1', from: 'user', to: 'fn', label: 'calls', kind: 'main' }],
+    relationships: [{ id: 'r1', from: 'user', to: 'fn', label: 'calls', kind: 'main' }, ...extraRelationships],
     flows: [],
   });
-  const plain = (spec) =>
-    assert.doesNotMatch(
-      JSON.stringify(readDiagram(compileSpine(spec).xml).find(({ id }) => id === 'user').style),
-      /image|mxgraph/,
-    );
+  const userStyle = (spec) => JSON.stringify(readDiagram(compileSpine(spec).xml).find(({ id }) => id === 'user').style);
+  const plain = (spec) => assert.doesNotMatch(userStyle(spec), /image|mxgraph/);
+  const awsUsers = (spec) => assert.match(userStyle(spec), /mxgraph\.aws4\.users/);
   for (const actor of [
     { icon: 'User' },
     { icon: 'User', vendor: 'AWS' },
@@ -187,15 +191,28 @@ test('an actor is always a plain box: its icon and vendor are ignored with one n
       [['ACTOR_ICON_IGNORED', 'user']],
     );
     assert.match(report.notes[0].message, /actors are drawn as plain boxes/);
-    plain(spec);
+    awsUsers(spec);
   }
   for (const actor of [{}, { icon: null }]) {
     const spec = seed(actor);
     const report = validateSpec(spec, entries);
     assert.equal(report.ok, true, JSON.stringify(report.errors));
     assert.equal(report.notes, undefined);
-    plain(spec);
+    awsUsers(spec);
   }
+  plain(seed({ icon: 'User', vendor: 'AWS' }, []));
+  plain(seed({}, []));
+  plain(
+    seed(
+      { icon: 'User', vendor: 'AWS' },
+      [
+        { id: 'cloud', label: 'AWS', parent: null, kind: 'cloud', vendor: 'AWS' },
+        { id: 'az', label: 'Azure', parent: null, kind: 'cloud', vendor: 'Azure' },
+      ],
+      [{ id: 'fn2', label: 'Worker', role: 'workload', inside: 'az', icon: null }],
+      [{ id: 'r2', from: 'fn', to: 'fn2', label: 'forwards', kind: 'main' }],
+    ),
+  );
   const service = validateSpec(
     {
       version: 2,
