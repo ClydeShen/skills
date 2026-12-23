@@ -10,6 +10,14 @@
       "reason": "Author review of the renderer after removing its comments; the code tokens equal those reviewed on 2026-12-19, which added the XML input digest to the local viewer report. The digest only enters JSON. The Git, draw.io Desktop and Chromium calls still pass separate argument arrays without a shell. Operator settings DIAGRAM_BROWSER, DRAWIO_CLI, DRAWIO_CHECKOUT and PATH are trusted. Diagram content cannot select the executable. Keep the shell injection findings visible as INFO and repeat the review if the file or scanner changes."
     },
     {
+      "package": "incubator/architecture-diagram/candidate/architecture-diagram",
+      "file": "scripts/deliver.mjs",
+      "sha256": "576241bd012fd45c3920abcd41ec54c02ec3fac4cb2383aaca0c0040f03145be",
+      "rule_id": "COMMAND_INJECTION_JS_CHILD_PROCESS",
+      "reviewed_on": "2026-12-24",
+      "reason": "Author review of scripts/deliver.mjs: it imports spawnSync from node:child_process and invokes process.execPath with the argument array [renderer, input] (a fixed local render.mjs resolved via import.meta.url and a staged temp .drawio path) without a shell (shell: false default). Untrusted diagram content cannot select the executable or inject shell commands. Keep findings visible as INFO and re-review if the file or scanner changes."
+    },
+    {
       "package": "skills/architecture-diagram",
       "file": "scripts/render.mjs",
       "sha256": "8c5637a3022599ec1a69d5d43232cd36603d1b1fb8f699e320ecb1791da3742c",
