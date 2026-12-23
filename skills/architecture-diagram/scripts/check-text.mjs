@@ -1,8 +1,6 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-// Connectors show direction and relationship, so visible text must not imitate them.
-// Doubts about the source belong in the companion account, not on the diagram.
 const forbidden = /[·•‣⁃∙⋅←-⇿➔-➾⟰-⟿⤀-⥿⬀-⬑]|\p{Extended_Pictographic}|<-+>?|-+>|=+>/u;
 
 const sourceCommentary =
@@ -30,7 +28,6 @@ function decode(text) {
   });
 }
 
-// Labels are HTML inside an XML attribute, so entities are decoded twice around the tag removal.
 function visibleText(attribute) {
   return decode(decode(attribute).replace(/<\/?[a-z][^<>]*>/gi, ' '));
 }

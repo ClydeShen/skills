@@ -6,13 +6,12 @@ import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { upstreamCommit, upstreamVersion } from './catalog.mjs';
 import { isFormatted } from './drawio-format.mjs';
-import { loadVendorIcons } from './icons.mjs';
+import { loadVendorIcons, sha256 } from './icons.mjs';
 import { annotationMetadata, editorLink, pageSize, referencedAssets } from './render-inputs.mjs';
 
 const [input, screenshot = input?.replace(/(\.drawio)?$/, '.png')] = process.argv.slice(2);
 if (!input) throw new Error('Usage: node scripts/render.mjs <diagram.drawio> [output.png]');
 const source = readFileSync(input, 'utf8');
-// Split views are pages of one file; each page becomes its own image.
 const pages = [...source.matchAll(/<diagram\b[^>]*>[\s\S]*?<\/diagram>/g)].map((m) => m[0]);
 if (!pages.length) pages.push(source);
 const outputs = pages.map((_, i) =>
@@ -21,11 +20,9 @@ const outputs = pages.map((_, i) =>
 if (!isFormatted(source))
   throw new Error(`Run node scripts/finalize.mjs ${input} first: it embeds icons and writes draw.io's file layout.`);
 const catalog = JSON.parse(readFileSync(new URL('../assets/catalog.json', import.meta.url), 'utf8'));
-// Validate before any export path, so every renderer sees only catalogued artwork.
 const assets = referencedAssets(source, catalog, loadVendorIcons());
 const git = (args, options = {}) => execFileSync('git', args, { encoding: 'utf8', ...options }).trim();
 
-// The first run fetches the pinned draw.io viewer once; later runs work offline.
 function pinnedCheckout() {
   const directory =
     process.env.DRAWIO_CHECKOUT || path.join(homedir(), '.cache/architecture-diagram', `drawio-${upstreamCommit}`);
@@ -66,7 +63,6 @@ function findBrowser() {
   return found;
 }
 
-// draw.io Desktop is the real target, and its PNG keeps an editable copy of the diagram.
 function exportWithDesktop(index, output) {
   const candidates = [
     process.env.DRAWIO_CLI,
@@ -90,20 +86,17 @@ function exportWithDesktop(index, output) {
     output,
     input,
   ];
-  // Never run these through a shell: the paths come from the caller.
   for (const cli of candidates.filter(Boolean)) {
     if (spawnSync(cli, args, { stdio: 'ignore', timeout: 60_000 }).status === 0 && existsSync(output)) return cli;
   }
   return null;
 }
 
-// Inside the Codex sandbox draw.io cannot reach the window server, and macOS reports a crash to the user.
 if (!process.env.CODEX_SANDBOX && pages.every((_, i) => exportWithDesktop(i, outputs[i]))) {
   console.log(`Rendered ${outputs.join(', ')} with draw.io Desktop; each embeds an editable copy. Inspect every PNG.`);
   process.exit(0);
 }
 
-// A system that cannot install anything still gets a usable diagram; say plainly what is missing.
 function giveUp(error) {
   console.error(`PNG not produced: ${error.message.split('\n')[0]}`);
   console.error('The .drawio file is complete. To view it and export a PNG in any browser, open:');
@@ -284,6 +277,7 @@ try {
         `${JSON.stringify(
           {
             renderer: 'Chromium with pinned local draw.io viewer',
+            input_sha256: sha256(source),
             drawio_version: upstreamVersion,
             upstream_commit: upstreamCommit,
             browser: browser.product,
