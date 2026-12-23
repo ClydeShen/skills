@@ -192,7 +192,6 @@ try {
     browserPath,
     [
       '--headless',
-      '--no-sandbox',
       '--disable-gpu',
       '--disable-dev-shm-usage',
       '--disable-background-networking',
