@@ -1,0 +1,233 @@
+{
+  "version": 2,
+  "view": {
+    "title": "Order and analytics platform on AWS",
+    "spine": ["webapp", "apigw", "orders", "sqs", "fulfilment", "eventbridge", "sfn", "sns"]
+  },
+  "scopes": [
+    { "id": "aws", "label": "AWS Cloud", "parent": null, "kind": "cloud", "vendor": "AWS", "icon": "AWS Cloud" },
+    {
+      "id": "region",
+      "label": "Region eu-west-1",
+      "parent": "aws",
+      "kind": "region",
+      "vendor": "AWS",
+      "icon": "Region"
+    },
+    {
+      "id": "functions",
+      "label": "Lambda functions",
+      "parent": "region",
+      "kind": "logical",
+      "vendor": "AWS",
+      "icon": "Lambda"
+    }
+  ],
+  "components": [
+    { "id": "shopper", "label": "Shopper", "role": "actor", "inside": null, "outside": ["aws"] },
+    { "id": "operators", "label": "Operators", "role": "actor", "inside": null, "outside": ["aws"] },
+    { "id": "webapp", "label": "Web app", "role": "workload", "inside": null, "outside": ["aws"], "icon": null },
+    {
+      "id": "route53",
+      "label": "Route 53",
+      "role": "service",
+      "inside": "aws",
+      "outside": ["region"],
+      "vendor": "AWS",
+      "icon": "Route 53"
+    },
+    {
+      "id": "waf",
+      "label": "AWS WAF",
+      "role": "service",
+      "inside": "aws",
+      "outside": ["region"],
+      "vendor": "AWS",
+      "icon": "WAF"
+    },
+    {
+      "id": "cloudfront",
+      "label": "CloudFront",
+      "role": "entry",
+      "inside": "aws",
+      "outside": ["region"],
+      "vendor": "AWS",
+      "icon": "CloudFront"
+    },
+    {
+      "id": "webbucket",
+      "label": "Web app bucket",
+      "role": "data",
+      "inside": "region",
+      "vendor": "AWS",
+      "icon": "Simple Storage Service (S3)"
+    },
+    { "id": "cognito", "label": "Cognito", "role": "service", "inside": "region", "vendor": "AWS", "icon": "Cognito" },
+    {
+      "id": "apigw",
+      "label": "API Gateway",
+      "role": "entry",
+      "inside": "region",
+      "vendor": "AWS",
+      "icon": "API Gateway"
+    },
+    { "id": "orders", "label": "Orders", "role": "workload", "inside": "functions", "icon": null },
+    { "id": "fulfilment", "label": "Fulfilment", "role": "workload", "inside": "functions", "icon": null },
+    { "id": "catalog", "label": "Catalog", "role": "workload", "inside": "functions", "icon": null },
+    { "id": "recommendations", "label": "Recommendations", "role": "workload", "inside": "functions", "icon": null },
+    { "id": "enrich", "label": "Clickstream enrichment", "role": "workload", "inside": "functions", "icon": null },
+    { "id": "dynamodb", "label": "DynamoDB", "role": "data", "inside": "region", "vendor": "AWS", "icon": "DynamoDB" },
+    {
+      "id": "sqs",
+      "label": "SQS queue",
+      "role": "messaging",
+      "inside": "region",
+      "vendor": "AWS",
+      "icon": "Simple Queue Service"
+    },
+    { "id": "aurora", "label": "Aurora", "role": "data", "inside": "region", "vendor": "AWS", "icon": "Aurora" },
+    {
+      "id": "eventbridge",
+      "label": "EventBridge",
+      "role": "messaging",
+      "inside": "region",
+      "vendor": "AWS",
+      "icon": "EventBridge"
+    },
+    {
+      "id": "sfn",
+      "label": "Step Functions",
+      "role": "service",
+      "inside": "region",
+      "vendor": "AWS",
+      "icon": "Step Functions"
+    },
+    {
+      "id": "sns",
+      "label": "SNS",
+      "role": "messaging",
+      "inside": "region",
+      "vendor": "AWS",
+      "icon": "Simple Notification Service"
+    },
+    {
+      "id": "redis",
+      "label": "ElastiCache for Redis",
+      "role": "data",
+      "inside": "region",
+      "vendor": "AWS",
+      "icon": "ElastiCache"
+    },
+    {
+      "id": "opensearch",
+      "label": "OpenSearch Service",
+      "role": "data",
+      "inside": "region",
+      "vendor": "AWS",
+      "icon": "OpenSearch Service"
+    },
+    { "id": "bedrock", "label": "Bedrock", "role": "service", "inside": "region", "vendor": "AWS", "icon": "Bedrock" },
+    {
+      "id": "kinesis",
+      "label": "Kinesis Data Streams",
+      "role": "messaging",
+      "inside": "region",
+      "vendor": "AWS",
+      "icon": "Kinesis Data Streams"
+    },
+    {
+      "id": "datalake",
+      "label": "S3 data lake",
+      "role": "data",
+      "inside": "region",
+      "vendor": "AWS",
+      "icon": "Simple Storage Service (S3)"
+    },
+    { "id": "glue", "label": "Glue", "role": "service", "inside": "region", "vendor": "AWS", "icon": "Glue" },
+    { "id": "athena", "label": "Athena", "role": "service", "inside": "region", "vendor": "AWS", "icon": "Athena" },
+    {
+      "id": "secrets",
+      "label": "Secrets Manager",
+      "role": "control",
+      "inside": "region",
+      "vendor": "AWS",
+      "icon": "Secrets Manager"
+    },
+    {
+      "id": "kms",
+      "label": "KMS",
+      "role": "control",
+      "inside": "region",
+      "vendor": "AWS",
+      "icon": "Key Management Service"
+    },
+    {
+      "id": "cloudwatch",
+      "label": "CloudWatch",
+      "role": "operations",
+      "inside": "region",
+      "vendor": "AWS",
+      "icon": "CloudWatch"
+    },
+    { "id": "xray", "label": "X-Ray", "role": "operations", "inside": "region", "vendor": "AWS", "icon": "X-Ray" },
+    {
+      "id": "codepipeline",
+      "label": "CodePipeline",
+      "role": "operations",
+      "inside": "region",
+      "vendor": "AWS",
+      "icon": "CodePipeline"
+    },
+    {
+      "id": "codebuild",
+      "label": "CodeBuild",
+      "role": "operations",
+      "inside": "region",
+      "vendor": "AWS",
+      "icon": "CodeBuild"
+    }
+  ],
+  "relationships": [
+    { "id": "dns", "from": "shopper", "to": "route53", "kind": "support", "label": "resolve" },
+    {
+      "id": "load",
+      "from": "shopper",
+      "to": "webbucket",
+      "kind": "main",
+      "label": "load",
+      "via": ["waf", "cloudfront"]
+    },
+    { "id": "signin", "from": "shopper", "to": "cognito", "kind": "main", "label": "sign in" },
+    { "id": "call", "from": "webapp", "to": "apigw", "kind": "main", "label": "call" },
+    { "id": "token", "from": "apigw", "to": "cognito", "kind": "main", "label": "check token" },
+    { "id": "invoke", "from": "apigw", "to": "orders", "kind": "main", "label": "invoke" },
+    { "id": "write", "from": "orders", "to": "dynamodb", "kind": "main", "label": "write order" },
+    { "id": "enqueue", "from": "orders", "to": "sqs", "kind": "main", "label": "put message" },
+    { "id": "dequeue", "from": "sqs", "to": "fulfilment", "kind": "main", "label": "read" },
+    { "id": "stock", "from": "fulfilment", "to": "aurora", "kind": "main", "label": "read stock" },
+    { "id": "shipped", "from": "fulfilment", "to": "eventbridge", "kind": "main", "label": "OrderShipped" },
+    { "id": "start", "from": "eventbridge", "to": "sfn", "kind": "main", "label": "start" },
+    { "id": "notify", "from": "sfn", "to": "sns", "kind": "main", "label": "notify" },
+    { "id": "toshopper", "from": "sns", "to": "shopper", "kind": "main" },
+    { "id": "tooperators", "from": "sns", "to": "operators", "kind": "main" },
+    { "id": "cache", "from": "functions", "to": "redis", "kind": "main", "label": "cache lookups" },
+    { "id": "search", "from": "catalog", "to": "opensearch", "kind": "main", "label": "query" },
+    { "id": "genai", "from": "recommendations", "to": "bedrock", "kind": "main", "label": "call" },
+    { "id": "clicks", "from": "webapp", "to": "kinesis", "kind": "main", "label": "clickstream" },
+    { "id": "stream", "from": "kinesis", "to": "enrich", "kind": "main" },
+    { "id": "lakewrite", "from": "enrich", "to": "datalake", "kind": "main", "label": "write" },
+    { "id": "crawl", "from": "glue", "to": "datalake", "kind": "main", "label": "catalog" },
+    { "id": "query", "from": "athena", "to": "datalake", "kind": "main", "label": "query" },
+    { "id": "secret", "from": "secrets", "to": "functions", "kind": "support", "label": "secrets" },
+    { "id": "keys", "from": "secrets", "to": "kms", "kind": "support", "label": "keys" },
+    { "id": "logs", "from": "functions", "to": "cloudwatch", "kind": "support", "label": "logs, metrics" },
+    { "id": "traces", "from": "functions", "to": "xray", "kind": "support", "label": "traces" },
+    { "id": "build", "from": "codepipeline", "to": "codebuild", "kind": "support", "label": "build" },
+    { "id": "deploy", "from": "codepipeline", "to": "functions", "kind": "support", "label": "deploy" }
+  ],
+  "flows": [
+    { "step": 1, "sequence": ["write", "enqueue"] },
+    { "step": 2, "sequence": ["dequeue", "stock", "shipped"] },
+    { "step": 3, "sequence": ["start", "notify", "toshopper", "tooperators"] }
+  ]
+}

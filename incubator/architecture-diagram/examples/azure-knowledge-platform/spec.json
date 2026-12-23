@@ -1,0 +1,236 @@
+{
+  "version": 2,
+  "view": {
+    "title": "Knowledge and data platform on Azure",
+    "spine": ["frontdoor", "apim", "chat", "openai"],
+    "direction": "lr"
+  },
+  "scopes": [
+    {
+      "id": "azure",
+      "label": "Microsoft Azure",
+      "parent": null,
+      "kind": "cloud",
+      "vendor": "Azure",
+      "icon": "Microsoft Azure"
+    },
+    { "id": "region", "label": "Region westeurope", "parent": "azure", "kind": "region" },
+    { "id": "backends", "label": "Backends", "parent": "region", "kind": "logical" },
+    {
+      "id": "appsvc",
+      "label": "Azure App Service",
+      "parent": "backends",
+      "kind": "cluster",
+      "vendor": "Azure",
+      "icon": "App Services"
+    },
+    {
+      "id": "aks",
+      "label": "Azure Kubernetes Service",
+      "parent": "backends",
+      "kind": "cluster",
+      "vendor": "Azure",
+      "icon": "Kubernetes Services"
+    },
+    {
+      "id": "funcs",
+      "label": "Azure Functions",
+      "parent": "backends",
+      "kind": "cluster",
+      "vendor": "Azure",
+      "icon": "Function Apps"
+    },
+    { "id": "monitoring", "label": "Azure Monitor", "parent": "region", "kind": "logical" }
+  ],
+  "components": [
+    { "id": "employees", "label": "Employees", "role": "actor", "inside": null },
+    { "id": "devices", "label": "Devices", "role": "external", "inside": null, "outside": ["azure"] },
+    {
+      "id": "entra",
+      "label": "Microsoft Entra ID",
+      "role": "control",
+      "inside": "azure",
+      "outside": ["region"],
+      "vendor": "Azure",
+      "icon": "Entra Identity"
+    },
+    {
+      "id": "frontdoor",
+      "label": "Azure Front Door with WAF policy",
+      "role": "entry",
+      "inside": "azure",
+      "outside": ["region"],
+      "vendor": "Azure",
+      "icon": "Front Doors"
+    },
+    {
+      "id": "devops",
+      "label": "Azure DevOps Pipelines",
+      "role": "operations",
+      "inside": "azure",
+      "outside": ["region"],
+      "vendor": "Azure",
+      "icon": "DevOps"
+    },
+    {
+      "id": "apim",
+      "label": "API Management",
+      "role": "entry",
+      "inside": "region",
+      "vendor": "Azure",
+      "icon": "API Management Services"
+    },
+    { "id": "chat", "label": "Chat front end", "role": "workload", "inside": "appsvc", "icon": null },
+    { "id": "micro", "label": "Microservices", "role": "workload", "inside": "aks", "icon": null },
+    { "id": "uploadfn", "label": "Upload function", "role": "workload", "inside": "funcs", "icon": null },
+    { "id": "indexfn", "label": "Indexing function", "role": "workload", "inside": "funcs", "icon": null },
+    {
+      "id": "search",
+      "label": "Azure AI Search",
+      "role": "service",
+      "inside": "region",
+      "vendor": "Azure",
+      "icon": "Cognitive Search"
+    },
+    {
+      "id": "openai",
+      "label": "Azure OpenAI",
+      "role": "service",
+      "inside": "region",
+      "vendor": "Azure",
+      "icon": "OpenAI"
+    },
+    {
+      "id": "redis",
+      "label": "Azure Cache for Redis",
+      "role": "data",
+      "inside": "region",
+      "vendor": "Azure",
+      "icon": "Cache Redis"
+    },
+    {
+      "id": "cosmos",
+      "label": "Azure Cosmos DB",
+      "role": "data",
+      "inside": "region",
+      "vendor": "Azure",
+      "icon": "Cosmos DB"
+    },
+    {
+      "id": "sql",
+      "label": "Azure SQL Database",
+      "role": "data",
+      "inside": "region",
+      "vendor": "Azure",
+      "icon": "SQL Database"
+    },
+    {
+      "id": "servicebus",
+      "label": "Azure Service Bus",
+      "role": "messaging",
+      "inside": "region",
+      "vendor": "Azure",
+      "icon": "Service Bus"
+    },
+    {
+      "id": "blob",
+      "label": "Azure Blob Storage",
+      "role": "data",
+      "inside": "region",
+      "vendor": "Azure",
+      "icon": "Storage Accounts"
+    },
+    {
+      "id": "acr",
+      "label": "Azure Container Registry",
+      "role": "operations",
+      "inside": "region",
+      "vendor": "Azure",
+      "icon": "Container Registries"
+    },
+    {
+      "id": "eventhubs",
+      "label": "Azure Event Hubs",
+      "role": "messaging",
+      "inside": "region",
+      "vendor": "Azure",
+      "icon": "Event Hubs"
+    },
+    {
+      "id": "asa",
+      "label": "Azure Stream Analytics",
+      "role": "service",
+      "inside": "region",
+      "vendor": "Azure",
+      "icon": "Stream Analytics Jobs"
+    },
+    {
+      "id": "datalake",
+      "label": "Azure Data Lake Storage",
+      "role": "data",
+      "inside": "region",
+      "vendor": "Azure",
+      "icon": "Storage Accounts"
+    },
+    {
+      "id": "ml",
+      "label": "Azure Machine Learning",
+      "role": "service",
+      "inside": "region",
+      "vendor": "Azure",
+      "icon": "Machine Learning"
+    },
+    {
+      "id": "keyvault",
+      "label": "Azure Key Vault",
+      "role": "control",
+      "inside": "region",
+      "vendor": "Azure",
+      "icon": "Key Vaults"
+    },
+    {
+      "id": "appinsights",
+      "label": "Application Insights",
+      "role": "operations",
+      "inside": "monitoring",
+      "vendor": "Azure",
+      "icon": "Application Insights"
+    },
+    {
+      "id": "loganalytics",
+      "label": "Log Analytics",
+      "role": "operations",
+      "inside": "monitoring",
+      "vendor": "Azure",
+      "icon": "Log Analytics Workspaces"
+    }
+  ],
+  "relationships": [
+    { "id": "signin", "from": "employees", "to": "entra", "kind": "main", "label": "sign in" },
+    { "id": "access", "from": "employees", "to": "apim", "kind": "main", "via": ["frontdoor"] },
+    { "id": "r1", "from": "apim", "to": "chat", "kind": "main", "label": "route" },
+    { "id": "r2", "from": "apim", "to": "micro", "kind": "main", "label": "route" },
+    { "id": "r3", "from": "apim", "to": "uploadfn", "kind": "main", "label": "route" },
+    { "id": "retrieve", "from": "chat", "to": "search", "kind": "main", "label": "retrieve passages" },
+    { "id": "answer", "from": "chat", "to": "openai", "kind": "main", "label": "write answer" },
+    { "id": "sessions", "from": "chat", "to": "redis", "kind": "main", "label": "sessions" },
+    { "id": "convo", "from": "chat", "to": "cosmos", "kind": "main", "label": "store conversation" },
+    { "id": "customers", "from": "micro", "to": "sql", "kind": "main", "label": "read customers" },
+    { "id": "publish", "from": "micro", "to": "servicebus", "kind": "main", "label": "send" },
+    { "id": "deliver", "from": "servicebus", "to": "micro", "kind": "main", "label": "receive" },
+    { "id": "images", "from": "acr", "to": "micro", "kind": "support", "label": "images" },
+    { "id": "store", "from": "uploadfn", "to": "blob", "kind": "main", "label": "store documents" },
+    { "id": "split", "from": "indexfn", "to": "blob", "kind": "main", "label": "split documents" },
+    { "id": "index", "from": "indexfn", "to": "search", "kind": "main", "label": "index" },
+    { "id": "telemetryin", "from": "devices", "to": "eventhubs", "kind": "main", "label": "telemetry" },
+    { "id": "stream", "from": "eventhubs", "to": "asa", "kind": "main" },
+    { "id": "aggregate", "from": "asa", "to": "datalake", "kind": "main", "label": "write aggregates" },
+    { "id": "train", "from": "ml", "to": "datalake", "kind": "main", "label": "train on" },
+    { "id": "secrets", "from": "keyvault", "to": "backends", "kind": "support", "label": "secrets" },
+    { "id": "apptelemetry", "from": "backends", "to": "appinsights", "kind": "support", "label": "telemetry" },
+    { "id": "logs", "from": "backends", "to": "loganalytics", "kind": "support", "label": "logs, metrics" },
+    { "id": "push", "from": "devops", "to": "acr", "kind": "support", "label": "push images" },
+    { "id": "deploy", "from": "devops", "to": "backends", "kind": "support", "label": "deploy" }
+  ],
+  "flows": [{ "step": 1, "sequence": ["r1"] }, { "step": 2, "sequence": ["r2"] }, { "step": 3, "sequence": ["r3"] }]
+}

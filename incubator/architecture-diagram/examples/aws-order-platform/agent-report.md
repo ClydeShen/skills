@@ -1,46 +1,40 @@
-# Companion account: Order and analytics platform on AWS
+# Agent report: Order and analytics platform on AWS
 
-Files: `diagram.drawio` (editable), `diagram.png` and `diagram.svg` (render of the single page).
+Deliverables: `spec.json`, `diagram.drawio`, `diagram.png` (one page, no split).
 
-## Scope and pages
+## Facts (from scenario.md)
 
-One page. The main flow, the analytics path and the supporting relationships (DNS, token check, secrets, telemetry, deployment) fit together with two line kinds (solid, dashed) at 1420 units wide, so there was no limit that required a split. Direction is left to right.
-Left out: no business rules, schemas or sample data were in the source, so nothing was removed for that reason.
+- Shoppers load the web app from S3 through AWS WAF and CloudFront. Route 53 resolves the site name (dashed). Shoppers sign in with Cognito.
+- The web app calls API Gateway in `eu-west-1`. API Gateway checks the Cognito token and invokes the orders function.
+- Step 1: orders writes to DynamoDB and puts a message on SQS. Step 2: SQS delivers the message to fulfilment, which reads stock from Aurora and publishes `OrderShipped` to EventBridge. Step 3: EventBridge starts Step Functions, which notifies through SNS. SNS delivers to the shopper and to operators.
+- The Lambda functions cache product lookups in ElastiCache for Redis. One edge goes from the "Lambda functions" scope. Catalog queries OpenSearch. Recommendations calls Bedrock.
+- The web app sends clickstream events to Kinesis Data Streams. The enrichment function reads them and writes them to the S3 data lake. Glue catalogs the lake and Athena queries it.
+- Secrets Manager supplies secrets to the Lambda functions and uses KMS. CloudWatch receives their logs and metrics, and X-Ray receives their traces. CodePipeline and CodeBuild deploy them. Each support relationship is a single dashed edge on the "Lambda functions" scope.
 
-## What the source states, drawn as stated
+## Inferences
 
-- Shoppers, Route 53 (dashed DNS), WAF, CloudFront, S3 web app (CloudFront to S3 labelled "origin"), Cognito sign-in.
-- API Gateway checks the Cognito token (dashed "token") and invokes the Lambda functions.
-- Steps 1 to 3 are numbered on their connectors: orders writes DynamoDB and enqueues to SQS; fulfilment reads SQS, reads Aurora and publishes `OrderShipped` to EventBridge; EventBridge starts Step Functions, which notifies through SNS to shoppers and operators. The numbering follows the source order, which matches the execution logic.
-- The Lambda functions use ElastiCache, secrets from Secrets Manager (which uses KMS), CloudWatch, X-Ray and the CodePipeline/CodeBuild deployment. The catalog function queries OpenSearch and recommendations calls Bedrock.
-- Clickstream goes to Kinesis; an enrichment Lambda writes to the S3 data lake; Glue catalogs the lake and Athena queries it.
+- **Region membership:** the source places only API Gateway in `eu-west-1`. I placed all other regional services in the same region (S3 buckets, Cognito, Lambda, data stores, messaging, analytics, security, operations and CI/CD). Route 53, CloudFront and WAF (for CloudFront) are global, so they sit in AWS Cloud outside the region.
+- **Web app:** drawn as a client outside AWS, separate from the S3 bucket that stores it. I didn't add a shopper-to-web-app edge because the source doesn't state one.
+- **CI/CD:** drawn as CodePipeline → CodeBuild (build) and CodePipeline → Lambda functions (deploy). The source says only that both "build and deploy". Who performs the deploy action is my inference.
+- **Function names:** "Clickstream enrichment" is my caption for the unnamed function that enriches clickstream events.
 
-## Inferences (not stated in the source)
+## Unspecified (not drawn)
 
-- **Shoppers to API Gateway, Cognito and Kinesis.** The source says the web app calls these. The browser app is drawn as the Shoppers actor, so the hops start there.
-- **Region placement.** Only API Gateway is stated to be in `eu-west-1`. I placed every other service of the backend in that Region by standard practice (a workload's services share its Region). Route 53, WAF and CloudFront are global and sit outside it. The S3 web app bucket, CodePipeline and CodeBuild have no stated Region, so they sit outside the Region box.
-- **Lambda group.** The source says "the Lambda functions" use the cache, secrets, logs, traces and deployment, so those connectors attach to one light-filled "AWS Lambda functions" boundary. The Lambda functions as drawn are five: orders, fulfilment, catalog, recommendations and clickstream enrichment. Catalog, recommendations and enrichment are named only by role in the source.
-- **API Gateway to the Lambda group.** The source says it invokes "Lambda functions" without naming which, so the connector ends on the group edge, not on one function. The fulfilment function is shown reading the queue. How the catalog, recommendations and enrichment functions are triggered is not stated. Kinesis to enrichment is drawn as the stream being read.
-- **Cache use.** The source says all Lambda functions cache product lookups; the single "caches" connector from the group does the same. That the enrichment function really needs the cache is doubtful.
-- **Deployment.** The source names CodePipeline and CodeBuild together. I drew CodePipeline to CodeBuild ("builds") and CodeBuild to the Lambda group ("deploys"). Which one performs the deploy step is not stated.
-- **Shoppers appears twice** (origin and notification recipient) to avoid a return line across the whole diagram. Both are the same actor.
-- **Glue and Athena.** Glue to the lake (dashed "catalogs") and Athena to the lake ("queries") are direct, though Athena normally reads through the Glue catalog.
+- What invokes the catalog and recommendations functions. API Gateway probably does, but the source doesn't say so. They have no caller edge.
+- Networking: VPC, subnets and how Lambda reaches Aurora and ElastiCache, which are normally VPC-bound. No VPC is drawn.
+- Whether Athena uses the Glue Data Catalog, who runs Athena queries, and what protocols and authentication are used inside AWS.
+- How the Route 53 records point to CloudFront and API Gateway, and whether API Gateway sits behind CloudFront.
+- The accounts and the pipeline's source repository.
 
-## Icons
+## Recommendations
 
-- All icons are exact AWS catalog matches. Amazon S3 has no service icon in the catalog, only the Bucket resource icon, so the two S3 elements use it, with captions "S3 web app" and "S3 data lake".
-- WAF is drawn on the path between Shoppers and CloudFront, though in practice it is attached to CloudFront.
-- The Region boundary uses the native AWS style. No AWS Cloud outline is drawn because it would add no distinction.
+- Add a VPC with private subnets for Lambda, Aurora and ElastiCache, and VPC endpoints or NAT for access to DynamoDB, SQS, EventBridge, Secrets Manager and Bedrock.
+- State the triggers for catalog and recommendations, most likely API Gateway routes.
+- Consider multi-AZ Aurora and ElastiCache, a dead-letter queue on SQS, and failure handling in Step Functions. With a single region, an outage in `eu-west-1` takes down the whole backend.
 
-## Design risks (not drawn, not corrected)
+## Checks and render status
 
-- No zones or standby are shown. The source gives no zone or multi-Region detail, so single points of failure cannot be judged.
-- The deploy connector enters the Lambda group from outside the Region, which depends on the unstated Region of the pipeline.
-- Cognito, Aurora, OpenSearch, ElastiCache, Kinesis and Redis network attachments (VPC, subnets, endpoints) are not stated and are not drawn.
-- Secrets Manager and KMS as separate boxes assume the usual key use. Which keys protect which secrets or data is not stated.
-
-## Checks run
-
-- `finalize.mjs`, `check-text.mjs`, `check-layout.mjs` (0 errors, 0 items to check), `check-steps.mjs` (0 items). `render.mjs` ran with the pinned draw.io viewer and I read the PNG after each change.
-- Not done: no check in Desktop draw.io, and no official-documentation check beyond what the catalog gives.
-- Iterations fixed an overlapping Aurora caption, labels on outlines, and an over-long key. The final layout report is empty, which does not prove the layout reads well; I judged that from the image.
+- `compile --validate --semantic`: OK with no warnings. `deliver`: exit 0, PNG rendered. `compile --verify`: OK with 0 violations. `check-text`: clean. `check-steps`: 0 items.
+- `check-layout` has one Check item: the page is taller than wide (1384 × 1600), so it appears small when embedded. I accepted this because there are 33 nodes and none can be dropped. If a document needs it smaller, split it into a main-flow page and an ops page (secrets, telemetry and CI/CD).
+- The compiler kept "Fulfilment" as a plain box, while the other functions show the Lambda icon from their scope. This is the compiler's layout fallback, and the meaning is the same.
+- I inspected the PNG and compared each branch with the source. Every relationship, hop and step number listed above is present.

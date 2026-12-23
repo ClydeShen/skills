@@ -1,44 +1,59 @@
-# Companion account: cross-cloud private API access
+# Agent report: cross-cloud private API diagram
 
-Files: `diagram.drawio` (editable), `diagram.png` (render), `diagram.svg`.
+Deliverables: `spec.json`, `diagram.drawio` (one page), `diagram.png`.
 
-## Scope and pages
+## Facts drawn from the source
 
-One page, "Private API access". It holds the Azure side, the VPN, the AWS network services account, the workload accounts, the DNS path (dashed) and the API path (solid). No limit in the composition rules forced a split. The page is 1400 units wide and has two kinds of line.
+- Azure: Function Apps or Logic Apps in one spoke VNet per environment (drawn once, ×3). A hub VNet holds Azure Firewall and the existing Azure VPN Gateway. A DNS extension VNet holds the Azure DNS Private Resolver inbound and outbound endpoints. The DNS forwarding ruleset is attached to the outbound endpoint.
+- An IPsec site-to-site VPN connects the Azure VPN Gateway to an AWS Site-to-Site VPN on an AWS Transit Gateway.
+- AWS network services account: an ingress VPC (10.1.0.0/20) with the Route 53 Resolver inbound endpoint, an inspection VPC (10.2.0.0/24) with AWS Network Firewall, and an egress VPC (10.3.0.0/20) with the execute-api interface VPC endpoint and a Route 53 Resolver outbound endpoint. The execute-api private hosted zone is used by the inbound endpoint.
+- Workload accounts ×3, one per environment: a private REST API in API Gateway, backed by a Lambda function.
+- Steps 1–5 are numbered on the diagram. The firewall rules are shown as a notes table.
 
-Left out: nothing from the scenario was dropped. Detail the source does not give, such as subnets, regions, IP addresses, zones and redundancy, is not drawn.
+## Conflicts with vendor behaviour and how I drew them
 
-## What the drawing states and how
+1. **Step 5 assigns the wrong job to the Route 53 Resolver outbound endpoint.** The source says it "forwards the request to the API Gateway VPC endpoint". Resolver endpoints carry only DNS queries. They never forward HTTPS. An outbound endpoint only sends queries from AWS to resolvers outside the VPC, and nothing in this flow needs that.
+   - **What I drew:** the API traffic goes Transit Gateway → execute-api VPC endpoint → Private REST API → Lambda. The outbound endpoint is shown in the egress VPC with no connections.
+   - **Recommendation:** remove the outbound endpoint from this design, or state the separate AWS-to-Azure resolution it is meant for.
+2. **"Private hosted zone … attached to the Route 53 Resolver inbound endpoint."** Hosted zones are associated with VPCs, not with resolver endpoints. For the inbound endpoint to use the zone, the zone must be associated with the ingress VPC.
+   - **Further risk:** a manually created zone for `execute-api.{region}.amazonaws.com` needs records that alias the VPC endpoint's DNS names. If it does not have them, it overrides the AWS public names for every execute-api API.
+   - **Alternative:** turn off private DNS on the endpoint and use a Route 53 profile or shared zone, or call the endpoint-specific DNS names with the `x-apigw-api-id` header.
+   - **What I drew:** "resolve" as inbound endpoint → hosted zone.
+3. **Step 1: "DNS query goes to the inbound endpoint and is forwarded by the ruleset."**
+   - **How Azure actually works:** the spoke VNets' DNS servers point at the inbound endpoint. The resolver applies the ruleset that is linked to the VNet, and the outbound endpoint sends the query out. A ruleset must be linked to the VNets it serves, here at least the DNS extension VNet.
+   - **What I drew:** inbound endpoint → outbound endpoint ("match rule"), and ruleset → outbound endpoint ("rules").
+4. **Step 4: inspection of the API traffic.** The Transit Gateway needs route tables that send spoke and VPN traffic to the inspection VPC, and appliance mode on that attachment. I drew this as Transit Gateway → Network Firewall → Transit Gateway → VPC endpoint.
 
-- Facts drawn: the three components of the Azure side (spoke VNets x3, hub VNet with Azure Firewall and VPN Gateway, DNS extension VNet with Private Resolver and forwarding ruleset), the S2S IPsec VPN to a Transit Gateway, the three VPCs with their CIDRs, the Route 53 inbound endpoint and private hosted zone, the execute-api VPC endpoint, one workload account x3 with API Gateway and Lambda, and the firewall allowances (as a table).
-- Steps 1 to 5 are numbered on connectors in the order the drawn path runs them. Step 2 runs on the first hop out of the ruleset and the DNS hops that follow. Step 4 is on the hop into the inspection VPC.
-- Two parallel lines (dashed DNS, solid API call) cross each gateway hop, so the same device is shown on both paths without shared segments.
+## Inferences
 
-## Inferences (not stated in the source)
+- The Transit Gateway and the Site-to-Site VPN are drawn in AWS Cloud, outside the network services account box. The source does not say which account owns them. A network services account is the usual home.
+- The private hosted zone is drawn in AWS Cloud, outside the VPCs. Its owning account is not stated.
+- The DNS forwarding ruleset is drawn in Azure, outside the VNets, because it is a resource and not a VNet member.
+- The source says the DNS query goes through Azure Firewall and the VPN. So the DNS path is drawn from the outbound endpoint through the hub. It needs a route (UDR) from the DNS extension VNet to Azure Firewall.
+- The diagram does not show whether the DNS path passes through AWS Network Firewall. The source only says the API traffic does.
+- How the execute-api VPC endpoint reaches the APIs in the workload accounts is drawn as a direct hop. Access is controlled by each API's resource policy (`aws:SourceVpce`), not by network routing.
 
-- The function app starts the API call, so the solid path begins at Function Apps and goes to Azure Firewall, VPN Gateway, Site-to-Site VPN and Transit Gateway. The source names the firewall and VPN only for the DNS query, plus the firewall rules.
-- The Transit Gateway and Site-to-Site VPN sit in the network services account. The source does not say which account owns them.
-- API traffic goes Network Firewall, then the execute-api VPC endpoint, with no Transit Gateway hop drawn between the inspection and egress VPCs. Real routing would normally return through the Transit Gateway. The source says only "routed through the inspection VPC".
-- Spoke VNet, hub VNet and DNS VNet connectivity (peering) is not drawn as links. The path simply passes through them.
-- The ruleset is drawn as a box in the DNS extension VNet, with the resolver handing queries to it ("forwards") and it handing them on to Azure Firewall. The source says the ruleset is attached to the outbound endpoint. The box stands for that forwarding. The inbound and outbound endpoints are not drawn separately in Azure, because the single DNS Private Resolver icon covers both.
+## Unspecified
 
-## Source statements not drawn as paths, and doubts
+- Azure regions, the AWS region, and the subscriptions.
+- Subnet layout. The Azure Firewall and VPN Gateway subnets are not named.
+- How the spokes peer with the hub and with the DNS extension VNet.
+- Whether the Function Apps use VNet integration and which plan they run on.
+- VPN redundancy: number of tunnels, BGP or static routing.
+- Transit Gateway route tables.
+- The Network Firewall rule-group contents beyond the two allowances.
+- Resource-policy content.
 
-- Step 5 says the Route 53 Resolver outbound endpoint forwards the request to the API Gateway VPC endpoint. An outbound endpoint forwards DNS queries to other resolvers. It does not carry API HTTPS traffic. I drew the outbound endpoint in the egress VPC with no connector, and the API path goes from the Network Firewall to the VPC endpoint. Please confirm what the outbound endpoint is for. This is the main open question.
-- "A private hosted zone ... is attached to the Route 53 Resolver inbound endpoint": a hosted zone is associated with VPCs, not endpoints. I drew the resolver querying the zone, which is the intended behaviour.
-- The resource policy on the private REST API is only in this account. The drawing has no policy icon. API Gateway is captioned "private REST API".
-- Logic Apps are drawn as a peer workload of Function Apps in the spoke VNet, with no connectors of their own. The source says "Function Apps or Logic Apps" and describes the flow only for a function app; drawing a second set of parallel lines would have added clutter without new information. They are assumed to use the same path.
-- The AWS DNS answer returning to Azure is not drawn. The source gives no response step.
-- Design risks to note, not drawn: single VPN tunnel/gateway and a single Azure Firewall and Network Firewall are single points of failure as described; no redundancy or regions are stated.
+## Risks and recommendations
 
-## Checks I ran
+- **Single points of failure.** One VPN connection and one Azure VPN Gateway are drawn. Use active-active tunnels with BGP.
+- **Firewall rules.** The rules allow the spoke subnet to reach the Route 53 inbound endpoint on port 53. But the DNS query to AWS comes from the Azure outbound endpoint subnet, not from the spoke subnet. So the rules should allow outbound endpoint subnet → Route 53 inbound endpoint IPs on TCP and UDP 53.
+- **Domain names in firewall rules.** A rule on `*.execute-api…` for port 443 needs FQDN or TLS-SNI filtering on both firewalls. Otherwise, give the VPC endpoint's ENI IPs.
+- **Environment isolation.** Per-environment separation depends on the resource policies and the firewall rules, because all environments share one network path.
 
-- `finalize.mjs`, `check-text.mjs`, `check-layout.mjs`, `check-steps.mjs` and `render.mjs`; I looked at the final PNG.
-- Final layout report: 0 errors, 1 item to check. "Connector e2 bends 2 times to avoid the connector label d3" is a false positive of the check: the second bend exists because the ruleset box and Azure Firewall are not vertically aligned, and the label is not near it. I left it. Moving the firewall under the ruleset would widen the page beyond 1400 units.
-- `check-steps.mjs`: all five source steps are numbered.
-- Not done: opening the file in draw.io Desktop. Rendering used the pinned draw.io viewer only.
+## Checks and render status
 
-## Deviations from preference
-
-- Resolver, inbound endpoint, Network Firewall and Lambda captions sit beside or above the icon so that connectors do not cross captions.
-- The Azure region and AWS region are not drawn. The source gives `{region}` as a placeholder.
+- Validation, check-text, check-layout and check-steps reported 0 errors and 0 items.
+- `--verify` returned ok (15 nodes, 10 boundaries, 18 edges, rendered).
+- I inspected the PNG. The main path reads left to right. DNS is drawn as dashed lines through the same firewall and VPN hops. Nested outlines stay at the limit of 3: AWS Cloud, account, VPC.
+- I made no manual XML edits.

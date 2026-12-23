@@ -31,6 +31,8 @@ Prefer **position & nesting → connectors → shape**; ensure greyscale readabi
 | Operations | Monitoring, logging, CI/CD     | Shared band/boundary (no per-resource spam); separate view or control lane |
 | Resilience | Failover, disaster recovery    | Standby boundary and failover paths                                        |
 
+Keep main interactions connected to each specific service. When all members of a runtime group or set of backend runtimes share the same supporting relationship (such as `secrets`, `telemetry`, `monitoring` or `deploy`), wrap them in a shared logical scope (for example, `Backends`) and attach **one** supporting relationship to that shared scope boundary instead of repeating separate lines from each inner member.
+
 ## Uncertain relationships
 
 Omit unconfirmed/doubtful edges from canvas (note in `agent-report.md`). Attach an unspecified caller to the smallest boundary containing all possible callers.

@@ -205,3 +205,29 @@ The compiler now settles clear icon cases ([note 0009](../../research/diagrams/a
 - **Replay:** the 24 saved answers to the current text (12 each from `model-2026-12-22T04-09-24-136Z-796982` and `model-2026-12-22T05-08-15-421Z-8cc9a0`) needed a repair in 17 cases before and 11 after. Most of the remaining icon names were `Blob Storage`; with its alias to `Storage Accounts`, 8 cases are left, 3 of them icon names.
 - **Drawings:** of the 60 drawings (20 seeds, 3 settings), 54 are byte-identical. The other six belong to `aws-booking-network` (GitHub Actions) and `k8s-gitops-service` (Argo CD and Prometheus), which gained product icons. An icon has another size than a box, so their layouts also moved. The owner accepted both on side-by-side images.
 - **Limit:** a replay counts findings, not tokens. The saving in a real use is not measured.
+
+## Generalized release-candidate evaluation on 2026-12-23/24
+
+Measurements for the generalized release candidate prior to snapshot export:
+
+| Check                              | Result          |
+| ---------------------------------- | --------------- |
+| `npm test`                         | 565/565 passing |
+| `eval:scenario` (default suite)    | 8/8 passing     |
+| `example-aws-order-platform`       | 7, 7            |
+| `example-azure-knowledge-platform` | 7, 7            |
+| `eval:trigger`                     | 18/18 passing   |
+
+Owner visual scores:
+
+| Example                    | Score |
+| -------------------------- | ----- |
+| `aws-order-platform`       | 6.5/5 |
+| `azure-knowledge-platform` | 6.5/5 |
+| `cross-cloud-private-api`  | 7/6   |
+
+Updated unedited examples copied into `examples/` (with the previous published examples backed up in `evals/.local/initial-published-examples/`):
+
+- `aws-order-platform`: `evals/.local/scenario-architecture-diagram-h5zzjP/example-aws-order-platform-1/work/` (33 nodes, 3 boundaries, 31 edges, 0 verify errors).
+- `azure-knowledge-platform`: `evals/.local/scenario-architecture-diagram-myPV3r/example-azure-knowledge-platform-1/work/` (25 nodes, 7 boundaries, 26 edges, 0 verify errors).
+- `cross-cloud-private-api`: `evals/.local/scenario-architecture-diagram-PgQnnR/cross-cloud-private-api-5/work/` (15 nodes, 10 boundaries, 18 edges, 0 verify errors).

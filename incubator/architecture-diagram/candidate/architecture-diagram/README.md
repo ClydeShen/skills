@@ -80,7 +80,7 @@ You know how the system works. Everyone else has to picture it. This skill turns
 
 </details>
 
-**You get** four files:
+**You get** five files:
 
 | File              | What it is                                                                                   |
 | ----------------- | -------------------------------------------------------------------------------------------- |
@@ -88,17 +88,18 @@ You know how the system works. Everyone else has to picture it. This skill turns
 | `diagram.png`     | A PNG of each page, rendered with draw.io's own viewer, so it matches the file.              |
 | `diagram.svg`     | A vector copy of each page.                                                                  |
 | `agent-report.md` | The report: scope, assumptions, doubts about the source, design risks and the checks it ran. |
+| `spec.json`       | The structured specification compiled into the diagram.                                      |
 
 Two lines from the report of this run, verbatim:
 
-> - **Shoppers appears twice** (origin and notification recipient) to avoid a return line across the whole diagram. Both are the same actor.
-> - All icons are exact AWS catalog matches. Amazon S3 has no service icon in the catalog, only the Bucket resource icon, so the two S3 elements use it, with captions "S3 web app" and "S3 data lake".
+> - **Web app:** drawn as a client outside AWS, separate from the S3 bucket that stores it. I didn't add a shopper-to-web-app edge because the source doesn't state one.
+> - **CI/CD:** drawn as CodePipeline → CodeBuild (build) and CodePipeline → Lambda functions (deploy). The source says only that both "build and deploy". Who performs the deploy action is my inference.
 
-[Open the example folder](https://github.com/ClydeShen/skills/tree/main/incubator/architecture-diagram/examples/aws-order-platform) for the input, the editable file and the full report.
+[Open the example folder](https://github.com/ClydeShen/skills/tree/main/incubator/architecture-diagram/examples/aws-order-platform) for the input, `spec.json`, the editable file and the full report.
 
 ## Examples
 
-Every example is the skill's unedited output for the description shown. Each description was run more than once and the denser result is shown, so these pictures show the skill at its better end. Each folder holds the input description, `diagram.drawio`, PNG, SVG and the report.
+Every example is the skill's unedited output for the description shown. Each folder holds the input description, `spec.json`, `diagram.drawio`, PNG, SVG and the report.
 
 ### Knowledge and data platform on Azure
 
@@ -107,13 +108,13 @@ A chat app with search, a model, caches and databases; microservices on AKS; doc
 <img src="https://raw.githubusercontent.com/ClydeShen/skills/main/incubator/architecture-diagram/examples/azure-knowledge-platform/diagram.png" alt="An Azure architecture diagram: Employees, Front Door and API Management in front of a chat front end, AKS microservices and Azure Functions, with AI Search, Azure OpenAI, Cosmos DB, Redis, SQL, Service Bus and Blob Storage, a telemetry lane from Event Hubs through Stream Analytics and Data Lake Storage to Machine Learning, and Key Vault, Application Insights, Azure Monitor, Log Analytics, Container Registry and Azure DevOps" width="900">
 
 - The Microsoft Azure boundary carries the Azure mark and the region sits in a boundary of its own.
-- The three backends form one group, so one connector says that all three use secrets, telemetry and deployment.
+- The three backends form one group, so one connector says that all three use secrets, telemetry, logs and deployment.
 - Steps the source numbers (chat, microservices, uploads) are numbered on their connectors.
-- Where the catalog has no exact match, the skill says so. From its report:
+- Where an icon choice needs a judgement call, the skill explains it. From its report:
 
-> - **Azure Data Lake Storage:** the catalog's only match is "Data Lake Storage Gen1" (a retired product). Gen2 normally uses the Storage Accounts icon, which is also used for Blob Storage. I used the Gen1 icon for the data lake to keep it distinct, and the caption says "Data Lake Storage".
+> - **Data Lake icon.** ADLS Gen2 is a storage account with a hierarchical namespace, so it uses the Storage Accounts icon. The Gen1 icon is for a retired product and was not used.
 
-[Input, editable file and report](https://github.com/ClydeShen/skills/tree/main/incubator/architecture-diagram/examples/azure-knowledge-platform)
+[Input, spec, editable file and report](https://github.com/ClydeShen/skills/tree/main/incubator/architecture-diagram/examples/azure-knowledge-platform)
 
 ### Private access from Azure to AWS
 
@@ -121,13 +122,15 @@ Function Apps in three Azure environments reach private API Gateways in AWS thro
 
 <img src="https://raw.githubusercontent.com/ClydeShen/skills/main/incubator/architecture-diagram/examples/cross-cloud-private-api/diagram.png" alt="A cross-cloud architecture diagram: Azure spoke, hub and DNS VNets connected by a site-to-site VPN and a Transit Gateway to AWS ingress, inspection and egress VPCs and workload accounts" width="900">
 
-- The DNS path (dashed) and the API path (solid) run side by side without sharing a line.
+- The DNS path (dashed) and the API path (solid) are drawn separately through the firewall and VPN hops.
 - The three Azure environments and the three AWS workload accounts are drawn once, with a count.
 - The skill did not draw a statement that it judged technically doubtful. From its report:
 
-> Step 5 says the Route 53 Resolver outbound endpoint forwards the request to the API Gateway VPC endpoint. An outbound endpoint forwards DNS queries to other resolvers. It does not carry API HTTPS traffic. I drew the outbound endpoint in the egress VPC with no connector, and the API path goes from the Network Firewall to the VPC endpoint. Please confirm what the outbound endpoint is for.
+> 1. **Step 5 assigns the wrong job to the Route 53 Resolver outbound endpoint.** The source says it "forwards the request to the API Gateway VPC endpoint". Resolver endpoints carry only DNS queries. They never forward HTTPS. An outbound endpoint only sends queries from AWS to resolvers outside the VPC, and nothing in this flow needs that.
+>    - **What I drew:** the API traffic goes Transit Gateway → execute-api VPC endpoint → Private REST API → Lambda. The outbound endpoint is shown in the egress VPC with no connections.
+>    - **Recommendation:** remove the outbound endpoint from this design, or state the separate AWS-to-Azure resolution it is meant for.
 
-[Input, editable file and report](https://github.com/ClydeShen/skills/tree/main/incubator/architecture-diagram/examples/cross-cloud-private-api)
+[Input, spec, editable file and report](https://github.com/ClydeShen/skills/tree/main/incubator/architecture-diagram/examples/cross-cloud-private-api)
 
 ## What it checks
 

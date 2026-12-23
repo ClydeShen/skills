@@ -42,7 +42,7 @@ export function getSchemaDoc() {
       view: {
         title: 'string (diagram title)',
         spine:
-          'string[]? (2+ distinct component ids in reading order; each consecutive pair needs a main hop, so list the named intermediaries of a via chain. Omit to derive the longest main path from an actor, else from an entry)',
+          'string[]? (2+ distinct non-actor component ids in reading order from the first system entry/workload to the core system exit; do not include role: "actor". Each consecutive pair needs a main hop, so list the named intermediaries of a via chain. Do not invent an unstated "use" edge from an actor to a web app/client; keep via intermediaries on the interaction whose subject performs it. Omit to derive the longest main path from an entry)',
         direction: '"lr" | "tb"? (reading direction of the spine; default "lr")',
       },
       scopes: [
