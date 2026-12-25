@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import test from 'node:test';
-import { createSuite, summarize } from './suite.mjs';
+import { ABLATIONS, createSuite, summarize } from './suite.mjs';
 
 const require = createRequire(import.meta.url);
 const check = require('./assertions.cjs');
@@ -24,6 +24,13 @@ test('a fenced or prose-wrapped envelope is graded on its content', () => {
   assert.equal(check(`\`\`\`json\n${body}\n\`\`\``, context).pass, true);
   assert.equal(check(`Here is the rewrite:\n${body}\nDone.`, context).pass, true);
   assert.equal(check('Here is the rewrite: HTTPRoute routes requests.', context).pass, false);
+});
+
+test('a required pattern accepts an equivalent form and rejects a missing duration', () => {
+  const context = { vars: { checks: { contains_pattern: ['two[- ]years?'] } } };
+  assert.equal(check(envelope('We recommend a two-year renewal.'), context).pass, true);
+  assert.equal(check(envelope('We recommend renewing for two years.'), context).pass, true);
+  assert.equal(check(envelope('We recommend renewing for a while.'), context).pass, false);
 });
 
 test('state checks reject contamination, invented learning, and missing state', () => {
@@ -63,6 +70,7 @@ test('the prompt supplies live skill sources and withholds grading criteria', ()
   const serialized = JSON.stringify(messages);
   assert.ok(serialized.includes('FILE: SKILL.md'));
   assert.ok(serialized.includes('FILE: references/technical-terms.json'));
+  assert.ok(serialized.includes('FILE: references/structure-and-weight.md'));
   assert.ok(!serialized.includes(vars.rubric));
   assert.ok(!serialized.includes(vars.checks.contains[0]));
   assert.equal(messages.at(-1).role, 'user');
@@ -84,7 +92,9 @@ test('a reference answer and its source are recorded and withheld from the targe
   assert.ok(!JSON.stringify(held).includes('HELD_OUT_REFERENCE'));
   for (const entry of cases.filter((item) => item.vars.reference)) {
     const source = entry.vars.reference_source;
-    for (const field of ['repo', 'path', 'commit', 'license'])
+    // Owner-supplied text has no public location or license; its note records what was changed.
+    const published = source?.url ? ['url', 'author', 'license'] : ['repo', 'path', 'commit', 'license'];
+    for (const field of source?.supplied_by ? ['supplied_by', 'note'] : published)
       assert.ok(source?.[field], `${entry.description}: ${field}`);
     // A case whose request is the reference itself (unchanged-text case) must supply it as input.
     if (!entry.vars.request.includes(entry.vars.reference)) {
@@ -154,4 +164,30 @@ test('the suite takes its unit timeout from the evaluation config and sets none 
   assert.equal(config.unit_timeout_ms, 300000);
   const suite = await createSuite({ mode: 'fixture', evalConfig: config });
   assert.equal(suite.tests[0].assert[1].provider.id(), 'stub-judge');
+});
+
+test('a baseline arm is built from the files at the ref, trying the earlier name after a rename', async () => {
+  const read = (file) => (file === 'references/structure-and-weight.md' ? undefined : `AT_REF ${file}`);
+  const suite = await createSuite({ mode: 'fixture', options: { baseline: 'fake-ref' }, readAtRef: read });
+  assert.deepEqual(
+    suite.prompts.map((prompt) => prompt.label),
+    ['candidate', 'baseline', ...Object.keys(ABLATIONS), 'no-skill'],
+  );
+  const bare = suite.prompts.find((prompt) => prompt.label === 'no-skill');
+  assert.ok(!bare.function({ vars: { request: 'Rewrite.' } }).includes('FILE: '));
+  const baseline = suite.prompts.find((prompt) => prompt.label === 'baseline');
+  const text = JSON.stringify(JSON.parse(baseline.function({ vars: { request: 'Rewrite.' } })));
+  assert.ok(text.includes('FILE: references/intent-and-rhythm.md\\nAT_REF references/intent-and-rhythm.md'));
+  assert.ok(!text.includes('FILE: references/structure-and-weight.md'));
+  assert.ok(!text.includes('references/asd-ste100.md'));
+  const withExtra = baseline.function({ vars: { request: 'Rewrite.', references: ['references/asd-ste100.md'] } });
+  assert.ok(withExtra.includes('FILE: references/asd-ste100.md'));
+});
+
+test('a baseline file missing at the ref fails when the suite is built', async () => {
+  const read = (file) => (file === 'references/profile.md' ? undefined : 'x');
+  await assert.rejects(
+    createSuite({ mode: 'fixture', options: { baseline: 'fake-ref' }, readAtRef: read }),
+    /baseline: file references\/profile.md not found at ref fake-ref/,
+  );
 });

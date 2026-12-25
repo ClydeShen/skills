@@ -1,6 +1,17 @@
 # Tech Humanizer evaluations
 
-The evaluations read the current [candidate package](../candidate/tech-humanizer/SKILL.md) each run. The shared runner executes the rewrite and profile-state suite.
+The evaluations read the current [candidate package](../candidate/tech-humanizer/SKILL.md) each run. The shared runner executes both the clean agent scenarios and the rewrite and profile-state suite.
+
+## Clean agent scenarios
+
+[Scenario configuration](./scenarios.json) gives an isolated agent the candidate and source text. A separate reviewer sees only the source and rewrite. It checks the order in which the reader encounters the key point, prerequisites and actions, along with fidelity to the source.
+
+```sh
+npm run eval -- --suite evals/scenario-suite.mjs --skill tech-humanizer
+npm run eval:scenario -- --skill tech-humanizer --agent claude
+```
+
+Run these commands from the repository root. The first checks scenario loading and score parsing with synthetic output. The second runs the agent and reviewer using the configured client. See [clean scenario setup](../../../docs/prompt-evaluation.md#clean-scenario-runs) for prerequisites and how recorded baselines are used. Record real scores and the package revision in the [evaluation record](../evaluation.md).
 
 ## Rewrite and profile-state evaluation
 
@@ -15,13 +26,21 @@ The first is synthetic replay. It checks the harness and assertions only; the ru
 
 To test a slimmer context, add an entry to `ABLATIONS` in [suite.mjs](./suite.mjs) (label `cut-<name>`, exact passages to remove). A passage that does not occur exactly once fails the run. Run `candidate` and the cut, then compare them with `npm run eval:compare -- --a candidate --b cut-x <report>`.
 
+`--baseline <ref>` adds a `baseline` arm built from the skill files at that git ref; compare with `npm run eval:compare -- --a baseline --b candidate <report>`.
+
 ## Coverage and grading
 
 The cases cover AI-style removal, natural expression, exact and unlisted technical terms, legacy vocabulary, plain verbs, already-clean text, business documents, client email, team messages, context isolation, evidence boundaries, uncertainty, safety wording, explicit punctuation preferences, corrections, provisional learning, promotion, project vocabulary, and ASD-STE100 activation.
 
-Every case has deterministic checks and a semantic rubric. The deterministic checks protect concrete invariants. The grading model assesses meaning, naturalness, context, and evidence-based voice. Review failing outputs and grader reasons before changing the skill.
+Further cases cover rewrite shape on real-life drafts: residue after a correction, clause length, passive voice, uneven weight, unevidenced comparatives, double negation, denial of absent concepts, pronoun antecedents, trailing clauses, intent rhythm, and text that must stay unchanged or flat.
+
+Every case has deterministic checks and a semantic rubric. A case may add `reference` (a human-written answer for the same content) with `reference_source` (repository, path, commit, license). The grader compares meaning, weight and shape against it, never wording, and the target never sees it. Each rubric states what information the rewrite must keep: it may delete verbatim restatement and empty filler, and must keep, concretize or flag every claim that carries information. The deterministic checks protect concrete invariants. The grading model assesses meaning, naturalness, context, and evidence-based voice. Review failing outputs and grader reasons before changing the skill.
 
 `npm test` runs the harness tests without model calls. Their counterexamples show that checks reject damaged terminology, unintended profile writes, project-vocabulary leakage, and premature promotion. Passing them establishes harness validity only.
+
+## Reference excerpts
+
+The `reference` texts are short excerpts, used unmodified apart from whitespace: [bats](https://github.com/sstephenson/bats) and [Q](https://github.com/kriskowal/q) (MIT License), [npm](https://github.com/npm/npm) FAQ (Artistic License 2.0), and the [browserify handbook](https://github.com/substack/browserify-handbook) (CC BY 3.0, by James Halliday). Copyright stays with the respective authors; each case records repository, path and commit. The four email references were supplied by the repository owner, who replaced sensitive terms before use; `supplied_by` marks them.
 
 ## Profile-state boundary
 

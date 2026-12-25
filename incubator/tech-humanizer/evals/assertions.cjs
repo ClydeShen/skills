@@ -50,6 +50,9 @@ function check(output, context) {
   for (const term of expected.contains || []) {
     if (!result.text.includes(term)) failures.push(`Missing protected text: ${term}`);
   }
+  for (const expression of expected.contains_pattern || []) {
+    if (!new RegExp(expression, 'i').test(result.text)) failures.push(`Missing required pattern: ${expression}`);
+  }
   for (const expression of expected.forbidden || []) {
     if (new RegExp(expression, 'i').test(result.text)) {
       failures.push(`Unexpected output pattern: ${expression}`);
@@ -113,3 +116,4 @@ function check(output, context) {
 }
 
 module.exports = check;
+module.exports.parseOutput = parseOutput;

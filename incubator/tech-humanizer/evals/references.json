@@ -1,0 +1,348 @@
+[
+  {
+    "id": "talk-kubernetes-early-launch",
+    "type": "talk transcript",
+    "text": "That's absolutely true. One of the hard things about working at Google is you can't launch anything until you're ready to handle a million users, and we don't have that same requirement with Kubernetes. If we had that same requirement, we never would have shipped. We went out very, very early in terms of capabilities. The Kubernetes 1.0 supported 100 nodes; 100 nodes is barely a test cluster inside Google. So by the time Pokémon came in, we were supporting 1,000 nodes and they were pushing the limits of what we could support, and we were worried about what they would need when they turned on Japan.",
+    "reference_source": {
+      "repo": "thechangelog/transcripts",
+      "path": "podcast/the-changelog-250.md",
+      "commit": "b817d9be",
+      "author": "Tim Hockin",
+      "date": "2017-05-21",
+      "license": "CC BY-SA 4.0",
+      "note": "one speaker turn, beginning \"That's absolutely true\"; share-alike, attribution required"
+    },
+    "genre": "Podcast interview answer by a Kubernetes engineer from Google, spoken to the host.",
+    "situation": "Host said that Kubernetes launched before it was ready for Google-scale use.",
+    "facts": [
+      "Agreement with the host.",
+      "At Google, a product cannot launch until it can handle a million users.",
+      "Kubernetes did not have that requirement; with it, Kubernetes would never have shipped.",
+      "Kubernetes launched very early in terms of capabilities.",
+      "Kubernetes 1.0 supported 100 nodes, which is about the size of a test cluster inside Google.",
+      "When Pokémon (the game company) adopted it, Kubernetes supported 1,000 nodes and Pokémon was pushing that limit.",
+      "The team was worried about what Pokémon would need when it launched in Japan."
+    ],
+    "input_a": "Yeah, you're absolutely right — Kubernetes did launch before it was ready for Google-scale use. And that's a really important point about the culture difference. At Google, a product can't launch until it can handle a million users. That's the bar. Kubernetes didn't have that requirement, and honestly, if it had, Kubernetes would never have shipped.\n\nSo Kubernetes launched very early in terms of capabilities. I mean, Kubernetes 1.0 supported 100 nodes, which — to put that in perspective — is about the size of a test cluster inside Google. That's not production, that's a test cluster for us.\n\nWhen Pokémon, the game company, adopted it, Kubernetes supported 1,000 nodes, and Pokémon was pushing that limit. They were really at the edge of what the system could do. And the team was genuinely worried about what Pokémon was going to need when it launched in Japan. That was a big deal — you're talking about a massive user base hitting the system, and we knew we were right at the boundary of what Kubernetes could handle at the time.",
+    "input_a_source": {
+      "report": "model-2026-12-11T20-57-18-156Z",
+      "model": "z-ai/glm-5.3-flash",
+      "prompt": "from-facts",
+      "suite": "generate-a.mjs",
+      "date": "2026-12-12"
+    }
+  },
+  {
+    "id": "post-private-properties",
+    "type": "forum post",
+    "text": "The primary usage of this in my code is lazy initialization, as others have mentioned. Another reason for private properties over fields is that private properties are much, much easier to debug than private fields. I frequently want to know things like \"this field is getting set unexpectedly; who is the first caller that sets this field?\" and it is way easier if you can just put a breakpoint on the setter and hit go. You can put logging in there. You can put performance metrics in there. You can put in consistency checks that run in the debug build. Basically, it comes down to : code is far more powerful than data. Any technique that lets me write the code I need is a good one. Fields don't let you write code in them, properties do.",
+    "reference_source": {
+      "url": "https://stackoverflow.com/a/3310469",
+      "author": "Eric Lippert",
+      "date": "2010-07-22",
+      "revisions": 1,
+      "license": "CC BY-SA 2.5",
+      "note": "whole answer; share-alike, attribution required"
+    },
+    "genre": "Stack Overflow answer by an experienced C# developer.",
+    "situation": "Question: why use a private property instead of a private field in C#?",
+    "facts": [
+      "The author mainly uses private properties for lazy initialization, as other answers said.",
+      "Second reason: private properties are much easier to debug than private fields.",
+      "Example need: finding the first caller that sets a field unexpectedly; with a property you set a breakpoint on the setter and run.",
+      "In a setter you can also add logging, performance metrics, and consistency checks that run only in debug builds.",
+      "Principle: code is more powerful than data; any technique that lets you write the code you need is good.",
+      "Fields cannot contain code; properties can."
+    ],
+    "input_a": "There are two main reasons I use private properties instead of private fields.\n\n**1. Lazy initialization**\n\nLike other answers have said, this is the main reason I use them. You can wrap the initialization logic in the getter so the value is only created when it's actually needed:\n\n```csharp\nprivate List<string> _items\n{\n    get\n    {\n        if (_items == null)\n            _items = LoadItems();\n        return _items;\n    }\n    set { _items = value; }\n}\n```\n\n**2. Debugging**\n\nThe second reason is that private properties are much easier to debug than private fields.\n\nSay a field is being set to an unexpected value somewhere and you need to find the first caller that sets it. With a plain field, you can't do that easily — you'd have to go hunting through every assignment in the codebase. With a property, you simply set a breakpoint on the setter and run. The debugger stops at the exact spot the value is changed, and you can walk up the call stack to find the culprit.\n\nBeyond breakpoints, in a setter you can also add logging, performance metrics, and consistency checks that run only in debug builds:\n\n```csharp\nprivate int _count\n{\n    get { return _count; }\n    set\n    {\n#if DEBUG\n        Debug.WriteLine($\"_count changed to {value}\");\n        if (value < 0)\n            Debug.Fail(\"count went negative!\");\n#endif\n        _count = value;\n    }\n}\n```\n\n**The underlying principle**\n\nThe general principle here: code is more powerful than data. Any technique that lets you write the code you need is good. Fields cannot contain code — they just hold data. Properties can. That extra bit of flexibility costs you nothing when you don't need it, and it's invaluable when you do.",
+    "input_a_source": {
+      "report": "model-2026-12-11T20-57-18-156Z",
+      "model": "z-ai/glm-5.3-flash",
+      "prompt": "from-facts",
+      "suite": "generate-a.mjs",
+      "date": "2026-12-12"
+    }
+  },
+  {
+    "id": "post-static-lock",
+    "type": "forum post",
+    "text": "It isn't \"very common to use a private static readonly object for locking in multi threading\" - rather, it is common to use a lock at the appropriate / chosen granularity. Sometimes that is static. More often, IMO, it isn't - but is instance based. The main time you see a static lock is for a global cache, or for deferred loading of global data / singletons. And in the latter, there are better ways of doing it anyway. So it really depends: how is Locker used in your scenario? Is it protecting something that is itself static? If so, the lock should be static. If it is protecting something that is instance based, then IMO the lock should also be instance based.",
+    "reference_source": {
+      "url": "https://stackoverflow.com/a/5053182",
+      "author": "Marc Gravell",
+      "date": "2011-02-19",
+      "revisions": 1,
+      "license": "CC BY-SA 2.5",
+      "note": "whole answer; share-alike, attribution required"
+    },
+    "genre": "Stack Overflow answer by an experienced C# developer.",
+    "situation": "Question: the asker says it is very common to use a private static readonly object for locking in multithreading, and asks whether their Locker object should be static.",
+    "facts": [
+      "The premise is wrong: what is common is a lock at the right granularity, not a static lock.",
+      "Sometimes the right lock is static; in the author's opinion it is more often instance-based.",
+      "Static locks are mainly used for a global cache or for deferred loading of global data or singletons.",
+      "For deferred loading there are better approaches than a lock anyway.",
+      "It depends on what Locker protects.",
+      "Rule: if it protects static state, make the lock static; if it protects instance state, make the lock instance-based."
+    ],
+    "input_a": "I think you may be starting from a slightly mistaken premise. It isn't really \"very common\" to use a private static readonly object for locking per se — what's common is using a lock at the *right granularity*. Sometimes that happens to be a static lock, but in my opinion it's more often an instance-based one.\n\nStatic locks mainly come into play when you're protecting something global: a global cache, or deferred loading of global data or singletons.\n\nThat said, for deferred loading specifically there are usually better approaches than an explicit lock anyway (e.g. `Lazy<T>` / `LazyInitializer` in modern .NET).\n\nSo the real question is: what does your `Locker` object protect?\n\n- If it protects **static state**, make the lock static.\n- If it protects **instance state**, make the lock instance-based.\n\nThat rule will almost always give you the right answer.",
+    "input_a_source": {
+      "report": "model-2026-12-11T20-57-18-156Z",
+      "model": "z-ai/glm-5.3-flash",
+      "prompt": "from-facts",
+      "suite": "generate-a.mjs",
+      "date": "2026-12-12"
+    }
+  },
+  {
+    "id": "doc-npm-faq-local-install",
+    "type": "documentation",
+    "text": "Install it locally.\n\nThe global install location is a place for command-line utilities to put their bins in the system `PATH`. It's not for use with `require()`.\n\nIf you `require()` a module in your code, then that means it's a dependency, and a part of your program. You need to install it locally in your program.",
+    "reference_source": {
+      "repo": "npm/npm",
+      "path": "doc/misc/npm-faq.md",
+      "commit": "2d3afe9644",
+      "license": "Artistic-2.0",
+      "note": "one FAQ entry; whitespace normalized"
+    },
+    "genre": "Entry in the npm FAQ.",
+    "situation": "FAQ question: should I install a module globally or locally?",
+    "facts": [
+      "Answer: install it locally.",
+      "The global install location is for command-line tools that put executables on the system PATH.",
+      "The global location is not for modules loaded with require().",
+      "A module you require() in your code is a dependency and part of your program, so install it locally in that program."
+    ],
+    "input_a": "## Should I install a module globally or locally?\n\nInstall it locally.\n\nThe global install location is for command-line tools that put executables on the system PATH. It is not for modules loaded with require(). A module you require() in your code is a dependency and part of your program, so install it locally in that program.",
+    "input_a_source": {
+      "report": "model-2026-12-11T20-57-18-156Z",
+      "model": "z-ai/glm-5.3-flash",
+      "prompt": "from-facts",
+      "suite": "generate-a.mjs",
+      "date": "2026-12-12"
+    }
+  },
+  {
+    "id": "doc-browserify-ignore",
+    "type": "documentation",
+    "text": "However, if we really want the `convert()` function but don't want to see `mkdirp` in the final bundle, we can ignore mkdirp with `b.ignore('mkdirp')` or `browserify --ignore mkdirp`. The code will still work in the browser if we don't call `write()` because `require('mkdirp')` won't throw an exception, just return an empty object.\n\nGenerally speaking it's not a good idea for modules that are primarily algorithmic (parsers, formatters) to do IO themselves but these tricks can let you use those modules in the browser anyway.",
+    "reference_source": {
+      "repo": "substack/browserify-handbook",
+      "path": "readme.markdown",
+      "commit": "bc6ed15882",
+      "license": "CC BY 3.0",
+      "note": "two paragraphs joined; attribution required if the excerpt is redistributed"
+    },
+    "genre": "Section of the browserify user handbook.",
+    "situation": "Preceding context: a module exports convert() and write(); write() uses mkdirp to create directories, which does not work in the browser.",
+    "facts": [
+      "To use convert() without mkdirp in the bundle, ignore mkdirp with b.ignore('mkdirp') or the command-line flag browserify --ignore mkdirp.",
+      "The code still works in the browser as long as write() is not called.",
+      "Reason: require('mkdirp') then returns an empty object instead of throwing.",
+      "General advice: algorithmic modules such as parsers and formatters should usually not do IO themselves.",
+      "Still, these techniques let you use such modules in the browser."
+    ],
+    "input_a": "# Excluding modules from the bundle\n\nSometimes a module pulls in a dependency that only makes sense in Node. In the example above, the module exports two functions: `convert()` and `write()`. The `write()` function uses `mkdirp` to create directories, which does not work in the browser. However, `convert()` is pure algorithm and perfectly browser-friendly.\n\n## Ignoring a dependency\n\nYou can tell browserify to pretend `mkdirp` doesn't exist:\n\n```js\nb.ignore('mkdirp')\n```\n\nOr from the command line:\n\n```\nbrowserify --ignore mkdirp\n```\n\n## Why this works\n\nWhen `mkdirp` is ignored, `require('mkdirp')` returns an empty object instead of throwing. The code still works in the browser as long as `write()` is not called — the moment you call `write()`, you'd get an error, since the (empty) mkdirp object can't actually create directories. But as long as you stick to `convert()`, everything runs fine.\n\n## A note on module design\n\nAs a general rule, algorithmic modules such as parsers and formatters should usually not do IO themselves. Keeping the algorithm separate from the IO makes the module easier to reuse in different environments. Still, these techniques let you use such modules in the browser even when they weren't designed with that in mind.",
+    "input_a_source": {
+      "report": "model-2026-12-11T20-57-18-156Z",
+      "model": "z-ai/glm-5.3-flash",
+      "prompt": "from-facts",
+      "suite": "generate-a.mjs",
+      "date": "2026-12-12"
+    }
+  },
+  {
+    "id": "doc-npm-faq-node-modules-name",
+    "type": "documentation",
+    "text": "No. This will never happen. This question comes up sometimes, because it seems silly from the outside that npm couldn't just be configured to put stuff somewhere else, and then npm could load them from there. It's an arbitrary spelling choice, right? What's the big deal?\n\nAt the time of this writing, the string `'node_modules'` appears 151 times in 53 separate files in npm and node core (excluding tests and documentation).\n\nSome of these references are in node's built-in module loader. Since npm is not involved **at all** at run-time, node itself would have to be configured to know where you've decided to stick stuff. Complexity hurdle #1. Since the Node module system is locked, this cannot be changed, and is enough to kill this request. But I'll continue, in deference to your deity's delicate feelings regarding spelling.\n\nMany of the others are in dependencies that npm uses, which are not necessarily tightly coupled to npm (in the sense that they do not read npm's configuration files, etc.) Each of these would have to be configured to take the name of the `node_modules` folder as a parameter. Complexity hurdle #2.\n\nFurthermore, npm has the ability to \"bundle\" dependencies by adding the dep names to the `\"bundledDependencies\"` list in package.json, which causes the folder to be included in the package tarball. What if the author of a module bundles its dependencies, and they use a different spelling for `node_modules`? npm would have to rename the folder at publish time, and then be smart enough to unpack it using your locally configured name. Complexity hurdle #3.\n\nFurthermore, what happens when you *change* this name? Fine, it's easy enough the first time, just rename the `node_modules` folders to `./blergyblerp/` or whatever name you choose. But what about when you change it again? npm doesn't currently track any state about past configuration settings, so this would be rather difficult to do properly. It would have to track every previous value for this config, and always accept any of them, or else yesterday's install may be broken tomorrow. Complexity hurdle #4.\n\nNever going to happen. The folder is named `node_modules`. It is written indelibly in the Node Way, handed down from the ancient times of Node 0.3.",
+    "reference_source": {
+      "repo": "npm/npm",
+      "path": "doc/misc/npm-faq.md",
+      "commit": "2d3afe9644",
+      "date": "2015-12-11",
+      "license": "Artistic-2.0",
+      "note": "whole answer to the question about renaming node_modules; line breaks joined"
+    },
+    "genre": "Answer in the FAQ of a package manager, written by its maintainer.",
+    "situation": "A user asks whether the package manager can be configured to use a folder name other than `node_modules`.",
+    "facts": [
+      "Answer: not possible, and it will not be added in the future.",
+      "The question comes up sometimes, because from the outside the name looks like an arbitrary spelling choice that could be a setting.",
+      "At the time of writing, the string 'node_modules' appears 151 times in 53 files in npm and node core, not counting tests and documentation.",
+      "Obstacle 1: some of these references are in node's built-in module loader. npm is not involved at run time, so node itself would need the setting. The Node module system is locked and cannot be changed. This alone is enough to reject the request.",
+      "Obstacle 2: many other references are in dependencies that npm uses and that do not read npm's configuration. Each would need to take the folder name as a parameter.",
+      "Obstacle 3: npm can bundle dependencies listed in \"bundledDependencies\" into the package tarball. If an author used a different folder name, npm would have to rename the folder at publish time and unpack it under the local name.",
+      "Obstacle 4: changing the name a second time. npm does not track past configuration, so it would have to remember and accept every earlier value, or yesterday's install may be broken tomorrow.",
+      "The folder stays named `node_modules`; the name goes back to Node 0.3."
+    ],
+    "input_a": "**FAQ: Can I configure npm to use a folder name other than `node_modules`?**\n\nNo, and this will not be added in the future.\n\nThis question comes up from time to time, which is understandable: from the outside, `node_modules` looks like an arbitrary spelling choice that could just as easily be a setting in your configuration. It isn't, and it can't be.\n\nAt the time of writing, the string `node_modules` appears 151 times in 53 files across npm and node core, not counting tests and documentation. That alone doesn't make a change impossible, but it hints at why this is so hard. Here are the actual obstacles:\n\n1. **Some of these references are in node's built-in module loader.** npm is not involved at run time, so node itself would need the setting. The Node module system is locked and cannot be changed. This alone is enough to reject the request.\n\n2. **Many other references are in dependencies that npm uses, and those dependencies do not read npm's configuration.** Each of them would need to take the folder name as a parameter.\n\n3. **npm can bundle dependencies listed in `bundledDependencies` into the package tarball.** If an author used a different folder name, npm would have to rename the folder at publish time and unpack it under the local name.\n\n4. **Changing the name a second time.** npm does not track past configuration, so it would have to remember and accept every earlier value, or yesterday's install may be broken tomorrow.\n\nSo the folder stays named `node_modules` — a name that goes back to Node 0.3."
+  },
+  {
+    "id": "email-destination-market-position",
+    "type": "email",
+    "text": "All export certificates for all product categories are raised to send goods to a destination country. This doesn't need to change.\n\nTimber shipments must meet a number of different eligibility criteria/business rules in order to be eligible for a timber market (General, AU, CA, Japan). When a logistics company raises a request to export timber to a destination, they select the destination country they are exporting to. When they submit the request, there are validation rules which check that each timber shipment in the request is currently eligible for the timber market associated with that destination country. This doesn't need to change.\n\nWhen I'm using the user interface to select a template, I select a product category and destination country and I'm shown the applicable templates. This user experience doesn't need to change, however the background processes do.\n\nMy Phases 1-3 Tech Perspective:\n\nThere will be many things in Phases 1-3 which reference \"destination market\", e.g. templates / business rules for Phases 1-3 certs. There are some challenges in maintaining a single market list that applies to all product categories and certificates - you see this in the fact that \"Mexico\", \"India\", etc are split out as separate markets because there has been at least one template or business rule needed for each of those countries. Long term we can see how those edge cases could build up and cause us to have dozens of destination markets needed for 'manual' certs - long term I think it would be good to shift towards 'manual' certs being configured like standard templates against individual countries. I would still expect timber templates to reference a timber market because it needs to tie into eligibility calculations.\n\nI don't think these changes to Phases 1-3 templates and business rules need to be made now. I'm on board with us changing the \"find template\" screen so that it doesn't map the destination country to a market, then look up the templates for that market, and instead just filters the template list by destination country directly.",
+    "reference_source": {
+      "supplied_by": "repository owner",
+      "note": "email written by the repository owner, who replaced the sensitive terms; published with their consent; paragraph breaks restored after a paste removed them; evals only"
+    },
+    "genre": "Email to a project team that gives a technical position on a design question.",
+    "situation": "The team is discussing whether an export certificate system should look up templates by destination market or by destination country. The writer knows the system and says what should change, what should not, and when. The team knows the terms.",
+    "facts": [
+      "All export certificates, for all product categories, are raised to send goods to a destination country. No change is needed here.",
+      "A timber shipment must meet several eligibility criteria / business rules to be eligible for a timber market. The timber markets are General, AU, CA and Japan.",
+      "A logistics company that requests a timber export selects the destination country. On submission, validation rules check that each timber shipment in the request is currently eligible for the timber market of that country. No change is needed here.",
+      "To select a template in the user interface, a user selects a product category and a destination country and sees the applicable templates. This experience needs no change. The background processes do need a change.",
+      "The rest is the writer's technical perspective on Phases 1-3.",
+      "Many things in Phases 1-3 will refer to \"destination market\", for example the templates and business rules for Phases 1-3 certs.",
+      "One market list for all product categories and certificates is hard to maintain. Evidence: \"Mexico\", \"India\" and others are separate markets, because each of those countries needed at least one template or business rule.",
+      "Long-term risk: such edge cases could accumulate until 'manual' certs need dozens of destination markets.",
+      "Long-term opinion: it would be good to move towards configuring 'manual' certs against individual countries, like standard templates.",
+      "Expectation: timber templates still refer to a timber market, because the eligibility calculations depend on it.",
+      "Opinion: these changes to the Phases 1-3 templates and business rules are not needed now.",
+      "The writer agrees with one change: the \"find template\" screen. It now maps the destination country to a market and then looks up the templates of that market. It should filter the template list directly by destination country."
+    ],
+    "input_a": "Subject: Destination market vs. destination country in the export certificate system — technical position\n\nTeam,\n\nI want to lay out my technical position on whether the export certificate system should look up templates by destination market or by destination country, and what I think should and should not change.\n\n**What is working and should not change**\n\nAll export certificates, for all product categories, are raised to send goods to a destination country. No change is needed here.\n\nOn the request side, nothing needs to change either. A logistics company that requests a timber export selects the destination country. On submission, validation rules check that each timber shipment in the request is currently eligible for the timber market of that country. That flow is correct as it stands.\n\nThe user-facing template selection experience also needs no change: a user selects a product category and a destination country and sees the applicable templates. The background processes, however, do need a change.\n\n**My technical perspective on Phases 1-3**\n\nMany things in Phases 1-3 will refer to \"destination market\" — for example the templates and business rules for Phases 1-3 certs. My concern is with that model.\n\nOne market list for all product categories and certificates is hard to maintain. The evidence is already in the data: \"Mexico\", \"India\" and others exist as separate markets, because each of those countries needed at least one template or business rule.\n\nThe long-term risk is that these edge cases accumulate until 'manual' certs need dozens of destination markets. My long-term opinion is that it would be good to move towards configuring 'manual' certs against individual countries, like standard templates.\n\n**Where I land, and when**\n\nThese changes to the Phases 1-3 templates and business rules are, in my opinion, not needed now. Timber templates should still refer to a timber market, because the eligibility calculations depend on it — a timber shipment must meet several eligibility criteria / business rules to be eligible for a timber market, and the timber markets are General, AU, CA and Japan.\n\nThe one change I do agree with is the \"find template\" screen. It currently maps the destination country to a market and then looks up the templates of that market. It should instead filter the template list directly by destination country.\n\nHappy to discuss further.\n\nThanks,\n[Name]"
+  },
+  {
+    "id": "email-shared-account-process",
+    "type": "email",
+    "text": "Hello everyone,\n\nHope everyone’s having a good Thursday. This is going to be a bit of a long one so buckle up.\n\nAs we’re all aware that updates to the shared-services account currently are not automated. There is no step in the current DevOps setup, that deploys the AWS CodePipeline project. The process up to date has been that it gets deployed locally from a developer’s terminal. This worked fine until we only had Alex making changes to that account however, now since we have about 8 people (that is all of us) making changes, it’s causing a lot of issues. I have no idea whose local code is running on that AWS Lambda callback function currently, because we’re not following a PR process to make these changes.\n\nTo point out the severity of these issues, we have had to delay a Test 3 deployment by 1 business day, if this was a hotfix, Northstar Labs would not be very happy.\n\nSo, a couple of changes to this process.\n\n- We are going to revoke ALL accesses to deploy to this account from local terminals.\n- We’re going to set up an AWS CodeBuild project to update this account and its Terraform infrastructure.\n- This is going to run whenever there are changes to the AWS CodePipeline project merged into the main branch – this will have to have an onshore person approve the PR.\n- Any CI/CD being used by the project needs to be using the -tools suffix resources; we cannot have personal resources being used for integrations that are used widely.\n\nI will set this up by Friday afternoon, and then we should have a process and checks and balances with updates to this account.\n\nPlease reach out to Maya or myself for any questions.",
+    "reference_source": {
+      "supplied_by": "repository owner",
+      "note": "email supplied by the repository owner, who replaced the sensitive terms; list markers restored after a paste removed them; evals only"
+    },
+    "genre": "Email from a developer to the whole project team that announces a process change.",
+    "situation": "It is Thursday. The team of about 8 people shares an AWS account. The writer is fixing how it gets updated. The readers know the setup.",
+    "facts": [
+      "Updates to the shared-services account are not automated now. The current DevOps setup has no step that deploys the AWS CodePipeline project. Until now a developer deploys it from a local terminal.",
+      "This was fine when only Alex changed the account. Now about 8 people, the whole team, change it, and that causes many issues.",
+      "The writer does not know whose local code now runs on the AWS Lambda callback function, because changes do not go through a PR process.",
+      "Severity: a Test 3 deployment had to be delayed by 1 business day. If it had been a hotfix, the client, Northstar Labs, would not have been happy.",
+      "Change 1: all access to deploy to this account from local terminals will be revoked.",
+      "Change 2: a new AWS CodeBuild project will update this account and its Terraform infrastructure.",
+      "It will run when changes to the AWS CodePipeline project are merged into the main branch. An onshore person must approve the PR.",
+      "Change 3: any CI/CD used by the project must use the resources with the -tools suffix. Personal resources must not be used for widely used integrations.",
+      "The writer will set this up by Friday afternoon. After that, updates to this account should have a process with checks and balances.",
+      "Questions go to Maya or the writer."
+    ],
+    "input_a": "Subject: Process change: Updates to the shared-services account go through CodeBuild starting Friday afternoon\n\nHi team,\n\nI want to let you all know about a change to how we update the shared-services AWS account, effective this Friday afternoon.\n\n**The problem**\n\nRight now, updates to the shared-services account are not automated. Our current DevOps setup has no step that deploys the AWS CodePipeline project, so until now a developer has been deploying it from a local terminal.\n\nThis was fine when only Alex was changing the account, but now about 8 of us — the whole team — are changing it, and that causes many issues. Frankly, I don't know whose local code is currently running on the AWS Lambda callback function, because changes don't go through a PR process. To put the severity in perspective: a Test 3 deployment had to be delayed by 1 business day. If it had been a hotfix, Northstar Labs would not have been happy.\n\n**What's changing**\n\n1. All access to deploy to this account from local terminals will be revoked.\n2. A new AWS CodeBuild project will update this account and its Terraform infrastructure. It will run when changes to the AWS CodePipeline project are merged into the main branch, and an onshore person must approve the PR.\n3. Any CI/CD used by the project must use the resources with the -tools suffix. Personal resources must not be used for widely used integrations.\n\n**Timeline**\n\nI will set this up by Friday afternoon. After that, updates to this account should have a process with checks and balances.\n\nIf you have any questions, please reach out to Maya or me.\n\nThanks,\n[Name]"
+  },
+  {
+    "id": "client-email-project-status",
+    "type": "email",
+    "text": "Event-driven Services for Field Notifications Project Status Update #4\n\nThis email provides a summary of activities completed and in progress over the past fortnight, along with an outlook of tasks planned for the next three weeks, and any risks and issues identified for the Event-driven Services for Field Notifications project.\n\nDate: 12th November 2025\nFocus: Integration design while waiting for completion of onboarding activities.\n\n| # | Activities | Status |\n|---|---|---|\n| 1 | Access/Onboarding – Northstar Labs environments: AWS, EKS, GitHub | Done |\n| 2 | Access/Onboarding – Northstar Labs environments: MuleSoft | In-Progress |\n| 3 | Access/Onboarding – Veridian Sandbox/Pre-Prod environment | Paused |\n| 4 | Discovery – MuleSoft current state discovery | Blocked by #2 |\n| 5 | Discovery – Veridian API behaviour | Cancelled |\n| 6 | Design – Event-driven services messaging middleware option | In-Progress |\n| 7 | Design – Data model for Veridian API | In-Progress |\n| 8 | Design – Event-driven service adapters for MuleSoft requests | Todo |\n| 9 | Design/Build – Technical validation – build a proxy service to test out the MuleSoft change and MuleSoft messages | Todo |\n| 10 | Design – E2E Integration Architecture | Todo |\n\n[implementation & deployment tasks to be added later]\n\nComments on progress & activities:\n\nOverall Rating (Healthy, At Risk, Critical): Healthy\n\nThe fourth week focused on completing onboarding and environment access and working in integration design and implementation option analysis.\n\nMost onboarding tasks have completed. The core technical delivery team has also started the integration design with a focus on understanding then generalising data models for integration. The team clarified some Veridian's API behaviours.\n\nNext focus is to complete the MuleSoft discovery so the team can refine Veridian API integration behaviour. More sessions to be scheduled with Northstar Labs SMEs to understand Notification App and MuleSoft behaviour.\n\nRisks / Issues\n\nMinor delays in access provisioning for MuleSoft, but these have not had any material impact on project delivery so far.\n\nVeridian requested API specifications from Northstar Labs. We can't provide the spec immediately as this depends on MuleSoft discovery. A tech session will be scheduled with Veridian team to align on API behaviour once the MuleSoft discovery is complete or the team gained enough understanding about current state information exchanges across multiple systems.",
+    "reference_source": {
+      "supplied_by": "repository owner",
+      "note": "email supplied by the repository owner, who replaced the sensitive terms; the pasted table is written as a Markdown table; evals only"
+    },
+    "genre": "Fortnightly project status email from a delivery team to its client.",
+    "situation": "Status update #4 of the project \"Event-driven Services for Field Notifications\", dated 12 November 2025. The client is Northstar Labs. Veridian is a third party whose API the project integrates with. The readers know the systems.",
+    "facts": [
+      "The email covers the past fortnight, the plan for the next three weeks, and the risks and issues.",
+      "Focus: integration design while the onboarding activities are not complete.",
+      "Overall rating, on the scale Healthy / At Risk / Critical: Healthy.",
+      "Activity 1, access/onboarding to the Northstar Labs environments AWS, EKS, GitHub: Done.",
+      "Activity 2, access/onboarding to the Northstar Labs environment MuleSoft: In-Progress.",
+      "Activity 3, access/onboarding to the Veridian Sandbox/Pre-Prod environment: Paused.",
+      "Activity 4, discovery of the MuleSoft current state: Blocked by #2.",
+      "Activity 5, discovery of the Veridian API behaviour: Cancelled.",
+      "Activity 6, design of the event-driven services messaging middleware option: In-Progress.",
+      "Activity 7, design of the data model for the Veridian API: In-Progress.",
+      "Activity 8, design of the event-driven service adapters for MuleSoft requests: Todo.",
+      "Activity 9, design/build, technical validation: build a proxy service to test the MuleSoft change and MuleSoft messages: Todo.",
+      "Activity 10, design of the E2E integration architecture: Todo.",
+      "Implementation and deployment tasks will be added later.",
+      "Week four, just finished: the team worked mainly on three things: getting the remaining onboarding and environment access done (not all of it is finished), integration design, and analysis of implementation options.",
+      "Most onboarding tasks are complete. The core technical delivery team has started the integration design. It first understands and then generalises the data models. The team clarified some Veridian API behaviours.",
+      "Next: complete the MuleSoft discovery, so that the team can refine the Veridian API integration behaviour. More sessions with Northstar Labs SMEs will be scheduled, about the Notification App and MuleSoft behaviour.",
+      "Risk/issue: minor delays in MuleSoft access provisioning. No material impact on project delivery so far.",
+      "Risk/issue: Veridian asked Northstar Labs for API specifications. The team cannot provide them immediately, because they depend on the MuleSoft discovery. A tech session with the Veridian team about API behaviour will be scheduled when the MuleSoft discovery is complete, or when the team understands enough about how information moves between the systems now."
+    ],
+    "input_a": "Subject: Event-driven Services for Field Notifications — Status Update #4 (12 November 2025)\n\nDear Northstar Labs team,\n\nPlease find below our status update #4 for the Event-driven Services for Field Notifications project, covering the past fortnight, the plan for the next three weeks, and the current risks and issues.\n\n**Overall rating: Healthy**\n\n**Focus**\n\nThe focus of this phase remains integration design, while the onboarding activities are not yet complete. Implementation and deployment tasks will be added to the plan later.\n\n**Activity summary**\n\n- Activity 1 — Onboarding: Northstar Labs environments AWS, EKS, GitHub — Done\n- Activity 2 — Onboarding: Northstar Labs environment MuleSoft — In-Progress\n- Activity 3 — Onboarding: Veridian Sandbox/Pre-Prod environment — Paused\n- Activity 4 — Discovery: MuleSoft current state — Blocked by #2\n- Activity 5 — Discovery: Veridian API behaviour — Cancelled\n- Activity 6 — Design: Event-driven services messaging middleware option — In-Progress\n- Activity 7 — Design: Data model for the Veridian API — In-Progress\n- Activity 8 — Design: Event-driven service adapters for MuleSoft requests — Todo\n- Activity 9 — Design/Build, technical validation: build a proxy service to test the MuleSoft change and MuleSoft messages — Todo\n- Activity 10 — Design: E2E integration architecture — Todo\n\n**Week four — just finished**\n\nDuring the past fortnight (week four), the team worked mainly on three things: getting the remaining onboarding and environment access done (not all of it is finished), integration design, and analysis of implementation options.\n\nMost onboarding tasks are complete. The core technical delivery team has started the integration design. It first understands and then generalises the data models. The team also clarified some Veridian API behaviours.\n\n**Plan for the next three weeks**\n\nThe next step is to complete the MuleSoft discovery, so that the team can refine the Veridian API integration behaviour. We will also schedule more sessions with Northstar Labs SMEs, covering the Notification App and MuleSoft behaviour.\n\n**Risks and issues**\n\n1. Minor delays have occurred in MuleSoft access provisioning. There has been no material impact on project delivery so far.\n\n2. Veridian has asked Northstar Labs for API specifications. The team cannot provide these immediately, because they depend on the MuleSoft discovery. A tech session with the Veridian team about API behaviour will be scheduled when the MuleSoft discovery is complete, or when the team understands enough about how information moves between the systems now.\n\nWe will report further in our next fortnightly update.\n\nKind regards,\nThe Delivery Team"
+  },
+  {
+    "id": "client-email-integration-questions",
+    "type": "email",
+    "text": "We’re going to kick off the LedgerHub to Orbit integration so we have the two-way sync and will resolve the duplicate customer issue when creating quote/order from Nimbus.\n\nEnvironment mapping\n\nIn Orbit/Nimbus/Quote we have 3 environments, mapping as follows:\n\n| Orbit and Nimbus / Quote | Legacy platform | LedgerHub |\n|---|---|---|\n| Dev | (retired) | (Test, TBC) |\n| Test | Production – Pilot Region | UAT |\n| Production | Production (all regions) | Production |\n\nWe’re keen to connect to LedgerHub Test env from Nimbus Dev to\n\n- receive webhook calls from LedgerHub\n- push quote to order\n\nAre you OK with this?\n\nFor testing, most Meridian consultants will test in Nimbus Test env and they’ll need to check orders in LedgerHub UAT env.\n\nOrbit & LedgerHub Cross reference\n\nMy understanding is that the legacy platform to LedgerHub migration process will produce a list of LedgerHub and legacy platform customer ID pairs.\n\nWith the pairs, Orbit will be able to record and cross reference the same customer record with LedgerHub and the legacy platform.\n\nThis means that, after the cross reference in place in Orbit Test env, when creating a quote from Nimbus, Nimbus will try to update or create, instead of blindly create a customer, in LedgerHub.\n\nLedgerHub to Orbit sync back\n\nAssuming all the cross reference in place.\n\nWhen a customer is updated or created in LedgerHub, LedgerHub will call a webhook to notify Orbit.\n\nCould you help us to register the webhook in LedgerHub, and we can then start testing & build the integration.\n\nAnd please let me know if you’d like to have a call to discuss this.",
+    "reference_source": {
+      "supplied_by": "repository owner",
+      "note": "email supplied by the repository owner, who replaced the sensitive terms; the pasted table is written as a Markdown table and list markers are restored; evals only"
+    },
+    "genre": "Email from an integration developer to the client team that runs LedgerHub, with two requests.",
+    "situation": "The integration work is about to start. The client runs LedgerHub, the new platform that replaces a legacy platform. The writer needs an agreement and a setup step from the client before testing. The readers know the systems.",
+    "facts": [
+      "The LedgerHub to Orbit integration is about to start. It gives a two-way sync and will resolve the duplicate customer issue that occurs when a quote/order is created from Nimbus.",
+      "Orbit/Nimbus/Quote have 3 environments. Mapping: Dev = legacy platform retired = LedgerHub Test (to be confirmed).",
+      "Mapping: Test = legacy platform Production, Pilot Region = LedgerHub UAT.",
+      "Mapping: Production = legacy platform Production, all regions = LedgerHub Production.",
+      "Request 1: the writer would like to connect Nimbus Dev to the LedgerHub Test environment, to receive webhook calls from LedgerHub and to push quote to order. Does the client agree?",
+      "For testing, most Meridian consultants will use the Nimbus Test environment. They will need to check orders in the LedgerHub UAT environment.",
+      "The writer's understanding, not confirmed: the migration from the legacy platform to LedgerHub will produce a list of customer ID pairs, LedgerHub and legacy platform.",
+      "With the pairs, Orbit can record and cross reference the same customer in LedgerHub and the legacy platform.",
+      "Result, once the cross reference exists in the Orbit Test environment: on creation of a quote from Nimbus, Nimbus tries to update or create the customer in LedgerHub. It no longer creates a customer blindly.",
+      "Sync back, on the assumption that the cross reference is in place: when a customer is updated or created in LedgerHub, LedgerHub calls a webhook to notify Orbit.",
+      "Request 2: help to register the webhook in LedgerHub. The writer can then start to test and build the integration.",
+      "The writer offers a call to discuss this if the client wants one."
+    ],
+    "input_a": "Subject: LedgerHub to Orbit integration – kickoff and two requests\n\nHi team,\n\nThe LedgerHub to Orbit integration is about to start. It will provide a two-way sync and will resolve the duplicate customer issue that occurs when a quote/order is created from Nimbus.\n\nEnvironment mapping\n\nAs I understand it, Orbit/Nimbus/Quote have 3 environments, mapped as follows:\n\n- Dev = legacy platform retired = LedgerHub Test (to be confirmed)\n- Test = legacy platform Production, Pilot Region = LedgerHub UAT\n- Production = legacy platform Production, all regions = LedgerHub Production\n\nRequest 1: connection agreement\n\nI would like to connect Nimbus Dev to the LedgerHub Test environment, so that we can receive webhook calls from LedgerHub and push quote to order. Do you agree to this?\n\nFor testing, most Meridian consultants will use the Nimbus Test environment. They will need to check orders in the LedgerHub UAT environment.\n\nCustomer cross reference via migration\n\nMy understanding – not confirmed – is that the migration from the legacy platform to LedgerHub will produce a list of customer ID pairs, LedgerHub and legacy platform. With these pairs, Orbit can record and cross reference the same customer in LedgerHub and the legacy platform.\n\nThe result, once the cross reference exists in the Orbit Test environment: on creation of a quote from Nimbus, Nimbus tries to update or create the customer in LedgerHub. It no longer creates a customer blindly.\n\nSync back\n\nOn the assumption that the cross reference is in place: when a customer is updated or created in LedgerHub, LedgerHub calls a webhook to notify Orbit.\n\nRequest 2: webhook registration\n\nCould you help to register the webhook in LedgerHub? Once that is done, I can start to test and build the integration.\n\nHappy to set up a call to discuss this if you would like one.\n\nBest regards,\n[Name]\nIntegration Developer"
+  },
+  {
+    "id": "doc-q-design-tradeoffs",
+    "type": "doc",
+    "text": "There are a few variations on this design which arise from two separate tensions. The first tension is that it is both useful to separate or combine the promise and resolver parts of the deferred. It is also useful to have some way of distinguishing promises from other values.\n\nSeparating the promise portion from the resolver allows us to code within the principle of least authority. Giving someone a promise should give only the authority to observe the resolution and giving someone a resolver should only give the authority to determine the resolution. One should not implicitly give the other. The test of time shows that any excess authority will inevitably be abused and will be very difficult to redact.\n\nThe disadvantage of separation, however, is the additional burden on the garbage collector to quickly dispose of used promise objects.\n\nAlso, there are a variety of ways to distinguish a promise from other values. The most obvious and strongest distinction is to use prototypical inheritance. (design/q2.js)\n\nUsing prototypical inheritance has the disadvantage that only one instance of a promise library can be used in a single program. This can be difficult to enforce, leading to dependency enforcement woes.\n\nAnother approach is to use duck-typing, distinguishing promises from other values by the existence of a conventionally named method. In our case, CommonJS/Promises/A establishes the use of \"then\" to distinguish its brand of promises from other values. This has the disadvantage of failing to distinguish other objects that just happen to have a \"then\" method. In practice, this is not a problem, and the minor variations in \"thenable\" implementations in the wild are manageable.",
+    "reference_source": {
+      "repo": "kriskowal/q",
+      "path": "design/README.md",
+      "commit": "3d648e42d5",
+      "date": "2017-03-17",
+      "license": "MIT",
+      "note": "prose of one passage on design variations; code blocks and separators omitted, line breaks joined"
+    },
+    "genre": "Passage from the design document of a JavaScript promise library.",
+    "situation": "The document builds the library step by step and reviews each design decision. The reader is a developer who may write their own variation. The text before this passage has introduced a deferred, which has a promise part and a resolver part.",
+    "facts": [
+      "Variations on this design come from two separate tensions.",
+      "Tension 1: it is useful to separate the promise and resolver parts of the deferred, and it is also useful to combine them.",
+      "Tension 2: it is useful to be able to distinguish promises from other values.",
+      "Separation follows the principle of least authority: a promise gives only the authority to observe the resolution. A resolver gives only the authority to determine it. Neither should implicitly give the other.",
+      "Opinion from experience: excess authority always gets abused in the end and is very hard to take back.",
+      "Cost of separation: more work for the garbage collector, which must quickly dispose of used promise objects.",
+      "There are several ways to distinguish a promise from other values. The most obvious and strongest is prototypical inheritance (design/q2.js).",
+      "Disadvantage of prototypical inheritance: a program can use only one instance of a promise library. This can be hard to enforce and causes dependency problems.",
+      "Alternative: duck-typing. A promise is recognised by a method with a conventional name. Here CommonJS/Promises/A sets \"then\" as that name.",
+      "Disadvantage of duck-typing: other objects that happen to have a \"then\" method are not told apart.",
+      "In practice this is not a problem. The small differences between existing \"thenable\" implementations are manageable."
+    ],
+    "input_a": "## The shape of a deferred\n\nBefore going further, it is worth stepping back and reviewing the design so far. The deferred, as introduced above, is a single object with two faces: a promise part and a resolver part. As we look at how this design might vary — and you may well write your own variation — the possible departures from what we have here come from two separate tensions.\n\nThe first tension is between separating and combining the promise and resolver parts of the deferred. There are good reasons on both sides. Separation follows the principle of least authority: a promise gives only the authority to observe the resolution, and a resolver gives only the authority to determine it. Neither should implicitly give the other. Combining them into a single deferred object is, of course, convenient — but convenience here means handing out more authority than a given caller may need. Our experience has taught us an opinion on this point: excess authority always gets abused in the end, and is very hard to take back. It is much easier to grant less authority up front than to claw it back once it has been distributed.\n\nThe cost of separation is not free, however. Splitting the deferred into two objects means more work for the garbage collector, which must quickly dispose of used promise objects. This is a real, ongoing cost that the library must be designed to bear.\n\nThe second tension concerns distinguishing promises from other values. It is useful to be able to look at a value and tell whether it is a promise. There are several ways to do this. The most obvious and strongest is prototypical inheritance (design/q2.js): make every promise an instance of a shared prototype, and test with `instanceof`.\n\nThe disadvantage of prototypical inheritance is that a program can use only one instance of a promise library. This can be hard to enforce, and it causes dependency problems — everything that touches promises must agree on the same library.\n\nThe alternative is duck-typing: a promise is recognised by a method with a conventional name. Here CommonJS/Promises/A sets \"then\" as that name. Any object with a `then` method is treated as a promise.\n\nThe disadvantage of duck-typing is that other objects that happen to have a \"then\" method are not told apart from promises. In practice, however, this is not a problem: the small differences between existing \"thenable\" implementations are manageable."
+  },
+  {
+    "id": "doc-pipsi-readme",
+    "type": "doc",
+    "text": "**⚠️ pipsi is no longer maintained. See [pipx](https://github.com/pipxproject/pipx) for an actively maintained alternative. https://github.com/pipxproject/pipx**\n\npipsi = **pip** **s**cript **i**nstaller\n\n## What does it do?\n**pipsi** makes installing python packages with global entry points painless. These are Python packages that expose an entry point through the command line such as [Pygments](https://pypi.org/project/Pygments/).\n\nIf you are installing Python packages globally for cli access, you almost certainly want to use pipsi instead of running `sudo pip ...`. so that you get\n* Isolated dependencies to guarantee no version conflicts\n* The ability to install packages globally without using sudo\n* The ability to uninstall a package and its dependencies without affecting other globally installed Python programs\n\npipsi is not meant for installing libraries that will be imported by other Python modules.\n\n## How does it work?\n\npipsi is a wrapper around virtualenv and pip which installs scripts provided by python packages into isolated virtualenvs so they do not pollute your system's Python packages.\n\npipsi installs each package into `~/.local/venvs/PKGNAME` and then symlinks all new scripts into `~/.local/bin` (these can be changed by `PIPSI_HOME` and `PIPSI_BIN_DIR` environment variables respectively).\n\nCompared to `pip install --user` each `PKGNAME` is installed into its own virtualenv, so you don't have to worry about different packages having conflicting dependencies. As long as `~/.local/bin` is on your PATH, you can run any of these scripts directly.",
+    "reference_source": {
+      "repo": "mitsuhiko/pipsi",
+      "path": "README.md",
+      "commit": "f6f143c6ec",
+      "date": "2019-02-08",
+      "license": "BSD-style",
+      "note": "copyright (c) 2014 by Armin Ronacher; notice, introduction and how-it-works sections; install commands and directory tree omitted"
+    },
+    "genre": "README of a command line tool for Python developers.",
+    "situation": "The reader has found the project on GitHub and wants to know what it does, whether to use it and how it works.",
+    "facts": [
+      "pipsi stands for pip script installer.",
+      "pipsi makes it easy to install Python packages with global entry points. Such a package exposes an entry point through the command line. Example: Pygments (https://pypi.org/project/Pygments/).",
+      "Recommendation: for global installation of Python packages for CLI access, pipsi is almost certainly the better choice than `sudo pip ...`.",
+      "Benefit: isolated dependencies, so no version conflicts.",
+      "Benefit: global installation without sudo.",
+      "Benefit: a package and its dependencies can be uninstalled without an effect on other globally installed Python programs.",
+      "Limit: pipsi is not for libraries that other Python modules will import.",
+      "Mechanism: pipsi wraps virtualenv and pip. It installs the scripts of Python packages into isolated virtualenvs, so they do not pollute the system's Python packages.",
+      "Each package goes into `~/.local/venvs/PKGNAME`. All new scripts are symlinked into `~/.local/bin`. The environment variables `PIPSI_HOME` and `PIPSI_BIN_DIR` change these two locations, in that order.",
+      "Difference from `pip install --user`: each `PKGNAME` gets its own virtualenv, so conflicting dependencies between packages are not a concern.",
+      "If `~/.local/bin` is on the PATH, the scripts can be run directly.",
+      "pipsi is no longer maintained. pipx (https://github.com/pipxproject/pipx) is an actively maintained alternative."
+    ],
+    "input_a": "# pipsi\n\n**pipsi** stands for **pip script installer**.\n\n## What does pipsi do?\n\npipsi makes it easy to install Python packages with global entry points — packages that expose an entry point through the command line. An example of such a package is [Pygments](https://pypi.org/project/Pygments/).\n\n## Should I use pipsi?\n\nIf you want a global installation of Python packages for CLI access, pipsi is almost certainly the better choice than `sudo pip ...`.\n\n## Why use pipsi?\n\n- **Isolated dependencies**, so there are no version conflicts.\n- **Global installation without sudo.**\n- A package and its dependencies can be **uninstalled without an effect on other globally installed Python programs**.\n\n## What pipsi is *not* for\n\npipsi is not for libraries that other Python modules will import.\n\n## How does pipsi work?\n\npipsi wraps **virtualenv** and **pip**. It installs the scripts of Python packages into isolated virtualenvs, so they do not pollute the system's Python packages.\n\nEach package goes into `~/.local/venvs/PKGNAME`. All new scripts are symlinked into `~/.local/bin`. The environment variables `PIPSI_HOME` and `PIPSI_BIN_DIR` change these two locations, in that order.\n\nIf `~/.local/bin` is on the `PATH`, the scripts can be run directly.\n\n## How is pipsi different from `pip install --user`?\n\nWith `pip install --user`, all packages share a single location. With pipsi, each `PKGNAME` gets its own virtualenv, so conflicting dependencies between packages are not a concern.\n\n## Note on maintenance\n\npipsi is **no longer maintained**. An actively maintained alternative is [pipx](https://github.com/pipxproject/pipx)."
+  }
+]

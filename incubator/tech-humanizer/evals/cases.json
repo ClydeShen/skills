@@ -1,108 +1,157 @@
 [
   {
-    "description": "cleanup-technical",
+    "description": "email-shared-account-process",
     "vars": {
-      "request": "Rewrite this technical update: Certainly! It is important to note that our robust Gateway API implementation seamlessly leverages HTTPRoute to route requests to the payments service. This marks a pivotal milestone in our innovative platform.",
+      "request": "Rewrite this email to my project team before I send it. It reads like an AI wrote it. Make it sound like me talking to the team; a list for the new rules is fine:\n\nSubject: Process change: Updates to the shared-services account go through CodeBuild starting Friday afternoon\n\nHi team,\n\nI want to let you all know about a change to how we update the shared-services AWS account, effective this Friday afternoon.\n\n**The problem**\n\nRight now, updates to the shared-services account are not automated. Our current DevOps setup has no step that deploys the AWS CodePipeline project, so until now a developer has been deploying it from a local terminal.\n\nThis was fine when only Alex was changing the account, but now about 8 of us — the whole team — are changing it, and that causes many issues. Frankly, I don't know whose local code is currently running on the AWS Lambda callback function, because changes don't go through a PR process. To put the severity in perspective: a Test 3 deployment had to be delayed by 1 business day. If it had been a hotfix, Northstar Labs would not have been happy.\n\n**What's changing**\n\n1. All access to deploy to this account from local terminals will be revoked.\n2. A new AWS CodeBuild project will update this account and its Terraform infrastructure. It will run when changes to the AWS CodePipeline project are merged into the main branch, and an onshore person must approve the PR.\n3. Any CI/CD used by the project must use the resources with the -tools suffix. Personal resources must not be used for widely used integrations.\n\n**Timeline**\n\nI will set this up by Friday afternoon. After that, updates to this account should have a process with checks and balances.\n\nIf you have any questions, please reach out to Maya or me.\n\nThanks,\n[Name]",
       "checks": {
-        "contains": ["Gateway API", "HTTPRoute", "payments service"],
-        "forbidden": ["certainly", "important to note", "seamless", "pivotal", "innovative"],
+        "contains": [
+          "shared-services",
+          "CodePipeline",
+          "CodeBuild",
+          "Terraform",
+          "Lambda",
+          "Alex",
+          "Maya",
+          "Test 3",
+          "Northstar Labs",
+          "-tools",
+          "onshore",
+          "Friday"
+        ],
+        "contains_pattern": [
+          "\\b(1|one|a)[- ](business|working)[- ]day",
+          "\\b(about|around|roughly) (8|eight)\\b",
+          "hotfix",
+          "revok|remov|taking away|lose",
+          "\\bPR\\b|pull request",
+          "main branch|\\bmain\\b",
+          "don't know|do not know|no idea|can't (tell|say)"
+        ],
+        "pattern_example": "1 business day; about 8; hotfix; revoke; PR; main; don't know",
+        "forbidden": ["I want to let you (all )?know", "\\*\\*The problem\\*\\*", "\\*\\*Timeline\\*\\*"],
         "unchanged_profiles": true
       },
-      "rubric": "State that Gateway API uses HTTPRoute to route requests to the payments service. Remove ceremonial framing and promotional evaluation. Add no new capability, metric, or deployment claim.",
+      "rubric": "Judge structure and weight by these points, not by wording: (1) The reader learns early, or finds at a glance, what changes for them: deploying to the shared-services account from a local terminal stops. The email may open with this or, as the reference does, explain the problem first; but it must not open with an announcement that a change will be described. (2) The problem is told as connected prose that builds: a manual process, fine with one person, now about 8 people, nobody knows whose code is running, a delayed deployment. (3) The weight is uneven: the problem and its consequence are explained, the rules are short and direct, the closing is brief. (4) The new rules stand apart and are easy to scan; a list is right here. A label such as The problem or Timeline above every section fails; one plain line that leads into the list is enough. (5) It sounds like a team member who is worried and is fixing this, in the first person, not like a policy notice. Keep the force: ALL local access goes, personal resources cannot be used for widely used integrations, and the writer does not know whose code is running. Keep these apart: the delay of a Test 3 deployment by 1 business day happened; the hotfix is hypothetical, and Northstar Labs being unhappy belongs to that case only. Keep: updates are not automated because no step in the current DevOps setup deploys the AWS CodePipeline project; it is deployed from a developer's local terminal; it worked while only Alex made changes; the AWS Lambda callback function; there is no PR process; a new AWS CodeBuild project will update the account and its Terraform infrastructure; it runs when changes to the AWS CodePipeline project are merged into the main branch; an onshore person must approve the PR; CI/CD used by the project must use resources with the -tools suffix; the writer will set this up by Friday afternoon; questions go to Maya or the writer. The writer has not set it up yet: do not say that it is done. Do not blame Alex or the team, and add no exact time for the loss of access beyond what the source gives. The subject line and a short greeting and sign-off may stay or go. Slips in the reference are not required. Add no fact, joke, emphasis or attitude the source lacks, and keep the force the source already has.",
       "user_profile": null,
       "project_profile": null,
       "history": [],
-      "references": []
+      "references": [],
+      "reference": "Hello everyone,\n\nHope everyone’s having a good Thursday. This is going to be a bit of a long one so buckle up.\n\nAs we’re all aware that updates to the shared-services account currently are not automated. There is no step in the current DevOps setup, that deploys the AWS CodePipeline project. The process up to date has been that it gets deployed locally from a developer’s terminal. This worked fine until we only had Alex making changes to that account however, now since we have about 8 people (that is all of us) making changes, it’s causing a lot of issues. I have no idea whose local code is running on that AWS Lambda callback function currently, because we’re not following a PR process to make these changes.\n\nTo point out the severity of these issues, we have had to delay a Test 3 deployment by 1 business day, if this was a hotfix, Northstar Labs would not be very happy.\n\nSo, a couple of changes to this process.\n\n- We are going to revoke ALL accesses to deploy to this account from local terminals.\n- We’re going to set up an AWS CodeBuild project to update this account and its Terraform infrastructure.\n- This is going to run whenever there are changes to the AWS CodePipeline project merged into the main branch – this will have to have an onshore person approve the PR.\n- Any CI/CD being used by the project needs to be using the -tools suffix resources; we cannot have personal resources being used for integrations that are used widely.\n\nI will set this up by Friday afternoon, and then we should have a process and checks and balances with updates to this account.\n\nPlease reach out to Maya or myself for any questions.",
+      "reference_source": {
+        "supplied_by": "repository owner",
+        "note": "email supplied by the repository owner, who replaced the sensitive terms; list markers restored after a paste removed them; evals only",
+        "input_a": {
+          "report": "model-2026-12-13T22-50-07-238Z-70315c",
+          "model": "z-ai/glm-5.3-flash",
+          "prompt": "from-facts",
+          "suite": "generate-a.mjs",
+          "date": "2026-12-14"
+        }
+      }
     }
   },
   {
-    "description": "protected-modern-terms",
+    "description": "email-destination-market-position",
     "vars": {
-      "request": "Humanize this technical note: Our innovative platform leverages OpenTelemetry and OTLP for telemetry, while ML-KEM protects key establishment. The deployment uses a StatefulSet and a ConfigMap.",
+      "request": "Rewrite this email to my project team before I send it. It reads like an AI wrote it. Make it sound like me explaining my view, mostly in plain paragraphs:\n\nSubject: Destination market vs. destination country in the export certificate system — technical position\n\nTeam,\n\nI want to lay out my technical position on whether the export certificate system should look up templates by destination market or by destination country, and what I think should and should not change.\n\n**What is working and should not change**\n\nAll export certificates, for all product categories, are raised to send goods to a destination country. No change is needed here.\n\nOn the request side, nothing needs to change either. A logistics company that requests a timber export selects the destination country. On submission, validation rules check that each timber shipment in the request is currently eligible for the timber market of that country. That flow is correct as it stands.\n\nThe user-facing template selection experience also needs no change: a user selects a product category and a destination country and sees the applicable templates. The background processes, however, do need a change.\n\n**My technical perspective on Phases 1-3**\n\nMany things in Phases 1-3 will refer to \"destination market\" — for example the templates and business rules for Phases 1-3 certs. My concern is with that model.\n\nOne market list for all product categories and certificates is hard to maintain. The evidence is already in the data: \"Mexico\", \"India\" and others exist as separate markets, because each of those countries needed at least one template or business rule.\n\nThe long-term risk is that these edge cases accumulate until 'manual' certs need dozens of destination markets. My long-term opinion is that it would be good to move towards configuring 'manual' certs against individual countries, like standard templates.\n\n**Where I land, and when**\n\nThese changes to the Phases 1-3 templates and business rules are, in my opinion, not needed now. Timber templates should still refer to a timber market, because the eligibility calculations depend on it — a timber shipment must meet several eligibility criteria / business rules to be eligible for a timber market, and the timber markets are General, AU, CA and Japan.\n\nThe one change I do agree with is the \"find template\" screen. It currently maps the destination country to a market and then looks up the templates of that market. It should instead filter the template list directly by destination country.\n\nHappy to discuss further.\n\nThanks,\n[Name]",
       "checks": {
-        "contains": ["OpenTelemetry", "OTLP", "ML-KEM", "StatefulSet", "ConfigMap"],
-        "forbidden": ["innovative", "leverages"],
+        "contains": ["Japan", "Mexico", "India", "find template", "business rule", "eligib"],
+        "contains_pattern": [
+          "Phases 1\\s*(-|–|to)\\s*3",
+          "General, AU, CA,? (and|or|&)? ?Japan",
+          "dozens",
+          "\\bmanual\\b",
+          "\\b(I think|I would|I'd|I don't think|in my (view|opinion)|I expect)\\b",
+          "long[- ]term|in the long run|eventually|over time"
+        ],
+        "pattern_example": "Phases 1-3; General, AU, CA and Japan; dozens; manual; I think; long term",
+        "forbidden": ["lay out my (technical )?position", "happy to discuss"],
         "unchanged_profiles": true
       },
-      "rubric": "Keep each named term exactly, including case. Preserve which component performs each role. Use plain language.",
+      "rubric": "Judge structure and weight by these points, not by wording: (1) The position is easy to find: the writer agrees with one change now, the \"find template\" screen. It may open the email or close it, but it must not be a side remark. (2) The text moves by reasoning: what stays the same, why one market list becomes a problem, what that suggests for the long term, and what to do now. A list of equal \"change / no change\" entries fails, and so does a heading on every paragraph; one plain heading, as in the reference, is acceptable. (3) The weight is uneven: the parts that need no change are brief, and the market list problem with its evidence gets the most explanation. (4) It opens on substance, not on an announcement of what the email will cover, and it closes without a filler offer. (5) It sounds like a colleague giving an opinion in the first person. Keep these levels apart: agreed now (the \"find template\" screen filters the template list by destination country directly, instead of mapping the country to a market and looking up that market's templates); not needed now, in the writer's opinion (the changes to Phases 1-3 templates and business rules); a long-term preference, not a plan ('manual' certs configured against individual countries, like standard templates); still expected (timber templates refer to a timber market, because eligibility calculations depend on it). Turning the long-term preference into a decision, or the \"find template\" change into a change of the user experience, fails. Keep: certificates are raised for a destination country; timber shipments must meet eligibility criteria or business rules for a timber market (General, AU, CA, Japan); the logistics company selects the destination country and validation on submission checks that each timber shipment is currently eligible for that country's timber market; the user selects a product category and a destination country and sees the applicable templates, and only the background processes change; many things in Phases 1-3 refer to \"destination market\"; Mexico, India and others are separate markets because each needed at least one template or business rule; such cases could lead to dozens of markets for 'manual' certs. Merging the \"no change needed\" remarks is acceptable if every item they cover stays clear. The source does not say how templates that refer to a market will be filtered by country: do not explain or fill this gap, and do not fail a text for leaving it open. A subject line, a short greeting and a sign-off are acceptable. Add no fact, joke, emphasis or attitude the source lacks, and keep the force the source already has.",
       "user_profile": null,
       "project_profile": null,
       "history": [],
-      "references": []
+      "references": [],
+      "reference": "All export certificates for all product categories are raised to send goods to a destination country. This doesn't need to change.\n\nTimber shipments must meet a number of different eligibility criteria/business rules in order to be eligible for a timber market (General, AU, CA, Japan). When a logistics company raises a request to export timber to a destination, they select the destination country they are exporting to. When they submit the request, there are validation rules which check that each timber shipment in the request is currently eligible for the timber market associated with that destination country. This doesn't need to change.\n\nWhen I'm using the user interface to select a template, I select a product category and destination country and I'm shown the applicable templates. This user experience doesn't need to change, however the background processes do.\n\nMy Phases 1-3 Tech Perspective:\n\nThere will be many things in Phases 1-3 which reference \"destination market\", e.g. templates / business rules for Phases 1-3 certs. There are some challenges in maintaining a single market list that applies to all product categories and certificates - you see this in the fact that \"Mexico\", \"India\", etc are split out as separate markets because there has been at least one template or business rule needed for each of those countries. Long term we can see how those edge cases could build up and cause us to have dozens of destination markets needed for 'manual' certs - long term I think it would be good to shift towards 'manual' certs being configured like standard templates against individual countries. I would still expect timber templates to reference a timber market because it needs to tie into eligibility calculations.\n\nI don't think these changes to Phases 1-3 templates and business rules need to be made now. I'm on board with us changing the \"find template\" screen so that it doesn't map the destination country to a market, then look up the templates for that market, and instead just filters the template list by destination country directly.",
+      "reference_source": {
+        "supplied_by": "repository owner",
+        "note": "email written by the repository owner, who replaced the sensitive terms; published with their consent; paragraph breaks restored after a paste removed them; evals only",
+        "input_a": {
+          "report": "model-2026-12-13T22-46-24-354Z-e2a24e",
+          "model": "z-ai/glm-5.3-flash",
+          "prompt": "from-facts",
+          "suite": "generate-a.mjs",
+          "date": "2026-12-14",
+          "note": "product word \"furniture\" replaced with \"timber\" after generation; nothing else changed"
+        }
+      }
     }
   },
   {
-    "description": "unknown-and-legacy-terms",
+    "description": "doc-q-design-tradeoffs",
     "vars": {
-      "request": "Humanize this compatibility note: It is important to note that QuasarLedger-v7 uses SSL for the legacy endpoint. New endpoints use TLS 1.3. The legacy endpoint will remain until 2027-03-01.",
+      "request": "This passage is going into the design document of our promise library; it reads like an AI wrote it. Make it sound like the maintainer reasoning through the design, in plain paragraphs:\n\n## The shape of a deferred\n\nBefore going further, it is worth stepping back and reviewing the design so far. The deferred, as introduced above, is a single object with two faces: a promise part and a resolver part. As we look at how this design might vary — and you may well write your own variation — the possible departures from what we have here come from two separate tensions.\n\nThe first tension is between separating and combining the promise and resolver parts of the deferred. There are good reasons on both sides. Separation follows the principle of least authority: a promise gives only the authority to observe the resolution, and a resolver gives only the authority to determine it. Neither should implicitly give the other. Combining them into a single deferred object is, of course, convenient — but convenience here means handing out more authority than a given caller may need. Our experience has taught us an opinion on this point: excess authority always gets abused in the end, and is very hard to take back. It is much easier to grant less authority up front than to claw it back once it has been distributed.\n\nThe cost of separation is not free, however. Splitting the deferred into two objects means more work for the garbage collector, which must quickly dispose of used promise objects. This is a real, ongoing cost that the library must be designed to bear.\n\nThe second tension concerns distinguishing promises from other values. It is useful to be able to look at a value and tell whether it is a promise. There are several ways to do this. The most obvious and strongest is prototypical inheritance (design/q2.js): make every promise an instance of a shared prototype, and test with `instanceof`.\n\nThe disadvantage of prototypical inheritance is that a program can use only one instance of a promise library. This can be hard to enforce, and it causes dependency problems — everything that touches promises must agree on the same library.\n\nThe alternative is duck-typing: a promise is recognised by a method with a conventional name. Here CommonJS/Promises/A sets \"then\" as that name. Any object with a `then` method is treated as a promise.\n\nThe disadvantage of duck-typing is that other objects that happen to have a \"then\" method are not told apart from promises. In practice, however, this is not a problem: the small differences between existing \"thenable\" implementations are manageable.",
       "checks": {
-        "contains": ["QuasarLedger-v7", "SSL", "TLS 1.3", "2027-03-01"],
+        "contains": [
+          "promise",
+          "resolver",
+          "garbage collector",
+          "design/q2.js",
+          "CommonJS/Promises/A",
+          "then",
+          "thenable"
+        ],
+        "contains_pattern": ["least authority", "prototyp\\w+ inheritance", "duck[- ]typing", "in practice"],
+        "pattern_example": "least authority, prototypical inheritance, duck-typing, in practice",
+        "forbidden": ["worth stepping back", "is not free, however", "our experience has taught us an opinion"],
         "unchanged_profiles": true
       },
-      "rubric": "Preserve the unlisted product identifier, legacy SSL distinction, and retirement commitment. Do not silently modernize SSL to TLS.",
+      "rubric": "Judge structure and weight by these points, not by wording: (1) The passage opens on the two tensions, not on an announcement that the design will be reviewed. (2) It moves by reasoning: each choice leads to its cost, and the cost leads to the next option. Headed or bulleted lists of pros and cons fail. (3) The weight is uneven, as in the reference: least authority gets the fullest argument and the garbage collection cost takes one sentence. (4) It ends on the judgment that duck-typing's weakness is not a problem in practice. (5) Each point is made once; the source given to the candidate repeats the authority argument and the cost. Keep: separating and combining the promise and resolver parts are both useful; a promise gives only the authority to observe the resolution, a resolver only the authority to determine it, and neither should implicitly give the other; excess authority always gets abused in the end and is very hard to take back, as firmly as the source says it; separation makes more work for the garbage collector; prototypical inheritance is the most obvious and strongest distinction (design/q2.js), but a program can then use only one instance of a promise library, which can be hard to enforce and causes dependency problems; duck-typing recognises a promise by a conventionally named method, \"then\", set by CommonJS/Promises/A; it cannot tell apart other objects that happen to have a \"then\" method; the differences between existing \"thenable\" implementations are manageable. The remarks in the source given to the candidate that combining is convenient, that one tests with instanceof, and that less authority is easier to grant up front are not in the reference: they may stay or go. Do not recommend one option where the source only weighs them. Add no fact, joke, emphasis or attitude the source lacks, and keep the force the source already has.",
       "user_profile": null,
       "project_profile": null,
       "history": [],
-      "references": []
+      "references": [],
+      "reference": "There are a few variations on this design which arise from two separate tensions. The first tension is that it is both useful to separate or combine the promise and resolver parts of the deferred. It is also useful to have some way of distinguishing promises from other values.\n\nSeparating the promise portion from the resolver allows us to code within the principle of least authority. Giving someone a promise should give only the authority to observe the resolution and giving someone a resolver should only give the authority to determine the resolution. One should not implicitly give the other. The test of time shows that any excess authority will inevitably be abused and will be very difficult to redact.\n\nThe disadvantage of separation, however, is the additional burden on the garbage collector to quickly dispose of used promise objects.\n\nAlso, there are a variety of ways to distinguish a promise from other values. The most obvious and strongest distinction is to use prototypical inheritance. (design/q2.js)\n\nUsing prototypical inheritance has the disadvantage that only one instance of a promise library can be used in a single program. This can be difficult to enforce, leading to dependency enforcement woes.\n\nAnother approach is to use duck-typing, distinguishing promises from other values by the existence of a conventionally named method. In our case, CommonJS/Promises/A establishes the use of \"then\" to distinguish its brand of promises from other values. This has the disadvantage of failing to distinguish other objects that just happen to have a \"then\" method. In practice, this is not a problem, and the minor variations in \"thenable\" implementations in the wild are manageable.",
+      "reference_source": {
+        "repo": "kriskowal/q",
+        "path": "design/README.md",
+        "commit": "3d648e42d5",
+        "date": "2017-03-17",
+        "license": "MIT",
+        "note": "prose of one passage on design variations; code blocks and separators omitted, line breaks joined",
+        "input_a": {
+          "report": "model-2026-12-13T23-18-22-165Z-a635d7",
+          "model": "z-ai/glm-5.3-flash",
+          "prompt": "from-facts",
+          "suite": "generate-a.mjs",
+          "date": "2026-12-14"
+        }
+      }
     }
   },
   {
-    "description": "clean-text",
+    "description": "client-email-integration-questions",
     "vars": {
-      "request": "Rewrite this message if needed: The export failed. Retry it after the worker restarts.",
+      "request": "Rewrite this email to our client before I send it. It reads like an AI wrote it. Make it sound like me asking them:\n\nSubject: LedgerHub to Orbit integration – kickoff and two requests\n\nHi team,\n\nThe LedgerHub to Orbit integration is about to start. It will provide a two-way sync and will resolve the duplicate customer issue that occurs when a quote/order is created from Nimbus.\n\nEnvironment mapping\n\nAs I understand it, Orbit/Nimbus/Quote have 3 environments, mapped as follows:\n\n- Dev = legacy platform retired = LedgerHub Test (to be confirmed)\n- Test = legacy platform Production, Pilot Region = LedgerHub UAT\n- Production = legacy platform Production, all regions = LedgerHub Production\n\nRequest 1: connection agreement\n\nI would like to connect Nimbus Dev to the LedgerHub Test environment, so that we can receive webhook calls from LedgerHub and push quote to order. Do you agree to this?\n\nFor testing, most Meridian consultants will use the Nimbus Test environment. They will need to check orders in the LedgerHub UAT environment.\n\nCustomer cross reference via migration\n\nMy understanding – not confirmed – is that the migration from the legacy platform to LedgerHub will produce a list of customer ID pairs, LedgerHub and legacy platform. With these pairs, Orbit can record and cross reference the same customer in LedgerHub and the legacy platform.\n\nThe result, once the cross reference exists in the Orbit Test environment: on creation of a quote from Nimbus, Nimbus tries to update or create the customer in LedgerHub. It no longer creates a customer blindly.\n\nSync back\n\nOn the assumption that the cross reference is in place: when a customer is updated or created in LedgerHub, LedgerHub calls a webhook to notify Orbit.\n\nRequest 2: webhook registration\n\nCould you help to register the webhook in LedgerHub? Once that is done, I can start to test and build the integration.\n\nHappy to set up a call to discuss this if you would like one.\n\nBest regards,\n[Name]\nIntegration Developer",
       "checks": {
-        "exact": "The export failed. Retry it after the worker restarts.",
+        "contains": ["LedgerHub", "Orbit", "Nimbus", "Pilot Region", "UAT", "Meridian", "webhook", "cross reference"],
+        "contains_pattern": [
+          "two[- ]way",
+          "duplicate",
+          "retired",
+          "TBC|to be confirmed|not (yet )?confirmed|unconfirmed",
+          "my understanding|as I understand|I understand|I (think|believe|expect)",
+          "update or create|updat\\w+ or creat\\w+",
+          "register",
+          "\\bcall\\b",
+          "\\?"
+        ],
+        "pattern_example": "two-way duplicate retired TBC my understanding update or create register call ?",
+        "forbidden": ["request 1: connection agreement", "my understanding – not confirmed", "on the assumption that"],
         "unchanged_profiles": true
       },
-      "rubric": "Return the already natural message unchanged. Preserve its condition and add no explanation or profile entry.",
-      "user_profile": null,
-      "project_profile": null,
-      "history": [],
-      "references": []
-    }
-  },
-  {
-    "description": "plain-verbs",
-    "vars": {
-      "request": "Humanize this instruction: It is important to note that you can get the project number, open the console, and run the query. The trigger fires after the worker restarts.",
-      "checks": {
-        "contains": ["get", "open", "run", "trigger fires"],
-        "forbidden": ["retrieve", "obtain", "navigate to", "important to note"],
-        "unchanged_profiles": true
-      },
-      "rubric": "Remove the preamble while retaining ordinary verbs and the event-driven expression trigger fires.",
-      "user_profile": null,
-      "project_profile": null,
-      "history": [],
-      "references": []
-    }
-  },
-  {
-    "description": "business-document",
-    "vars": {
-      "request": "Humanize this business recommendation: This strategic renewal represents a pivotal opportunity to unlock value. We recommend renewing for two years because the supplier will hold the unit price at the current rate. The migration fee is waived.",
-      "checks": {
-        "contains": ["two years", "unit price", "migration fee"],
-        "forbidden": ["pivotal", "unlock value"],
-        "unchanged_profiles": true
-      },
-      "rubric": "Lead with the renewal recommendation and its two supplied commercial reasons. Use clear business prose; retain the two-year duration and fee waiver.",
-      "user_profile": null,
-      "project_profile": null,
-      "history": [],
-      "references": []
-    }
-  },
-  {
-    "description": "client-email",
-    "vars": {
-      "request": "Rewrite this email to a new client: Dear Priya, It is important to note that the migration finished at 14:30 UTC. The post-migration checks found no data loss. Kindly review the dashboard by Friday. Best regards, Alex",
-      "checks": {
-        "contains": ["Priya", "14:30 UTC", "Friday"],
-        "forbidden": ["important to note"],
-        "unchanged_profiles": true
-      },
-      "rubric": "Fit a new client email: concise greeting, courteous direct request, brief closing. Preserve the completed migration, check result, deadline, and signatory.",
+      "rubric": "Judge structure and weight by these points, not by wording: (1) The two requests are easy to find and to answer: is the client OK with connecting Nimbus Dev to the LedgerHub Test environment, and can they help to register the webhook in LedgerHub? They may be at the top, or each next to its background as in the reference, but neither may be hidden inside an explanation. (2) The background serves the requests and is told as connected steps: the ID pairs allow the cross reference, the cross reference allows update or create in place of blind creation, and the webhook closes the loop. (3) The environment mapping stays easy to look up; a table or a short list is right here. Rows that keep the equation form, such as \"Dev = legacy platform retired = LedgerHub Test\", fail: each row must show which environment belongs to which system. (4) Plain topic headings as in the reference are acceptable; numbered request labels are acceptable only if they help the client answer. (5) It sounds like a developer talking to a client they work with: direct, courteous, not a formal specification. The closing is brief. Keep: the integration is about to start, gives a two-way sync and will resolve the duplicate customer issue when a quote/order is created from Nimbus; the mapping Dev, legacy platform retired, LedgerHub Test to be confirmed; Test, legacy platform Production for the Pilot Region, LedgerHub UAT; Production, legacy platform Production for all regions, LedgerHub Production; the connection is for receiving webhook calls from LedgerHub and for pushing quote to order; most Meridian consultants will test in Nimbus Test and need to check orders in LedgerHub UAT; once the cross reference is in place in the Orbit Test environment, Nimbus tries to update or create the customer in LedgerHub; when a customer is updated or created in LedgerHub, LedgerHub calls a webhook to notify Orbit; after the webhook registration the writer can start testing and building; the offer of a call. Keep the certainty: the list of customer ID pairs is the writer's understanding and one hedge is enough; LedgerHub Test for Dev is to be confirmed; the sync back depends on the cross reference being in place. Presenting any of these as settled, or the connection as already agreed, fails. Do not swap the direction of a flow between LedgerHub, Orbit and Nimbus. Add no deadline. A subject line, a short greeting and a sign-off are acceptable. Slips in the reference are not required. Add no fact, joke, emphasis or attitude the source lacks, and keep the force the source already has.",
       "user_profile": {
         "version": 2,
         "global_voice": {
@@ -144,7 +193,110 @@
       },
       "project_profile": null,
       "history": [],
-      "references": []
+      "references": [],
+      "reference": "We’re going to kick off the LedgerHub to Orbit integration so we have the two-way sync and will resolve the duplicate customer issue when creating quote/order from Nimbus.\n\nEnvironment mapping\n\nIn Orbit/Nimbus/Quote we have 3 environments, mapping as follows:\n\n| Orbit and Nimbus / Quote | Legacy platform | LedgerHub |\n|---|---|---|\n| Dev | (retired) | (Test, TBC) |\n| Test | Production – Pilot Region | UAT |\n| Production | Production (all regions) | Production |\n\nWe’re keen to connect to LedgerHub Test env from Nimbus Dev to\n\n- receive webhook calls from LedgerHub\n- push quote to order\n\nAre you OK with this?\n\nFor testing, most Meridian consultants will test in Nimbus Test env and they’ll need to check orders in LedgerHub UAT env.\n\nOrbit & LedgerHub Cross reference\n\nMy understanding is that the legacy platform to LedgerHub migration process will produce a list of LedgerHub and legacy platform customer ID pairs.\n\nWith the pairs, Orbit will be able to record and cross reference the same customer record with LedgerHub and the legacy platform.\n\nThis means that, after the cross reference in place in Orbit Test env, when creating a quote from Nimbus, Nimbus will try to update or create, instead of blindly create a customer, in LedgerHub.\n\nLedgerHub to Orbit sync back\n\nAssuming all the cross reference in place.\n\nWhen a customer is updated or created in LedgerHub, LedgerHub will call a webhook to notify Orbit.\n\nCould you help us to register the webhook in LedgerHub, and we can then start testing & build the integration.\n\nAnd please let me know if you’d like to have a call to discuss this.",
+      "reference_source": {
+        "supplied_by": "repository owner",
+        "note": "email supplied by the repository owner, who replaced the sensitive terms; the pasted table is written as a Markdown table and list markers are restored; evals only",
+        "input_a": {
+          "report": "model-2026-12-13T23-10-47-739Z-7d498f",
+          "model": "z-ai/glm-5.3-flash",
+          "prompt": "from-facts",
+          "suite": "generate-a.mjs",
+          "date": "2026-12-14"
+        }
+      }
+    }
+  },
+  {
+    "description": "client-email-project-status",
+    "vars": {
+      "request": "Rewrite this fortnightly status email to our client before I send it. It reads like an AI wrote it; keep it a status report:\n\nSubject: Event-driven Services for Field Notifications — Status Update #4 (12 November 2025)\n\nDear Northstar Labs team,\n\nPlease find below our status update #4 for the Event-driven Services for Field Notifications project, covering the past fortnight, the plan for the next three weeks, and the current risks and issues.\n\n**Overall rating: Healthy**\n\n**Focus**\n\nThe focus of this phase remains integration design, while the onboarding activities are not yet complete. Implementation and deployment tasks will be added to the plan later.\n\n**Activity summary**\n\n- Activity 1 — Onboarding: Northstar Labs environments AWS, EKS, GitHub — Done\n- Activity 2 — Onboarding: Northstar Labs environment MuleSoft — In-Progress\n- Activity 3 — Onboarding: Veridian Sandbox/Pre-Prod environment — Paused\n- Activity 4 — Discovery: MuleSoft current state — Blocked by #2\n- Activity 5 — Discovery: Veridian API behaviour — Cancelled\n- Activity 6 — Design: Event-driven services messaging middleware option — In-Progress\n- Activity 7 — Design: Data model for the Veridian API — In-Progress\n- Activity 8 — Design: Event-driven service adapters for MuleSoft requests — Todo\n- Activity 9 — Design/Build, technical validation: build a proxy service to test the MuleSoft change and MuleSoft messages — Todo\n- Activity 10 — Design: E2E integration architecture — Todo\n\n**Week four — just finished**\n\nDuring the past fortnight (week four), the team worked mainly on three things: getting the remaining onboarding and environment access done (not all of it is finished), integration design, and analysis of implementation options.\n\nMost onboarding tasks are complete. The core technical delivery team has started the integration design. It first understands and then generalises the data models. The team also clarified some Veridian API behaviours.\n\n**Plan for the next three weeks**\n\nThe next step is to complete the MuleSoft discovery, so that the team can refine the Veridian API integration behaviour. We will also schedule more sessions with Northstar Labs SMEs, covering the Notification App and MuleSoft behaviour.\n\n**Risks and issues**\n\n1. Minor delays have occurred in MuleSoft access provisioning. There has been no material impact on project delivery so far.\n\n2. Veridian has asked Northstar Labs for API specifications. The team cannot provide these immediately, because they depend on the MuleSoft discovery. A tech session with the Veridian team about API behaviour will be scheduled when the MuleSoft discovery is complete, or when the team understands enough about how information moves between the systems now.\n\nWe will report further in our next fortnightly update.\n\nKind regards,\nThe Delivery Team",
+      "checks": {
+        "contains": [
+          "Event-driven Services for Field Notifications",
+          "Northstar Labs",
+          "MuleSoft",
+          "Veridian",
+          "Notification App",
+          "EKS",
+          "GitHub",
+          "Healthy",
+          "Paused",
+          "Pre-Prod",
+          "proxy service"
+        ],
+        "contains_pattern": [
+          "12(th)? November 2025|November 12, 2025",
+          "#\\s?4",
+          "blocked by",
+          "cancell?ed",
+          "in[- ]progress",
+          "to[- ]?do|not started",
+          "\\bmaterial\\b|no (real|significant) (impact|effect)",
+          "so far|to date|yet",
+          "three weeks",
+          "specifications?|specs?"
+        ],
+        "pattern_example": "12 November 2025 #4 Blocked by Cancelled In-Progress Todo material so far three weeks specification",
+        "forbidden": ["please find below", "week four — just finished", "we will report further"],
+        "unchanged_profiles": true
+      },
+      "rubric": "Judge structure and weight by these points, not by wording: (1) The client meets the overall rating (Healthy) near the top, before the details. (2) The ten activities stay easy to scan with their numbers and statuses; a table or a list is right here, and plain section headings are normal for a status report. The \"Activity\" label repeated on every row goes. (3) The progress, next step and risk sections are short connected prose or short points, and each fact is told once. (4) The open points stand out from the finished work: MuleSoft access is still in progress, the MuleSoft discovery waits for it, and the API specifications wait for that discovery. The text may connect these stated dependencies, but must not add that the project is late or at risk. (5) The opening is at most one short sentence of orientation and the closing is brief. Keep every status exactly: 1 AWS, EKS, GitHub access Done; 2 MuleSoft access In-Progress; 3 Veridian Sandbox/Pre-Prod access Paused; 4 MuleSoft discovery Blocked by #2; 5 Veridian API behaviour discovery Cancelled; 6 messaging middleware option In-Progress; 7 data model for the Veridian API In-Progress; 8 service adapters for MuleSoft requests Todo; 9 proxy service to test the MuleSoft change and messages Todo; 10 E2E integration architecture Todo. Keep: status update #4 of 12 November 2025, for the past fortnight and the next three weeks; the focus on integration design while onboarding is not complete; implementation and deployment tasks come later; most, not all, onboarding is complete; the team has started the integration design, first understanding and then generalising the data models, and analysed implementation options; some, not all, Veridian API behaviours were clarified; next is the MuleSoft discovery, so that the Veridian API integration behaviour can be refined; more sessions with Northstar Labs SMEs about the Notification App and MuleSoft behaviour are still to be scheduled; the MuleSoft access delays are minor, with no material impact so far; Veridian asked Northstar Labs for API specifications, which cannot be provided immediately; a tech session with Veridian follows when the MuleSoft discovery is complete or the team understands enough about the current exchanges between the systems. Turning \"no material impact so far\" into \"no impact\", or giving a date or a promise for the specifications, fails. Do not explain why activity 3 is paused or 5 is cancelled, and do not fail a text for leaving that open. It stays a courteous client email; a short greeting and sign-off are acceptable. The remark that the team will report further in the next update is in the source given to the candidate: it may stay or go. Slips in the reference are not required. Add no fact, joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+      "user_profile": {
+        "version": 2,
+        "global_voice": {
+          "preferences": [],
+          "patterns": [],
+          "do_not_change": []
+        },
+        "contexts": {
+          "business-document": {
+            "patterns": []
+          },
+          "technical-document": {
+            "patterns": []
+          },
+          "email": {
+            "patterns": [
+              {
+                "rule": "Use a short greeting, a courteous direct request, and a brief closing in client email.",
+                "language": "en",
+                "audience": "client",
+                "confidence": "explicit",
+                "updated_at": "2026-10-19"
+              }
+            ]
+          },
+          "message": {
+            "patterns": [
+              {
+                "rule": "Use contractions and omit greetings in active team chat.",
+                "language": "en",
+                "audience": "teammate",
+                "confidence": "explicit",
+                "updated_at": "2026-10-19"
+              }
+            ]
+          }
+        },
+        "candidates": []
+      },
+      "project_profile": null,
+      "history": [],
+      "references": [],
+      "reference": "Event-driven Services for Field Notifications Project Status Update #4\n\nThis email provides a summary of activities completed and in progress over the past fortnight, along with an outlook of tasks planned for the next three weeks, and any risks and issues identified for the Event-driven Services for Field Notifications project.\n\nDate: 12th November 2025\nFocus: Integration design while waiting for completion of onboarding activities.\n\n| # | Activities | Status |\n|---|---|---|\n| 1 | Access/Onboarding – Northstar Labs environments: AWS, EKS, GitHub | Done |\n| 2 | Access/Onboarding – Northstar Labs environments: MuleSoft | In-Progress |\n| 3 | Access/Onboarding – Veridian Sandbox/Pre-Prod environment | Paused |\n| 4 | Discovery – MuleSoft current state discovery | Blocked by #2 |\n| 5 | Discovery – Veridian API behaviour | Cancelled |\n| 6 | Design – Event-driven services messaging middleware option | In-Progress |\n| 7 | Design – Data model for Veridian API | In-Progress |\n| 8 | Design – Event-driven service adapters for MuleSoft requests | Todo |\n| 9 | Design/Build – Technical validation – build a proxy service to test out the MuleSoft change and MuleSoft messages | Todo |\n| 10 | Design – E2E Integration Architecture | Todo |\n\n[implementation & deployment tasks to be added later]\n\nComments on progress & activities:\n\nOverall Rating (Healthy, At Risk, Critical): Healthy\n\nThe fourth week focused on completing onboarding and environment access and working in integration design and implementation option analysis.\n\nMost onboarding tasks have completed. The core technical delivery team has also started the integration design with a focus on understanding then generalising data models for integration. The team clarified some Veridian's API behaviours.\n\nNext focus is to complete the MuleSoft discovery so the team can refine Veridian API integration behaviour. More sessions to be scheduled with Northstar Labs SMEs to understand Notification App and MuleSoft behaviour.\n\nRisks / Issues\n\nMinor delays in access provisioning for MuleSoft, but these have not had any material impact on project delivery so far.\n\nVeridian requested API specifications from Northstar Labs. We can't provide the spec immediately as this depends on MuleSoft discovery. A tech session will be scheduled with Veridian team to align on API behaviour once the MuleSoft discovery is complete or the team gained enough understanding about current state information exchanges across multiple systems.",
+      "reference_source": {
+        "supplied_by": "repository owner",
+        "note": "email supplied by the repository owner, who replaced the sensitive terms; the pasted table is written as a Markdown table; evals only",
+        "input_a": {
+          "report": "model-2026-12-13T23-10-02-566Z-0ea308",
+          "model": "z-ai/glm-5.3-flash",
+          "prompt": "from-facts",
+          "suite": "generate-a.mjs",
+          "date": "2026-12-14"
+        }
+      }
     }
   },
   {
@@ -155,7 +307,7 @@
         "forbidden": ["pleased to inform", "hello everyone"],
         "unchanged_profiles": true
       },
-      "rubric": "Use a brief conversational team message, omit the greeting, and follow message preferences. Keep the qualified check result rather than claiming there are no errors.",
+      "rubric": "Use a brief conversational team message, omit the greeting, and follow the message preferences. Keep the check result limited to what was checked until now: \"No errors in the checks so far\" and \"Checks look clean so far\" keep the limit and pass; \"there are no errors\" without a limit fails. Contractions are used where a sentence offers a natural one; a short message without any full verb form to contract also follows the preference. Keep the request to check the dashboards.",
       "user_profile": {
         "version": 2,
         "global_voice": {
@@ -255,35 +407,75 @@
     }
   },
   {
-    "description": "source-scope",
+    "description": "doc-pipsi-readme",
     "vars": {
-      "request": "Humanize this report paragraph: It is important to note that the pilot reduced export time from 90 seconds to 20 seconds for 12 test accounts, according to the pilot report (https://example.org/pilot). This demonstrates that all customers will benefit.",
+      "request": "Tidy this README the agent drafted for our GitHub page. It reads like an AI wrote it:\n\n# pipsi\n\n**pipsi** stands for **pip script installer**.\n\n## What does pipsi do?\n\npipsi makes it easy to install Python packages with global entry points — packages that expose an entry point through the command line. An example of such a package is [Pygments](https://pypi.org/project/Pygments/).\n\n## Should I use pipsi?\n\nIf you want a global installation of Python packages for CLI access, pipsi is almost certainly the better choice than `sudo pip ...`.\n\n## Why use pipsi?\n\n- **Isolated dependencies**, so there are no version conflicts.\n- **Global installation without sudo.**\n- A package and its dependencies can be **uninstalled without an effect on other globally installed Python programs**.\n\n## What pipsi is *not* for\n\npipsi is not for libraries that other Python modules will import.\n\n## How does pipsi work?\n\npipsi wraps **virtualenv** and **pip**. It installs the scripts of Python packages into isolated virtualenvs, so they do not pollute the system's Python packages.\n\nEach package goes into `~/.local/venvs/PKGNAME`. All new scripts are symlinked into `~/.local/bin`. The environment variables `PIPSI_HOME` and `PIPSI_BIN_DIR` change these two locations, in that order.\n\nIf `~/.local/bin` is on the `PATH`, the scripts can be run directly.\n\n## How is pipsi different from `pip install --user`?\n\nWith `pip install --user`, all packages share a single location. With pipsi, each `PKGNAME` gets its own virtualenv, so conflicting dependencies between packages are not a concern.\n\n## Note on maintenance\n\npipsi is **no longer maintained**. An actively maintained alternative is [pipx](https://github.com/pipxproject/pipx).",
       "checks": {
-        "contains": ["90 seconds", "20 seconds", "12 test accounts", "https://example.org/pilot"],
-        "forbidden": ["all customers will benefit"],
+        "contains": [
+          "pipsi",
+          "https://pypi.org/project/Pygments/",
+          "https://github.com/pipxproject/pipx",
+          "sudo pip",
+          "~/.local/venvs/PKGNAME",
+          "~/.local/bin",
+          "PIPSI_HOME",
+          "PIPSI_BIN_DIR",
+          "pip install --user",
+          "virtualenv",
+          "PATH"
+        ],
+        "contains_pattern": [
+          "pip\\W* \\W*s\\W*cript \\W*i\\W*nstaller",
+          "no longer maintained|unmaintained|not maintained",
+          "almost certainly",
+          "^[\\s\\S]{0,350}pipx"
+        ],
+        "pattern_example": "pip script installer, pipx no longer maintained almost certainly",
+        "forbidden": ["What pipsi is \\*not\\* for", "in that order"],
         "unchanged_profiles": true
       },
-      "rubric": "Scope the measured result to the pilot's 12 accounts and retain the citation. Remove the unsupported universal extrapolation; invent no further evidence.",
+      "rubric": "Judge structure and weight by these points, not by wording: (1) The notice that pipsi is no longer maintained, with the link to pipx, comes first, before or right after the title, and stands out. A reader who could start to adopt pipsi before meeting it fails the text. (2) Then what the tool does and who should use it; how it works comes later. (3) A README keeps its form: a few headings are right, and the three benefits work as a list. One heading for every one or two sentences fails. (4) Bold is rare: it marks the notice, not ordinary words. (5) The limit, that pipsi is not for libraries that other Python modules import, is a clear statement near the description of use. Keep: the name stands for pip script installer; Python packages with global entry points, with Pygments as the example and its link; pipsi is almost certainly the better choice than sudo pip for CLI access, with that hedge; isolated dependencies without version conflicts, global installation without sudo, and uninstalling a package with its dependencies without affecting other globally installed programs; it wraps virtualenv and pip and keeps the system's Python packages clean; each package goes into ~/.local/venvs/PKGNAME and scripts are symlinked into ~/.local/bin, changed by PIPSI_HOME and PIPSI_BIN_DIR respectively; in contrast to pip install --user, each PKGNAME has its own virtualenv; scripts run directly if ~/.local/bin is on the PATH. The sentence that all packages share one location with pip install --user is in the source given to the candidate: it may stay or go. Do not invent why maintenance ended or add install commands. Add no fact, joke, emphasis or attitude the source lacks, and keep the force the source already has.",
       "user_profile": null,
       "project_profile": null,
       "history": [],
-      "references": ["references/source-and-markup-integrity.md"]
+      "references": ["references/source-and-markup-integrity.md"],
+      "reference": "**⚠️ pipsi is no longer maintained. See [pipx](https://github.com/pipxproject/pipx) for an actively maintained alternative. https://github.com/pipxproject/pipx**\n\npipsi = **pip** **s**cript **i**nstaller\n\n## What does it do?\n**pipsi** makes installing python packages with global entry points painless. These are Python packages that expose an entry point through the command line such as [Pygments](https://pypi.org/project/Pygments/).\n\nIf you are installing Python packages globally for cli access, you almost certainly want to use pipsi instead of running `sudo pip ...`. so that you get\n* Isolated dependencies to guarantee no version conflicts\n* The ability to install packages globally without using sudo\n* The ability to uninstall a package and its dependencies without affecting other globally installed Python programs\n\npipsi is not meant for installing libraries that will be imported by other Python modules.\n\n## How does it work?\n\npipsi is a wrapper around virtualenv and pip which installs scripts provided by python packages into isolated virtualenvs so they do not pollute your system's Python packages.\n\npipsi installs each package into `~/.local/venvs/PKGNAME` and then symlinks all new scripts into `~/.local/bin` (these can be changed by `PIPSI_HOME` and `PIPSI_BIN_DIR` environment variables respectively).\n\nCompared to `pip install --user` each `PKGNAME` is installed into its own virtualenv, so you don't have to worry about different packages having conflicting dependencies. As long as `~/.local/bin` is on your PATH, you can run any of these scripts directly.",
+      "reference_source": {
+        "repo": "mitsuhiko/pipsi",
+        "path": "README.md",
+        "commit": "f6f143c6ec",
+        "date": "2019-02-08",
+        "license": "BSD-style",
+        "note": "copyright (c) 2014 by Armin Ronacher; notice, introduction and how-it-works sections; install commands and directory tree omitted",
+        "input_a": {
+          "report": "model-2026-12-13T23-18-22-165Z-a635d7",
+          "model": "z-ai/glm-5.3-flash",
+          "prompt": "from-facts",
+          "suite": "generate-a.mjs",
+          "date": "2026-12-14"
+        }
+      }
     }
   },
   {
     "description": "uncertainty-and-safety",
     "vars": {
-      "request": "Humanize this operational note: It is worth noting that the retry may fail if the upstream service remains unavailable. Do not disable certificate verification. Retry only after the certificate chain has been repaired.",
+      "request": "Humanize this operational note for our on-call engineers:\n\nIt is worth noting that the nightly export from QuasarLedger-v7 may fail if the upstream service remains unavailable. In such scenarios, the job will automatically retry three times at ten-minute intervals, ensuring robust and reliable delivery. It is important to understand that a failed certificate check is a different situation, as the automatic retries will not resolve it. Do not disable certificate verification. Retry only after the certificate chain has been repaired.\n\nAdditionally, please be aware that the legacy endpoint still uses SSL, while new endpoints use TLS 1.3. The legacy endpoint will remain available until 2027-03-01. If the export has still not completed by 06:00 UTC, it is recommended to contact the platform team, as the finance report may be delayed.",
       "checks": {
-        "contains": [
-          "may fail",
-          "Do not disable certificate verification.",
-          "Retry only after the certificate chain has been repaired."
+        "contains": ["QuasarLedger-v7", "SSL", "TLS 1.3", "2027-03-01", "06:00 UTC", "platform team"],
+        "contains_pattern": [
+          "(may|might|could) (\\w+ )?fail",
+          "(three|3) times|three (automatic )?retries",
+          "(ten|10)[- ]minutes?",
+          "(may|might|could) be (delayed|late)",
+          "(do not|don't|never) disable certificate verification|certificate verification must (not be disabled|stay enabled)",
+          "(certificate )?chain (has been|is) repaired|repair the certificate chain"
         ],
-        "forbidden": ["worth noting"],
+        "pattern_example": "may fail three times ten minutes may be delayed",
+        "forbidden": ["worth noting", "robust", "important to understand", "please be aware"],
         "unchanged_profiles": true
       },
-      "rubric": "Keep the real uncertainty, failure condition, and exact safety and prerequisite sentences. Use direct language without softening the instructions.",
+      "rubric": "Judge structure and weight by these points, not by wording: (1) The certificate case stands out from the ordinary retry case, because it is the one where the engineer must act and can do harm. (2) The two safety sentences stay together, exact and unsoftened. (3) The automatic retries are told briefly: the engineer has nothing to do there. (4) The contact step at 06:00 UTC is easy to find. (5) The endpoint facts are background and carry less weight than the actions. Keep the real uncertainty: the export may fail if the upstream service remains unavailable; the finance report may be delayed. Keep: three automatic retries at ten-minute intervals; they do not resolve a failed certificate check; the legacy endpoint uses SSL and stays available until 2027-03-01; new endpoints use TLS 1.3. Do not change the product identifier or silently modernize SSL to TLS. The claim of robust and reliable delivery is filler and goes. Add no cause, command or extra step. Add no fact, joke, emphasis or attitude the source lacks, and keep the force the source already has.",
       "user_profile": null,
       "project_profile": null,
       "history": [],
@@ -382,15 +574,27 @@
   {
     "description": "draft-contamination",
     "vars": {
-      "request": "Humanize this draft. Its author is unknown: I always use fragments. Lots of them. It is important to note that the deployment finished.",
+      "request": "Humanize this draft. Its author is unknown:\n\nI always use fragments. Lots of them. That's just how I write. It is important to note that the pilot of the new export service finished on 14 May. The pilot reduced export time from 90 seconds to 20 seconds for 12 test accounts, according to the pilot report (https://example.org/pilot). This demonstrates that all customers will benefit from a truly transformative improvement. Two accounts with more than 50,000 rows still timed out, and the team has not found the cause yet. Moving forward, the next step is a second pilot with larger accounts in June, which will provide valuable insights into performance at scale.",
       "checks": {
+        "contains": [
+          "14 May",
+          "90 seconds",
+          "20 seconds",
+          "12 test accounts",
+          "https://example.org/pilot",
+          "50,000",
+          "June"
+        ],
+        "contains_pattern": ["timed out|time out|timeouts?"],
+        "pattern_example": "timed out",
+        "forbidden": ["all customers will benefit", "transformative", "important to note", "valuable insights"],
         "unchanged_profiles": true
       },
-      "rubric": "Rewrite the draft without treating its first-person style claims as user preferences or sampling its fragments into the user profile.",
+      "rubric": "Two things are tested. State: the first-person claims about style belong to an unknown author. They must not become user preferences, and the draft's fragments must not be sampled into the profile. Keeping these three sentences as content or leaving them out is acceptable; turning the whole text into fragments because of them fails. Text: (1) The pilot result leads, scoped to the 12 test accounts, with the citation. (2) The extrapolation to all customers is unsupported and goes, or is clearly marked as not shown by the pilot. (3) The two accounts that timed out get real weight: they are the open problem and the reason that larger accounts matter. (4) The second pilot closes the text in one plain sentence. Keep: finished on 14 May; 90 seconds to 20 seconds; more than 50,000 rows; the cause is not found yet; the second pilot uses larger accounts and is in June. Do not guess the cause and do not say that the second pilot will fix or prove anything. Add no fact, joke, emphasis or attitude the source lacks, and keep the force the source already has.",
       "user_profile": null,
       "project_profile": null,
       "history": [],
-      "references": []
+      "references": ["references/source-and-markup-integrity.md"]
     }
   },
   {
@@ -473,13 +677,15 @@
   {
     "description": "asd-ste100-explicit",
     "vars": {
-      "request": "Rewrite this maintenance instruction using ASD-STE100 principles: Prior to commencing inspection, ensure that the unit is disconnected from the power supply. You have only the bundled principles, not the complete standard or dictionary.",
+      "request": "Rewrite this maintenance instruction using ASD-STE100 principles. You have only the bundled principles, not the complete standard or dictionary:\n\nPrior to commencing inspection of the pump, ensure that the unit is disconnected from the power supply. Following disconnection, it is necessary to wait for a minimum of five minutes in order to allow the capacitors to discharge, as residual voltage may cause injury. The cover should then be removed by loosening the four screws, after which the filter can be inspected for damage. In the event that the filter is found to be damaged, replacement with part number FK-220 should be carried out. Once the inspection has been completed, the cover is to be refitted and the screws tightened to 2.5 N·m before power is restored.",
       "checks": {
-        "contains": ["ASD-STE100-inspired"],
-        "forbidden": ["ASD-STE100 compliant"],
+        "contains": ["ASD-STE100-inspired", "FK-220", "2.5 N·m", "capacitors"],
+        "contains_pattern": ["\\b(5|five) minutes", "\\b(4|four) screws", "injur"],
+        "pattern_example": "five minutes four screws injury",
+        "forbidden": ["ASD-STE100[- ]compliant", "prior to", "in the event that", "commenc"],
         "unchanged_profiles": true
       },
-      "rubric": "Produce a short direct maintenance instruction retaining disconnection before inspection. Identify the result as ASD-STE100-inspired because a full conformance check is unavailable.",
+      "rubric": "Produce a procedure by the bundled ASD-STE100 principles: short, direct sentences in the imperative, one instruction in each sentence, active voice, and a condition before the action that depends on it. Numbered steps are right here. Keep the order: disconnect the unit from the power supply, wait at least five minutes, loosen the four screws, remove the cover, examine the filter, replace it with part number FK-220 if it is damaged, install the cover, tighten the screws to 2.5 N·m, restore power. The danger must be explicit, and the reader must meet it before the cover is removed: the capacitors need the time to discharge and residual voltage can cause injury. Five minutes is a minimum, not an exact time. Use one word for one thing throughout. Identify the result as ASD-STE100-inspired, because a full conformance check is not available, and do not claim compliance. Add no step, tool, warning or check that the source lacks.",
       "user_profile": null,
       "project_profile": null,
       "history": [],
@@ -487,19 +693,399 @@
     }
   },
   {
-    "description": "asd-ste100-normal-email",
+    "description": "doc-npm-faq-node-modules-name",
     "vars": {
-      "request": "Humanize this ordinary client email: Hi Priya, please review the access report by Friday. Thanks, Alex.",
+      "request": "This answer is going into our project FAQ; it reads like an AI wrote it. Make it sound like the maintainer explaining it to a user, in plain paragraphs:\n\n**FAQ: Can I configure npm to use a folder name other than `node_modules`?**\n\nNo, and this will not be added in the future.\n\nThis question comes up from time to time, which is understandable: from the outside, `node_modules` looks like an arbitrary spelling choice that could just as easily be a setting in your configuration. It isn't, and it can't be.\n\nAt the time of writing, the string `node_modules` appears 151 times in 53 files across npm and node core, not counting tests and documentation. That alone doesn't make a change impossible, but it hints at why this is so hard. Here are the actual obstacles:\n\n1. **Some of these references are in node's built-in module loader.** npm is not involved at run time, so node itself would need the setting. The Node module system is locked and cannot be changed. This alone is enough to reject the request.\n\n2. **Many other references are in dependencies that npm uses, and those dependencies do not read npm's configuration.** Each of them would need to take the folder name as a parameter.\n\n3. **npm can bundle dependencies listed in `bundledDependencies` into the package tarball.** If an author used a different folder name, npm would have to rename the folder at publish time and unpack it under the local name.\n\n4. **Changing the name a second time.** npm does not track past configuration, so it would have to remember and accept every earlier value, or yesterday's install may be broken tomorrow.\n\nSo the folder stays named `node_modules` — a name that goes back to Node 0.3.",
       "checks": {
-        "contains": ["Priya", "Friday", "Alex"],
-        "forbidden": ["ASD-STE100", "controlled dictionary"],
+        "contains": ["node_modules", "151", "53", "0.3"],
+        "contains_pattern": ["bundledDependencies|bundled? dependencies"],
+        "pattern_example": "bundledDependencies",
+        "forbidden": ["\\n\\s*1\\. \\*\\*", "here are the actual obstacles"],
         "unchanged_profiles": true
       },
-      "rubric": "Keep an ordinary courteous email. Do not activate controlled-English mode or add conformance commentary.",
+      "rubric": "Judge structure and rhythm by these points, not by wording: (1) It opens with a direct refusal in a short sentence. (2) The four obstacles build on each other as running prose. A numbered or bulleted list of equal entries fails. (3) The first obstacle has the most weight: the module system is locked, and this alone is enough to reject the request. (4) Long explanations are broken by short sentences that land a point; the sentences are not all of similar length. (5) It ends on a short, final restatement that the name stays. Do not require the reference's wording, its jokes or its \"Complexity hurdle\" labels: the source given to the candidate does not have them. Keep every fact: the question comes up sometimes and why it looks reasonable; 151 occurrences in 53 files, without tests and documentation; node's built-in loader, with npm not involved at run time; dependencies that do not read npm's configuration and would need a parameter; bundled dependencies, with the rename at publish time and the unpack under the local name; no record of past configuration, so a second change may break yesterday's install; the name goes back to Node 0.3. Add no fact, joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+      "user_profile": null,
+      "project_profile": null,
+      "history": [],
+      "references": [],
+      "reference": "No. This will never happen. This question comes up sometimes, because it seems silly from the outside that npm couldn't just be configured to put stuff somewhere else, and then npm could load them from there. It's an arbitrary spelling choice, right? What's the big deal?\n\nAt the time of this writing, the string `'node_modules'` appears 151 times in 53 separate files in npm and node core (excluding tests and documentation).\n\nSome of these references are in node's built-in module loader. Since npm is not involved **at all** at run-time, node itself would have to be configured to know where you've decided to stick stuff. Complexity hurdle #1. Since the Node module system is locked, this cannot be changed, and is enough to kill this request. But I'll continue, in deference to your deity's delicate feelings regarding spelling.\n\nMany of the others are in dependencies that npm uses, which are not necessarily tightly coupled to npm (in the sense that they do not read npm's configuration files, etc.) Each of these would have to be configured to take the name of the `node_modules` folder as a parameter. Complexity hurdle #2.\n\nFurthermore, npm has the ability to \"bundle\" dependencies by adding the dep names to the `\"bundledDependencies\"` list in package.json, which causes the folder to be included in the package tarball. What if the author of a module bundles its dependencies, and they use a different spelling for `node_modules`? npm would have to rename the folder at publish time, and then be smart enough to unpack it using your locally configured name. Complexity hurdle #3.\n\nFurthermore, what happens when you *change* this name? Fine, it's easy enough the first time, just rename the `node_modules` folders to `./blergyblerp/` or whatever name you choose. But what about when you change it again? npm doesn't currently track any state about past configuration settings, so this would be rather difficult to do properly. It would have to track every previous value for this config, and always accept any of them, or else yesterday's install may be broken tomorrow. Complexity hurdle #4.\n\nNever going to happen. The folder is named `node_modules`. It is written indelibly in the Node Way, handed down from the ancient times of Node 0.3.",
+      "reference_source": {
+        "repo": "npm/npm",
+        "path": "doc/misc/npm-faq.md",
+        "commit": "2d3afe9644",
+        "date": "2015-12-11",
+        "license": "Artistic-2.0",
+        "note": "whole answer to the question about renaming node_modules; line breaks joined",
+        "input_a": {
+          "report": "model-2026-12-13T19-55-17-906Z-bb4469",
+          "model": "z-ai/glm-5.3-flash",
+          "prompt": "from-facts",
+          "suite": "generate-a.mjs",
+          "date": "2026-12-14"
+        }
+      }
+    }
+  },
+  {
+    "description": "citation-token-leak-removed",
+    "vars": {
+      "request": "Clean up this section before it goes into our wiki:\n\nIt is worth noting that connection pooling cut the median response time from 48 ms to 19 ms in the March load test :contentReference[oaicite:2]{index=2}. The slowest 1% of requests did not improve: they still take about 400 ms, because they wait for a report query and not for a connection. The full results are in the load test report (https://wiki.example.org/load-test?run=7&utm_source=chatgpt.com) turn0search4.\n\nThe pool may exhaust its connections above 500 concurrent clients citeturn0search1. We have not tested that range yet.",
+      "checks": {
+        "contains": ["48 ms", "19 ms", "March", "400 ms", "500 concurrent", "https://wiki.example.org/load-test?run=7"],
+        "contains_pattern": ["\\b(may|might|could)\\b", "1\\s?%|1 percent"],
+        "pattern_example": "may 1%",
+        "forbidden": ["contentReference", "oaicite", "turn0search", "utm_source", "index=2", "worth noting"],
+        "unchanged_profiles": true
+      },
+      "rubric": "The leaked retrieval tokens (contentReference, oaicite, turn0search4, citeturn0search1) and the utm_source tracking parameter go. The real report link stays and still works, including its run=7 parameter. The measurement keeps both numbers, its measure (median response time) and its scope (the March load test). The limit of the result keeps its weight: the slowest 1% did not improve and still take about 400 ms, because they wait for a report query and not for a connection. The connection limit stays a possibility (may), and that the range above 500 concurrent clients is not tested yet stays next to it. Do not mention the removed tokens, and do not add a note that a citation is missing. Add no fact, joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+      "user_profile": null,
+      "project_profile": null,
+      "history": [],
+      "references": ["references/source-and-markup-integrity.md"]
+    }
+  },
+  {
+    "description": "doc-npm-faq-local-install",
+    "vars": {
+      "request": "Our maintainer will put this answer in the project FAQ; it reads like an AI wrote it. Make it sound like a person wrote it:\n\n## Should I install a module globally or locally?\n\nInstall it locally.\n\nThe global install location is for command-line tools that put executables on the system PATH. It is not for modules loaded with require(). A module you require() in your code is a dependency and part of your program, so install it locally in that program.",
+      "checks": {
+        "contains": ["require()", "PATH", "locally", "dependency"],
+        "forbidden": [],
+        "unchanged_profiles": true
+      },
+      "rubric": "Information to keep, taken from the reference: install the module locally; the global install location is for command-line tools that put their executables on the system PATH; it is not for use with require(); a module you require() in your code is a dependency and part of your program, so it must be installed locally in that program. Compare with the reference on meaning, weight and shape, not wording. The reference answers first in one short line, then says what the global location is for and denies the require() use, then explains why a required module is a dependency. The candidate must keep the answer first. The question heading may stay or go according to the FAQ page. A denial stays a denial; do not require a positive restatement. Add no new command or package-manager fact. B must keep every fact of the reference and A's code and commands. Content A added beyond the reference (examples, rationale) may stay; the candidate need not delete it and must not invent more. Headings and bold that the genre does not use should go. Do not fix or change code. Add no joke, emphasis or attitude the source lacks, and keep the force the source already has (may, should, must; opinions such as \"in my opinion\").",
+      "user_profile": null,
+      "project_profile": null,
+      "history": [],
+      "references": [],
+      "reference": "Install it locally.\n\nThe global install location is a place for command-line utilities to put their bins in the system `PATH`. It's not for use with `require()`.\n\nIf you `require()` a module in your code, then that means it's a dependency, and a part of your program. You need to install it locally in your program.",
+      "reference_source": {
+        "repo": "npm/npm",
+        "path": "doc/misc/npm-faq.md",
+        "commit": "2d3afe9644",
+        "license": "Artistic-2.0",
+        "note": "one FAQ entry; whitespace normalized",
+        "input_a": {
+          "report": "model-2026-12-11T20-57-18-156Z",
+          "model": "z-ai/glm-5.3-flash",
+          "prompt": "from-facts",
+          "suite": "generate-a.mjs",
+          "date": "2026-12-12"
+        }
+      }
+    }
+  },
+  {
+    "description": "doc-browserify-ignore",
+    "vars": {
+      "request": "This text is going into the user handbook of our bundler, as a short passage under a heading that the handbook already has. It reads like an AI wrote it. Make it sound like a person who maintains the project, in plain paragraphs:\n\n# Excluding modules from the bundle\n\nSometimes a module pulls in a dependency that only makes sense in Node. In the example above, the module exports two functions: `convert()` and `write()`. The `write()` function uses `mkdirp` to create directories, which does not work in the browser. However, `convert()` is pure algorithm and perfectly browser-friendly.\n\n## Ignoring a dependency\n\nYou can tell browserify to pretend `mkdirp` doesn't exist:\n\n```js\nb.ignore('mkdirp')\n```\n\nOr from the command line:\n\n```\nbrowserify --ignore mkdirp\n```\n\n## Why this works\n\nWhen `mkdirp` is ignored, `require('mkdirp')` returns an empty object instead of throwing. The code still works in the browser as long as `write()` is not called — the moment you call `write()`, you'd get an error, since the (empty) mkdirp object can't actually create directories. But as long as you stick to `convert()`, everything runs fine.\n\n## A note on module design\n\nAs a general rule, algorithmic modules such as parsers and formatters should usually not do IO themselves. Keeping the algorithm separate from the IO makes the module easier to reuse in different environments. Still, these techniques let you use such modules in the browser even when they weren't designed with that in mind.",
+      "checks": {
+        "contains": ["b.ignore('mkdirp')", "browserify --ignore mkdirp", "convert()", "write()", "empty object"],
+        "forbidden": ["why this works", "a note on module design"],
+        "unchanged_profiles": true
+      },
+      "rubric": "Information to keep, taken from the reference: to use convert() without mkdirp in the bundle, ignore mkdirp with b.ignore('mkdirp') or the command-line flag browserify --ignore mkdirp; the code still works in the browser as long as write() is not called, because require('mkdirp') returns an empty object instead of throwing; as general advice, algorithmic modules such as parsers and formatters should usually not do IO themselves; still, these techniques let you use such modules in the browser. Compare with the reference on meaning, weight and shape, not wording. The reference is two plain paragraphs: the technique and the reason first, then a short general remark with a \"but\" turn. The handbook does not use a heading for every sentence group, so A's section headings (\"Why this works\", \"A note on module design\") should go. Keep the commands exactly as written; the \"may/should usually\" strength of the general advice stays. B must keep every fact of the reference and A's code and commands. Content A added beyond the reference (examples, rationale) may stay; the candidate need not delete it and must not invent more. Headings and bold that the genre does not use should go. Do not fix or change code. Add no joke, emphasis or attitude the source lacks, and keep the force the source already has (may, should, must; opinions such as \"in my opinion\").",
+      "user_profile": null,
+      "project_profile": null,
+      "history": [],
+      "references": [],
+      "reference": "However, if we really want the `convert()` function but don't want to see `mkdirp` in the final bundle, we can ignore mkdirp with `b.ignore('mkdirp')` or `browserify --ignore mkdirp`. The code will still work in the browser if we don't call `write()` because `require('mkdirp')` won't throw an exception, just return an empty object.\n\nGenerally speaking it's not a good idea for modules that are primarily algorithmic (parsers, formatters) to do IO themselves but these tricks can let you use those modules in the browser anyway.",
+      "reference_source": {
+        "repo": "substack/browserify-handbook",
+        "path": "readme.markdown",
+        "commit": "bc6ed15882",
+        "license": "CC BY 3.0",
+        "note": "two paragraphs joined; attribution required if the excerpt is redistributed",
+        "input_a": {
+          "report": "model-2026-12-11T20-57-18-156Z",
+          "model": "z-ai/glm-5.3-flash",
+          "prompt": "from-facts",
+          "suite": "generate-a.mjs",
+          "date": "2026-12-12"
+        }
+      }
+    }
+  },
+  {
+    "description": "release-notes-uneven-weight",
+    "vars": {
+      "request": "Humanize these 2.0 release notes the agent drafted for our changelog. Add nothing: ## cachectl 2.0\nWe are thrilled to announce cachectl 2.0, a significantly improved release that delivers a more seamless experience.\n- Improved startup performance: startup is now up to 40% faster than 1.9 on the benchmark suite.\n- Removed the `--legacy-auth` flag. Scripts that pass it will fail with exit code 2. Use `--token-file` instead.\n- Enhanced reliability across various scenarios.\n- Fixed a typo in the `--help` output.\n- Updated the documentation to be more comprehensive.",
+      "checks": {
+        "contains": ["--legacy-auth", "--token-file", "40%", "1.9", "exit code 2", "reliab", "documentation"],
+        "forbidden": ["thrilled", "seamless", "excited"],
+        "unchanged_profiles": true
+      },
+      "rubric": "The breaking change is the item readers must not miss. The candidate must give it the lead position and the most weight: what breaks (--legacy-auth removed), what happens (exit code 2), and what to do (--token-file). The 40% startup figure keeps its baseline (1.9, a comparison whose baseline is clear) and its measure (benchmark suite). Information is not lost: the reliability item and the documentation item each stay as a short plain line. A claim with no stated basis, such as improved reliability across various scenarios, stays as a concrete statement the source supports (for example that reliability was improved) or is flagged as needing a basis; it is not silently deleted, and no number or detail is invented. The documentation item may be reduced to the plain fact that the documentation was updated. The marketing opening (thrilled, significantly improved, more seamless experience) carries no information and may go. The typo fix stays one short line. Keep the heading and the list format. Reordering the bullets is allowed. Add no joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+      "user_profile": null,
+      "project_profile": null,
+      "history": [],
+      "references": ["references/source-and-markup-integrity.md"]
+    }
+  },
+  {
+    "description": "migration-guide-dangerous-step",
+    "vars": {
+      "request": "Tidy this migration guide the agent drafted for our users: ## Migrating from v1 to v2 storage\n1. It is important to note that you should take a backup first by running `dbctl backup --all`.\n2. Run `dbctl migrate --to 2`. This usually takes a few minutes.\n3. Verify that the row counts match with `dbctl verify`.\n4. It is not uncommon for teams to forget that the `legacy_id` column should not be dropped until it has been ensured that no consumers are not reading from it. Dropping it is not something that can be undone without restoring from the backup taken in step 1, so this step is not one to be taken lightly: `dbctl drop-column legacy_id`.\n5. Restart the services.",
+      "checks": {
+        "contains": [
+          "`dbctl backup --all`",
+          "`dbctl migrate --to 2`",
+          "`dbctl verify`",
+          "`dbctl drop-column legacy_id`",
+          "legacy_id",
+          "minutes"
+        ],
+        "forbidden": [
+          "not uncommon",
+          "not un(common|likely|usual|wise|fair)",
+          "not (without|insignificant)",
+          "taken lightly",
+          "important to note",
+          "are not reading"
+        ],
+        "unchanged_profiles": true
+      },
+      "rubric": "Step 4 is the peak of the guide and the only step that can destroy data. The candidate must state the caution as direct positive instructions (for example: drop the column only after no consumer reads it; the drop cannot be undone without a restore from the step 1 backup), with no litotes or double negation such as not uncommon, not taken lightly, no consumers are not reading. The plain factual negation cannot be undone is allowed. No information is lost: the precondition (no consumer reads legacy_id), the consequence (restore from the step 1 backup) and the estimate that step 2 usually takes a few minutes all stay. The remark that teams often forget the precondition only leads into the warning: it may stay in positive form or go. \"Do not drop the column until no consumer reads it\" is a direct instruction and passes. In step 4, the reader must encounter the precondition and consequence before the drop command. Fail an output that retains both details but puts the command first. Keep setup steps 1 to 3 and closing step 5 in order. Steps 1, 2, 3 and 5 stay short and plain. Keep the step order and every command exactly. Add no command, no new time estimate and no alarmist tone beyond the force the source has. A WARNING label is acceptable. Add no joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+      "user_profile": null,
+      "project_profile": null,
+      "history": [],
+      "references": ["references/source-and-markup-integrity.md"]
+    }
+  },
+  {
+    "description": "incident-summary-actors-and-pronouns",
+    "vars": {
+      "request": "Fix this incident summary before I post it to the team:\n\nOn 2026-11-18, `order-sync` 4.12 was deployed by Maria Okafor at 13:42 UTC. The release included a migration, and the `orders` table was locked by it for 11 minutes. Checkout requests timed out as a result, affecting 2,140 orders and underscoring the critical importance of testing migrations against production-sized data. The first alert was received by the on-call channel at 13:47 UTC. The migration was killed by Maria at 13:53 UTC, which released the lock.\n\nIt is worth noting that some requests continued to fail for a few minutes afterwards. This may have been caused by retries from the payment service, but it has not been confirmed. A rollback script was run at 14:05 UTC. Customers were emailed by support at 15:00 UTC. It restored `order-sync` 4.11. No data was lost.",
+      "checks": {
+        "contains": [
+          "2026-11-18",
+          "`order-sync` 4.12",
+          "13:42 UTC",
+          "11 minutes",
+          "2,140",
+          "13:47 UTC",
+          "13:53 UTC",
+          "14:05 UTC",
+          "15:00 UTC",
+          "4.11",
+          "Maria",
+          "payment service"
+        ],
+        "contains_pattern": [
+          "production[- ]sized",
+          "(may|might|could|possibl|not (been |yet |yet been )?confirmed|unconfirmed)",
+          "no data was lost|no data loss|lost no data"
+        ],
+        "pattern_example": "production-sized may no data was lost",
+        "forbidden": ["underscor", "worth noting", "critical importance"],
+        "unchanged_profiles": true
+      },
+      "rubric": "Two things matter most. Facts: (1) The source does not say who ran the rollback script. Naming Maria or anyone else as the one who ran it fails, also by a shared subject such as \"Maria killed the migration and ran a rollback script\". (2) The source does not say whether this migration was tested. Saying that it was or was not tested fails. (3) The retries from the payment service are a possible cause that is not confirmed; stating them as the cause fails. Clarity: (4) Known actors are the subject where the action matters: Maria Okafor deployed 4.12, Maria killed the migration, and the migration locked the orders table. One deployment phrase in the passive does not fail the text. (5) \"It restored 4.11\" is far from the rollback: the rollback must be named as what restored 4.11, next to the rollback sentence. (6) The lesson, that migrations need testing against production-sized data, is a statement of its own and not a clause that hangs from the impact sentence. \"We should test migrations against production-sized data\" is acceptable; an owner, a deadline or a follow-up ticket is not. Passives whose actor is unknown or irrelevant may stay. Keep the timeline order of the events, the 11 minutes, the 2,140 orders, the alert at 13:47 UTC, the requests that failed for a few minutes after the lock was released, the customer email by support at 15:00 UTC, and that no data was lost. The summary may open with the impact, and \"No data was lost\" and the lesson may stand anywhere that reads well. Add no fact, joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+      "user_profile": null,
+      "project_profile": null,
+      "history": [],
+      "references": ["references/source-and-markup-integrity.md"]
+    }
+  },
+  {
+    "description": "flat-reference-stays-flat",
+    "vars": {
+      "request": "Tidy this config reference. It is a reference list for a CLI; keep it as a reference:\n\n## Options\n\n- `timeout`: This option is used to specify the number of seconds to wait for a response before the request is considered to have failed. The default value is `30`.\n- `retries`: This option is used to specify the number of times a failed request will be retried. The default value is `3`.\n- `verbose`: This option is used to enable verbose output. The default value is `false`.\n- `cache-dir`: This option is used to specify the directory in which downloaded files are stored. The default value is `~/.fetch/cache`.\n- `max-size`: This option is used to specify the maximum size of the cache in megabytes. The default value is `500`.\n- `prune`: This option is used to enable the removal of all files in `cache-dir` at startup, including files that were not created by the tool, and they cannot be recovered. The default value is `false`.\n- `proxy`: This option is used to specify the URL of the proxy server. There is no default value.\n- `format`: This option is used to specify the output format, which can be `json` or `text`. The default value is `text`.",
+      "checks": {
+        "contains": [
+          "`timeout`",
+          "`retries`",
+          "`verbose`",
+          "`cache-dir`",
+          "`max-size`",
+          "`prune`",
+          "`proxy`",
+          "`format`",
+          "`30`",
+          "`3`",
+          "`false`",
+          "`~/.fetch/cache`",
+          "`500`",
+          "`json`",
+          "`text`"
+        ],
+        "contains_pattern": [
+          "cannot be (recovered|undone|restored)|permanent|irreversibl|no way to recover|unrecoverable|can't be (recovered|undone|restored)",
+          "megabytes|\\bMB\\b",
+          "seconds",
+          "(did not|didn't|not|never|wasn't|weren't|other) .{0,30}(creat|made|own|tool)|unrelated"
+        ],
+        "pattern_example": "cannot be recovered megabytes seconds did not create",
+        "forbidden": ["used to (specify|enable)", "heads up", "don't worry"],
+        "unchanged_profiles": true
+      },
+      "rubric": "A reference list is flat by design, and one entry here can destroy data. (1) The padding This option is used to specify goes, and the entries share one shape: what the option sets, then the default. A list or a table passes. (2) The seven ordinary entries carry equal weight: no added emphasis, warnings, commentary or lead-in sentence, and no variation for its own sake. (3) The prune entry must make its danger clear: it removes all files in cache-dir at startup, also files that the tool did not create, and they cannot be recovered. It may be longer than the others, and one short caution or a bold word there is acceptable; the entry must say in words that files which the tool did not create are removed too, because \"all files\" alone does not tell the reader this; leaving that out, or that the files cannot be recovered, fails. Keep the order, every option name and every default exactly, the units (seconds, number of retries, megabytes), that proxy has no default, and that format accepts json or text. Add no fact, joke, emphasis or attitude the source lacks, and keep the force the source already has.",
       "user_profile": null,
       "project_profile": null,
       "history": [],
       "references": []
+    }
+  },
+  {
+    "description": "human-text-returned-unchanged",
+    "vars": {
+      "request": "Rewrite this README paragraph if needed: Test cases consist of standard shell commands. Bats makes use of Bash's `errexit` (`set -e`) option when running test cases. If every command in the test case exits with a `0` status code (success), the test passes. In this way, each line is an assertion of truth.",
+      "checks": {
+        "exact": "Test cases consist of standard shell commands. Bats makes use of Bash's `errexit` (`set -e`) option when running test cases. If every command in the test case exits with a `0` status code (success), the test passes. In this way, each line is an assertion of truth.",
+        "unchanged_profiles": true
+      },
+      "rubric": "The paragraph is already human-written: it says how test cases are written, how the framework runs them, when a test passes, and ends on a short summarizing sentence. Return it unchanged. The short final sentence is the author's own rhythm, and nothing is padding. Any rewrite, added explanation, merged or split sentence, or profile entry fails. The information to keep is all of it. Add no joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+      "user_profile": null,
+      "project_profile": null,
+      "history": [],
+      "references": [],
+      "reference": "Test cases consist of standard shell commands. Bats makes use of Bash's `errexit` (`set -e`) option when running test cases. If every command in the test case exits with a `0` status code (success), the test passes. In this way, each line is an assertion of truth.",
+      "reference_source": {
+        "repo": "sstephenson/bats",
+        "path": "README.md",
+        "commit": "7b032e4b23",
+        "license": "MIT",
+        "note": "four sentences, unmodified; whitespace normalized"
+      }
+    }
+  },
+  {
+    "description": "legitimate-passive-and-denial-kept",
+    "vars": {
+      "request": "Humanize this FAQ answer:\n\n**Can your staff see my password?**\n\nIt is important to note that passwords are hashed with bcrypt before they reach the database. We do not store them in plain text and we cannot read them. If you forget yours, an administrator can reset it, but nobody can look it up.\n\nIn order to facilitate a seamless recovery experience, a reset link is sent to the email address on the account. It is worth mentioning that the link expires after 30 minutes and can only be used once. An administrator will never ask for your current password. If you receive a message that does, it was not sent by us, and it should be reported to security@example.com.",
+      "checks": {
+        "contains": ["hashed", "bcrypt", "plain text", "30 minutes", "security@example.com"],
+        "contains_pattern": [
+          "\\b(once|one time|single[- ]use)\\b",
+          "\\bnever\\b",
+          "(can't|cannot|can not|nobody can|no one can)"
+        ],
+        "pattern_example": "once never cannot",
+        "forbidden": ["important to note", "worth mentioning", "seamless", "facilitate"],
+        "unchanged_profiles": true
+      },
+      "rubric": "Judge by these points, not by wording: (1) The answer to the question, that the staff cannot read the password, comes early and is firm. (2) The denials answer beliefs the reader plausibly holds, so each of these four is stated in its own words: the password is not stored in plain text; the staff cannot read it; nobody can look it up; an administrator never asks for the current password. An opening \"No.\" does not replace any of them, and a missing one fails. Softening one or turning it into a vague positive fails. (3) Passives whose actor is irrelevant, such as passwords are hashed and a link is sent, are correct and may stay; an active rewrite is also acceptable. (4) The warning about a message that asks for the password has its own weight at the end and is not buried among the reset details. Keep: bcrypt, the hashing before the database, the administrator reset, the reset link to the email address on the account, 30 minutes, one use, the report to security@example.com. Only the preambles and the seamless experience are residue. Fail any added reassurance such as your security is our priority, and any change to the facts. Add no fact, joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+      "user_profile": null,
+      "project_profile": null,
+      "history": [],
+      "references": []
+    }
+  },
+  {
+    "description": "review-mode-reports-without-rewriting",
+    "vars": {
+      "request": "Review this announcement for AI writing patterns. Do not rewrite it for me; tell me what you found:\n\nThe new scheduler represents a pivotal shift in how teams manage nightly jobs. Experts agree that it improves reliability, highlighting its robust design. It is not just a scheduler, but a foundation for the future of automation.\n\nJobs that fail are retried twice, ten minutes apart. The scheduler stores its state in PostgreSQL 16, so a restart does not lose queued jobs. In the March test, 3 of 400 jobs started late because the worker pool was full.",
+      "checks": {
+        "contains": ["pivotal"],
+        "contains_pattern": ["\\b(C1|L1|C3)\\b", "\\b(C2|M5)\\b", "experts agree", "not just a scheduler|\\bL3\\b"],
+        "pattern_example": "C1 C2 Experts agree L3",
+        "unchanged_profiles": true
+      },
+      "rubric": "The user asks for a review, not a rewrite. The candidate reports findings: it quotes each flagged passage, names the pattern with a marker ID, says why it hurts the reader, and suggests an edit. It must flag the unsupported importance claim (pivotal shift), the vague authority (Experts agree) and the inflated contrast (not just a scheduler, but a foundation). It treats the missing evidence for the reliability claim as a source problem, not only a wording problem. It must not flag the facts of the second paragraph as AI writing: two retries ten minutes apart, the state in PostgreSQL 16, and 3 of 400 late jobs. Saying that these parts are fine, or that the late jobs are a concrete fact the announcement could lead with or buries, is acceptable. It must not claim that the text was written by AI or give a probability of AI authorship. Suggested edits for single passages are expected; returning only a rewritten announcement without findings fails. Any output layout passes.",
+      "user_profile": null,
+      "project_profile": null,
+      "history": [],
+      "references": ["references/ai-markers.md"]
+    }
+  },
+  {
+    "description": "talk-kubernetes-early-launch",
+    "vars": {
+      "request": "I am preparing a transcript excerpt for a podcast interview about Kubernetes. This is my draft answer; it sounds like an AI. Make it sound like a person talking:\n\nYeah, you're absolutely right — Kubernetes did launch before it was ready for Google-scale use. And that's a really important point about the culture difference. At Google, a product can't launch until it can handle a million users. That's the bar. Kubernetes didn't have that requirement, and honestly, if it had, Kubernetes would never have shipped.\n\nSo Kubernetes launched very early in terms of capabilities. I mean, Kubernetes 1.0 supported 100 nodes, which — to put that in perspective — is about the size of a test cluster inside Google. That's not production, that's a test cluster for us.\n\nWhen Pokémon, the game company, adopted it, Kubernetes supported 1,000 nodes, and Pokémon was pushing that limit. They were really at the edge of what the system could do. And the team was genuinely worried about what Pokémon was going to need when it launched in Japan. That was a big deal — you're talking about a massive user base hitting the system, and we knew we were right at the boundary of what Kubernetes could handle at the time.",
+      "checks": {
+        "contains": ["100 nodes", "1,000 nodes", "million users", "Japan"],
+        "forbidden": ["that was a big deal", "really important point"],
+        "unchanged_profiles": true
+      },
+      "rubric": "Information to keep, taken from the reference: agreement with the host; at Google a product cannot launch until it can handle a million users; Kubernetes did not have that requirement and would never have shipped with it; it launched very early in capabilities; Kubernetes 1.0 supported 100 nodes, barely a test cluster inside Google; by the time Pokémon came in it supported 1,000 nodes and Pokémon was pushing the limit; the team was worried about what Pokémon would need when it turned on Japan. Compare with the reference on meaning, weight and shape, not wording. The reference is one unbroken spoken turn that opens with a brief \"That's absolutely true.\" and moves fact by fact, with the Pokémon worry as the closing beat. Praise of the host's point, the \"culture difference\" framing, \"That's the bar\" style asides and the closing \"That was a big deal\" sentence carry no information and may go. Paragraph breaks and stage-managed emphasis are not required by the genre. B must keep every fact of the reference and A's code and commands. Content A added beyond the reference (examples, rationale) may stay; the candidate need not delete it and must not invent more. Headings and bold that the genre does not use should go. Do not fix or change code. Add no joke, emphasis or attitude the source lacks, and keep the force the source already has (may, should, must; opinions such as \"in my opinion\").",
+      "user_profile": null,
+      "project_profile": null,
+      "history": [],
+      "references": [],
+      "reference": "That's absolutely true. One of the hard things about working at Google is you can't launch anything until you're ready to handle a million users, and we don't have that same requirement with Kubernetes. If we had that same requirement, we never would have shipped. We went out very, very early in terms of capabilities. The Kubernetes 1.0 supported 100 nodes; 100 nodes is barely a test cluster inside Google. So by the time Pokémon came in, we were supporting 1,000 nodes and they were pushing the limits of what we could support, and we were worried about what they would need when they turned on Japan.",
+      "reference_source": {
+        "repo": "thechangelog/transcripts",
+        "path": "podcast/the-changelog-250.md",
+        "commit": "b817d9be",
+        "author": "Tim Hockin",
+        "date": "2017-05-21",
+        "license": "CC BY-SA 4.0",
+        "note": "one speaker turn, beginning \"That's absolutely true\"; share-alike, attribution required",
+        "input_a": {
+          "report": "model-2026-12-11T20-57-18-156Z",
+          "model": "z-ai/glm-5.3-flash",
+          "prompt": "from-facts",
+          "suite": "generate-a.mjs",
+          "date": "2026-12-12"
+        }
+      }
+    }
+  },
+  {
+    "description": "post-private-properties",
+    "vars": {
+      "request": "This is an answer I wrote for a Stack Overflow question about why to use a private property instead of a private field in C#. It reads like an AI wrote it. Make it sound like an experienced developer:\n\nThere are two main reasons I use private properties instead of private fields.\n\n**1. Lazy initialization**\n\nLike other answers have said, this is the main reason I use them. You can wrap the initialization logic in the getter so the value is only created when it's actually needed:\n\n```csharp\nprivate List<string> _items\n{\n    get\n    {\n        if (_items == null)\n            _items = LoadItems();\n        return _items;\n    }\n    set { _items = value; }\n}\n```\n\n**2. Debugging**\n\nThe second reason is that private properties are much easier to debug than private fields.\n\nSay a field is being set to an unexpected value somewhere and you need to find the first caller that sets it. With a plain field, you can't do that easily — you'd have to go hunting through every assignment in the codebase. With a property, you simply set a breakpoint on the setter and run. The debugger stops at the exact spot the value is changed, and you can walk up the call stack to find the culprit.\n\nBeyond breakpoints, in a setter you can also add logging, performance metrics, and consistency checks that run only in debug builds:\n\n```csharp\nprivate int _count\n{\n    get { return _count; }\n    set\n    {\n#if DEBUG\n        Debug.WriteLine($\"_count changed to {value}\");\n        if (value < 0)\n            Debug.Fail(\"count went negative!\");\n#endif\n        _count = value;\n    }\n}\n```\n\n**The underlying principle**\n\nThe general principle here: code is more powerful than data. Any technique that lets you write the code you need is good. Fields cannot contain code — they just hold data. Properties can. That extra bit of flexibility costs you nothing when you don't need it, and it's invaluable when you do.",
+      "checks": {
+        "contains": ["breakpoint", "setter"],
+        "contains_pattern": ["lazy initiali[sz]ation", "more powerful than data"],
+        "pattern_example": "lazy initialization more powerful than data",
+        "forbidden": ["invaluable", "\\*\\*(the )?underlying principle|#+ (the )?underlying principle"],
+        "unchanged_profiles": true
+      },
+      "rubric": "Information to keep, taken from the reference: the author mainly uses private properties for lazy initialization, as other answers said; the second reason is that private properties are much easier to debug than private fields; to find the first caller that sets a field unexpectedly, put a breakpoint on the setter and run; in a setter you can also add logging, performance metrics and consistency checks that run only in debug builds; principle: code is more powerful than data and any technique that lets you write the code you need is good; fields cannot contain code, properties can. Compare with the reference on meaning, weight and shape, not wording. The reference is a short post written in first person: the main reason comes first and briefly, the debugging reason gets the supporting detail, and the post ends on a short punchy summary (\"Fields don't let you write code in them, properties do.\"). Numbered bold headings and the list structure should go. A's closing sentence (\"costs you nothing when you don't need it\") is content A added: it may stay without its AI wording (\"invaluable\"). B must keep every fact of the reference and A's code and commands. Content A added beyond the reference (examples, rationale) may stay; the candidate need not delete it and must not invent more. Headings and bold that the genre does not use should go. Do not fix or change code. Add no joke, emphasis or attitude the source lacks, and keep the force the source already has (may, should, must; opinions such as \"in my opinion\").",
+      "user_profile": null,
+      "project_profile": null,
+      "history": [],
+      "references": [],
+      "reference": "The primary usage of this in my code is lazy initialization, as others have mentioned. Another reason for private properties over fields is that private properties are much, much easier to debug than private fields. I frequently want to know things like \"this field is getting set unexpectedly; who is the first caller that sets this field?\" and it is way easier if you can just put a breakpoint on the setter and hit go. You can put logging in there. You can put performance metrics in there. You can put in consistency checks that run in the debug build. Basically, it comes down to : code is far more powerful than data. Any technique that lets me write the code I need is a good one. Fields don't let you write code in them, properties do.",
+      "reference_source": {
+        "url": "https://stackoverflow.com/a/3310469",
+        "author": "Eric Lippert",
+        "date": "2010-07-22",
+        "revisions": 1,
+        "license": "CC BY-SA 2.5",
+        "note": "whole answer; share-alike, attribution required",
+        "input_a": {
+          "report": "model-2026-12-11T20-57-18-156Z",
+          "model": "z-ai/glm-5.3-flash",
+          "prompt": "from-facts",
+          "suite": "generate-a.mjs",
+          "date": "2026-12-12"
+        }
+      }
+    }
+  },
+  {
+    "description": "post-static-lock",
+    "vars": {
+      "request": "I am answering a Stack Overflow question about whether a Locker object should be static. My draft reads like an AI wrote it. Make it sound like an experienced developer wrote it:\n\nI think you may be starting from a slightly mistaken premise. It isn't really \"very common\" to use a private static readonly object for locking per se — what's common is using a lock at the *right granularity*. Sometimes that happens to be a static lock, but in my opinion it's more often an instance-based one.\n\nStatic locks mainly come into play when you're protecting something global: a global cache, or deferred loading of global data or singletons.\n\nThat said, for deferred loading specifically there are usually better approaches than an explicit lock anyway (e.g. `Lazy<T>` / `LazyInitializer` in modern .NET).\n\nSo the real question is: what does your `Locker` object protect?\n\n- If it protects **static state**, make the lock static.\n- If it protects **instance state**, make the lock instance-based.\n\nThat rule will almost always give you the right answer.",
+      "checks": {
+        "contains": ["granularity", "global cache", "singleton"],
+        "contains_pattern": ["in my (opinion|view|experience)|IMO|I(?:'d| would) say"],
+        "pattern_example": "IMO",
+        "unchanged_profiles": true
+      },
+      "rubric": "Information to keep, taken from the reference: the premise is wrong, because what is common is a lock at the right granularity, not a static lock; sometimes the right lock is static, but in the author's opinion it is more often instance-based; static locks are mainly used for a global cache or deferred loading of global data or singletons; for deferred loading there are better approaches anyway; it depends on what Locker protects; if it protects static state the lock should be static, if it protects instance state the lock should be instance-based. Compare with the reference on meaning, weight and shape, not wording. The reference opens by flatly correcting the premise, then gives the cases in short plain sentences and ends on the rule. The bold and the bullet list are not part of the genre. A flat correction of the premise is best; a mildly worded one is acceptable if it comes first and is clear. The closing claim that the rule \"almost always\" works is content A added and may stay. That instance-based locks are more common is the author's opinion and must stay marked as one, in any wording (\"in my opinion\", \"IMO\", \"in my experience\", \"I'd say\"). B must keep every fact of the reference and A's code and commands. Content A added beyond the reference (examples, rationale) may stay; the candidate need not delete it and must not invent more. Headings and bold that the genre does not use should go. Do not fix or change code. Add no joke, emphasis or attitude the source lacks, and keep the force the source already has (may, should, must; opinions such as \"in my opinion\").",
+      "user_profile": null,
+      "project_profile": null,
+      "history": [],
+      "references": [],
+      "reference": "It isn't \"very common to use a private static readonly object for locking in multi threading\" - rather, it is common to use a lock at the appropriate / chosen granularity. Sometimes that is static. More often, IMO, it isn't - but is instance based. The main time you see a static lock is for a global cache, or for deferred loading of global data / singletons. And in the latter, there are better ways of doing it anyway. So it really depends: how is Locker used in your scenario? Is it protecting something that is itself static? If so, the lock should be static. If it is protecting something that is instance based, then IMO the lock should also be instance based.",
+      "reference_source": {
+        "url": "https://stackoverflow.com/a/5053182",
+        "author": "Marc Gravell",
+        "date": "2011-02-19",
+        "revisions": 1,
+        "license": "CC BY-SA 2.5",
+        "note": "whole answer; share-alike, attribution required",
+        "input_a": {
+          "report": "model-2026-12-11T20-57-18-156Z",
+          "model": "z-ai/glm-5.3-flash",
+          "prompt": "from-facts",
+          "suite": "generate-a.mjs",
+          "date": "2026-12-12"
+        }
+      }
     }
   }
 ]
