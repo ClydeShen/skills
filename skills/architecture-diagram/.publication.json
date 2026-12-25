@@ -2,14 +2,14 @@
   "schema_version": 1,
   "skill": "architecture-diagram",
   "source": {
-    "commit": "0b6f88ef51f7069c26d5d698aeafff5adead4492",
+    "commit": "8fe21fcc0ea5475e424221638c44f1687b23e3dd",
     "directory": "incubator/architecture-diagram/candidate/architecture-diagram"
   },
   "transformations": [
     "remove-candidate-internal-marker-v1"
   ],
   "digest_method": "sha256-json-file-inventory-v1",
-  "digest": "50752c16ac3b25efb789b2f617aa50ab31ffafd8a48e9b1d446cd8bc80bd5390",
+  "digest": "a1beaec17217afbd9a0ac17b48758d37e28648066d8676967b67465f00b048fb",
   "files": [
     {
       "path": "LICENSE",
@@ -203,8 +203,8 @@
     },
     {
       "path": "scripts/render.mjs",
-      "size": 12749,
-      "sha256": "5a0087b312be067be1b49a24142b005725945f3f98734c00252fc5a28ccc0f78"
+      "size": 12727,
+      "sha256": "bbed5cbe304573937308bade6616262eceb3eb9dcd16c2e18917382f5368d059"
     },
     {
       "path": "scripts/resolve-icon.mjs",

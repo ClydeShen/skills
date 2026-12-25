@@ -20,10 +20,10 @@
     {
       "package": "skills/architecture-diagram",
       "file": "scripts/render.mjs",
-      "sha256": "5a0087b312be067be1b49a24142b005725945f3f98734c00252fc5a28ccc0f78",
+      "sha256": "bbed5cbe304573937308bade6616262eceb3eb9dcd16c2e18917382f5368d059",
       "rule_id": "COMMAND_INJECTION_JS_CHILD_PROCESS",
       "reviewed_on": "2026-12-24",
-      "reason": "Published snapshot of the package reviewed at incubator/architecture-diagram/candidate/architecture-diagram on 2026-12-22. scripts/render.mjs is byte-identical to the reviewed file (same SHA-256), so the same author review applies. The Git, draw.io Desktop and Chromium calls pass separate argument arrays without a shell. Operator settings DIAGRAM_BROWSER, DRAWIO_CLI, DRAWIO_CHECKOUT and PATH are trusted. Diagram content cannot select the executable. Keep the shell injection findings visible as INFO and repeat the review if the file or scanner changes."
+      "reason": "Published snapshot of the package reviewed at incubator/architecture-diagram/candidate/architecture-diagram on 2026-12-24. scripts/render.mjs is byte-identical to the reviewed file (same SHA-256), so the same author review applies. The Git, draw.io Desktop and Chromium calls pass separate argument arrays without a shell. Operator settings DIAGRAM_BROWSER, DRAWIO_CLI, DRAWIO_CHECKOUT and PATH are trusted. Diagram content cannot select the executable. Keep the shell injection findings visible as INFO and repeat the review if the file or scanner changes."
     },
     {
       "package": "skills/architecture-diagram",
