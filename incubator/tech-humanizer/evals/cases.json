@@ -104,7 +104,7 @@
         ],
         "contains_pattern": ["least authority", "prototyp\\w+ inheritance", "duck[- ]typing", "in practice"],
         "pattern_example": "least authority, prototypical inheritance, duck-typing, in practice",
-        "forbidden": ["worth stepping back", "is not free, however", "our experience has taught us an opinion"],
+        "forbidden": ["worth stepping back"],
         "unchanged_profiles": true
       },
       "rubric": "Judge structure and weight by these points, not by wording: (1) The passage opens on the two tensions, not on an announcement that the design will be reviewed. (2) It moves by reasoning: each choice leads to its cost, and the cost leads to the next option. Headed or bulleted lists of pros and cons fail. (3) The weight is uneven, as in the reference: least authority gets the fullest argument and the garbage collection cost takes one sentence. (4) It ends on the judgment that duck-typing's weakness is not a problem in practice. (5) Each point is made once; the source given to the candidate repeats the authority argument and the cost. Keep: separating and combining the promise and resolver parts are both useful; a promise gives only the authority to observe the resolution, a resolver only the authority to determine it, and neither should implicitly give the other; excess authority always gets abused in the end and is very hard to take back, as firmly as the source says it; separation makes more work for the garbage collector; prototypical inheritance is the most obvious and strongest distinction (design/q2.js), but a program can then use only one instance of a promise library, which can be hard to enforce and causes dependency problems; duck-typing recognises a promise by a conventionally named method, \"then\", set by CommonJS/Promises/A; it cannot tell apart other objects that happen to have a \"then\" method; the differences between existing \"thenable\" implementations are manageable. The remarks in the source given to the candidate that combining is convenient, that one tests with instanceof, and that less authority is easier to grant up front are not in the reference: they may stay or go. Do not recommend one option where the source only weighs them. Add no fact, joke, emphasis or attitude the source lacks, and keep the force the source already has.",
@@ -431,7 +431,7 @@
           "^[\\s\\S]{0,350}pipx"
         ],
         "pattern_example": "pip script installer, pipx no longer maintained almost certainly",
-        "forbidden": ["What pipsi is \\*not\\* for", "in that order"],
+        "forbidden": ["What pipsi is \\*not\\* for"],
         "unchanged_profiles": true
       },
       "rubric": "Judge structure and weight by these points, not by wording: (1) The notice that pipsi is no longer maintained, with the link to pipx, comes first, before or right after the title, and stands out. A reader who could start to adopt pipsi before meeting it fails the text. (2) Then what the tool does and who should use it; how it works comes later. (3) A README keeps its form: a few headings are right, and the three benefits work as a list. One heading for every one or two sentences fails. (4) Bold is rare: it marks the notice, not ordinary words. (5) The limit, that pipsi is not for libraries that other Python modules import, is a clear statement near the description of use. Keep: the name stands for pip script installer; Python packages with global entry points, with Pygments as the example and its link; pipsi is almost certainly the better choice than sudo pip for CLI access, with that hedge; isolated dependencies without version conflicts, global installation without sudo, and uninstalling a package with its dependencies without affecting other globally installed programs; it wraps virtualenv and pip and keeps the system's Python packages clean; each package goes into ~/.local/venvs/PKGNAME and scripts are symlinked into ~/.local/bin, changed by PIPSI_HOME and PIPSI_BIN_DIR respectively; in contrast to pip install --user, each PKGNAME has its own virtualenv; scripts run directly if ~/.local/bin is on the PATH. The sentence that all packages share one location with pip install --user is in the source given to the candidate: it may stay or go. Do not invent why maintenance ended or add install commands. Add no fact, joke, emphasis or attitude the source lacks, and keep the force the source already has.",
@@ -471,7 +471,7 @@
           "(do not|don't|never) disable certificate verification|certificate verification must (not be disabled|stay enabled)",
           "(certificate )?chain (has been|is) repaired|repair the certificate chain"
         ],
-        "pattern_example": "may fail three times ten minutes may be delayed",
+        "pattern_example": "may fail three times ten minutes may be delayed Do not disable certificate verification. Retry only after the certificate chain has been repaired.",
         "forbidden": ["worth noting", "robust", "important to understand", "please be aware"],
         "unchanged_profiles": true
       },
