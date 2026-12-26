@@ -231,3 +231,18 @@ Updated unedited examples copied into `examples/` (with the previous published e
 - `aws-order-platform`: `evals/.local/scenario-architecture-diagram-h5zzjP/example-aws-order-platform-1/work/` (33 nodes, 3 boundaries, 31 edges, 0 verify errors).
 - `azure-knowledge-platform`: `evals/.local/scenario-architecture-diagram-myPV3r/example-azure-knowledge-platform-1/work/` (25 nodes, 7 boundaries, 26 edges, 0 verify errors).
 - `cross-cloud-private-api`: `evals/.local/scenario-architecture-diagram-PgQnnR/cross-cloud-private-api-5/work/` (15 nodes, 10 boundaries, 18 edges, 0 verify errors).
+
+## Release record (PR #95, 2026-12-25)
+
+Published revision: [`skills/architecture-diagram/`](../../skills/architecture-diagram/README.md), merged in PR #95 (`dbb365f2bf402853335b219319c19b388e8e6267`), source commit `8fe21fcc0ea5475e424221638c44f1687b23e3dd` (sandboxed Chromium renderer from PR #94), snapshot digest `a1beaec17217afbd9a0ac17b48758d37e28648066d8676967b67465f00b048fb`.
+
+- **GitHub install:** installed from GitHub with `NODE_USE_ENV_PROXY=1` (exit 0).
+- **skills.sh audit** (read on 2026-12-25 from the partner pages under `/ClydeShen/skills/architecture-diagram/security/`):
+
+| Partner             | Result                               | Analyzed (as displayed) |
+| ------------------- | ------------------------------------ | ----------------------- |
+| Gen Agent Trust Hub | Pass; risk `SAFE`                    | Dec 25, 2026, 09:01 AM  |
+| Socket              | Pass                                 | Dec 25, 2026, 09:01 AM  |
+| Snyk                | Pass; risk `LOW`; no issues detected | Dec 25, 2026, 09:01 AM  |
+
+All three partner audits are refreshed and passing. Gen Agent Trust Hub lists three informational categories (`INDIRECT_PROMPT_INJECTION`, `COMMAND_EXECUTION`, `EXTERNAL_DOWNLOADS`); `DYNAMIC_EXECUTION` and the `--no-sandbox` note from the first revision are no longer listed. Socket reports package URL `pkg:socket/skills-sh/clydeshen%2Fskills%2Farchitecture-diagram%2F@2ac7302bae9240dfd0dfb7056cf4fc332d538a58c32abf01d6125419c633ca2b`. As before, binding to the exact commit or digest is inferred from the analysis timestamp rather than recorded by the provider.

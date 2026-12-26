@@ -1,20 +1,20 @@
 # Handoff: tune four skills, then release them
 
-Updated 2026-12-24 for the architecture-diagram closing handoff. The other skill notes are from 2026-12-16. Reply to the owner in Chinese and keep repository content in English. Resume with `carryon`. The long history of the tech-humanizer rounds is in `git show 26e56b3:HANDOFF.md`.
+Updated 2026-12-25 to record the `architecture-diagram` release (PR #95) and shift focus to `tech-humanizer` (Stage B). The other skill notes are from 2026-12-16 to 2026-12-24. Reply to the owner in Chinese and keep repository content in English. Resume with `carryon`. The long history of the tech-humanizer rounds is in `git show 26e56b3:HANDOFF.md`.
 
-**Resume [architecture-diagram](incubator/architecture-diagram/HANDOFF.md) on `work/architecture-diagram-routing-research`. The owner decided on 2026-12-23/24 to accept the generalized changes and the `cand-final` output as the new algorithmic baseline; archive the initially published version's examples first, then run Stage E release. The main session plans and verifies; subagents run the drawings and edit the content. The other skills wait.** Preserve untracked files, other skills and published snapshots.
+**Active focus: `tech-humanizer` (Stage B) on `work/tech-humanizer-rework`.** `homeostat` and `intent-modeling` were already released in PR #91 (`0df75eb`), and `architecture-diagram` was released in PR #95 (`dbb365f`) with all three `skills.sh` audits passing on Dec 25, 2026, 09:01 AM. Preserve untracked files, other skills, `stash@{0}`, and published snapshots.
 
 ## Goal and order of work (owner, 2026-12-15)
 
-**Tune `homeostat`, `intent-modeling`, `tech-humanizer` and `architecture-diagram`, then release all four.** Stage C is complete; Stage E release for `architecture-diagram` (after archiving initial examples) and Stage B remain.
+**Tune `homeostat`, `intent-modeling`, `tech-humanizer` and `architecture-diagram`, then release all four.** `homeostat`, `intent-modeling`, and `architecture-diagram` are released; **`tech-humanizer` (Stage B)** is now the active focus, followed by its Stage E release.
 
 | Stage | Work                                                                                                             | Done when                                                                                        |
 | ----- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| A ✅  | `homeostat` and `intent-modeling`: paired runs and fixes, merged in #85 and #86 (section 1)                      | Done 2026-12-15                                                                                  |
-| B     | `tech-humanizer`: bring the final text and cases to a clean branch (section 4)                                   | The owner has decided on the fixed-phrase checks, and one full run of the final text is recorded |
-| C ✅  | `architecture-diagram`: generalized icon rule, routing fixes, sealed test, and `cand-final` baseline (section 2) | Done 2026-12-24                                                                                  |
+| A ✅  | `homeostat` and `intent-modeling`: paired runs and fixes, merged in #85 and #86; released in PR #91 (`0df75eb`)  | Done 2026-12-15; released in PR #91                                                              |
+| B ▶   | **`tech-humanizer` (active focus)**: bring the final text and cases to a clean branch (section 4)                | The owner has decided on the fixed-phrase checks, and one full run of the final text is recorded |
+| C ✅  | `architecture-diagram`: generalized icon rule, routing fixes, sealed test, and `cand-final` baseline (section 2) | Done 2026-12-24; released in PR #95 (`dbb365f`)                                                  |
 | D     | Real trials by the owner, with the trial branches, while A to C run                                              | The owner reports no blocking problem for each skill                                             |
-| E     | Release the four skills (section 3)                                                                              | Four verified snapshots are in `skills/`, installed once from GitHub, with the audits recorded   |
+| E     | Release the four skills (section 3): 3/4 released (`homeostat`, `intent-modeling`, `architecture-diagram`)       | Four verified snapshots are in `skills/`, installed once from GitHub, with the audits recorded   |
 
 Not in this goal: `to-epic` (draft) and `meta-thinking` (internal, its effect against no skill is not measured).
 
@@ -35,13 +35,11 @@ Follow [the skill handoff](incubator/architecture-diagram/HANDOFF.md#next-steps)
   - Dropped `compose.mjs`, `roles.mjs`, `port-plan.mjs`, and `composedSetting` + `fansFirst` (only helped `azure-knowledge`, did not generalize across 3+ scenarios).
   - Accepted the final `cand-final` output (`aws-orders` 0/13/2 vs 0/15/3, 20 of 22 seeds identical to `comp0`) as the new baseline for algorithmic diagram generation.
   - Before Stage E release replaces the initially published version's examples (`incubator/architecture-diagram/examples/`, referenced by `skills/architecture-diagram/README.md`), archive a copy of the initially published version's diagrams (`.drawio` and `.png`) as a permanent reference for future algorithm/skill optimization.
-- **Next steps:**
-  1. Archive the initially published version's diagrams (`incubator/architecture-diagram/examples/`, `.drawio` and `.png`) before overwriting them.
-  2. Run the Stage E release sequence ([`docs/REPOSITORY-STRUCTURE.md#release-sequence`](docs/REPOSITORY-STRUCTURE.md#release-sequence)): measure again with `--case example-aws-order-platform` and `--case example-azure-knowledge-platform`, update package README and `examples/`, and get owner approval of the exact source commit and digest.
+- **Released in PR #95 (2026-12-25):** merged `dbb365f2bf402853335b219319c19b388e8e6267`, source commit `8fe21fcc0ea5475e424221638c44f1687b23e3dd` (sandboxed Chromium renderer from PR #94), snapshot digest `a1beaec17217afbd9a0ac17b48758d37e28648066d8676967b67465f00b048fb`. Installed from GitHub with `NODE_USE_ENV_PROXY=1` (exit 0). All three `skills.sh` audits refreshed on Dec 25, 2026, 09:01 AM and pass: Snyk (`Pass`, risk `LOW`, no issues detected), Socket (`Pass`), and Gen Agent Trust Hub (`Pass`, risk `SAFE`). See [`incubator/architecture-diagram/evaluation.md`](incubator/architecture-diagram/evaluation.md#release-record-pr-95-2026-12-25).
 
 ## 3. Release the four skills
 
-After stages A to D, by `docs/REPOSITORY-STRUCTURE.md#release-sequence`. `homeostat`, `intent-modeling` and `architecture-diagram` are new versions of released skills; `tech-humanizer` is a first release and needs its first-use README, license and security review. **The owner approves** each source commit and digest.
+After stages A to D, by `docs/REPOSITORY-STRUCTURE.md#release-sequence`. `homeostat` and `intent-modeling` were released in PR #91 (`0df75eb`), and `architecture-diagram` was released in PR #95 (`dbb365f`). `tech-humanizer` is a first release and needs its first-use README, license and security review. **The owner approves** each source commit and digest.
 
 ## 4. tech-humanizer
 
