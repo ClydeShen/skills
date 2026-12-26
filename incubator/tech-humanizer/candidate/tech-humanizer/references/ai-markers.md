@@ -187,6 +187,9 @@ Signals:
 - "In conclusion..."
 - "Looking ahead..."
 - "From X to Y, ..."
+- "I want to lay out my position on..."
+- "Before going further, it is worth stepping back..."
+- "Please find below..."
 
 Why it reads AI-shaped:
 
@@ -354,7 +357,7 @@ Fix:
 
 Signals:
 
-- Three adjectives or nouns used rhythmically: "fast, reliable, and scalable"; "simple, powerful, and intuitive".
+- Three adjectives or nouns listed in threes: "fast, reliable, and scalable"; "simple, powerful, and intuitive".
 - Exactly three parallel bullets where one or two would do.
 - Repeated triads across a page.
 
@@ -413,8 +416,10 @@ Fix:
 
 Signals:
 
-- The same claim repeated in adjacent sentences using different wording.
-- A summary sentence that adds no new information after a paragraph.
+- The same claim repeated in adjacent sentences using different wording ("That's the bar" after stating the requirement).
+- A summary sentence that adds no new information after a paragraph ("That was a big deal").
+- Redundant pleonasms ("the cost of X is not free" -> "X has a cost").
+- Status noise that repeats the header ("week four — just finished" after "Status Update #4").
 
 Fix:
 
@@ -437,12 +442,12 @@ Fix:
 
 Signal:
 
-- Bold applied to ordinary adjectives, verbs, or whole phrases just to add emphasis.
-- Multiple bold phrases in short prose where none are warnings, labels, or UI names.
+- Bold applied to ordinary adjectives, verbs, product names, definitions, or whole phrases just to add emphasis.
+- Multiple bold phrases in short prose where none are top notices, warnings, labels, or UI names.
 
 Fix:
 
-- Keep bold only for warnings, UI labels, field names, commands, or genuinely important terms.
+- Keep bold only for a top retirement or deprecation notice, warnings, UI labels, or field names. Remove bold from ordinary words and definitions.
 
 ### S3. Inline-Header Lists
 
@@ -515,7 +520,7 @@ Fix:
 Signal:
 
 - Too many headings for a short answer.
-- "Overview", "Key Takeaways", "Conclusion" around two paragraphs of content.
+- "Overview", "Key Takeaways", "Conclusion", "Where I land, and when", "The underlying principle", or "Request 1: connection agreement" around one or two paragraphs.
 
 Fix:
 
@@ -586,6 +591,8 @@ Signals:
 - "Feel free to ask"
 - "Don't hesitate to reach out"
 - "Let me know if you need anything else"
+- "Happy to discuss further" (when empty; keep specific offers such as setting up a call)
+- "We will report further in our next update"
 
 Why it reads AI-shaped:
 
@@ -644,6 +651,11 @@ Signals:
 - "Importantly,"
 - "Crucially,"
 - "Needless to say"
+- "Our experience has taught us an opinion on this point:"
+- "To put that in perspective"
+- "That's a really important point"
+- "My understanding – not confirmed –"
+- "On the assumption that"
 
 Fix:
 

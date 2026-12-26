@@ -1,29 +1,116 @@
 # Humanization Rewrite Playbook
 
-Use these transformations after identifying AI writing patterns. Base replacement details on the source and supplied evidence.
+Apply these patterns after identifying AI writing markers. Ground every replacement in the source text and supplied evidence.
 
 ## Verbatim Preservation
 
-Preserve exact wording where precision depends on it.
+Copy exact wording where precision depends on it.
 
 **Copy verbatim:**
 
-- Safety-critical sequences: dosing, timing, route of administration, warning signs, stop/contact directives. "With food" stays "with food." "Every 12 hours" stays "every 12 hours."
+- Safety-critical sequences: dosing, timing, route of administration, warning signs, and stop or contact directives ("with food" stays "with food"; "every 12 hours" stays "every 12 hours").
 - Legal scope terms: party names, covered losses, triggering conditions, and operative terms such as "breach".
-- Exact wording the user asks to retain. Preserve the central claim's meaning and scope when paraphrasing.
-- Technical specifics: algorithm names, version numbers, measurements, API names, code, and citations.
+- Exact wording the user asks to retain. Keep the central claim's meaning and scope when paraphrasing.
+- Technical specifics: algorithm names, version numbers, measurements, API names, backticked package-and-version pairs (`` `order-sync` 4.12 ``), code, citations, status tokens (`In-Progress`, `Todo`, `Done`, `Paused`, `Cancelled`, `Blocked by #2`), and scope modifiers (`production-sized`, `plain text`, `should usually not`).
 
-Keep sparse source material sparse. Rewrite surrounding prose when a protected phrase needs to stay intact.
+Keep sparse source material sparse. Rewrite surrounding prose when a protected phrase must stay intact.
 
 ## User Correction Handling
 
-Apply the corrected wording to the draft. The correction leaves no trace in the text. When it corrects wording or style, record the preference and its reason in the profile. When it corrects a fact, change the text only.
+Apply the corrected wording directly to the draft with no trace of the correction. If the correction changes wording or style, save the preference and reason in `user_profile`. If it corrects a fact only, update the text and leave profiles unchanged.
 
 Before: "User is able to control own laptop."
 User correction: "not laptop -- could belong to someone else."
 After: "User is able to control own device."
 
 ## Transformation Patterns
+
+### Announcement Opener and Empty Closing to Direct Start
+
+Before:
+
+```text
+I want to lay out my technical position on whether the export system should use market or country. ... Happy to discuss further.
+```
+
+After:
+
+```text
+All export certificates are raised for a destination country.
+```
+
+Delete announcement openers ("I want to lay out...", "Before going further, it is worth stepping back...", "Please find below...") and inline section meta-references ("as introduced above", "as we look at how this design might vary"). Delete empty closings ("Happy to discuss further.", "We will report further in our next update."). Keep a closing line only when it gives a concrete next step, constraint, or specific offer such as scheduling a call.
+
+### Pleonasm, Meta-Authority Framing, and Multi-Sentence Cost Notes to Direct Claim
+
+Before:
+
+```text
+The cost of separation is not free, however. Splitting the deferred into two objects means more work for the garbage collector, which must quickly dispose of used promise objects. This is a real, ongoing cost that the library must be designed to bear. Our experience has taught us an opinion on this point: excess authority always gets abused.
+```
+
+After:
+
+```text
+However, separating them creates more work for the garbage collector. In our experience, excess authority always gets abused.
+```
+
+Compress multi-sentence secondary trade-offs or cost notes into one concise sentence so the main argument keeps the weight. Also simplify stacked hedges ("My understanding – not confirmed – is that..." -> "As I understand it (unconfirmed), ..."), heavy conditionals ("On the assumption that X is in place:" -> "Assuming X is in place,"), and trailing "in that order" ("...respectively").
+
+### Chained System Equations and Repeated Row Labels to Structured Rows
+
+Before:
+
+```text
+- Dev = legacy platform retired = LedgerHub Test (to be confirmed)
+- Activity 2 — Onboarding: MuleSoft — In-Progress
+```
+
+After:
+
+```text
+| Orbit / Nimbus | Legacy platform | LedgerHub |
+| --- | --- | --- |
+| Dev | Retired | Test (TBC) |
+
+2. Onboarding: MuleSoft. In-Progress.
+```
+
+Convert chained `A = B = C` or ambiguous `A is B` system mappings into a Markdown table or `System: value` items. Strip repeated row prefixes ("Activity 1") and copy status tokens verbatim.
+
+### Vague Release Claim to Plain Fact (Never Deleted)
+
+Before:
+
+```text
+- Enhanced reliability across various scenarios.
+- Updated the documentation to be more comprehensive.
+```
+
+After:
+
+```text
+- Improved reliability.
+- Updated the documentation.
+```
+
+Never delete a non-duplicate item because it is vague. State the supported fact plainly.
+
+### Spoken Filler and Restated Claims to Direct Speech
+
+Before:
+
+```text
+Yeah, you're absolutely right — Kubernetes did launch early. And that's a really important point about the culture difference. At Google, a product can't launch until it can handle a million users. That's the bar. ... That was a big deal — you're talking about a massive user base hitting the system, and we knew we were right at the boundary.
+```
+
+After:
+
+```text
+Yeah, you're right — Kubernetes launched early. At Google, a product can't launch until it can handle a million users. ... The team was worried about what Pokémon would need when it launched in Japan.
+```
+
+Delete conversational praise ("really important point"), restated filler ("That's the bar", "That was a big deal"), and parenthetical meta-asides ("to put that in perspective") while keeping the speaker's natural voice and every concrete fact.
 
 ### Generic Importance to Concrete Outcome
 
@@ -55,7 +142,7 @@ After:
 This approach improves reliability when failures are transient, because the retry can succeed after the upstream service recovers.
 ```
 
-Use that rationale only when supplied context supports transient failures. Otherwise keep the claim marked as needing evidence.
+Use that rationale only when supplied context supports transient failures. Otherwise mark the claim as needing evidence.
 
 ### Marketing Tone to Observable Description
 
@@ -87,7 +174,7 @@ After:
 The deployment process is below.
 ```
 
-Drop the offer. Keep a closing line only when the source has one that names a concrete next step.
+Drop the offer. Keep a closing line only when the source states a concrete next step.
 
 ### Over-Polished Transitions to Natural Flow
 
@@ -116,6 +203,8 @@ After:
 ```text
 Reject expired tokens before the database call.
 ```
+
+When the source already names an actor in passive voice ("`order-sync` 4.12 was deployed by Maria Okafor") and hangs a lesson on an impact sentence ("affecting 2,140 orders and underscoring..."), make the named actor the subject ("Maria Okafor deployed `order-sync` 4.12.") and move the lesson to its own standalone sentence at the end ("Migrations should be tested against production-sized data.").
 
 ### Placeholder Residue to Usable Draft
 
@@ -153,7 +242,7 @@ After:
 The API key is set at build time, and we deploy a worker internally.
 ```
 
-Keep ordinary verbs such as `get`, `find`, `open`, `show up`, `run`, `read`, `use`, and `set up`. Preserve standard technical expressions such as `trigger fires`. Use the slang map when its replacement names the same technical action.
+Keep ordinary verbs such as `get`, `find`, `open`, `show up`, `run`, `read`, `use`, and `set up`. Preserve standard technical expressions such as `trigger fires`. Use the slang map only when its replacement names the same technical action.
 
 ### False Specificity to Evidence Boundary
 
@@ -173,7 +262,7 @@ With a source, retain its documented count, population, and period.
 
 ### Absolute Certainty to Scoped Claim
 
-For an empirical claim with unsupported absolute language, retain the scope the evidence establishes. Flag missing support when the scope is unknown. Keep design decisions and stated preferences as the author expressed them.
+If an empirical claim uses unsupported absolute language, keep only the scope the evidence establishes and flag missing support when scope is unknown. Keep design decisions and stated preferences as the author expressed them.
 
 Before:
 
@@ -185,4 +274,4 @@ If evidence is available, scope the comparison to its actual conditions. Otherwi
 
 ## Structure and voice
 
-For structure, weight and sentence-level problems, follow [structure-and-weight.md](structure-and-weight.md). From the profile, match only surface features.
+For structure, weight, and sentence-level problems, follow [structure-and-weight.md](structure-and-weight.md). Apply profile rules to surface features only.

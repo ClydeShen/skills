@@ -28,6 +28,26 @@ To test a slimmer context, add an entry to `ABLATIONS` in [suite.mjs](./suite.mj
 
 `--baseline <ref>` adds a `baseline` arm built from the skill files at that git ref; compare with `npm run eval:compare -- --a baseline --b candidate <report>`.
 
+## Iterative drift and fidelity evaluation
+
+[drift-suite.mjs](./drift-suite.mjs) runs a corpus-agnostic `S0 -> S1 -> ... -> S_N` iterative rewrite loop (default 4 passes) and checks both deterministic convergence/invariants (Layer 1) and semantic/modality fidelity (Layer 2). It never binds to `cases.json` or `references.json`.
+
+Run through the shared runner using the representative passages in [fixtures/drift-passages.json](./fixtures/drift-passages.json) (or override with `TECH_HUMANIZER_DRIFT_INPUT`, `TECH_HUMANIZER_DRIFT_TEXT`, `TECH_HUMANIZER_DRIFT_PASSES`, `TECH_HUMANIZER_DRIFT_BISECT=0`, and `TECH_HUMANIZER_DRIFT_REFERENCES`):
+
+```sh
+npm run eval -- --suite incubator/tech-humanizer/evals/drift-suite.mjs
+npm run eval:nvidia -- --suite incubator/tech-humanizer/evals/drift-suite.mjs --auto-retry-errors 2
+```
+
+Or run the standalone CLI against any file, directory of `.md`/`.txt` files, `.json` passage list, or inline `--text`:
+
+```sh
+node incubator/tech-humanizer/evals/drift-suite.mjs --input incubator/tech-humanizer/evals/fixtures/drift-passages.json --passes 4 --bisect --mode fixture
+node incubator/tech-humanizer/evals/drift-suite.mjs --text "Passage to test..." --passes 4 --bisect --mode model --provider nvidia --out evals/.local/drift-report.json
+```
+
+Stage 0 extracts surface tokens (`code`, `url`, `date`, `version`, `number`) deterministically and runs one LLM call to extract `atomic_claims`, `modality_anchors`, and `key_qa`. Layer 1 verifies protected tokens, `step_edit_ratio`, `length_ratio`, terminal `fixed_point_at`, absence of oscillation (`S_k == S_{k-2} != S_{k-1}`), and final-step churn. Layer 2 evaluates `S1 vs S0` and `S_passes vs S0`, and `--bisect` binary-searches intermediate passes when `S1` passes and `S_passes` fails.
+
 ## Coverage and grading
 
 The cases cover AI-style removal, natural expression, exact and unlisted technical terms, legacy vocabulary, plain verbs, already-clean text, business documents, client email, team messages, context isolation, evidence boundaries, uncertainty, safety wording, explicit punctuation preferences, corrections, provisional learning, promotion, project vocabulary, and ASD-STE100 activation.

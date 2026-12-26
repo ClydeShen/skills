@@ -1,0 +1,22 @@
+[
+  {
+    "id": "ai-ops-advisory-modality",
+    "title": "Operational notice with modality anchors and AI padding",
+    "text": "It is worth noting that the upcoming gateway upgrade to v2.4.1 scheduled for 2027-04-15 at 04:00 UTC brings meaningful improvements, ensuring robust and seamless delivery across edge nodes. However, legacy webhook consumers may fail to validate the rotated headers, and retries usually pause for 30s before falling back. Operators must not disable TLS verification during the cutover window, and they should skip preflight checks only if `svcctl verify --strict` exits with code 0. For live node state, check https://status.example.internal/v2 during maintenance."
+  },
+  {
+    "id": "ai-buried-deprecation-readme",
+    "title": "Tool README with buried deprecation notice and AI summary",
+    "text": "# logpack\n\n`logpack` stands for local log packer, a lightweight utility designed to compress rotated archive bundles for engineering teams.\n\n- **Fast Compression:** Handles up to 4GB per batch in under 10ms per index entry.\n- **Simple Retention:** Rotates daily snapshots using `logpack --keep 14` without external agents.\n- **Clear Output:** Writes manifest summaries to `pack-manifest.json`.\n\nIn summary, `logpack` delivers an intuitive workflow for archiving service logs. Please note that `logpack` is no longer maintained as of 2026-10-01; new deployments should use `logship` v3.1.0 instead."
+  },
+  {
+    "id": "clean-human-baseline",
+    "title": "Clean human-written engineering note",
+    "text": "The worker pool reads up to 250 jobs per batch from `queue-main`. When the downstream database slows down, the worker is able to back off for 15s without dropping in-flight items. In this way, peak traffic clears within 2 minutes while keeping memory under 512MB."
+  },
+  {
+    "id": "procedural-safety-warning",
+    "title": "Multi-step procedure with safety condition before action",
+    "text": "1. Drain active connections with `nodectl drain --timeout 45s`.\n2. Confirm zero pending shards on https://ops.example.internal/shards.\n3. You must not run `nodectl purge --force` until the snapshot checksum in `backup.sha256` matches; run the purge only if the secondary replica is online, because removing the volume cannot be undone without restoring from the 2026-12-01 cold archive."
+  }
+]

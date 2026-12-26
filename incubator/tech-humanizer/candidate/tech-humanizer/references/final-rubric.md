@@ -1,19 +1,20 @@
 # Final rewrite check
 
-Check each applicable criterion before returning the result. Revise failed criteria.
+Check each applicable criterion before returning the result. Revise any failed criterion.
 
-| Criterion      | Pass condition                                                                                                                                                                                                   |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Output         | The result is only the rewritten text, or the passage exactly as given when it needs no change. It has no preamble, change list, offer, question, or quoted AI phrase.                                           |
-| Meaning        | The same claim, request, warning, decision, responsibility, uncertainty, and detail remain.                                                                                                                      |
-| Force          | Each force marker listed under [Compare force and fidelity](structure-and-weight.md#compare-force-and-fidelity) remains. No actor, cause, action item, or claim is added.                                        |
-| Protected text | Safety instructions, legal scope, technical identifiers, numbers, commands, and citations satisfy [Verbatim Preservation](rewrite-playbook.md#verbatim-preservation).                                            |
-| Terminology    | Technical terms retain their meaning and spelling; project term preferences are applied. Ordinary verbs stay plain.                                                                                              |
-| AI patterns    | Residue is repaired; padding, mechanical repetition, vague authority, and decorative structure are resolved. Useful contextual exceptions remain.                                                                |
-| Evidence       | Every specific detail comes from the source or supplied evidence. Unresolved source problems remain visible.                                                                                                     |
-| Voice          | Wording and surface features follow applicable profile rules; channel defaults fill gaps.                                                                                                                        |
-| Occasion       | Structure, courtesy, detail, and closing suit the audience and format.                                                                                                                                           |
-| Structure      | For prose, the main point leads, background follows or is shortened, and no sentence repeats another. The format is one the genre uses (SKILL.md, Rewrite step 6). Reference pages and parallel lists stay flat. |
-| ASD-STE100     | When selected, the output follows the applicable standard or is identified as inspired output under [asd-ste100.md](asd-ste100.md).                                                                              |
+| Criterion      | Pass condition                                                                                                                                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Output         | Return only the rewritten text, or the input verbatim when SKILL.md step 4 stops. Include no preamble, change list, offer, question, or quoted AI phrase.                                                                      |
+| Meaning        | Keep every non-duplicate claim, request, warning, decision, responsibility, uncertainty, modifier, denial, and vague claim in plain words.                                                                                     |
+| Force          | Keep every force marker listed in [Compare force and fidelity](structure-and-weight.md#compare-force-and-fidelity), including adverbs like `usually` and `almost certainly`. Add no actor, cause, action item, or claim.       |
+| Protected text | Copy safety instructions, legal scope, technical identifiers, status tokens (`In-Progress`, `Todo`, `Blocked by #2`), numbers, commands, and citations per [Verbatim Preservation](rewrite-playbook.md#verbatim-preservation). |
+| Terminology    | Keep technical terms and spellings; apply project term preferences. Keep plain human verbs and phrasing (`is able to`, `makes use of`, `in this way`) when no marker applies.                                                  |
+| AI patterns    | Remove residue, announcement openers, empty closings, meta-framing, cost pleonasms, decorative bold, repeated row labels, and `=`-chained equations. Keep useful contextual exceptions.                                        |
+| Evidence       | Ground every specific detail in the source or supplied evidence. Keep unresolved source problems visible.                                                                                                                      |
+| Voice          | Apply profile rules to surface features only; fill gaps from [channel-style.md](channel-style.md). Leave profiles unchanged when the request gives only a passage or one-off instruction.                                      |
+| Occasion       | Match audience and format; keep a specific offer of a call when present in the source, and drop empty offers.                                                                                                                  |
+| Structure      | Put retirement, deprecation, or breaking-change notices first under the title or greeting; put the main point first in prose; put breaking changes first in release notes; keep pronoun antecedents adjacent or repeated.      |
+| ASD-STE100     | When selected, follow [asd-ste100.md](asd-ste100.md) and include the `ASD-STE100-inspired` label above the text when required.                                                                                                 |
+| Convergence    | Verify that passing this output back into SKILL.md step 4 would stop immediately and return the same text unchanged.                                                                                                           |
 
-For a review, check the accuracy of each diagnosis and proposed edit. Apply rewrite criteria to the proposed edits.
+For a review, verify the accuracy of each diagnosis and suggested edit. Apply these rewrite criteria to every suggested edit.
