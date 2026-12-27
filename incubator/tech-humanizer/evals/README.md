@@ -48,6 +48,31 @@ node incubator/tech-humanizer/evals/drift-suite.mjs --text "Passage to test..." 
 
 Stage 0 extracts surface tokens (`code`, `url`, `date`, `version`, `number`) deterministically and runs one LLM call to extract `atomic_claims`, `modality_anchors`, and `key_qa`. Layer 1 verifies protected tokens, `step_edit_ratio`, `length_ratio`, terminal `fixed_point_at`, absence of oscillation (`S_k == S_{k-2} != S_{k-1}`), and final-step churn. Layer 2 evaluates `S1 vs S0` and `S_passes vs S0`, and `--bisect` binary-searches intermediate passes when `S1` passes and `S_passes` fails.
 
+## Profile-schema ablation evaluation
+
+[profile-ablation-suite.mjs](./profile-ablation-suite.mjs) compares `v3-concept-fact`, `v2-current`, and `no-profile` across 14 cases in [profile-ablation-cases.json](./profile-ablation-cases.json) (`4` seen occasions, `7` unseen genres/audiences, and `3` learning/boundary cases). All arms load identical base rewrite instructions from `SKILL.md` and non-profile references; only the profile contract (`V3_PROFILE_CONTRACT` in [profile-schema.mjs](./profile-schema.mjs) vs. `references/profile.md`) and initial serialized profile state vary. Deterministic grading validates `v3` outputs against [user-profile-v3.schema.json](./schemas/user-profile-v3.schema.json) and [project-profile-v3.schema.json](./schemas/project-profile-v3.schema.json) via `Ajv2020`, while the rubric judge verifies unseen-occasion reasoning transfer and `carve_outs` compliance.
+
+```sh
+npm run eval -- --suite incubator/tech-humanizer/evals/profile-ablation-suite.mjs
+npm run eval:nvidia -- --suite incubator/tech-humanizer/evals/profile-ablation-suite.mjs --prompt v3-concept-fact,v2-current --cache off --auto-retry-errors 2
+npm run eval:compare -- --a v3-concept-fact --b v2-current evals/.local/<report>.json
+```
+
+Unit and fixture contract tests live in [profile-ablation.test.mjs](./profile-ablation.test.mjs) and run offline in `npm test`.
+
+## Paired blind A/B benchmark evaluation
+
+[benchmark-ab-suite.mjs](./benchmark-ab-suite.mjs) runs a balanced blind pairwise benchmark (`50` pairs: `10` stratified cases in [benchmark-ab-cases.json](./benchmark-ab-cases.json) × `5` peer humanizer skills loaded via [sample-skills-loader.mjs](./sample-skills-loader.mjs): `avoid-ai-writing`, `sepia`, `ste80-humanizer`, `humanizer-skill`, and `blader-humanizer`). In `model` mode, set `TECH_HUMANIZER_EXTERNAL_REPOS_DIR` to the directory containing the five external skill clones; fixture mode runs 100% offline with synthetic stubs.
+
+Each `(case_id, skill_id)` draft is generated once and reused across pairings via `evals/.local/benchmark-ab-drafts/`, slot assignment balances `AB` and `BA` (`5/5` per opponent), and the blind judge scores five 1–5 dimensions (`meaning_and_fidelity`, `structure_and_weight`, `ai_tell_removal`, `voice_and_naturalness`, `conciseness_and_clarity`) with `evidence_quotes` while `assertions.cjs` checks deterministic invariants on both drafts. Suite summary computes exact two-sided `signTestP` per opponent (`evals/compare.mjs`).
+
+```sh
+npm run eval -- --suite incubator/tech-humanizer/evals/benchmark-ab-suite.mjs
+$env:TECH_HUMANIZER_EXTERNAL_REPOS_DIR="C:\path\to\external-repos"; npm run eval:nvidia -- --suite incubator/tech-humanizer/evals/benchmark-ab-suite.mjs --auto-retry-errors 2
+```
+
+Unit and fixture tests live in [benchmark-ab.test.mjs](./benchmark-ab.test.mjs) and run offline in `npm test`.
+
 ## Coverage and grading
 
 The cases cover AI-style removal, natural expression, exact and unlisted technical terms, legacy vocabulary, plain verbs, already-clean text, business documents, client email, team messages, context isolation, evidence boundaries, uncertainty, safety wording, explicit punctuation preferences, corrections, provisional learning, promotion, project vocabulary, and ASD-STE100 activation.

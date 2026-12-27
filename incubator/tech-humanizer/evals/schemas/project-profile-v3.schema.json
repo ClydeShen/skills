@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://skills.local/schemas/tech-humanizer/project-profile-v3.schema.json",
+  "title": "Tech Humanizer Project Profile v2 (concept + fact)",
+  "description": "Separates project-level reader/audience model and occasion-scoped intent principles from concrete project terminology, banned phrases, local preferences, and reference samples.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "concept", "fact"],
+  "properties": {
+    "version": {
+      "const": 2
+    },
+    "concept": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["audience_model", "intent_principles"],
+      "properties": {
+        "audience_model": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["primary_readers", "assumed_knowledge", "communication_goal"],
+          "properties": {
+            "primary_readers": { "$ref": "#/$defs/stringList" },
+            "assumed_knowledge": { "type": "string", "minLength": 1 },
+            "communication_goal": { "type": "string", "minLength": 1 }
+          }
+        },
+        "intent_principles": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "principle", "rationale", "applies_when", "confidence", "updated_at"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "principle": { "type": "string", "minLength": 1 },
+              "rationale": { "type": "string", "minLength": 1 },
+              "applies_when": { "type": "string", "minLength": 1 },
+              "do_not_apply_when": { "$ref": "#/$defs/stringList" },
+              "confidence": { "$ref": "#/$defs/confidence" },
+              "updated_at": { "$ref": "#/$defs/isoDate" }
+            }
+          }
+        }
+      }
+    },
+    "fact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["terms", "banned_phrases", "local_preferences", "reference_samples"],
+      "properties": {
+        "terms": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["term", "updated_at"],
+            "properties": {
+              "term": { "type": "string", "minLength": 1 },
+              "preferred_over": { "$ref": "#/$defs/stringList" },
+              "context": { "type": "string", "minLength": 1 },
+              "case_sensitive": { "type": "boolean" },
+              "updated_at": { "$ref": "#/$defs/isoDate" }
+            }
+          }
+        },
+        "banned_phrases": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["phrase", "updated_at"],
+            "properties": {
+              "phrase": { "type": "string", "minLength": 1 },
+              "replacement": { "type": "string" },
+              "reason": { "type": "string", "minLength": 1 },
+              "updated_at": { "$ref": "#/$defs/isoDate" }
+            }
+          }
+        },
+        "local_preferences": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["rule", "confidence", "updated_at"],
+            "properties": {
+              "rule": { "type": "string", "minLength": 1 },
+              "context": { "type": "string", "minLength": 1 },
+              "language": { "type": "string", "minLength": 1 },
+              "confidence": { "$ref": "#/$defs/confidence" },
+              "evidence": { "$ref": "#/$defs/stringOrStringList" },
+              "updated_at": { "$ref": "#/$defs/isoDate" }
+            }
+          }
+        },
+        "reference_samples": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["occasion", "excerpt", "updated_at"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "occasion": { "type": "string", "minLength": 1 },
+              "excerpt": { "type": "string", "minLength": 1, "maxLength": 500 },
+              "updated_at": { "$ref": "#/$defs/isoDate" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "confidence": {
+      "type": "string",
+      "enum": ["explicit", "observed"]
+    },
+    "isoDate": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "stringList": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "stringOrStringList": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      ]
+    }
+  }
+}

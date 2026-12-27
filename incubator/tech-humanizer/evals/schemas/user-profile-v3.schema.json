@@ -1,0 +1,234 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://skills.local/schemas/tech-humanizer/user-profile-v3.schema.json",
+  "title": "Tech Humanizer User Profile v3 (concept + fact)",
+  "description": "Separates transferable writing concepts (thinking patterns, intent, principles with applies_when and carve-outs) from concrete surface facts (preferences, context-scoped habits, do-not-change rules, bounded voice samples) plus provisional candidates.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "concept", "fact", "candidates"],
+  "properties": {
+    "version": {
+      "const": 3
+    },
+    "concept": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["thinking_patterns", "intent", "principles"],
+      "properties": {
+        "thinking_patterns": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "pattern",
+              "mechanism",
+              "applies_when",
+              "confidence",
+              "evidence_count",
+              "contexts_observed",
+              "evidence",
+              "updated_at"
+            ],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "pattern": { "type": "string", "minLength": 1 },
+              "mechanism": { "type": "string", "minLength": 1 },
+              "applies_when": { "type": "string", "minLength": 1 },
+              "carve_outs": { "$ref": "#/$defs/stringList" },
+              "confidence": { "$ref": "#/$defs/confidence" },
+              "evidence_count": { "type": "integer", "minimum": 1 },
+              "contexts_observed": { "$ref": "#/$defs/stringList" },
+              "evidence": { "$ref": "#/$defs/stringList" },
+              "updated_at": { "$ref": "#/$defs/isoDate" }
+            }
+          }
+        },
+        "intent": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "stance", "reader_contract", "uncertainty_posture", "confidence", "updated_at"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "stance": { "type": "string", "minLength": 1 },
+              "reader_contract": { "type": "string", "minLength": 1 },
+              "uncertainty_posture": { "type": "string", "minLength": 1 },
+              "applies_when": { "type": "string", "minLength": 1 },
+              "carve_outs": { "$ref": "#/$defs/stringList" },
+              "confidence": { "$ref": "#/$defs/confidence" },
+              "evidence_count": { "type": "integer", "minimum": 1 },
+              "evidence": { "$ref": "#/$defs/stringList" },
+              "updated_at": { "$ref": "#/$defs/isoDate" }
+            }
+          }
+        },
+        "principles": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "principle", "rationale", "applies_when", "confidence", "evidence_count", "updated_at"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "principle": { "type": "string", "minLength": 1 },
+              "rationale": { "type": "string", "minLength": 1 },
+              "applies_when": { "type": "string", "minLength": 1 },
+              "do_not_apply_when": { "$ref": "#/$defs/stringList" },
+              "derived_from_fact_ids": { "$ref": "#/$defs/stringList" },
+              "confidence": { "$ref": "#/$defs/confidence" },
+              "evidence_count": { "type": "integer", "minimum": 1 },
+              "contexts_observed": { "$ref": "#/$defs/stringList" },
+              "evidence": { "$ref": "#/$defs/stringList" },
+              "updated_at": { "$ref": "#/$defs/isoDate" }
+            }
+          }
+        }
+      }
+    },
+    "fact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["preferences", "habits", "do_not_change", "voice_samples"],
+      "properties": {
+        "preferences": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["rule", "scope", "confidence", "updated_at"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "rule": { "type": "string", "minLength": 1 },
+              "feature": { "type": "string", "minLength": 1 },
+              "scope": { "type": "string", "minLength": 1 },
+              "language": { "type": "string", "minLength": 1 },
+              "confidence": { "const": "explicit" },
+              "evidence": { "$ref": "#/$defs/stringOrStringList" },
+              "updated_at": { "$ref": "#/$defs/isoDate" }
+            }
+          }
+        },
+        "habits": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["rule", "confidence", "updated_at"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "rule": { "type": "string", "minLength": 1 },
+              "context": { "type": "string", "minLength": 1 },
+              "audience": { "type": "string", "minLength": 1 },
+              "language": { "type": "string", "minLength": 1 },
+              "confidence": { "$ref": "#/$defs/confidence" },
+              "evidence_count": { "type": "integer", "minimum": 1 },
+              "contexts_observed": { "$ref": "#/$defs/stringList" },
+              "evidence": { "$ref": "#/$defs/stringOrStringList" },
+              "updated_at": { "$ref": "#/$defs/isoDate" }
+            }
+          }
+        },
+        "do_not_change": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["rule", "confidence", "updated_at"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "rule": { "type": "string", "minLength": 1 },
+              "examples": { "$ref": "#/$defs/stringList" },
+              "scope": { "type": "string", "minLength": 1 },
+              "language": { "type": "string", "minLength": 1 },
+              "confidence": { "$ref": "#/$defs/confidence" },
+              "evidence": { "$ref": "#/$defs/stringOrStringList" },
+              "updated_at": { "$ref": "#/$defs/isoDate" }
+            }
+          }
+        },
+        "voice_samples": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["context", "excerpt", "source_note", "updated_at"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "context": { "type": "string", "minLength": 1 },
+              "excerpt": { "type": "string", "minLength": 1, "maxLength": 500 },
+              "source_note": { "type": "string", "minLength": 1 },
+              "extracted_features": { "$ref": "#/$defs/stringList" },
+              "updated_at": { "$ref": "#/$defs/isoDate" }
+            }
+          }
+        }
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "summary", "observation_count", "evidence", "updated_at"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "kind": { "type": "string", "enum": ["concept", "fact"] },
+          "proposed_layer": {
+            "type": "string",
+            "enum": [
+              "thinking_patterns",
+              "intent",
+              "principles",
+              "preferences",
+              "habits",
+              "do_not_change",
+              "voice_samples"
+            ]
+          },
+          "summary": { "type": "string", "minLength": 1 },
+          "language": { "type": "string", "minLength": 1 },
+          "context": { "type": "string", "minLength": 1 },
+          "audience": { "type": "string", "minLength": 1 },
+          "observation_count": { "type": "integer", "minimum": 1 },
+          "evidence": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "updated_at": { "$ref": "#/$defs/isoDate" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "confidence": {
+      "type": "string",
+      "enum": ["explicit", "observed"]
+    },
+    "isoDate": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "stringList": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "stringOrStringList": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      ]
+    }
+  }
+}
