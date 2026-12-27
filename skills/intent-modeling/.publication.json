@@ -2,14 +2,14 @@
   "schema_version": 1,
   "skill": "intent-modeling",
   "source": {
-    "commit": "d940a8fa30ac329cb9ce5b00846c7598b8656429",
+    "commit": "bc5bb189def384d7d57d9c8a25a2658a2ff47a75",
     "directory": "incubator/intent-modeling/candidate/intent-modeling"
   },
   "transformations": [
     "remove-candidate-internal-marker-v1"
   ],
   "digest_method": "sha256-json-file-inventory-v1",
-  "digest": "81a0bcda480a2c1905bafe7152dbc6368343daedfa54e4a53591f5b691e7e166",
+  "digest": "d9498dec8e0ebfa49e6dea902d6ba3347915c01d170a70b9c761af936a4e083b",
   "files": [
     {
       "path": "LICENSE",
@@ -18,8 +18,8 @@
     },
     {
       "path": "README.md",
-      "size": 12325,
-      "sha256": "8cd8c0ada4fe305143cba809930ca84006fa839151cdc10764b4d6800f1a72e9"
+      "size": 7193,
+      "sha256": "13266c3c29df4e9ecd366e28af241ff9e8108cc4fe7fb9da6d45dd5d4a804298"
     },
     {
       "path": "SKILL.md",

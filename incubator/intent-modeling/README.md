@@ -2,7 +2,7 @@
 
 Let your agent predict what a request really needs, which decisions still hold and what a change will break, from a small `INTENT.json` that you confirm. The [package README](../../skills/intent-modeling/README.md) introduces the skill to a new user; this file covers its development and testing.
 
-Stage: **release**. Updated: 2026-12-11. Published revision: [`skills/intent-modeling/`](../../skills/intent-modeling/README.md), a snapshot of source commit `cbbaa4f032a1e72ec7f9ee94d14901e9d5d068b3` with digest `cc012ca525ad9019c7ae95e4025e5ba8a89a60737245637bf040ce7450abd619`, approved by the owner on 2026-12-11. Install it with `npx --yes skills@1.10.1 add ClydeShen/skills --skill intent-modeling` and choose your agent when asked. The skills.sh audit is recorded in the [evaluation record](./evaluation.md#release-record).
+Stage: **release**. Updated: 2026-12-27. Published revision: [`skills/intent-modeling/`](../../skills/intent-modeling/README.md), a snapshot of source commit `bc5bb189def384d7d57d9c8a25a2658a2ff47a75` with digest `d9498dec8e0ebfa49e6dea902d6ba3347915c01d170a70b9c761af936a4e083b`, approved by the owner on 2026-12-27. Install it with `npx --yes skills@1.12.2 add ClydeShen/skills --skill intent-modeling` and choose your agent when asked. The skills.sh audit is recorded in the [evaluation record](./evaluation.md#latest-release-2026-12-27).
 
 ## Try the next revision
 

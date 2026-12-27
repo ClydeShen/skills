@@ -2,7 +2,7 @@
 
 Turn repeated corrections to AI agents into lessons, checks and short rules that a project keeps, and verify that its instructions, hooks and checks still work. The [package README](../../skills/homeostat/README.md) introduces the skill to a new user; this file covers its development and testing.
 
-Stage: **release**. Updated: 2026-12-11. Published revision: [`skills/homeostat/`](../../skills/homeostat/README.md), a snapshot of source commit `cbbaa4f032a1e72ec7f9ee94d14901e9d5d068b3` with digest `beaa0e1f32686d016e37ac001a2210f7c75f587e804a14188e3b9247080f79e0`, approved by the owner on 2026-12-11. Install it with `npx --yes skills@1.10.1 add ClydeShen/skills --skill homeostat` and choose your agent when asked. The skills.sh audit is recorded in the [evaluation record](./evaluation.md#release-record).
+Stage: **release**. Updated: 2026-12-27. Published revision: [`skills/homeostat/`](../../skills/homeostat/README.md), a snapshot of source commit `bc5bb189def384d7d57d9c8a25a2658a2ff47a75` with digest `9862387edb89f3f39ece516def5690700a2d233d2cf16082bf90f8d95659b124`, approved by the owner on 2026-12-27. Install it with `npx --yes skills@1.12.2 add ClydeShen/skills --skill homeostat` and choose your agent when asked. The skills.sh audit is recorded in the [evaluation record](./evaluation.md#latest-release-2026-12-27).
 
 ## Try the next revision
 

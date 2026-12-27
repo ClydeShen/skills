@@ -246,3 +246,11 @@ Published revision: [`skills/architecture-diagram/`](../../skills/architecture-d
 | Snyk                | Pass; risk `LOW`; no issues detected | Dec 25, 2026, 09:01 AM  |
 
 All three partner audits are refreshed and passing. Gen Agent Trust Hub lists three informational categories (`INDIRECT_PROMPT_INJECTION`, `COMMAND_EXECUTION`, `EXTERNAL_DOWNLOADS`); `DYNAMIC_EXECUTION` and the `--no-sandbox` note from the first revision are no longer listed. Socket reports package URL `pkg:socket/skills-sh/clydeshen%2Fskills%2Farchitecture-diagram%2F@2ac7302bae9240dfd0dfb7056cf4fc332d538a58c32abf01d6125419c633ca2b`. As before, binding to the exact commit or digest is inferred from the analysis timestamp rather than recorded by the provider.
+
+## Latest release (2026-12-27)
+
+Published revision: [`skills/architecture-diagram/`](../../skills/architecture-diagram/README.md), source commit `bc5bb189def384d7d57d9c8a25a2658a2ff47a75` (the merge of PR #97), snapshot digest `fbe0aae2573643c8744b0367bf3edbaa4e156a280ae0f9f33df8fc8aaae43acf`. Only `README.md` and `.publication.json` differ from the previous revision, compared by blob hash. `skill:publication verify` and the reference validator pass.
+
+Owner decision on 2026-12-27: publish this snapshot without `eval:scenario` and `eval:trigger`, because the release only updates the README and does not change what the skill does.
+
+skills.sh audit of this revision: **pending**.

@@ -160,7 +160,7 @@ Bind owner approval to the actual snapshot identity. Moving files or successfull
 
 The [selected adapter](../knowledge/skill-lifecycle/adapters/skills-sh.md) owns verified CLI/audit mechanisms and limits. The initiative evaluation record of each released skill holds its platform verdict.
 
-One package is released: `skills/architecture-diagram/`, a verified snapshot of the Architecture Diagram candidate. Candidates stay out of default discovery; a repository with no released package lists no installable skills, which is not a reason to expose a candidate. Add an explicit package license or applicable inherited license before publishing; do not invent license terms for imported materials.
+Each folder in `skills/` is a released package: a verified snapshot of its candidate. Candidates stay out of default discovery; a repository with no released package lists no installable skills, which is not a reason to expose a candidate. Add an explicit package license or applicable inherited license before publishing; do not invent license terms for imported materials.
 
 ## Agent maintenance
 

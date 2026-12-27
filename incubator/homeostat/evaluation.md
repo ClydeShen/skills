@@ -166,3 +166,13 @@ Read on 2026-12-11 from [the skill's page](https://www.skills.sh/clydeshen/skill
 | Snyk findings, with no file named: "W011: Third-party content exposure detected (indirect prompt injection risk)" (retro reads Git commits and review comments that others can write) and "W013: Attempt to modify system services in skill instructions" (the skill can install or edit agent hooks, permissions, status-line settings and check configuration). Both describe intended behavior: the skill treats project text and tool results as data (rule 7) and changes such parts only through the approval table. |
 
 Status: **Agent Trust Hub and Socket pass; Snyk warns with two MEDIUM findings.** On 2026-12-11 the owner accepted both Snyk warnings as by design: they name what the skill exists to do, and the skill bounds each one as described above. No new version or withdrawal follows from them.
+
+## Latest release (2026-12-27)
+
+Published revision: [`skills/homeostat/`](../../skills/homeostat/README.md), source commit `bc5bb189def384d7d57d9c8a25a2658a2ff47a75` (the merge of PR #97), snapshot digest `9862387edb89f3f39ece516def5690700a2d233d2cf16082bf90f8d95659b124`. Only `README.md` and `.publication.json` differ from the previous revision, compared by blob hash. `skill:publication verify` and the reference validator pass.
+
+Owner decision on 2026-12-27: publish this snapshot without `eval:scenario` and `eval:trigger`, because the release only updates the README and does not change what the skill does.
+
+It replaces the revision of PR #91 (2026-12-20), source commit `d940a8fa30ac329cb9ce5b00846c7598b8656429`, digest `7c552d7fc6921333ac5ce394477aa861ae4c60fb4c70eeb2cbeda3e8bfae0fc0`. The skills.sh page showed the Dec 20, 2026 audits of that revision on 2026-12-27: Gen Agent Trust Hub and Socket pass, Snyk warns.
+
+skills.sh audit of this revision: **pending**.
