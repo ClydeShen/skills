@@ -23,7 +23,7 @@ $env:DISABLE_TELEMETRY = "1"; $env:INSTALL_INTERNAL_SKILLS = "1"
 npx.cmd skills add https://github.com/ClydeShen/skills/tree/main/incubator/homeostat/candidate/homeostat
 ```
 
-Start a fresh agent session and confirm that `homeostat` is in its skill list. To install another branch or commit, replace `/tree/main/` with `/tree/<branch-or-commit>/`. To remove, run `npx skills remove homeostat`. Then run the loop in the package README's [Try it](../../skills/homeostat/README.md#try-it).
+Start a fresh agent session and confirm that `homeostat` is in its skill list. To install another branch or commit, replace `/tree/main/` with `/tree/<branch-or-commit>/`. To remove, run `npx skills remove homeostat`. Then run the loop in the package README's [Try it](../../skills/homeostat/README.md).
 
 ## Status and feedback
 
