@@ -2,14 +2,14 @@
   "schema_version": 1,
   "skill": "architecture-diagram",
   "source": {
-    "commit": "8fe21fcc0ea5475e424221638c44f1687b23e3dd",
+    "commit": "bc5bb189def384d7d57d9c8a25a2658a2ff47a75",
     "directory": "incubator/architecture-diagram/candidate/architecture-diagram"
   },
   "transformations": [
     "remove-candidate-internal-marker-v1"
   ],
   "digest_method": "sha256-json-file-inventory-v1",
-  "digest": "a1beaec17217afbd9a0ac17b48758d37e28648066d8676967b67465f00b048fb",
+  "digest": "fbe0aae2573643c8744b0367bf3edbaa4e156a280ae0f9f33df8fc8aaae43acf",
   "files": [
     {
       "path": "LICENSE",
@@ -18,8 +18,8 @@
     },
     {
       "path": "README.md",
-      "size": 16651,
-      "sha256": "f9cdded1381c8aa4f84c75c6dfbfa5bf2510a0053c809a0dbdb70c8b3fd78b52"
+      "size": 9113,
+      "sha256": "70c43aeaa315c4928eeace084f0dd23e8f97d28820e12ef2bd239fb5661e81e7"
     },
     {
       "path": "SKILL.md",

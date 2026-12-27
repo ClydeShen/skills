@@ -342,3 +342,13 @@ Read on 2026-12-11 from [the skill's page](https://www.skills.sh/clydeshen/skill
 | Snyk findings, with no file named: "W011: Third-party content exposure detected (indirect prompt injection risk)" (the workflow reads text that others wrote, such as a request the user passes on) and "W013: Attempt to modify system services in skill instructions" (the skill writes agent-instruction files). Both describe intended behavior: the skill treats passed-on text as data and saves INTENT only as `update.md` allows. |
 
 Status: **two partners pass; Snyk warns with two MEDIUM findings.** On 2026-12-11 the owner accepted both Snyk warnings as by design: they name what the skill exists to do, and the skill bounds each one as described above. No new version or withdrawal follows from them.
+
+## Latest release (2026-12-27)
+
+Published revision: [`skills/intent-modeling/`](../../skills/intent-modeling/README.md), source commit `bc5bb189def384d7d57d9c8a25a2658a2ff47a75` (the merge of PR #97), snapshot digest `d9498dec8e0ebfa49e6dea902d6ba3347915c01d170a70b9c761af936a4e083b`. Only `README.md` and `.publication.json` differ from the previous revision, compared by blob hash. `skill:publication verify` and the reference validator pass.
+
+Owner decision on 2026-12-27: publish this snapshot without `eval:scenario` and `eval:trigger`, because the release only updates the README and does not change what the skill does.
+
+It replaces the revision of PR #91 (2026-12-20), source commit `d940a8fa30ac329cb9ce5b00846c7598b8656429`, digest `81a0bcda480a2c1905bafe7152dbc6368343daedfa54e4a53591f5b691e7e166`. The skills.sh page showed the Dec 20, 2026 audits of that revision on 2026-12-27: Gen Agent Trust Hub and Socket pass, Snyk warns.
+
+skills.sh audit of this revision: **pending**.

@@ -2,14 +2,14 @@
   "schema_version": 1,
   "skill": "homeostat",
   "source": {
-    "commit": "d940a8fa30ac329cb9ce5b00846c7598b8656429",
+    "commit": "bc5bb189def384d7d57d9c8a25a2658a2ff47a75",
     "directory": "incubator/homeostat/candidate/homeostat"
   },
   "transformations": [
     "remove-candidate-internal-marker-v1"
   ],
   "digest_method": "sha256-json-file-inventory-v1",
-  "digest": "7c552d7fc6921333ac5ce394477aa861ae4c60fb4c70eeb2cbeda3e8bfae0fc0",
+  "digest": "9862387edb89f3f39ece516def5690700a2d233d2cf16082bf90f8d95659b124",
   "files": [
     {
       "path": "LICENSE",
@@ -18,8 +18,8 @@
     },
     {
       "path": "README.md",
-      "size": 10921,
-      "sha256": "8c1fa59f466e5ef2b141d4108c55e7aeee827e6153c69af52bea9211fcf536fa"
+      "size": 7843,
+      "sha256": "4585288780c6fc39d129675c28d83bd3721f09c9dba9d6849802324b5c38d988"
     },
     {
       "path": "SKILL.md",
