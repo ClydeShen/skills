@@ -46,6 +46,7 @@ incubator/<initiative>/evals/{README.md,suite.mjs,eval-config.json,cases.json,tr
 incubator/<initiative>/evals/{scenarios,baseline,fixtures}/
 incubator/<initiative>/evaluation.md
 incubator/<initiative>/examples/<name>/{scenario.md,diagram.drawio,diagram.png,diagram.svg,agent-report.md}
+incubator/<initiative>/examples/<name>.md  # recorded run of a skill whose output is text
 incubator/<initiative>/poster.svg       # root README poster of a released skill
 skills/<skill-name>/SKILL.md             # generated, verified publication snapshot; formatters ignore it
 evals/{run.mjs,lib.mjs,eval-config.schema.json,...}

@@ -23,7 +23,7 @@ $env:DISABLE_TELEMETRY = "1"; $env:INSTALL_INTERNAL_SKILLS = "1"
 npx.cmd skills add https://github.com/ClydeShen/skills/tree/main/incubator/intent-modeling/candidate/intent-modeling
 ```
 
-Start a fresh agent session and confirm that `intent-modeling` is in its skill list. To install another branch or commit, replace `/tree/main/` with `/tree/<branch-or-commit>/`. To remove, run `npx skills remove intent-modeling`. Then try a prompt from the package README's [Try it](../../skills/intent-modeling/README.md#try-it).
+Start a fresh agent session and confirm that `intent-modeling` is in its skill list. To install another branch or commit, replace `/tree/main/` with `/tree/<branch-or-commit>/`. To remove, run `npx skills remove intent-modeling`. Then try a prompt from the package README's [Try it](../../skills/intent-modeling/README.md).
 
 ## Status and feedback
 
