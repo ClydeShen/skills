@@ -58,14 +58,14 @@ Swapping out AI vocabulary alone would have left that notice buried at the botto
 
 ### Preserving risk-bearing wording
 
-| In your draft                                     | Behavior                                                                                               |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Commands, versions, numbers, dates, status labels | Copied verbatim.                                                                                       |
-| "may fail", "usually pauses", "about 8"           | Doubt, frequency, and approximation stay attached to their claim.                                      |
-| "Do not disable certificate verification."        | Safety instructions and prohibitions stay word for word.                                               |
-| "A rollback script was run"                       | Actor stays unnamed when the draft does not say who ran it.                                            |
-| "Enhanced reliability across various scenarios"   | Shortened to "Improved reliability" with no invented figure.                                           |
-| `canary deployment`, `idempotency`                | Kept intact. Checks a catalog of over 600 terms and respects domain terms outside it used technically. |
+| In your draft                                     | Behavior                                                                                                              |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Commands, versions, numbers, dates, status labels | Copied verbatim.                                                                                                      |
+| "may fail", "usually pauses", "about 8"           | Doubt, frequency, and approximation stay attached to their claim.                                                     |
+| "Do not disable certificate verification."        | Safety instructions and prohibitions stay word for word.                                                              |
+| "A rollback script was run"                       | Actor stays unnamed when the draft does not say who ran it.                                                           |
+| "Enhanced reliability across various scenarios"   | Shortened to "Improved reliability" with no invented figure.                                                          |
+| `canary deployment`, `idempotency`                | Kept intact. Checks a curated catalog of collision-prone terms and respects domain terms outside it used technically. |
 
 ### Defaults by document type
 
@@ -78,7 +78,7 @@ Swapping out AI vocabulary alone would have left that notice buried at the botto
 | Pull request         | What changed, why, and how it was tested.                  |
 | Client email         | The request or current state, without a template greeting. |
 
-Reference pages and parallel lists stay flat because every entry carries equal weight. When a project calls for ASD-STE100 Simplified Technical English, the skill can apply rules inspired by it; it labels output that way rather than claiming compliance.
+Reference pages and parallel lists stay flat because every entry carries equal weight. When a project calls for ASD-STE100 Simplified Technical English, the skill applies rules inspired by it silently in the rewritten steps without claiming compliance or adding an STE100 label to the output.
 
 ### When nothing changes
 
@@ -128,7 +128,7 @@ That term goes into the project file and stays out of your personal profile.
 - Personal voice: `~/.tech-humanizer/profile.json`
 - Project terms: `.tech-humanizer.json` in the project root (safe to commit and share with a team)
 
-Both files are plain JSON you can read, edit, or delete at any time. After updating either file, the skill reports what it learned in one sentence. Whatever you ask for in the current prompt takes priority over saved preferences, and learned habits only touch surface features (sentence length, punctuation, contractions) without softening warnings or strengthening claims.
+Both files are plain JSON you can read, edit, or delete at any time. After updating either file, the skill reports what it learned in one sentence. Whatever you ask for in the current prompt takes priority over saved preferences, and learned rules apply to surface features and matching reasoning or intent patterns with carve-outs respected, without softening warnings or adding unsupported force.
 
 ## How it compares
 
@@ -146,7 +146,7 @@ Look elsewhere if you write fiction or personality-led marketing, need a numeric
 
 ## Install the internal candidate
 
-Requirements: Git, Node.js 22.20 or later, and an agent that reads `SKILL.md`. The skill consists of instructions and reference files only, with no scripts, API keys, or external services.
+Requirements: Git, Node.js 22.20 or later, and an agent that reads `SKILL.md`. The skill consists of instructions, reference files, and optional zero-dependency local Node.js verification scripts under `scripts/`, with no API keys or external services.
 
 In your test project, enable internal skills and disable install telemetry.
 
