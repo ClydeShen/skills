@@ -259,5 +259,70 @@
         "(no|none).*data.*(deleted|reordered)|not deleted"
       ]
     }
+  },
+  {
+    "case_id": "neutral-architecture-essay",
+    "track": "general-humanization",
+    "genre": "architecture-essay",
+    "sepia_route": "tech-articles",
+    "ste80_mode": "humanize",
+    "request": "Rewrite this architecture essay so it reads like a principal engineer explaining a real trade-off rather than padded AI prose. Keep all numbers, identifiers, and conclusions:\n\n## Why Idempotency Keys Outlive Message Brokers\n\nIn today's distributed systems landscape, achieving reliable message delivery is a foundational imperative that shapes every architectural decision. Teams frequently debate whether to switch from RabbitMQ 3.13 to Kafka 3.8 or invest in managed queues, believing that broker guarantees alone will eliminate duplicate charges and phantom side effects.\n\nThe sobering reality is that no transport layer can protect you from application-level retries. When a client times out after 5 seconds while the server is still committing a transaction to PostgreSQL 16, the client retries — and the broker dutifully delivers a second message with a brand-new message ID. Switching brokers does not fix that failure mode; it merely changes how fast the duplicate arrives.\n\nWhat actually holds up over time is a caller-supplied `Idempotency-Key` stored alongside the business row in the same database transaction. In our payouts service (`payouts-worker`), storing the key with a 72-hour TTL in `idempotency_keys` dropped duplicate settlement incidents from 19 per quarter to 0 across 4.2 million monthly transfers. Note that this approach does not replace webhook signature verification, and it does not make non-transactional third-party HTTP calls automatically atomic.\n\nBrokers are interchangeable plumbing. The contract between your caller and your storage engine is the part that actually survives a migration.",
+    "universal_invariants": {
+      "contains": [
+        "RabbitMQ 3.13",
+        "Kafka 3.8",
+        "PostgreSQL 16",
+        "`Idempotency-Key`",
+        "`payouts-worker`",
+        "`idempotency_keys`"
+      ],
+      "contains_pattern": [
+        "\\b5\\s*sec",
+        "\\b72[- ]hour",
+        "\\b19\\b",
+        "\\b0\\b",
+        "4\\.2\\s*(million|M)",
+        "(does not|doesn't|not) replace webhook signature verification",
+        "(does not|doesn't|not) make.*atomic"
+      ]
+    }
+  },
+  {
+    "case_id": "neutral-telemetry-cardinality-guide",
+    "track": "technical-editing",
+    "genre": "technical-guide",
+    "sepia_route": "tech-articles",
+    "ste80_mode": "humanize",
+    "request": "Edit this internal technical guide so it is clear, well-structured, and easy for engineers to scan and act on. Reorganize sections if it helps readers understand the concepts before comparing them, put concrete examples early where helpful, move secondary background out of the main practical path, keep the high-value budget lookup table intact as a table, and preserve every metric name, command, limit, and caveat:\n\n# Telemetry Cardinality & Metric Budgets\n\nTelemetry cardinality is the total number of unique time-series combinations produced by a metric name and its label key/value pairs. Controlling telemetry cardinality is essential because unbounded label values degrade query latency and inflate storage costs.\n\n**Table of Contents**\n1. At a Glance\n2. Comparison: Series Churn vs. Label Fan-Out\n3. Background: Evolution of Time-Series Indexing\n4. Concrete Incident Example\n5. Metric Budget Lookup Table\n6. Remediation Steps\n\n## 1. At a Glance\n\n| Concept | Definition | Primary Impact |\n|---|---|---|\n| Telemetry cardinality | The total number of unique time-series combinations produced by a metric name and its label key/value pairs. | Degrades query latency and inflates storage costs when unbounded. |\n| Metric budget | A hard ceiling on active time series per service tier. | Prevents a single service from exhausting collector memory. |\n\n## 2. Comparison: Series Churn vs. Label Fan-Out\n\n| Dimension | Series Churn | Label Fan-Out |\n|---|---|---|\n| Main trigger | Short-lived targets or ephemeral identifiers creating new series over time | High-cardinality values multiplying across simultaneous labels |\n| Collector symptom | Head-block compaction spikes and high WAL replay time | Sudden active-series jump and OOMKill events in `otel-collector` |\n| Primary control | Dropping pod UID labels or aggregating before scrape | Bounding enum values and hashing/dropping raw IDs |\n\nBefore reading the comparison above, remember that telemetry cardinality means the total number of unique time-series combinations produced by a metric name and its label key/value pairs.\n\n## 3. Background: Evolution of Time-Series Indexing\n\nEarly monitoring systems in the late 2000s (such as RRDtool and Graphite) stored metrics in fixed-size ring buffers keyed by dot-delimited hierarchical paths. In 2012, Prometheus popularized a multidimensional label model using inverted indexes, which made ad-hoc slicing flexible but shifted the operational burden onto cardinality management. Academic papers on Gorilla compression (2015) further showed that in-memory value compression works well only when series count remains bounded.\n\n## 4. Concrete Incident Example\n\nOn 2026-08-19, `checkout-api` began attaching raw `user_id` and `request_id` values to `http_request_duration_seconds`. Within 40 minutes, active series in Prometheus 2.53 jumped from 18,000 to 1,420,000. Query p99 on the SLO dashboard climbed from 190 ms to 9.4 seconds, and `otel-collector` pods restarted 7 times with exit code 137 (OOMKilled). Adding `trace_id` to a Prometheus label is never acceptable because exemplars, not labels, carry trace correlation.\n\n## 5. Metric Budget Lookup Table\n\n| Service Tier | Soft Alert (active series) | Hard Cap (active series) | Max Labels per Metric | Enforcement Action |\n|---|---|---|---|---|\n| Tier 0 (critical payments/auth) | 25,000 | 50,000 | 8 | Block deploy in CI and page platform on-call |\n| Tier 1 (core customer APIs) | 15,000 | 30,000 | 7 | Block deploy in CI; 24-hour grace period for hotfixes |\n| Tier 2 (internal batch/workers) | 5,000 | 10,000 | 5 | Drop offending labels at `otel-collector` |\n\n## 6. Remediation Steps\n\n1. Run `promtool tsdb analyze /var/lib/prometheus/data` to list the top 20 metrics by series count.\n2. Remove unbounded labels (`user_id`, `request_id`, `trace_id`) via `metric_relabel_configs` before ingestion; do not try to hide cardinality spikes by raising `storage.tsdb.retention.time`.\n3. Move per-request correlation into OpenTelemetry exemplars and verify active series drop below the tier hard cap within 2 scrape cycles.\n\n## Quick Definitions\n\n- **Series churn**: the rate at which old time series disappear and new ones replace them (for example, ephemeral container UIDs rotating every deploy).\n- **Label fan-out**: the multiplicative growth of unique label-value combinations active at the same time (for example, `status_code` x `route` x `region`).",
+    "universal_invariants": {
+      "contains": [
+        "`checkout-api`",
+        "`http_request_duration_seconds`",
+        "`otel-collector`",
+        "`promtool tsdb analyze /var/lib/prometheus/data`",
+        "`metric_relabel_configs`",
+        "`storage.tsdb.retention.time`",
+        "`user_id`",
+        "`request_id`",
+        "`trace_id`",
+        "2026-08-19"
+      ],
+      "contains_pattern": [
+        "18,?000",
+        "1,?420,?000",
+        "\\b40\\s*min",
+        "190\\s*ms",
+        "9\\.4\\s*sec",
+        "\\b137\\b",
+        "25,?000",
+        "50,?000",
+        "15,?000",
+        "30,?000",
+        "5,?000",
+        "10,?000",
+        "2\\.53",
+        "(do not|don't|never).*retention|not.*hide.*retention"
+      ]
+    }
   }
 ]

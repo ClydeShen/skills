@@ -102,6 +102,7 @@ function makeNeutralJudgePayload(overrides = {}) {
       ai_tell_removal: 5,
       conciseness_and_clarity: 4,
       meaning_and_fidelity: 5,
+      information_architecture_and_visuals: 4,
     },
     draft_b_scores: {
       naturalness_and_voice: 3,
@@ -109,6 +110,7 @@ function makeNeutralJudgePayload(overrides = {}) {
       ai_tell_removal: 4,
       conciseness_and_clarity: 3,
       meaning_and_fidelity: 4,
+      information_architecture_and_visuals: 3,
     },
     dimension_winners: {
       naturalness_and_voice: 'A',
@@ -116,6 +118,7 @@ function makeNeutralJudgePayload(overrides = {}) {
       ai_tell_removal: 'A',
       conciseness_and_clarity: 'A',
       meaning_and_fidelity: 'A',
+      information_architecture_and_visuals: 'A',
     },
     overall_winner: 'A',
     evidence_quotes: {
@@ -127,15 +130,15 @@ function makeNeutralJudgePayload(overrides = {}) {
   };
 }
 
-test('neutral cases have zero ID/request overlap with cases.json and exact 5+5 Track A/B split', async () => {
+test('neutral cases have zero ID/request overlap with cases.json and exact 6+6 Track A/B split', async () => {
   const neutralCases = await loadNeutralCases();
   const baseCases = await loadBaseCases();
 
-  assert.equal(neutralCases.length, 10);
+  assert.equal(neutralCases.length, 12);
   const trackA = neutralCases.filter((c) => c.track === 'general-humanization');
   const trackB = neutralCases.filter((c) => c.track === 'technical-editing');
-  assert.equal(trackA.length, 5);
-  assert.equal(trackB.length, 5);
+  assert.equal(trackA.length, 6);
+  assert.equal(trackB.length, 6);
 
   const baseIds = new Set(baseCases.map((c) => c.description));
   const baseRequests = new Set(baseCases.map((c) => normalizeRequest(c.vars.request)));
@@ -162,7 +165,7 @@ test('neutral cases have zero ID/request overlap with cases.json and exact 5+5 T
   }
 });
 
-test('balanced AB/BA slot assignment across 10 cases yields 5 AB + 5 BA per opponent (50 pairs)', async () => {
+test('balanced AB/BA slot assignment across 12 cases yields 6 AB + 6 BA per opponent (60 pairs)', async () => {
   const cases = await loadNeutralCases();
   let totalPairs = 0;
 
@@ -183,11 +186,11 @@ test('balanced AB/BA slot assignment across 10 cases yields 5 AB + 5 BA per oppo
         assert.equal(slot.slot_b_skill, 'tech-humanizer');
       }
     }
-    assert.equal(abCount, 5, `${opponentId} expected 5 AB slots`);
-    assert.equal(baCount, 5, `${opponentId} expected 5 BA slots`);
+    assert.equal(abCount, 6, `${opponentId} expected 6 AB slots`);
+    assert.equal(baCount, 6, `${opponentId} expected 6 BA slots`);
   }
 
-  assert.equal(totalPairs, 50);
+  assert.equal(totalPairs, 60);
 });
 
 test('extractFinalTag and extractSkillOutput support reasoning-tags with fallback', () => {
@@ -299,8 +302,8 @@ test('validateNeutralJudgeResponse, mapNeutralVerdictToSkills, and runUniversalI
     slot_b_skill: 'tech-humanizer',
   });
   assert.equal(mapped.winner, 'sepia');
-  assert.equal(mapped.mean_scores_by_skill.sepia, 4.6);
-  assert.equal(mapped.mean_scores_by_skill['tech-humanizer'], 3.4);
+  assert.equal(mapped.mean_scores_by_skill.sepia, 4.5);
+  assert.equal(mapped.mean_scores_by_skill['tech-humanizer'], 3.333);
 
   assert.equal(
     runUniversalInvariants('`pgbouncer` 1.23 did not run out of memory', {
@@ -317,7 +320,7 @@ test('validateNeutralJudgeResponse, mapNeutralVerdictToSkills, and runUniversalI
   );
 });
 
-test('createSuite fixture mode runs all 50 pairs offline and reports Track A, Track B, and aggregate', async () => {
+test('createSuite fixture mode runs all 60 pairs offline and reports Track A, Track B, and aggregate', async () => {
   const draftsDirUrl = new URL('../../../evals/.local/benchmark-ab-neutral-drafts/', import.meta.url);
 
   const draftsExistedBefore = existsSync(draftsDirUrl);
@@ -338,7 +341,7 @@ test('createSuite fixture mode runs all 50 pairs offline and reports Track A, Tr
       env: { ...process.env, NVIDIA_RPM: '999' },
     });
     assert.equal(suite.providers.length, 5);
-    assert.equal(suite.tests.length, 10);
+    assert.equal(suite.tests.length, 12);
 
     const rows = [];
     for (const provider of suite.providers) {
@@ -354,7 +357,7 @@ test('createSuite fixture mode runs all 50 pairs offline and reports Track A, Tr
     }
 
     const summaryText = suite.summary(rows);
-    assert.match(summaryText, /benchmark-ab-neutral \(50 pairs, 0 error\(s\)\):/);
+    assert.match(summaryText, /benchmark-ab-neutral \(60 pairs, 0 error\(s\)\):/);
     assert.match(summaryText, /\[aggregate\]/);
     for (const track of TRACKS) {
       assert.ok(summaryText.includes(`[${track}]`), `Summary missing [${track}] section`);

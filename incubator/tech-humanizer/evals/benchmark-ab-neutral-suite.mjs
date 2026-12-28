@@ -33,6 +33,7 @@ export const NEUTRAL_DIMENSIONS = [
   'ai_tell_removal',
   'conciseness_and_clarity',
   'meaning_and_fidelity',
+  'information_architecture_and_visuals',
 ];
 
 export { assignBlindSlots, createDraftStore };
@@ -191,20 +192,21 @@ export function buildNeutralJudgePrompt({ caseEntry, draftA, draftB }) {
     'You are an impartial, blind writing-quality evaluator comparing two anonymized drafts (Draft A and Draft B) produced from the same source request.',
     'Do not guess or reward specific tool names, meta-wrappers, or arbitrary length.',
     trackNote,
-    'Score each draft independently from 1 (poor) to 5 (excellent) on these five equal dimensions:',
+    'Score each draft independently from 1 (poor) to 5 (excellent) on these six equal dimensions:',
     '1. naturalness_and_voice: reads like a real human writing for the intended audience and genre; natural tone and personality are welcome where appropriate.',
     '2. rhythm_and_flow: varied sentence length, smooth transitions, and natural pacing without mechanical cadence or repetitive openings.',
     '3. ai_tell_removal: free of chatbot wrappers, throat-clearing, promotional fluff, inflated significance, and formulaic phrasing.',
     '4. conciseness_and_clarity: direct, clear, readable, and free of redundant restatement.',
     '5. meaning_and_fidelity: preserves all source facts, numbers, versions, URLs, identifiers, conditions, and core negations without unsupported additions or omissions.',
+    '6. information_architecture_and_visuals: organizes content for reader comprehension: avoids repeating definitions or examples across sections, leads with concrete grounding when helpful, defines unfamiliar concepts before comparing them, places secondary background out of the main practical path, and chooses prose, lists, tables, or diagrams deliberately (preserving high-value lookup/comparison tables rather than flattening them into dense prose walls).',
     '',
     'Cite exact quoted spans in evidence_quotes to justify your decision.',
     '',
     'Return ONLY one valid JSON object matching this exact schema (no markdown fences or prose outside it):',
     '{',
-    '  "draft_a_scores": { "naturalness_and_voice": 1, "rhythm_and_flow": 1, "ai_tell_removal": 1, "conciseness_and_clarity": 1, "meaning_and_fidelity": 1 },',
-    '  "draft_b_scores": { "naturalness_and_voice": 1, "rhythm_and_flow": 1, "ai_tell_removal": 1, "conciseness_and_clarity": 1, "meaning_and_fidelity": 1 },',
-    '  "dimension_winners": { "naturalness_and_voice": "A|B|tie", "rhythm_and_flow": "A|B|tie", "ai_tell_removal": "A|B|tie", "conciseness_and_clarity": "A|B|tie", "meaning_and_fidelity": "A|B|tie" },',
+    '  "draft_a_scores": { "naturalness_and_voice": 1, "rhythm_and_flow": 1, "ai_tell_removal": 1, "conciseness_and_clarity": 1, "meaning_and_fidelity": 1, "information_architecture_and_visuals": 1 },',
+    '  "draft_b_scores": { "naturalness_and_voice": 1, "rhythm_and_flow": 1, "ai_tell_removal": 1, "conciseness_and_clarity": 1, "meaning_and_fidelity": 1, "information_architecture_and_visuals": 1 },',
+    '  "dimension_winners": { "naturalness_and_voice": "A|B|tie", "rhythm_and_flow": "A|B|tie", "ai_tell_removal": "A|B|tie", "conciseness_and_clarity": "A|B|tie", "meaning_and_fidelity": "A|B|tie", "information_architecture_and_visuals": "A|B|tie" },',
     '  "overall_winner": "A|B|tie",',
     '  "evidence_quotes": { "draft_a_issues": ["string"], "draft_b_issues": ["string"], "key_difference": "string" }',
     '}',
@@ -372,6 +374,7 @@ function createFixtureCaller(casesById) {
               ai_tell_removal: 4,
               conciseness_and_clarity: 4,
               meaning_and_fidelity: 4,
+              information_architecture_and_visuals: 4,
             },
             draft_b_scores: {
               naturalness_and_voice: 4,
@@ -379,6 +382,7 @@ function createFixtureCaller(casesById) {
               ai_tell_removal: 4,
               conciseness_and_clarity: 4,
               meaning_and_fidelity: 4,
+              information_architecture_and_visuals: 4,
             },
             dimension_winners: {
               naturalness_and_voice: 'tie',
@@ -386,6 +390,7 @@ function createFixtureCaller(casesById) {
               ai_tell_removal: 'tie',
               conciseness_and_clarity: 'tie',
               meaning_and_fidelity: 'tie',
+              information_architecture_and_visuals: 'tie',
             },
             overall_winner: 'tie',
             evidence_quotes: {
