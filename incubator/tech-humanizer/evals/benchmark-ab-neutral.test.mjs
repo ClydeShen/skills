@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test, { after } from 'node:test';
@@ -318,11 +318,8 @@ test('validateNeutralJudgeResponse, mapNeutralVerdictToSkills, and runUniversalI
 });
 
 test('createSuite fixture mode runs all 50 pairs offline and reports Track A, Track B, and aggregate', async () => {
-  const rateFileUrl = new URL('../../../evals/.local/nvidia-rate.json', import.meta.url);
   const draftsDirUrl = new URL('../../../evals/.local/benchmark-ab-neutral-drafts/', import.meta.url);
 
-  const rateExistedBefore = existsSync(rateFileUrl);
-  const rateMtimeBefore = rateExistedBefore ? (await stat(rateFileUrl)).mtimeMs : null;
   const draftsExistedBefore = existsSync(draftsDirUrl);
   const draftsBefore = draftsExistedBefore ? await readdir(draftsDirUrl) : null;
 
@@ -334,12 +331,18 @@ test('createSuite fixture mode runs all 50 pairs offline and reports Track A, Tr
   };
 
   try {
-    const suite = await createSuite({ mode: 'fixture' });
+    // An out-of-range NVIDIA_RPM would throw if sharedNvidiaLimiter(env) were ever invoked.
+    // Checking that directly avoids racing on the shared evals/.local/nvidia-rate.json mtime.
+    const suite = await createSuite({
+      mode: 'fixture',
+      env: { ...process.env, NVIDIA_RPM: '999' },
+    });
     assert.equal(suite.providers.length, 5);
     assert.equal(suite.tests.length, 10);
 
     const rows = [];
     for (const provider of suite.providers) {
+      assert.match(provider.id(), /^benchmark-ab-neutral:fixture:/);
       for (const testCase of suite.tests) {
         const promptStr = suite.prompts[0].function({ vars: testCase.vars });
         const resp = await provider.callApi(promptStr, { vars: testCase.vars });
@@ -362,10 +365,6 @@ test('createSuite fixture mode runs all 50 pairs offline and reports Track A, Tr
   } finally {
     globalThis.fetch = originalFetch;
     assert.equal(fetchCalled, false);
-    assert.equal(existsSync(rateFileUrl), rateExistedBefore);
-    if (rateExistedBefore) {
-      assert.equal((await stat(rateFileUrl)).mtimeMs, rateMtimeBefore);
-    }
     assert.equal(existsSync(draftsDirUrl), draftsExistedBefore);
     if (draftsExistedBefore) {
       assert.deepEqual(await readdir(draftsDirUrl), draftsBefore);
