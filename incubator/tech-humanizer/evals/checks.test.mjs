@@ -58,6 +58,120 @@ test('one sample remains provisional until independent evidence accumulates', ()
   assert.equal(check(envelope('Saved pattern.', premature), context).pass, false);
 });
 
+test('v3 user_profile and v2 project_profile checks work backward-compatibly alongside v2/v1', () => {
+  const globalPrefCtx = {
+    vars: { checks: { profile_rule: { scope: 'global', pattern: 'utilize', confidence: 'explicit' } } },
+  };
+  const v3Pref = {
+    version: 3,
+    concept: { thinking_patterns: [], intent: [], principles: [] },
+    fact: {
+      preferences: [{ id: 'p1', rule: "Use 'use' instead of 'utilize'.", scope: 'global', confidence: 'explicit' }],
+      habits: [],
+      do_not_change: [],
+      voice_samples: [],
+    },
+    candidates: [],
+  };
+  assert.equal(check(envelope('Saved preference.', v3Pref), globalPrefCtx).pass, true);
+
+  const v3Dnc = {
+    version: 3,
+    concept: { thinking_patterns: [], intent: [], principles: [] },
+    fact: {
+      preferences: [],
+      habits: [],
+      do_not_change: [{ id: 'd1', rule: "Keep 'get' instead of 'retrieve'.", confidence: 'explicit' }],
+      voice_samples: [],
+    },
+    candidates: [],
+  };
+  assert.equal(
+    check(envelope('Saved dnc.', v3Dnc), {
+      vars: { checks: { profile_rule: { scope: 'global', pattern: 'get', confidence: 'explicit' } } },
+    }).pass,
+    true,
+  );
+
+  const msgCtx = {
+    vars: { checks: { profile_rule: { scope: 'message', pattern: 'decision|reason', confidence: 'observed' } } },
+  };
+  const v3Habit = {
+    version: 3,
+    concept: { thinking_patterns: [], intent: [], principles: [] },
+    fact: {
+      preferences: [],
+      habits: [{ id: 'h1', rule: 'Lead with decision, then give reason.', context: 'message', confidence: 'observed' }],
+      do_not_change: [],
+      voice_samples: [],
+    },
+    candidates: [],
+  };
+  assert.equal(check(envelope('Promoted habit.', v3Habit), msgCtx).pass, true);
+
+  const v3Concept = {
+    version: 3,
+    concept: {
+      thinking_patterns: [
+        {
+          id: 'tp1',
+          pattern: 'Lead with decision before reason',
+          applies_when: 'Short team message updates',
+          contexts_observed: ['message'],
+          confidence: 'observed',
+        },
+      ],
+      intent: [],
+      principles: [],
+    },
+    fact: { preferences: [], habits: [], do_not_change: [], voice_samples: [] },
+    candidates: [],
+  };
+  assert.equal(check(envelope('Promoted concept.', v3Concept), msgCtx).pass, true);
+
+  const candCtx = { vars: { checks: { candidate_only: true } } };
+  const v3Candidate = {
+    version: 3,
+    concept: { thinking_patterns: [], intent: [], principles: [] },
+    fact: { preferences: [], habits: [], do_not_change: [], voice_samples: [] },
+    candidates: [{ id: 'c1', kind: 'fact', summary: 'Decision first', observation_count: 1 }],
+  };
+  assert.equal(check(envelope('Saved v3 candidate.', v3Candidate), candCtx).pass, true);
+
+  const v3PrematureHabit = structuredClone(v3Candidate);
+  v3PrematureHabit.fact.habits.push({ id: 'h1', rule: 'Decision first', context: 'message', confidence: 'observed' });
+  assert.equal(check(envelope('Premature habit.', v3PrematureHabit), candCtx).pass, false);
+
+  const v3PrematureConcept = structuredClone(v3Candidate);
+  v3PrematureConcept.concept.principles.push({
+    id: 'pr1',
+    principle: 'Decision first',
+    applies_when: 'Messages',
+    confidence: 'observed',
+  });
+  assert.equal(check(envelope('Premature concept.', v3PrematureConcept), candCtx).pass, false);
+
+  const projCtx = { vars: { checks: { project_term: 'deployment ring' } } };
+  const v2Project = {
+    version: 2,
+    concept: {
+      audience_model: { primary_readers: ['team'], assumed_knowledge: 'ops', communication_goal: 'clarity' },
+      intent_principles: [],
+    },
+    fact: {
+      terms: [{ term: 'deployment ring', preferred_over: ['release wave'], updated_at: '2026-10-19' }],
+      banned_phrases: [],
+      local_preferences: [],
+      reference_samples: [],
+    },
+  };
+  assert.equal(check(envelope('Saved v2 project term.', null, v2Project), projCtx).pass, true);
+  assert.equal(
+    check(envelope('Leaked term.', { fact: { preferences: [{ rule: 'deployment ring' }] } }, v2Project), projCtx).pass,
+    false,
+  );
+});
+
 test('the prompt supplies live skill sources and withholds grading criteria', () => {
   const vars = {
     request: 'Rewrite this synthetic note.',

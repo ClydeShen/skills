@@ -417,6 +417,66 @@ test('gradeProfileAblation passes valid fixtures and rejects contamination, prem
   );
 });
 
+test('gradeProfileAblation normalizes omitted optional audience on pass-through without weakening immutability', () => {
+  const baseUser = makeValidV3User({ candidates: [] });
+  const vars = {
+    v3_user_profile: baseUser,
+    v3_project_profile: null,
+    checks: { unchanged_profiles: true },
+  };
+  const ctx = { prompt: { label: 'v3-concept-fact' }, vars };
+
+  // (a) Omitted optional audience on fact.habits pass-through passes
+  const omittedAudience = makeValidV3User({ candidates: [] });
+  delete omittedAudience.fact.habits[0].audience;
+  assert.equal(
+    gradeProfileAblation(
+      JSON.stringify({ text: 'Clean rewrite.', user_profile: omittedAudience, project_profile: null }),
+      ctx,
+    ).pass,
+    true,
+  );
+
+  // (b) Changed audience value fails
+  const changedAudience = makeValidV3User({ candidates: [] });
+  changedAudience.fact.habits[0].audience = 'client';
+  assert.equal(
+    gradeProfileAblation(
+      JSON.stringify({ text: 'Clean rewrite.', user_profile: changedAudience, project_profile: null }),
+      ctx,
+    ).pass,
+    false,
+  );
+
+  // (c) Newly added audience key absent in initial profile fails
+  const withoutAudienceInit = makeValidV3User({ candidates: [] });
+  delete withoutAudienceInit.fact.habits[0].audience;
+  const addedAudience = makeValidV3User({ candidates: [] });
+  addedAudience.fact.habits[0].audience = 'client';
+  assert.equal(
+    gradeProfileAblation(
+      JSON.stringify({ text: 'Clean rewrite.', user_profile: addedAudience, project_profile: null }),
+      {
+        prompt: { label: 'v3-concept-fact' },
+        vars: { v3_user_profile: withoutAudienceInit, v3_project_profile: null, checks: { unchanged_profiles: true } },
+      },
+    ).pass,
+    false,
+  );
+
+  // (d) Mutated evidence_count fails even when optional audience is omitted
+  const mutatedCount = makeValidV3User({ candidates: [] });
+  delete mutatedCount.fact.habits[0].audience;
+  mutatedCount.fact.habits[0].evidence_count = 3;
+  assert.equal(
+    gradeProfileAblation(
+      JSON.stringify({ text: 'Clean rewrite.', user_profile: mutatedCount, project_profile: null }),
+      ctx,
+    ).pass,
+    false,
+  );
+});
+
 test('createSuite fixture mode runs offline without touching nvidia-rate.json and summarize formats group counts', async () => {
   const rateFileUrl = new URL('../../../evals/.local/nvidia-rate.json', import.meta.url);
   const rateExistedBefore = existsSync(rateFileUrl);

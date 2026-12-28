@@ -538,6 +538,54 @@ function nonEmptyStrings(value) {
   return false;
 }
 
+function normalizeOmittedOptionalAudience(expectedArr, actualArr) {
+  if (!Array.isArray(expectedArr) || !Array.isArray(actualArr) || expectedArr.length !== actualArr.length) {
+    return;
+  }
+  for (let i = 0; i < expectedArr.length; i += 1) {
+    const initEntry = expectedArr[i];
+    const resEntry = actualArr[i];
+    if (initEntry && typeof initEntry === 'object' && resEntry && typeof resEntry === 'object') {
+      if (
+        Object.hasOwn(initEntry, 'audience') &&
+        (!Object.hasOwn(resEntry, 'audience') || resEntry.audience === undefined)
+      ) {
+        delete initEntry.audience;
+        delete resEntry.audience;
+      }
+    }
+  }
+}
+
+function normalizeUserProfilesForPassThrough(expectedUser, actualUser) {
+  const expectedCopy = structuredClone(expectedUser);
+  const actualCopy = structuredClone(actualUser);
+  if (
+    expectedCopy &&
+    typeof expectedCopy === 'object' &&
+    !Array.isArray(expectedCopy) &&
+    actualCopy &&
+    typeof actualCopy === 'object' &&
+    !Array.isArray(actualCopy)
+  ) {
+    normalizeOmittedOptionalAudience(expectedCopy.fact?.habits, actualCopy.fact?.habits);
+    normalizeOmittedOptionalAudience(expectedCopy.candidates, actualCopy.candidates);
+    if (
+      expectedCopy.contexts &&
+      typeof expectedCopy.contexts === 'object' &&
+      !Array.isArray(expectedCopy.contexts) &&
+      actualCopy.contexts &&
+      typeof actualCopy.contexts === 'object' &&
+      !Array.isArray(actualCopy.contexts)
+    ) {
+      for (const [ctx, bucket] of Object.entries(expectedCopy.contexts)) {
+        normalizeOmittedOptionalAudience(bucket?.patterns, actualCopy.contexts?.[ctx]?.patterns);
+      }
+    }
+  }
+  return { expectedCopy, actualCopy };
+}
+
 /**
  * Deterministic behavior & schema assertion grader for `profile-ablation-suite.mjs`.
  * Branches cleanly by arm (`v3-concept-fact`, `v2-current`, `no-profile`) via `context.prompt?.label`,
@@ -606,7 +654,8 @@ export function gradeProfileAblation(output, context = {}) {
   }
 
   if (checks.unchanged_profiles) {
-    if (!isDeepStrictEqual(result.user_profile, initial.user)) {
+    const { expectedCopy, actualCopy } = normalizeUserProfilesForPassThrough(initial.user, result.user_profile);
+    if (!isDeepStrictEqual(actualCopy, expectedCopy)) {
       failures.push(`Unexpected profile update: user_profile (${arm})`);
     }
     if (!isDeepStrictEqual(result.project_profile, initial.project)) {

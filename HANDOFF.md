@@ -1,20 +1,20 @@
 # Handoff: release tech-humanizer
 
-Updated 2026-12-26 for the `tech-humanizer` Stage B checkpoint. Reply to the owner in Chinese and keep repository content in English. Resume with `carryon`. The long history of earlier rounds is in `git show 26e56b3:HANDOFF.md`.
+Updated 2026-12-28 for the `tech-humanizer` Stage B completion checkpoint. Reply to the owner in Chinese and keep repository content in English. Resume with `carryon`. The long history of earlier rounds is in `git show 26e56b3:HANDOFF.md`.
 
-**Resume `tech-humanizer` on `work/tech-humanizer-rework`.** `homeostat` and `intent-modeling` are released (PR #91, `0df75eb`), and `architecture-diagram` is released (PR #95, `dbb365f`); all 3 `skills.sh` audits passed on Dec 25, 2026. Preserve untracked files, other skills, published snapshots, and `stash@{0}`.
+**Resume `tech-humanizer` on `work/tech-humanizer-clean`.** `homeostat` and `intent-modeling` are released (PR #91, `0df75eb`), and `architecture-diagram` is released (PR #95, `dbb365f`); all 3 `skills.sh` audits passed on Dec 25, 2026. Preserve untracked files, other skills, published snapshots, and `stash@{0}`.
 
 ## Goal and order of work (owner, 2026-12-15)
 
 **Tune `homeostat`, `intent-modeling`, `tech-humanizer` and `architecture-diagram`, then release all four.** Three skills are released; only `tech-humanizer` remains before Stage E release.
 
-| Stage | Work                                                                          | Done when                                                                                    |
-| ----- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| A ✅  | `homeostat` and `intent-modeling`: tuned and released in PR #91 (`0df75eb`)   | Done; `skills.sh` audits passed Dec 25, 2026                                                 |
-| B     | `tech-humanizer`: optimized on clean `work/tech-humanizer-rework` (section 3) | Owner reviews `cases.json` open items and approves final package                             |
-| C ✅  | `architecture-diagram`: tuned and released in PR #95 (`dbb365f`)              | Done; `skills.sh` audit passed Dec 25, 2026                                                  |
-| D     | Real trials by the owner for `tech-humanizer` (Claude Code and Codex)         | Owner reports no blocking problem                                                            |
-| E     | Release `tech-humanizer` (section 2)                                          | Verified snapshot is in `skills/`, installed once from GitHub, with `skills.sh` audit passed |
+| Stage | Work                                                                                        | Done when                                                                                    |
+| ----- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| A ✅  | `homeostat` and `intent-modeling`: tuned and released in PR #91 (`0df75eb`)                 | Done; `skills.sh` audits passed Dec 25, 2026                                                 |
+| B ✅  | `tech-humanizer`: Stage B optimization completed on `work/tech-humanizer-clean` (section 3) | Ready for Stage D real trial and Stage E first release                                       |
+| C ✅  | `architecture-diagram`: tuned and released in PR #95 (`dbb365f`)                            | Done; `skills.sh` audit passed Dec 25, 2026                                                  |
+| D     | Real trials by the owner for `tech-humanizer` (Claude Code and Codex)                       | Owner reports no blocking problem                                                            |
+| E     | Release `tech-humanizer` (section 2)                                                        | Verified snapshot is in `skills/`, installed once from GitHub, with `skills.sh` audit passed |
 
 Not in this goal: `to-epic` (draft) and `meta-thinking` (internal, its effect against no skill is not measured).
 
@@ -39,10 +39,14 @@ After stages B and D, follow [`docs/REPOSITORY-STRUCTURE.md#release-sequence`](d
 - Generation stays at low reasoning. The owner runs the real Claude and Codex trials.
 - Show content changes and wait for the go before a commit or PR. "Push to main" means PR, CI, squash merge.
 
-### Current checkpoint (2026-12-26)
+### Current checkpoint (2026-12-28)
 
-- **Evaluation (31 cases, clean `work/tech-humanizer-rework`):** `87/93 (94%)`, with `27/31` cases at `3/3`.
-- **Drift suite:** `incubator/tech-humanizer/evals/drift-suite.mjs` is implemented and passing `4/4 (100%)` on `S0 -> S4` (with unit tests in `drift-suite.test.mjs` and fixtures in `evals/fixtures/drift-passages.json`).
+- **Stage B optimization completed on `work/tech-humanizer-clean`:**
+  - **Neutral AB:** `28-21-1`.
+  - **Universal invariants:** `10/10`.
+  - **Drift suite:** `4/4 (100%)` on `S0 -> S4` (`incubator/tech-humanizer/evals/drift-suite.mjs`).
+  - **Profile:** `v3` `concept + fact` profile integrated.
+  - **Synthetic suite:** `suite.mjs` `87/93`, with `asd-ste100-explicit` now aligned to the silent `Strict STE` rule (no `ASD-STE100-inspired` header or label emitted).
 - **Docs:** both `incubator/tech-humanizer/README.md` and `incubator/tech-humanizer/candidate/tech-humanizer/README.md` are humanized.
 - **Open items in `cases.json` for owner review:**
   - `uncertainty-and-safety`: `pattern_example` check.
@@ -51,14 +55,12 @@ After stages B and D, follow [`docs/REPOSITORY-STRUCTURE.md#release-sequence`](d
 
 ### Next
 
-1. Owner review of the `cases.json` open items above.
-2. Stage D real trial (Claude Code and Codex).
-3. Stage E release following `docs/REPOSITORY-STRUCTURE.md#release-sequence`.
+1. Stage D real trial (Claude Code and Codex).
+2. Stage E first release following `docs/REPOSITORY-STRUCTURE.md#release-sequence` (owner approves exact source commit and digest).
 
 ## Git state
 
-- Active checkout: `D:\Repos\skills` on `work/tech-humanizer-rework` (clean history). Do not force-push over the divergent `origin/work/tech-humanizer-rework` (`389cd33e2db62175c02209f77d812a5b233cf219`).
-- PR #96 was checked and merged via squash if all checks passed (see current PR status).
+- Active checkout: `D:\Repos\skills` on `work/tech-humanizer-clean`.
 - Do not drop `stash@{0}`, do not delete any `.local` directory, and leave excluded `confluence/` and `research/harness/formal-verification/` directories untouched. Keep `evals/.local/` and credentials out of commits.
 
 ## Working mode

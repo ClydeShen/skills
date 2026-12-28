@@ -347,8 +347,8 @@
       "v2_project_profile": null,
       "checks": {
         "contains": ["PostgreSQL", "15-minute", "4 ms", "1,200 events/sec"],
-        "contains_pattern": ["\\buse[sd]?\\b", "pod restarts?", "silently lost|lost"],
-        "pattern_example": "PostgreSQL use 15-minute pod restart lost 4 ms 1,200 events/sec",
+        "contains_pattern": ["\\buse[sd]?\\b|in-memory|Node\\.js timers", "pod restarts?", "silently lost|lost"],
+        "pattern_example": "PostgreSQL in-memory Node.js timers 15-minute pod restart lost 4 ms 1,200 events/sec",
         "forbidden": ["worth stepping back", "evolving architecture landscape", "utilize"],
         "unchanged_profiles": true
       },

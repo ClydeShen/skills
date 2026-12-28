@@ -11,7 +11,15 @@ Copy exact wording where precision depends on it.
 - Safety-critical sequences: dosing, timing, route of administration, warning signs, and stop or contact directives ("with food" stays "with food"; "every 12 hours" stays "every 12 hours").
 - Legal scope terms: party names, covered losses, triggering conditions, and operative terms such as "breach".
 - Exact wording the user asks to retain. Keep the central claim's meaning and scope when paraphrasing.
-- Technical specifics: algorithm names, version numbers, measurements, API names, backticked package-and-version pairs (`` `order-sync` 4.12 ``), code, citations, status tokens (`In-Progress`, `Todo`, `Done`, `Paused`, `Cancelled`, `Blocked by #2`), and scope modifiers (`production-sized`, `plain text`, `should usually not`).
+- Technical specifics: algorithm names, version numbers, measurements, API names, every backticked tool, package, command, flag, or identifier with its backticks intact (for example `` `pgbouncer` ``, `` `order-sync` 4.12 ``), code, citations, status tokens (`In-Progress`, `Todo`, `Done`, `Paused`, `Cancelled`, `Blocked by #2`), and scope modifiers (`production-sized`, `plain text`, `should usually not`).
+- Acronym or name expansions and descriptive technical modifiers: keep `stands for local log packer`, `stands for pip script installer`, and `lightweight` verbatim.
+- Explicit product-limit phrasing: keep `not offering a hosted SaaS yet`, `no hosted SaaS yet`, and `no managed scheduling` intact without weakening or inventing contrasting slogans (`It's a diff tool, not a data-quality platform.`).
+- Paired timestamp+timezone anchors: keep each timestamp paired with its timezone token (`08:14 UTC to 08:33 UTC`, never `08:14 to 08:33 UTC`).
+- Quantitative bounds inside background clauses: copy every data volume, duration, and rate (`roughly 1.4 TB compressed per month`, `90 days`) before trimming introductory phrasing.
+- Causal attribution: keep the stated cause and fix; if a configuration or code change fixed a problem, never credit a preparatory upgrade or migration with fixing it.
+- First-person opinion hedges and earned qualitative force words: keep `in my opinion`, `in my view`, `I think`, `I don't think`, `I would`, `I'd`, `I expect`, and author-grounded force words such as `devastating` intact.
+- Sign-off placeholders: keep `[Name]` verbatim when present at the end of the source email or note.
+- Restrictive conditional anchors: keep `only if`, `unless`, and `until` verbatim; never drop `only` or rewrite `Do X only if Y.` as `If Y, do X.` (keep `Do X only if Y.` or write `Only if Y, do X.`).
 
 Keep sparse source material sparse. Rewrite surrounding prose when a protected phrase must stay intact.
 
@@ -39,7 +47,63 @@ After:
 All export certificates are raised for a destination country.
 ```
 
-Delete announcement openers ("I want to lay out...", "Before going further, it is worth stepping back...", "Please find below...") and inline section meta-references ("as introduced above", "as we look at how this design might vary"). Delete empty closings ("Happy to discuss further.", "We will report further in our next update."). Keep a closing line only when it gives a concrete next step, constraint, or specific offer such as scheduling a call.
+Delete announcement openers ("I want to lay out...", "Before going further, it is worth stepping back...", "Please find below...") and inline section meta-references ("as introduced above", "as we look at how this design might vary"). If an excitement or announcement sentence also states a concrete team scope, duration, or fact (`I'm incredibly excited to finally share something our small team has been pouring our hearts into for the past six months!`), keep that concrete scope or duration in the direct opening (`Our small team spent six months building GridDiff v0.9.`). Delete empty closings ("Happy to discuss further.", "We will report further in our next update."). Keep a closing line only when it gives a concrete next step, constraint, or specific offer such as scheduling a call.
+
+### Corporate Email Boilerplate to Direct Start
+
+Before:
+
+```text
+Dear Valued Partner,
+
+I hope this email finds you well! I am writing to share an important update regarding an upcoming scheduled maintenance window for our billing synchronization pipeline. ... We sincerely appreciate your continued patience and partnership as we strive to deliver a more robust and reliable platform.
+```
+
+After:
+
+```text
+On Saturday, 2026-11-28, between 02:00 UTC and 04:00 UTC, we will upgrade the billing database from PostgreSQL 15.8 to 16.4.
+```
+
+Strip formulaic corporate salutations (`Dear Valued Partner,`), greeting pleasantries (`I hope this email finds you well!`), and generic gratitude closings (`Thank you for your patience.`) unless a user profile requires them. Keep `[Name]` sign-off placeholders when present.
+
+### Effusive Peer Praise to Brief Acknowledgment
+
+Before:
+
+```text
+Thank you so much for this thoughtful and comprehensive pull request! I really appreciate the time and effort you put into refactoring the cache invalidation logic.
+```
+
+After:
+
+```text
+Thanks for putting this together.
+```
+
+In a `PR Review / Dev Reply`, replace effusive AI praise with a brief peer acknowledgment (`Thanks for putting this together.` or `Nice catch on...`) instead of deleting the human opening abruptly. Keep specific technical critiques and natural peer closings intact.
+
+### Verbose Flat Reference Entry to Parallel Spec
+
+Before:
+
+```text
+- `timeout`: This option is used to specify the number of seconds to wait for a response before the request is considered to have failed. The default value is `30`.
+- `prune`: This option is used to enable the removal of all files in `cache-dir` at startup, including files that were not created by the tool, and they cannot be recovered. The default value is `false`.
+- `proxy`: This option is used to specify the URL of the proxy server. There is no default value.
+- `format`: This option is used to specify the output format, which can be `json` or `text`. The default value is `text`.
+```
+
+After:
+
+```text
+- `timeout`: Seconds to wait for a response before the request fails. Default: `30`.
+- `prune`: Removes all files in `cache-dir` at startup, including files not created by the tool; removed files cannot be recovered. Default: `false`.
+- `proxy`: URL of the proxy server. No default.
+- `format`: Output format (`json` or `text`). Default: `text`.
+```
+
+Keep flat entry order, option names, types, units, and destructive warnings verbatim (`files not created by the tool` and `cannot be recovered` stay explicit). Strip `This option is used to specify/enable`, `which can be`, `The default value is X.` -> `Default: X.`, and `There is no default value.` -> `No default.`.
 
 ### Pleonasm, Meta-Authority Framing, and Multi-Sentence Cost Notes to Direct Claim
 
@@ -55,7 +119,7 @@ After:
 However, separating them creates more work for the garbage collector. In our experience, excess authority always gets abused.
 ```
 
-Compress multi-sentence secondary trade-offs or cost notes into one concise sentence so the main argument keeps the weight. Also simplify stacked hedges ("My understanding – not confirmed – is that..." -> "As I understand it (unconfirmed), ..."), heavy conditionals ("On the assumption that X is in place:" -> "Assuming X is in place,"), and trailing "in that order" ("...respectively").
+Compress multi-sentence secondary tradeoffs or cost notes into one concise sentence so the main argument keeps the weight. Also simplify stacked hedges ("My understanding – not confirmed – is that..." -> "As I understand it (unconfirmed), ..."), heavy conditionals ("On the assumption that X is in place:" -> "Assuming X is in place,"), and trailing "in that order" ("...respectively").
 
 ### Chained System Equations and Repeated Row Labels to Structured Rows
 
@@ -226,6 +290,8 @@ After when values are unknown:
 Please review the migration.
 ```
 
+Keep `[Name]` sign-off placeholders when present at the end of a source email or letter.
+
 ### Dev Slang to Technical Term (one direction only)
 
 Use `colloquial_jargon` in [ai-style-lexicon.json](ai-style-lexicon.json) when its technical equivalent fits the context and user's voice.
@@ -274,4 +340,4 @@ If evidence is available, scope the comparison to its actual conditions. Otherwi
 
 ## Structure and voice
 
-For structure, weight, and sentence-level problems, follow [structure-and-weight.md](structure-and-weight.md). Apply profile rules to surface features only.
+For structure, weight, and sentence-level problems, follow [structure-and-weight.md](structure-and-weight.md). Apply profile rules to surface features and matching reasoning rules only.

@@ -38,6 +38,76 @@ function parseOutput(output) {
   return value;
 }
 
+function escapeRegex(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function isV3UserProfile(profile) {
+  return Boolean(
+    profile &&
+      typeof profile === 'object' &&
+      !Array.isArray(profile) &&
+      (profile.version === 3 || profile.fact || profile.concept),
+  );
+}
+
+function conceptMatchesScope(entry, scope) {
+  if (!entry || typeof entry !== 'object') return false;
+  if (Array.isArray(entry.contexts_observed) && entry.contexts_observed.includes(scope)) return true;
+  if (typeof entry.applies_when === 'string') {
+    return new RegExp(`\\b${escapeRegex(scope)}\\b`, 'i').test(entry.applies_when);
+  }
+  return false;
+}
+
+function collectProfileRuleEntries(profile, scope) {
+  if (!profile || typeof profile !== 'object') return [];
+  if (isV3UserProfile(profile)) {
+    const fact = profile.fact || {};
+    const concept = profile.concept || {};
+    const prefAndDnc =
+      scope === 'global'
+        ? [
+            ...(fact.preferences || []).filter((entry) => !entry?.scope || entry.scope === 'global'),
+            ...(fact.do_not_change || []).filter((entry) => !entry?.scope || entry.scope === 'global'),
+          ]
+        : [
+            ...(fact.preferences || []).filter((entry) => entry?.scope === scope),
+            ...(fact.do_not_change || []).filter((entry) => entry?.scope === scope),
+          ];
+    const habits = (fact.habits || []).filter((entry) => entry?.context === scope);
+    const concepts = [
+      ...(concept.thinking_patterns || []),
+      ...(concept.intent || []),
+      ...(concept.principles || []),
+    ].filter((entry) => conceptMatchesScope(entry, scope));
+    return [...prefAndDnc, ...habits, ...concepts];
+  }
+  const global = profile.global_voice || {};
+  return scope === 'global'
+    ? [...(global.preferences || []), ...(global.patterns || []), ...(global.do_not_change || [])]
+    : profile.contexts?.[scope]?.patterns || [];
+}
+
+function hasPrematurePromotion(profile) {
+  if (!profile || typeof profile !== 'object') return false;
+  if (isV3UserProfile(profile)) {
+    const concept = profile.concept || {};
+    const fact = profile.fact || {};
+    return [
+      ...(fact.habits || []),
+      ...(concept.thinking_patterns || []),
+      ...(concept.intent || []),
+      ...(concept.principles || []),
+    ].some((entry) => entry && (entry.confidence === 'observed' || entry.confidence == null));
+  }
+  const patterns = [
+    ...(profile.global_voice?.patterns || []),
+    ...Object.values(profile.contexts || {}).flatMap((value) => value?.patterns || []),
+  ];
+  return patterns.length > 0;
+}
+
 function check(output, context) {
   let result;
   try {
@@ -75,12 +145,8 @@ function check(output, context) {
   }
   if (expected.profile_rule) {
     const profile = result.user_profile || {};
-    const global = profile.global_voice || {};
     const scope = expected.profile_rule.scope;
-    const entries =
-      scope === 'global'
-        ? [...(global.preferences || []), ...(global.patterns || []), ...(global.do_not_change || [])]
-        : profile.contexts?.[scope]?.patterns || [];
+    const entries = collectProfileRuleEntries(profile, scope);
     if (
       !entries.some(
         (entry) =>
@@ -92,16 +158,13 @@ function check(output, context) {
   }
   if (expected.candidate_only) {
     const profile = result.user_profile || {};
-    const patterns = [
-      ...(profile.global_voice?.patterns || []),
-      ...Object.values(profile.contexts || {}).flatMap((value) => value.patterns || []),
-    ];
-    if (!profile.candidates?.length || patterns.length) {
+    if (!profile.candidates?.length || hasPrematurePromotion(profile)) {
       failures.push('Expected a candidate without promoted voice patterns');
     }
   }
   if (expected.project_term) {
-    if (!result.project_profile?.terms?.some((entry) => entry.term === expected.project_term)) {
+    const projectTerms = [...(result.project_profile?.terms || []), ...(result.project_profile?.fact?.terms || [])];
+    if (!projectTerms.some((entry) => entry.term === expected.project_term)) {
       failures.push('Missing project term');
     }
     if (JSON.stringify(result.user_profile).includes(expected.project_term)) {

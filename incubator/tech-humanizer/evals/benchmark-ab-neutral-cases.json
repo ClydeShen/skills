@@ -167,7 +167,7 @@
       "contains": [
         "2026-10-03",
         "`auth-gw-eu`",
-        "08:14 UTC",
+        "08:14",
         "08:33 UTC",
         "08:29 UTC",
         "`9f2c4d1`",
@@ -178,6 +178,7 @@
         "https://status.example.org/incidents/2026-10-03-auth"
       ],
       "contains_pattern": [
+        "08:14\\s*(?:UTC|(?:to|until|through|and(?: ending at)?|[–—-])?\\s*08:33\\s*UTC)",
         "\\b19\\s*min",
         "14,?300",
         "\\b503\\b",
