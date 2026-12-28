@@ -16,10 +16,10 @@ Carve-outs: keep flat reference order, undecided RFC status after options, chron
 
 Rules A–E for `structural-reorganization`:
 
-- **A. Triage, QUD & Cross-Refs:** Map section questions, merge overlaps, cut fractal summaries (`announce -> state -> recap`), drop mechanical numbers (`## 1.`) on topical sections, and update prose/table cross-refs when headings change without inventing content.
-- **B. Meta-Boilerplate:** Strip wiki tables (`| Summary |`, `| Applies to |`), redundant `## Contents` TOCs, and announcement filler while keeping scope and caveats in opening prose.
+- **A. Triage, QUD & Cross-Refs:** Map section questions, merge overlaps, cut fractal summaries (`announce -> state -> recap`), and deduplicate repeated definitions or examples across sections. Drop mechanical numbers (`## 1.`) on topical sections, and update prose/table cross-refs (such as `Section N`) to Markdown anchor links (`[Title](#anchor)`) when headings change without inventing content.
+- **B. Opening Grounding & Background Placement:** Strip redundant wiki tables (`| Summary |`, `| Applies to |`), redundant `## Contents` TOCs, and announcement filler while keeping scope and caveats in opening prose. Never repeat a concept definition right after an opening summary; lead with a concrete example or comparison (with brief inline glosses for unfamiliar terms) and move secondary methodology/historical background after the main practical path or into an appendix.
 - **C. Concept-Before-Table:** Define unfamiliar terms with a concrete prose example before comparison/diagnostic tables.
-- **D. Representation:** **Prose** for 2–3 definitions/short causal chains (no micro-tables); **lists** for distinct dimensions instead of parenthetical walls or 2-column tables; **tables** only for matrices, studies, lookups, or decisions; **compact text/ASCII conceptual views** derived strictly from source definitions beside prose/tables for 3+ interacting concepts, matching exact causal arrows.
+- **D. Representation & Concept-to-Action Bridging:** **Prose** for 2–3 definitions/short causal chains (no micro-tables); **lists** for distinct dimensions instead of parenthetical walls or 2-column tables; **tables** for multi-attribute matrices, studies, lookups, decisions, or concept-to-step bridges (keep high-value lookup tables intact); **compact Mermaid or ASCII conceptual views** derived strictly from source definitions for 3+ interacting concepts, matching exact causal arrows and bridging concepts to action steps.
 - **E. Anti-Fabrication & Caveats:** Never invent examples, metrics, citations, actors, or recommendations; keep negative caveats (`adds no new requirement`, `not an industry standard`, `cannot be compared directly`) intact.
 
 ## Order and Weight

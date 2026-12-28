@@ -228,6 +228,15 @@ function extractProtectedTokens(text) {
     tokens.versions.push(match);
   });
 
+  // Mask structural/navigation ordinals (heading numbers, TOC link prefixes, ordered list markers, "Section N")
+  // so structural reorganization does not trigger false-positive missing-number failures.
+  work = work
+    .replace(/^(#{1,6}[ \t]+)\d+(?:\.\d+)*\.?[ \t]+/gm, '$1')
+    .replace(/\[(\d+)\.\s+([^\]]+)\]\(#[^)]+\)/g, '[$2](#)')
+    .replace(/^([ \t]*)\d+\.[ \t]+/gm, '$1')
+    .replace(/(\|\s*)\d+\.[ \t]+/g, '$1')
+    .replace(/\bSection[ \t]+\d+\b/g, 'Section');
+
   consume(/\b\d+(?:,\d{3})*(?:\.\d+)?%?/g, (match) => {
     tokens.numbers.push(match);
   });
