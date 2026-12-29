@@ -1,207 +1,47 @@
 # Channel Style Guide
 
-Use these defaults for the target format where the user's profile is silent.
-
-## Universal Style Controls
-
-- Audience knowledge: expert, mixed, non-technical, client, teammate, reviewer.
-- Purpose: inform, request, decide, warn, document, persuade, summarize.
-- Consequence: what the reader should know or do after reading.
-- Evidence boundary: what is known, inferred, missing, or needs a source.
-- Register: formal, semi-formal, direct, casual, terse.
-
-## Business Documents
-
-Outcome:
-
-- recommendation or decision is easy to find;
-- evidence and commercial consequence are explicit;
-- claims stay within the supplied evidence;
-- formality fits the audience without bureaucratic padding;
-- next steps, owners, and dates are clear when the source provides them.
-
-Prefer:
-
-```text
-Approve the two-year renewal. It holds the unit price at the current rate and removes the migration fee.
-```
-
-Avoid:
-
-```text
-This strategic renewal represents a pivotal opportunity to unlock value and strengthen our long-term partnership.
-```
-
-## Technical Documentation
-
-Outcome:
-
-- precise, direct, skimmable;
-- technical terms preserved;
-- examples included only when they clarify behavior;
-- warnings explicit;
-- no marketing adjectives.
-
-Prefer:
-
-```text
-The API returns 401 when the token is expired. Refresh the token and retry the request once.
-```
-
-Avoid:
-
-```text
-It is important to note that this robust API framework handles authentication errors in a seamless manner.
-```
-
-## Design Docs and RFCs
-
-Outcome:
-
-- decision-oriented;
-- tradeoffs named;
-- uncertainty visible;
-- ownership and constraints clear.
-
-Prefer:
-
-```text
-Use Redis for short-lived session state. It keeps reads under 10 ms, but we need a fallback path for regional outages.
-```
-
-Avoid:
-
-```text
-Redis represents a pivotal component in the evolving caching landscape, offering both benefits and challenges.
-```
-
-## Release Notes
-
-Outcome:
-
-- user-visible change first;
-- concrete behavior;
-- no internal triumph language;
-- migration or action items clear.
-
-Prefer:
-
-```text
-Exports now include archived projects. No migration is required.
-```
-
-Avoid:
-
-```text
-This release marks a major milestone in our commitment to empowering users with robust export capabilities.
-```
-
-## Pull Request Descriptions
-
-Outcome:
-
-- what changed;
-- why it changed;
-- how it was tested;
-- risk or rollback note if relevant.
-
-Prefer:
-
-```text
-Adds token expiry checks before the database call. Tested with unit coverage for expired, missing, and valid tokens.
-```
-
-Avoid:
-
-```text
-This PR enhances authentication robustness and showcases a meticulous approach to security.
-```
-
-## PR Review Comments
-
-Outcome:
-
-- direct, kind, specific;
-- actor and requested change clear;
-- no canned praise or policy fog.
-
-Prefer:
-
-```text
-Please reject expired tokens before the database call. That keeps failed auth attempts out of the query logs.
-```
-
-Avoid:
-
-```text
-Thank you for your contribution. You raise a valid point, and best practices suggest improving clarity and readability.
-```
-
-## Team Chat
-
-Outcome:
-
-- short;
-- concrete;
-- natural shorthand;
-- one clear next step when needed.
-
-Prefer:
-
-```text
-Deploy is done. Please check your service dashboards and ping me if anything looks off.
-```
-
-Avoid:
-
-```text
-I am pleased to inform you that the deployment has completed successfully. Please review your services at your earliest convenience.
-```
-
-## Client Email
-
-Outcome:
-
-- professional but not padded;
-- clear ask or update;
-- no AI-assistant service phrases;
-- no unexplained jargon unless shared context exists.
-
-Prefer:
-
-```text
-The migration finished at 14:30 UTC. We found no data loss in the post-migration checks. Please review the dashboard by Friday.
-```
-
-Avoid:
-
-```text
-I hope this message finds you well. We are pleased to inform you that the migration represents a pivotal step in our ongoing partnership.
-```
-
-## Wikipedia or Encyclopedia-Like Prose
-
-Outcome:
-
-- neutral;
-- source-bound;
-- no unsourced interpretation;
-- no broad importance claims;
-- no promotional phrasing;
-- no Markdown or broken citation residue.
-
-Prefer:
-
-```text
-The institute was established in 1989 by the regional government.
-```
-
-Avoid:
-
-```text
-The institute was established in 1989, marking a pivotal moment in the evolution of regional statistics.
-```
-
-## Personal Voice Adaptation
-
-Apply the matching profile rules using [profile.md](profile.md#voice-and-precedence). Use the channel guidance above to fill gaps in the user's profile.
+Use these defaults where the user's profile is silent. Controls: audience knowledge, purpose, consequence, evidence boundary, and register.
+
+## Occasion Router
+
+Classify into one of the 11 occasions below, then map it to its profile `context` when matching `user_profile` rules.
+
+| Occasion                              | Lead slot                   | Structural shape                                                 | Slack & carve-outs                                                    |
+| ------------------------------------- | --------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `Incident Postmortem / RCA`           | Impact, window, system      | Facts vs hypotheses; bulleted actions                            | None on times/actors; keep passives unnamed; no invented owners/dates |
+| `Breaking-Change Release Note`        | Breaking change, migration  | Top bold heading (no period), unordered bullets                  | Low slack; no forced imperative numbering                             |
+| `Procedure / Runbook`                 | Preconditions, prohibitions | Standalone blocks; numbered `Strict STE` steps                   | None on verbs; zero STE100 labels                                     |
+| `Design Doc / RFC`                    | Decision or bounds          | Decided: decision->tradeoffs; Undecided: bounds->options->status | Medium; never put undecided status first                              |
+| `Client Status / Action Email`        | Rating, ask, or update      | Direct greeting/none, ask, table, brief closing                  | Low-med; keep `[Name]`; strip corporate padding                       |
+| `Engineering Blog / Opinion Essay`    | Concrete problem or thesis  | Connected prose; varied sentence openers                         | High; keep attribution & force; no staccato chop                      |
+| `PR Review / Dev Reply`               | Brief peer ack or point     | Short greeting, edge case, concrete next step                    | High; replace effusive praise gently                                  |
+| `Team Chat`                           | Decision, status, or ask    | Short lines or brief list if requested                           | High; omit active-thread greetings if profiled                        |
+| `Flat CLI / API / Config Reference`   | Source entry order          | Parallel `option: desc. Default: X.` / `No default.`             | None on flags/warnings (`Preserve-Intact`)                            |
+| `Personal Essay / Talk / Launch Post` | Hook, fact, or turn         | Spoken flow or crisp post with limits                            | High; strip hype/filler; keep spoken rhythm                           |
+| `Neutral Reference / Encyclopedia`    | Neutral fact or date        | Source-bound declarative prose                                   | None; zero promotion or unsourced claims                              |
+
+### Occasion-to-Profile Context Mapping
+
+Match `fact.habits` or `concept` `applies_when` entries in [profile.md](profile.md):
+
+- **`business-document`:** Proposals, executive briefs, client deliverables.
+- **`technical-document`:** `Incident Postmortem / RCA`, `Breaking-Change Release Note`, `Procedure / Runbook`, `Design Doc / RFC`, `Flat CLI / API / Config Reference`, `Engineering Blog / Opinion Essay`, `Neutral Reference / Encyclopedia`, technical docs, PR descriptions.
+- **`email`:** `Client Status / Action Email`, ops notices, `Team Email`.
+- **`message`:** `Team Chat`, `PR Review / Dev Reply`, conversational `Personal Essay / Talk / Launch Post`.
+
+## Channel Rules (Beyond Router)
+
+- **Business Documents:** Lead with recommendation, commercial consequence, and evidence boundary without padding (`Approve the two-year renewal. It locks the current unit price and waives the migration fee.`).
+- **Technical Guides / Architecture:** Keep terms intact, warnings explicit, zero marketing adjectives. Strip wiki boxes and `## Contents` TOCs; open with scope, caveats, concept, and example; define terms before tables; pick representation via [Pass 1](structure-and-weight.md#pass-1-structural-diagnosis-and-representation-plan); keep endings direct without forcing war stories or contractions.
+- **Design Docs & RFCs:** Strip temporal padding (`At this stage,`, `merit careful consideration`) so undecided status reads directly (`We have not chosen Option A or Option B yet.`); keep uncertainty visible.
+- **Release Notes:** Breaking changes, error behavior, and migrations first, then verified baselines; strip triumph language; omit trailing periods in bold headings (`**Breaking change: default exporter protocol**`).
+- **PR Descriptions / Dev Replies:** PRs: what changed, why, how tested, rollback note (`Adds token expiry checks before the database call. Tested with expired, missing, and valid tokens.`). Replies: brief peer ack (`Thanks for putting this together.`, `Nice catch on...`), direct blocker, contractions (`shouldn't ship`) without staccato flattening.
+- **Engineering Blog & Essays:** Keep chronological debugging order (`context -> problem -> failed attempt -> working fix -> measured result`), `## Why...` titles, mechanism terms, exact attribution (never credit a preparatory upgrade for a config/code fix), finite subjects (`We tried raising pool limits...`, never `-ing` fragments like `Raising pool limits from 50 to 200 first, and it made things worse.`), and author-grounded force words. Cut empty hype, stock clichés, and bare link-wrapper closes when a benchmark link is given; vary consecutive parallel openers; use contractions unless formal prose is profiled.
+- **Forum & Q&A:** Merge bold/numbered subheadings, decorative emphasis, meta-hedges, and 2–3-item lists into prose keeping question, `If` branches, and closing remark in one paragraph. End on the short punchy contrast; drop trailing fluff.
+- **Runbooks & RCAs:** Runbooks: preconditions/prohibitions first, silent `Strict STE` steps ([asd-ste100.md](asd-ste100.md)). RCAs: separate facts from hypotheses, pair timestamps with timezones (`14:20 UTC to 14:45 UTC`), keep unnamed passives unnamed, list source action items/owners/dates as bullets separate from timeline links.
+- **Flat References:** Keep order, names, types, units, and warnings verbatim (`Default: X.`, `No default.`); skip narrative restructuring.
+- **Team Chat & Client Email:** Chat: short, contractions, explicit next step (`Deploy is done. Check dashboards and ping me if anything looks off.`). Email: strip salutations, pleasantries, generic gratitude closings, and numbered request wrappers keeping `[Name]`; strip repeated row prefixes (`Task 1 — Setup — Waiting` -> `1. Setup — Waiting`) keeping numbers `1`–`N`; keep reporting scopes (`the past two weeks and the next three weeks`) and activity summaries (`reviewed implementation options`).
+- **Personal Essay, Talk & Launch Post:** Keep speaker voice, contractions, benchmarks, and explicit product limits (self-hosted-only or missing managed features) without contrastive slogans; keep multi-item `Launch Post` bullets unordered without label padding; cut restated filler and hype.
+- **Neutral Reference Prose:** Source-bound, zero unsourced interpretation or promotion (`The institute was established in 1989 by the regional government.`, not `...marking a pivotal moment in regional statistics.`).
+
+Apply matching profile rules via [profile.md](profile.md#voice-and-precedence), filling gaps from this guide.

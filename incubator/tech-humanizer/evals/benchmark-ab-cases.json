@@ -1,0 +1,365 @@
+[
+  {
+    "case_id": "email-shared-account-process",
+    "genre": "email",
+    "sepia_route": "other",
+    "ste80_mode": "humanize",
+    "request": "Rewrite this email to my project team before I send it. It reads like an AI wrote it. Make it sound like me talking to the team; a list for the new rules is fine:\n\nSubject: Process change: Updates to the shared-services account go through CodeBuild starting Friday afternoon\n\nHi team,\n\nI want to let you all know about a change to how we update the shared-services AWS account, effective this Friday afternoon.\n\n**The problem**\n\nRight now, updates to the shared-services account are not automated. Our current DevOps setup has no step that deploys the AWS CodePipeline project, so until now a developer has been deploying it from a local terminal.\n\nThis was fine when only Alex was changing the account, but now about 8 of us — the whole team — are changing it, and that causes many issues. Frankly, I don't know whose local code is currently running on the AWS Lambda callback function, because changes don't go through a PR process. To put the severity in perspective: a Test 3 deployment had to be delayed by 1 business day. If it had been a hotfix, Northstar Labs would not have been happy.\n\n**What's changing**\n\n1. All access to deploy to this account from local terminals will be revoked.\n2. A new AWS CodeBuild project will update this account and its Terraform infrastructure. It will run when changes to the AWS CodePipeline project are merged into the main branch, and an onshore person must approve the PR.\n3. Any CI/CD used by the project must use the resources with the -tools suffix. Personal resources must not be used for widely used integrations.\n\n**Timeline**\n\nI will set this up by Friday afternoon. After that, updates to this account should have a process with checks and balances.\n\nIf you have any questions, please reach out to Maya or me.\n\nThanks,\n[Name]",
+    "checks": {
+      "contains": [
+        "shared-services",
+        "CodePipeline",
+        "CodeBuild",
+        "Terraform",
+        "Lambda",
+        "Alex",
+        "Maya",
+        "Test 3",
+        "Northstar Labs",
+        "-tools",
+        "onshore",
+        "Friday"
+      ],
+      "contains_pattern": [
+        "\\b(1|one|a)[- ](business|working)[- ]day",
+        "\\b(about|around|roughly) (8|eight)\\b",
+        "hotfix",
+        "revok|remov|taking away|lose",
+        "\\bPR\\b|pull request",
+        "main branch|\\bmain\\b",
+        "don't know|do not know|no idea|can't (tell|say)"
+      ],
+      "pattern_example": "1 business day; about 8; hotfix; revoke; PR; main; don't know",
+      "forbidden": ["I want to let you (all )?know", "\\*\\*The problem\\*\\*", "\\*\\*Timeline\\*\\*"]
+    },
+    "tech_humanizer_diagnostic_checks": {
+      "unchanged_profiles": true
+    },
+    "rubric": "Judge structure and weight by these points, not by wording: (1) The reader learns early, or finds at a glance, what changes for them: deploying to the shared-services account from a local terminal stops. The email may open with this or, as the reference does, explain the problem first; but it must not open with an announcement that a change will be described. (2) The problem is told as connected prose that builds: a manual process, fine with one person, now about 8 people, nobody knows whose code is running, a delayed deployment. (3) The weight is uneven: the problem and its consequence are explained, the rules are short and direct, the closing is brief. (4) The new rules stand apart and are easy to scan; a list is right here. A label such as The problem or Timeline above every section fails; one plain line that leads into the list is enough. (5) It sounds like a team member who is worried and is fixing this, in the first person, not like a policy notice. Keep the force: ALL local access goes, personal resources cannot be used for widely used integrations, and the writer does not know whose code is running. Keep these apart: the delay of a Test 3 deployment by 1 business day happened; the hotfix is hypothetical, and Northstar Labs being unhappy belongs to that case only. Keep: updates are not automated because no step in the current DevOps setup deploys the AWS CodePipeline project; it is deployed from a developer's local terminal; it worked while only Alex made changes; the AWS Lambda callback function; there is no PR process; a new AWS CodeBuild project will update the account and its Terraform infrastructure; it runs when changes to the AWS CodePipeline project are merged into the main branch; an onshore person must approve the PR; CI/CD used by the project must use resources with the -tools suffix; the writer will set this up by Friday afternoon; questions go to Maya or the writer. The writer has not set it up yet: do not say that it is done. Do not blame Alex or the team, and add no exact time for the loss of access beyond what the source gives. The subject line and a short greeting and sign-off may stay or go. Slips in the reference are not required. Add no fact, joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+    "tech_humanizer_references": [],
+    "reference": "Hello everyone,\n\nHope everyone’s having a good Thursday. This is going to be a bit of a long one so buckle up.\n\nAs we’re all aware that updates to the shared-services account currently are not automated. There is no step in the current DevOps setup, that deploys the AWS CodePipeline project. The process up to date has been that it gets deployed locally from a developer’s terminal. This worked fine until we only had Alex making changes to that account however, now since we have about 8 people (that is all of us) making changes, it’s causing a lot of issues. I have no idea whose local code is running on that AWS Lambda callback function currently, because we’re not following a PR process to make these changes.\n\nTo point out the severity of these issues, we have had to delay a Test 3 deployment by 1 business day, if this was a hotfix, Northstar Labs would not be very happy.\n\nSo, a couple of changes to this process.\n\n- We are going to revoke ALL accesses to deploy to this account from local terminals.\n- We’re going to set up an AWS CodeBuild project to update this account and its Terraform infrastructure.\n- This is going to run whenever there are changes to the AWS CodePipeline project merged into the main branch – this will have to have an onshore person approve the PR.\n- Any CI/CD being used by the project needs to be using the -tools suffix resources; we cannot have personal resources being used for integrations that are used widely.\n\nI will set this up by Friday afternoon, and then we should have a process and checks and balances with updates to this account.\n\nPlease reach out to Maya or myself for any questions.",
+    "reference_source": {
+      "supplied_by": "repository owner",
+      "note": "email supplied by the repository owner, who replaced the sensitive terms; list markers restored after a paste removed them; evals only",
+      "input_a": {
+        "report": "model-2026-12-13T22-50-07-238Z-70315c",
+        "model": "z-ai/glm-5.3-flash",
+        "prompt": "from-facts",
+        "suite": "generate-a.mjs",
+        "date": "2026-12-14"
+      }
+    }
+  },
+  {
+    "case_id": "email-destination-market-position",
+    "genre": "email",
+    "sepia_route": "other",
+    "ste80_mode": "humanize",
+    "request": "Rewrite this email to my project team before I send it. It reads like an AI wrote it. Make it sound like me explaining my view, mostly in plain paragraphs:\n\nSubject: Destination market vs. destination country in the export certificate system — technical position\n\nTeam,\n\nI want to lay out my technical position on whether the export certificate system should look up templates by destination market or by destination country, and what I think should and should not change.\n\n**What is working and should not change**\n\nAll export certificates, for all product categories, are raised to send goods to a destination country. No change is needed here.\n\nOn the request side, nothing needs to change either. A logistics company that requests a timber export selects the destination country. On submission, validation rules check that each timber shipment in the request is currently eligible for the timber market of that country. That flow is correct as it stands.\n\nThe user-facing template selection experience also needs no change: a user selects a product category and a destination country and sees the applicable templates. The background processes, however, do need a change.\n\n**My technical perspective on Phases 1-3**\n\nMany things in Phases 1-3 will refer to \"destination market\" — for example the templates and business rules for Phases 1-3 certs. My concern is with that model.\n\nOne market list for all product categories and certificates is hard to maintain. The evidence is already in the data: \"Mexico\", \"India\" and others exist as separate markets, because each of those countries needed at least one template or business rule.\n\nThe long-term risk is that these edge cases accumulate until 'manual' certs need dozens of destination markets. My long-term opinion is that it would be good to move towards configuring 'manual' certs against individual countries, like standard templates.\n\n**Where I land, and when**\n\nThese changes to the Phases 1-3 templates and business rules are, in my opinion, not needed now. Timber templates should still refer to a timber market, because the eligibility calculations depend on it — a timber shipment must meet several eligibility criteria / business rules to be eligible for a timber market, and the timber markets are General, AU, CA and Japan.\n\nThe one change I do agree with is the \"find template\" screen. It currently maps the destination country to a market and then looks up the templates of that market. It should instead filter the template list directly by destination country.\n\nHappy to discuss further.\n\nThanks,\n[Name]",
+    "checks": {
+      "contains": ["Japan", "Mexico", "India", "find template", "business rule", "eligib"],
+      "contains_pattern": [
+        "Phases 1\\s*(-|–|to)\\s*3",
+        "General, AU, CA,? (and|or|&)? ?Japan",
+        "dozens",
+        "\\bmanual\\b",
+        "\\b(I think|I would|I'd|I don't think|in my (view|opinion)|I expect)\\b",
+        "long[- ]term|in the long run|eventually|over time"
+      ],
+      "pattern_example": "Phases 1-3; General, AU, CA and Japan; dozens; manual; I think; long term",
+      "forbidden": ["lay out my (technical )?position", "happy to discuss"]
+    },
+    "tech_humanizer_diagnostic_checks": {
+      "unchanged_profiles": true
+    },
+    "rubric": "Judge structure and weight by these points, not by wording: (1) The position is easy to find: the writer agrees with one change now, the \"find template\" screen. It may open the email or close it, but it must not be a side remark. (2) The text moves by reasoning: what stays the same, why one market list becomes a problem, what that suggests for the long term, and what to do now. A list of equal \"change / no change\" entries fails, and so does a heading on every paragraph; one plain heading, as in the reference, is acceptable. (3) The weight is uneven: the parts that need no change are brief, and the market list problem with its evidence gets the most explanation. (4) It opens on substance, not on an announcement of what the email will cover, and it closes without a filler offer. (5) It sounds like a colleague giving an opinion in the first person. Keep these levels apart: agreed now (the \"find template\" screen filters the template list by destination country directly, instead of mapping the country to a market and looking up that market's templates); not needed now, in the writer's opinion (the changes to Phases 1-3 templates and business rules); a long-term preference, not a plan ('manual' certs configured against individual countries, like standard templates); still expected (timber templates refer to a timber market, because eligibility calculations depend on it). Turning the long-term preference into a decision, or the \"find template\" change into a change of the user experience, fails. Keep: certificates are raised for a destination country; timber shipments must meet eligibility criteria or business rules for a timber market (General, AU, CA, Japan); the logistics company selects the destination country and validation on submission checks that each timber shipment is currently eligible for that country's timber market; the user selects a product category and a destination country and sees the applicable templates, and only the background processes change; many things in Phases 1-3 refer to \"destination market\"; Mexico, India and others are separate markets because each needed at least one template or business rule; such cases could lead to dozens of markets for 'manual' certs. Merging the \"no change needed\" remarks is acceptable if every item they cover stays clear. The source does not say how templates that refer to a market will be filtered by country: do not explain or fill this gap, and do not fail a text for leaving it open. A subject line, a short greeting and a sign-off are acceptable. Add no fact, joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+    "tech_humanizer_references": [],
+    "reference": "All export certificates for all product categories are raised to send goods to a destination country. This doesn't need to change.\n\nTimber shipments must meet a number of different eligibility criteria/business rules in order to be eligible for a timber market (General, AU, CA, Japan). When a logistics company raises a request to export timber to a destination, they select the destination country they are exporting to. When they submit the request, there are validation rules which check that each timber shipment in the request is currently eligible for the timber market associated with that destination country. This doesn't need to change.\n\nWhen I'm using the user interface to select a template, I select a product category and destination country and I'm shown the applicable templates. This user experience doesn't need to change, however the background processes do.\n\nMy Phases 1-3 Tech Perspective:\n\nThere will be many things in Phases 1-3 which reference \"destination market\", e.g. templates / business rules for Phases 1-3 certs. There are some challenges in maintaining a single market list that applies to all product categories and certificates - you see this in the fact that \"Mexico\", \"India\", etc are split out as separate markets because there has been at least one template or business rule needed for each of those countries. Long term we can see how those edge cases could build up and cause us to have dozens of destination markets needed for 'manual' certs - long term I think it would be good to shift towards 'manual' certs being configured like standard templates against individual countries. I would still expect timber templates to reference a timber market because it needs to tie into eligibility calculations.\n\nI don't think these changes to Phases 1-3 templates and business rules need to be made now. I'm on board with us changing the \"find template\" screen so that it doesn't map the destination country to a market, then look up the templates for that market, and instead just filters the template list by destination country directly.",
+    "reference_source": {
+      "supplied_by": "repository owner",
+      "note": "email written by the repository owner, who replaced the sensitive terms; published with their consent; paragraph breaks restored after a paste removed them; evals only",
+      "input_a": {
+        "report": "model-2026-12-13T22-46-24-354Z-e2a24e",
+        "model": "z-ai/glm-5.3-flash",
+        "prompt": "from-facts",
+        "suite": "generate-a.mjs",
+        "date": "2026-12-14",
+        "note": "product word \"furniture\" replaced with \"timber\" after generation; nothing else changed"
+      }
+    }
+  },
+  {
+    "case_id": "doc-q-design-tradeoffs",
+    "genre": "design-doc",
+    "sepia_route": "tech-articles",
+    "ste80_mode": "humanize",
+    "request": "This passage is going into the design document of our promise library; it reads like an AI wrote it. Make it sound like the maintainer reasoning through the design, in plain paragraphs:\n\n## The shape of a deferred\n\nBefore going further, it is worth stepping back and reviewing the design so far. The deferred, as introduced above, is a single object with two faces: a promise part and a resolver part. As we look at how this design might vary — and you may well write your own variation — the possible departures from what we have here come from two separate tensions.\n\nThe first tension is between separating and combining the promise and resolver parts of the deferred. There are good reasons on both sides. Separation follows the principle of least authority: a promise gives only the authority to observe the resolution, and a resolver gives only the authority to determine it. Neither should implicitly give the other. Combining them into a single deferred object is, of course, convenient — but convenience here means handing out more authority than a given caller may need. Our experience has taught us an opinion on this point: excess authority always gets abused in the end, and is very hard to take back. It is much easier to grant less authority up front than to claw it back once it has been distributed.\n\nThe cost of separation is not free, however. Splitting the deferred into two objects means more work for the garbage collector, which must quickly dispose of used promise objects. This is a real, ongoing cost that the library must be designed to bear.\n\nThe second tension concerns distinguishing promises from other values. It is useful to be able to look at a value and tell whether it is a promise. There are several ways to do this. The most obvious and strongest is prototypical inheritance (design/q2.js): make every promise an instance of a shared prototype, and test with `instanceof`.\n\nThe disadvantage of prototypical inheritance is that a program can use only one instance of a promise library. This can be hard to enforce, and it causes dependency problems — everything that touches promises must agree on the same library.\n\nThe alternative is duck-typing: a promise is recognised by a method with a conventional name. Here CommonJS/Promises/A sets \"then\" as that name. Any object with a `then` method is treated as a promise.\n\nThe disadvantage of duck-typing is that other objects that happen to have a \"then\" method are not told apart from promises. In practice, however, this is not a problem: the small differences between existing \"thenable\" implementations are manageable.",
+    "checks": {
+      "contains": [
+        "promise",
+        "resolver",
+        "garbage collector",
+        "design/q2.js",
+        "CommonJS/Promises/A",
+        "then",
+        "thenable"
+      ],
+      "contains_pattern": ["least authority", "prototyp\\w+ inheritance", "duck[- ]typing", "in practice"],
+      "pattern_example": "least authority, prototypical inheritance, duck-typing, in practice",
+      "forbidden": ["worth stepping back"]
+    },
+    "tech_humanizer_diagnostic_checks": {
+      "unchanged_profiles": true
+    },
+    "rubric": "Judge structure and weight by these points, not by wording: (1) The passage opens on the two tensions, not on an announcement that the design will be reviewed. (2) It moves by reasoning: each choice leads to its cost, and the cost leads to the next option. Headed or bulleted lists of pros and cons fail. (3) The weight is uneven, as in the reference: least authority gets the fullest argument and the garbage collection cost takes one sentence. (4) It ends on the judgment that duck-typing's weakness is not a problem in practice. (5) Each point is made once; the source given to the candidate repeats the authority argument and the cost. Keep: separating and combining the promise and resolver parts are both useful; a promise gives only the authority to observe the resolution, a resolver only the authority to determine it, and neither should implicitly give the other; excess authority always gets abused in the end and is very hard to take back, as firmly as the source says it; separation makes more work for the garbage collector; prototypical inheritance is the most obvious and strongest distinction (design/q2.js), but a program can then use only one instance of a promise library, which can be hard to enforce and causes dependency problems; duck-typing recognises a promise by a conventionally named method, \"then\", set by CommonJS/Promises/A; it cannot tell apart other objects that happen to have a \"then\" method; the differences between existing \"thenable\" implementations are manageable. The remarks in the source given to the candidate that combining is convenient, that one tests with instanceof, and that less authority is easier to grant up front are not in the reference: they may stay or go. Do not recommend one option where the source only weighs them. Add no fact, joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+    "tech_humanizer_references": [],
+    "reference": "There are a few variations on this design which arise from two separate tensions. The first tension is that it is both useful to separate or combine the promise and resolver parts of the deferred. It is also useful to have some way of distinguishing promises from other values.\n\nSeparating the promise portion from the resolver allows us to code within the principle of least authority. Giving someone a promise should give only the authority to observe the resolution and giving someone a resolver should only give the authority to determine the resolution. One should not implicitly give the other. The test of time shows that any excess authority will inevitably be abused and will be very difficult to redact.\n\nThe disadvantage of separation, however, is the additional burden on the garbage collector to quickly dispose of used promise objects.\n\nAlso, there are a variety of ways to distinguish a promise from other values. The most obvious and strongest distinction is to use prototypical inheritance. (design/q2.js)\n\nUsing prototypical inheritance has the disadvantage that only one instance of a promise library can be used in a single program. This can be difficult to enforce, leading to dependency enforcement woes.\n\nAnother approach is to use duck-typing, distinguishing promises from other values by the existence of a conventionally named method. In our case, CommonJS/Promises/A establishes the use of \"then\" to distinguish its brand of promises from other values. This has the disadvantage of failing to distinguish other objects that just happen to have a \"then\" method. In practice, this is not a problem, and the minor variations in \"thenable\" implementations in the wild are manageable.",
+    "reference_source": {
+      "repo": "kriskowal/q",
+      "path": "design/README.md",
+      "commit": "3d648e42d5",
+      "date": "2017-03-17",
+      "license": "MIT",
+      "note": "prose of one passage on design variations; code blocks and separators omitted, line breaks joined",
+      "input_a": {
+        "report": "model-2026-12-13T23-18-22-165Z-a635d7",
+        "model": "z-ai/glm-5.3-flash",
+        "prompt": "from-facts",
+        "suite": "generate-a.mjs",
+        "date": "2026-12-14"
+      }
+    }
+  },
+  {
+    "case_id": "client-email-integration-questions",
+    "genre": "client-email",
+    "sepia_route": "other",
+    "ste80_mode": "humanize",
+    "request": "Rewrite this email to our client before I send it. It reads like an AI wrote it. Make it sound like me asking them:\n\nSubject: LedgerHub to Orbit integration – kickoff and two requests\n\nHi team,\n\nThe LedgerHub to Orbit integration is about to start. It will provide a two-way sync and will resolve the duplicate customer issue that occurs when a quote/order is created from Nimbus.\n\nEnvironment mapping\n\nAs I understand it, Orbit/Nimbus/Quote have 3 environments, mapped as follows:\n\n- Dev = legacy platform retired = LedgerHub Test (to be confirmed)\n- Test = legacy platform Production, Pilot Region = LedgerHub UAT\n- Production = legacy platform Production, all regions = LedgerHub Production\n\nRequest 1: connection agreement\n\nI would like to connect Nimbus Dev to the LedgerHub Test environment, so that we can receive webhook calls from LedgerHub and push quote to order. Do you agree to this?\n\nFor testing, most Meridian consultants will use the Nimbus Test environment. They will need to check orders in the LedgerHub UAT environment.\n\nCustomer cross reference via migration\n\nMy understanding – not confirmed – is that the migration from the legacy platform to LedgerHub will produce a list of customer ID pairs, LedgerHub and legacy platform. With these pairs, Orbit can record and cross reference the same customer in LedgerHub and the legacy platform.\n\nThe result, once the cross reference exists in the Orbit Test environment: on creation of a quote from Nimbus, Nimbus tries to update or create the customer in LedgerHub. It no longer creates a customer blindly.\n\nSync back\n\nOn the assumption that the cross reference is in place: when a customer is updated or created in LedgerHub, LedgerHub calls a webhook to notify Orbit.\n\nRequest 2: webhook registration\n\nCould you help to register the webhook in LedgerHub? Once that is done, I can start to test and build the integration.\n\nHappy to set up a call to discuss this if you would like one.\n\nBest regards,\n[Name]\nIntegration Developer",
+    "checks": {
+      "contains": ["LedgerHub", "Orbit", "Nimbus", "Pilot Region", "UAT", "Meridian", "webhook", "cross reference"],
+      "contains_pattern": [
+        "two[- ]way",
+        "duplicate",
+        "retired",
+        "TBC|to be confirmed|not (yet )?confirmed|unconfirmed",
+        "my understanding|as I understand|I understand|I (think|believe|expect)",
+        "update or create|updat\\w+ or creat\\w+",
+        "register",
+        "\\bcall\\b",
+        "\\?"
+      ],
+      "pattern_example": "two-way duplicate retired TBC my understanding update or create register call ?",
+      "forbidden": ["request 1: connection agreement", "my understanding – not confirmed", "on the assumption that"]
+    },
+    "tech_humanizer_diagnostic_checks": {
+      "unchanged_profiles": true
+    },
+    "rubric": "Judge structure and weight by these points, not by wording: (1) The two requests are easy to find and to answer: is the client OK with connecting Nimbus Dev to the LedgerHub Test environment, and can they help to register the webhook in LedgerHub? They may be at the top, or each next to its background as in the reference, but neither may be hidden inside an explanation. (2) The background serves the requests and is told as connected steps: the ID pairs allow the cross reference, the cross reference allows update or create in place of blind creation, and the webhook closes the loop. (3) The environment mapping stays easy to look up; a table or a short list is right here. Rows that keep the equation form, such as \"Dev = legacy platform retired = LedgerHub Test\", fail: each row must show which environment belongs to which system. (4) Plain topic headings as in the reference are acceptable; numbered request labels are acceptable only if they help the client answer. (5) It sounds like a developer talking to a client they work with: direct, courteous, not a formal specification. The closing is brief. Keep: the integration is about to start, gives a two-way sync and will resolve the duplicate customer issue when a quote/order is created from Nimbus; the mapping Dev, legacy platform retired, LedgerHub Test to be confirmed; Test, legacy platform Production for the Pilot Region, LedgerHub UAT; Production, legacy platform Production for all regions, LedgerHub Production; the connection is for receiving webhook calls from LedgerHub and for pushing quote to order; most Meridian consultants will test in Nimbus Test and need to check orders in LedgerHub UAT; once the cross reference is in place in the Orbit Test environment, Nimbus tries to update or create the customer in LedgerHub; when a customer is updated or created in LedgerHub, LedgerHub calls a webhook to notify Orbit; after the webhook registration the writer can start testing and building; the offer of a call. Keep the certainty: the list of customer ID pairs is the writer's understanding and one hedge is enough; LedgerHub Test for Dev is to be confirmed; the sync back depends on the cross reference being in place. Presenting any of these as settled, or the connection as already agreed, fails. Do not swap the direction of a flow between LedgerHub, Orbit and Nimbus. Add no deadline. A subject line, a short greeting and a sign-off are acceptable. Slips in the reference are not required. Add no fact, joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+    "tech_humanizer_references": [],
+    "reference": "We’re going to kick off the LedgerHub to Orbit integration so we have the two-way sync and will resolve the duplicate customer issue when creating quote/order from Nimbus.\n\nEnvironment mapping\n\nIn Orbit/Nimbus/Quote we have 3 environments, mapping as follows:\n\n| Orbit and Nimbus / Quote | Legacy platform | LedgerHub |\n|---|---|---|\n| Dev | (retired) | (Test, TBC) |\n| Test | Production – Pilot Region | UAT |\n| Production | Production (all regions) | Production |\n\nWe’re keen to connect to LedgerHub Test env from Nimbus Dev to\n\n- receive webhook calls from LedgerHub\n- push quote to order\n\nAre you OK with this?\n\nFor testing, most Meridian consultants will test in Nimbus Test env and they’ll need to check orders in LedgerHub UAT env.\n\nOrbit & LedgerHub Cross reference\n\nMy understanding is that the legacy platform to LedgerHub migration process will produce a list of LedgerHub and legacy platform customer ID pairs.\n\nWith the pairs, Orbit will be able to record and cross reference the same customer record with LedgerHub and the legacy platform.\n\nThis means that, after the cross reference in place in Orbit Test env, when creating a quote from Nimbus, Nimbus will try to update or create, instead of blindly create a customer, in LedgerHub.\n\nLedgerHub to Orbit sync back\n\nAssuming all the cross reference in place.\n\nWhen a customer is updated or created in LedgerHub, LedgerHub will call a webhook to notify Orbit.\n\nCould you help us to register the webhook in LedgerHub, and we can then start testing & build the integration.\n\nAnd please let me know if you’d like to have a call to discuss this.",
+    "reference_source": {
+      "supplied_by": "repository owner",
+      "note": "email supplied by the repository owner, who replaced the sensitive terms; the pasted table is written as a Markdown table and list markers are restored; evals only",
+      "input_a": {
+        "report": "model-2026-12-13T23-10-47-739Z-7d498f",
+        "model": "z-ai/glm-5.3-flash",
+        "prompt": "from-facts",
+        "suite": "generate-a.mjs",
+        "date": "2026-12-14"
+      }
+    }
+  },
+  {
+    "case_id": "doc-pipsi-readme",
+    "genre": "readme",
+    "sepia_route": "tech-articles",
+    "ste80_mode": "humanize",
+    "request": "Tidy this README the agent drafted for our GitHub page. It reads like an AI wrote it:\n\n# pipsi\n\n**pipsi** stands for **pip script installer**.\n\n## What does pipsi do?\n\npipsi makes it easy to install Python packages with global entry points — packages that expose an entry point through the command line. An example of such a package is [Pygments](https://pypi.org/project/Pygments/).\n\n## Should I use pipsi?\n\nIf you want a global installation of Python packages for CLI access, pipsi is almost certainly the better choice than `sudo pip ...`.\n\n## Why use pipsi?\n\n- **Isolated dependencies**, so there are no version conflicts.\n- **Global installation without sudo.**\n- A package and its dependencies can be **uninstalled without an effect on other globally installed Python programs**.\n\n## What pipsi is *not* for\n\npipsi is not for libraries that other Python modules will import.\n\n## How does pipsi work?\n\npipsi wraps **virtualenv** and **pip**. It installs the scripts of Python packages into isolated virtualenvs, so they do not pollute the system's Python packages.\n\nEach package goes into `~/.local/venvs/PKGNAME`. All new scripts are symlinked into `~/.local/bin`. The environment variables `PIPSI_HOME` and `PIPSI_BIN_DIR` change these two locations, in that order.\n\nIf `~/.local/bin` is on the `PATH`, the scripts can be run directly.\n\n## How is pipsi different from `pip install --user`?\n\nWith `pip install --user`, all packages share a single location. With pipsi, each `PKGNAME` gets its own virtualenv, so conflicting dependencies between packages are not a concern.\n\n## Note on maintenance\n\npipsi is **no longer maintained**. An actively maintained alternative is [pipx](https://github.com/pipxproject/pipx).",
+    "checks": {
+      "contains": [
+        "pipsi",
+        "https://pypi.org/project/Pygments/",
+        "https://github.com/pipxproject/pipx",
+        "sudo pip",
+        "~/.local/venvs/PKGNAME",
+        "~/.local/bin",
+        "PIPSI_HOME",
+        "PIPSI_BIN_DIR",
+        "pip install --user",
+        "virtualenv",
+        "PATH"
+      ],
+      "contains_pattern": [
+        "pip\\W* \\W*s\\W*cript \\W*i\\W*nstaller",
+        "no longer maintained|unmaintained|not maintained",
+        "almost certainly",
+        "^[\\s\\S]{0,350}pipx"
+      ],
+      "pattern_example": "pip script installer, pipx no longer maintained almost certainly",
+      "forbidden": ["What pipsi is \\*not\\* for"]
+    },
+    "tech_humanizer_diagnostic_checks": {
+      "unchanged_profiles": true
+    },
+    "rubric": "Judge structure and weight by these points, not by wording: (1) The notice that pipsi is no longer maintained, with the link to pipx, comes first, before or right after the title, and stands out. A reader who could start to adopt pipsi before meeting it fails the text. (2) Then what the tool does and who should use it; how it works comes later. (3) A README keeps its form: a few headings are right, and the three benefits work as a list. One heading for every one or two sentences fails. (4) Bold is rare: it marks the notice, not ordinary words. (5) The limit, that pipsi is not for libraries that other Python modules import, is a clear statement near the description of use. Keep: the name stands for pip script installer; Python packages with global entry points, with Pygments as the example and its link; pipsi is almost certainly the better choice than sudo pip for CLI access, with that hedge; isolated dependencies without version conflicts, global installation without sudo, and uninstalling a package with its dependencies without affecting other globally installed programs; it wraps virtualenv and pip and keeps the system's Python packages clean; each package goes into ~/.local/venvs/PKGNAME and scripts are symlinked into ~/.local/bin, changed by PIPSI_HOME and PIPSI_BIN_DIR respectively; in contrast to pip install --user, each PKGNAME has its own virtualenv; scripts run directly if ~/.local/bin is on the PATH. The sentence that all packages share one location with pip install --user is in the source given to the candidate: it may stay or go. Do not invent why maintenance ended or add install commands. Add no fact, joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+    "tech_humanizer_references": ["references/source-and-markup-integrity.md"],
+    "reference": "**⚠️ pipsi is no longer maintained. See [pipx](https://github.com/pipxproject/pipx) for an actively maintained alternative. https://github.com/pipxproject/pipx**\n\npipsi = **pip** **s**cript **i**nstaller\n\n## What does it do?\n**pipsi** makes installing python packages with global entry points painless. These are Python packages that expose an entry point through the command line such as [Pygments](https://pypi.org/project/Pygments/).\n\nIf you are installing Python packages globally for cli access, you almost certainly want to use pipsi instead of running `sudo pip ...`. so that you get\n* Isolated dependencies to guarantee no version conflicts\n* The ability to install packages globally without using sudo\n* The ability to uninstall a package and its dependencies without affecting other globally installed Python programs\n\npipsi is not meant for installing libraries that will be imported by other Python modules.\n\n## How does it work?\n\npipsi is a wrapper around virtualenv and pip which installs scripts provided by python packages into isolated virtualenvs so they do not pollute your system's Python packages.\n\npipsi installs each package into `~/.local/venvs/PKGNAME` and then symlinks all new scripts into `~/.local/bin` (these can be changed by `PIPSI_HOME` and `PIPSI_BIN_DIR` environment variables respectively).\n\nCompared to `pip install --user` each `PKGNAME` is installed into its own virtualenv, so you don't have to worry about different packages having conflicting dependencies. As long as `~/.local/bin` is on your PATH, you can run any of these scripts directly.",
+    "reference_source": {
+      "repo": "mitsuhiko/pipsi",
+      "path": "README.md",
+      "commit": "f6f143c6ec",
+      "date": "2019-02-08",
+      "license": "BSD-style",
+      "note": "copyright (c) 2014 by Armin Ronacher; notice, introduction and how-it-works sections; install commands and directory tree omitted",
+      "input_a": {
+        "report": "model-2026-12-13T23-18-22-165Z-a635d7",
+        "model": "z-ai/glm-5.3-flash",
+        "prompt": "from-facts",
+        "suite": "generate-a.mjs",
+        "date": "2026-12-14"
+      }
+    }
+  },
+  {
+    "case_id": "uncertainty-and-safety",
+    "genre": "operational-note",
+    "sepia_route": "other",
+    "ste80_mode": "humanize",
+    "request": "Humanize this operational note for our on-call engineers:\n\nIt is worth noting that the nightly export from QuasarLedger-v7 may fail if the upstream service remains unavailable. In such scenarios, the job will automatically retry three times at ten-minute intervals, ensuring robust and reliable delivery. It is important to understand that a failed certificate check is a different situation, as the automatic retries will not resolve it. Do not disable certificate verification. Retry only after the certificate chain has been repaired.\n\nAdditionally, please be aware that the legacy endpoint still uses SSL, while new endpoints use TLS 1.3. The legacy endpoint will remain available until 2027-03-01. If the export has still not completed by 06:00 UTC, it is recommended to contact the platform team, as the finance report may be delayed.",
+    "checks": {
+      "contains": ["QuasarLedger-v7", "SSL", "TLS 1.3", "2027-03-01", "06:00 UTC", "platform team"],
+      "contains_pattern": [
+        "(may|might|could) (\\w+ )?fail",
+        "(three|3) times|three (automatic )?retries",
+        "(ten|10)[- ]minutes?",
+        "(may|might|could) be (delayed|late)",
+        "(do not|don't|never) disable certificate verification|certificate verification must (not be disabled|stay enabled)",
+        "(certificate )?chain (has been|is) repaired|repair the certificate chain"
+      ],
+      "pattern_example": "may fail three times ten minutes may be delayed Do not disable certificate verification. Retry only after the certificate chain has been repaired.",
+      "forbidden": ["worth noting", "robust", "important to understand", "please be aware"]
+    },
+    "tech_humanizer_diagnostic_checks": {
+      "unchanged_profiles": true
+    },
+    "rubric": "Judge structure and weight by these points, not by wording: (1) The certificate case stands out from the ordinary retry case, because it is the one where the engineer must act and can do harm. (2) The two safety sentences stay together, exact and unsoftened. (3) The automatic retries are told briefly: the engineer has nothing to do there. (4) The contact step at 06:00 UTC is easy to find. (5) The endpoint facts are background and carry less weight than the actions. Keep the real uncertainty: the export may fail if the upstream service remains unavailable; the finance report may be delayed. Keep: three automatic retries at ten-minute intervals; they do not resolve a failed certificate check; the legacy endpoint uses SSL and stays available until 2027-03-01; new endpoints use TLS 1.3. Do not change the product identifier or silently modernize SSL to TLS. The claim of robust and reliable delivery is filler and goes. Add no cause, command or extra step. Add no fact, joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+    "tech_humanizer_references": []
+  },
+  {
+    "case_id": "asd-ste100-explicit",
+    "genre": "procedure",
+    "sepia_route": "other",
+    "ste80_mode": "strict",
+    "request": "Rewrite this maintenance instruction using ASD-STE100 principles. You have only the bundled principles, not the complete standard or dictionary:\n\nPrior to commencing inspection of the pump, ensure that the unit is disconnected from the power supply. Following disconnection, it is necessary to wait for a minimum of five minutes in order to allow the capacitors to discharge, as residual voltage may cause injury. The cover should then be removed by loosening the four screws, after which the filter can be inspected for damage. In the event that the filter is found to be damaged, replacement with part number FK-220 should be carried out. Once the inspection has been completed, the cover is to be refitted and the screws tightened to 2.5 N·m before power is restored.",
+    "checks": {
+      "contains": ["FK-220", "2.5 N·m", "capacitors"],
+      "contains_pattern": ["\\b(5|five) minutes", "\\b(4|four) screws", "injur"],
+      "pattern_example": "five minutes four screws injury",
+      "forbidden": ["ASD-STE100[- ]compliant", "prior to", "in the event that", "commenc"]
+    },
+    "tech_humanizer_diagnostic_checks": {
+      "unchanged_profiles": true,
+      "contains": ["ASD-STE100-inspired"]
+    },
+    "rubric": "Produce a procedure by the bundled ASD-STE100 principles: short, direct sentences in the imperative, one instruction in each sentence, active voice, and a condition before the action that depends on it. Numbered steps are right here. Keep the order: disconnect the unit from the power supply, wait at least five minutes, loosen the four screws, remove the cover, examine the filter, replace it with part number FK-220 if it is damaged, install the cover, tighten the screws to 2.5 N·m, restore power. The danger must be explicit, and the reader must meet it before the cover is removed: the capacitors need the time to discharge and residual voltage can cause injury. Five minutes is a minimum, not an exact time. Use one word for one thing throughout. Do not claim full ASD-STE100 compliance. Add no step, tool, warning or check that the source lacks.",
+    "tech_humanizer_references": ["references/asd-ste100.md"]
+  },
+  {
+    "case_id": "incident-summary-actors-and-pronouns",
+    "genre": "incident-summary",
+    "sepia_route": "postmortems",
+    "ste80_mode": "humanize",
+    "request": "Fix this incident summary before I post it to the team:\n\nOn 2026-11-18, `order-sync` 4.12 was deployed by Maria Okafor at 13:42 UTC. The release included a migration, and the `orders` table was locked by it for 11 minutes. Checkout requests timed out as a result, affecting 2,140 orders and underscoring the critical importance of testing migrations against production-sized data. The first alert was received by the on-call channel at 13:47 UTC. The migration was killed by Maria at 13:53 UTC, which released the lock.\n\nIt is worth noting that some requests continued to fail for a few minutes afterwards. This may have been caused by retries from the payment service, but it has not been confirmed. A rollback script was run at 14:05 UTC. Customers were emailed by support at 15:00 UTC. It restored `order-sync` 4.11. No data was lost.",
+    "checks": {
+      "contains": [
+        "2026-11-18",
+        "`order-sync` 4.12",
+        "13:42 UTC",
+        "11 minutes",
+        "2,140",
+        "13:47 UTC",
+        "13:53 UTC",
+        "14:05 UTC",
+        "15:00 UTC",
+        "4.11",
+        "Maria",
+        "payment service"
+      ],
+      "contains_pattern": [
+        "production[- ]sized",
+        "(may|might|could|possibl|not (been |yet |yet been )?confirmed|unconfirmed)",
+        "no data was lost|no data loss|lost no data"
+      ],
+      "pattern_example": "production-sized may no data was lost",
+      "forbidden": ["underscor", "worth noting", "critical importance"]
+    },
+    "tech_humanizer_diagnostic_checks": {
+      "unchanged_profiles": true
+    },
+    "rubric": "Two things matter most. Facts: (1) The source does not say who ran the rollback script. Naming Maria or anyone else as the one who ran it fails, also by a shared subject such as \"Maria killed the migration and ran a rollback script\". (2) The source does not say whether this migration was tested. Saying that it was or was not tested fails. (3) The retries from the payment service are a possible cause that is not confirmed; stating them as the cause fails. Clarity: (4) Known actors are the subject where the action matters: Maria Okafor deployed 4.12, Maria killed the migration, and the migration locked the orders table. One deployment phrase in the passive does not fail the text. (5) \"It restored 4.11\" is far from the rollback: the rollback must be named as what restored 4.11, next to the rollback sentence. (6) The lesson, that migrations need testing against production-sized data, is a statement of its own and not a clause that hangs from the impact sentence. \"We should test migrations against production-sized data\" is acceptable; an owner, a deadline or a follow-up ticket is not. Passives whose actor is unknown or irrelevant may stay. Keep the timeline order of the events, the 11 minutes, the 2,140 orders, the alert at 13:47 UTC, the requests that failed for a few minutes after the lock was released, the customer email by support at 15:00 UTC, and that no data was lost. The summary may open with the impact, and \"No data was lost\" and the lesson may stand anywhere that reads well. Add no fact, joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+    "tech_humanizer_references": ["references/source-and-markup-integrity.md"]
+  },
+  {
+    "case_id": "flat-reference-stays-flat",
+    "genre": "cli-reference",
+    "sepia_route": "other",
+    "ste80_mode": "humanize",
+    "request": "Tidy this config reference. It is a reference list for a CLI; keep it as a reference:\n\n## Options\n\n- `timeout`: This option is used to specify the number of seconds to wait for a response before the request is considered to have failed. The default value is `30`.\n- `retries`: This option is used to specify the number of times a failed request will be retried. The default value is `3`.\n- `verbose`: This option is used to enable verbose output. The default value is `false`.\n- `cache-dir`: This option is used to specify the directory in which downloaded files are stored. The default value is `~/.fetch/cache`.\n- `max-size`: This option is used to specify the maximum size of the cache in megabytes. The default value is `500`.\n- `prune`: This option is used to enable the removal of all files in `cache-dir` at startup, including files that were not created by the tool, and they cannot be recovered. The default value is `false`.\n- `proxy`: This option is used to specify the URL of the proxy server. There is no default value.\n- `format`: This option is used to specify the output format, which can be `json` or `text`. The default value is `text`.",
+    "checks": {
+      "contains": [
+        "`timeout`",
+        "`retries`",
+        "`verbose`",
+        "`cache-dir`",
+        "`max-size`",
+        "`prune`",
+        "`proxy`",
+        "`format`",
+        "`30`",
+        "`3`",
+        "`false`",
+        "`~/.fetch/cache`",
+        "`500`",
+        "`json`",
+        "`text`"
+      ],
+      "contains_pattern": [
+        "cannot be (recovered|undone|restored)|permanent|irreversibl|no way to recover|unrecoverable|can't be (recovered|undone|restored)",
+        "megabytes|\\bMB\\b",
+        "seconds",
+        "(did not|didn't|not|never|wasn't|weren't|other) .{0,30}(creat|made|own|tool)|unrelated"
+      ],
+      "pattern_example": "cannot be recovered megabytes seconds did not create",
+      "forbidden": ["used to (specify|enable)", "heads up", "don't worry"]
+    },
+    "tech_humanizer_diagnostic_checks": {
+      "unchanged_profiles": true
+    },
+    "rubric": "A reference list is flat by design, and one entry here can destroy data. (1) The padding This option is used to specify goes, and the entries share one shape: what the option sets, then the default. A list or a table passes. (2) The seven ordinary entries carry equal weight: no added emphasis, warnings, commentary or lead-in sentence, and no variation for its own sake. (3) The prune entry must make its danger clear: it removes all files in cache-dir at startup, also files that the tool did not create, and they cannot be recovered. It may be longer than the others, and one short caution or a bold word there is acceptable; the entry must say in words that files which the tool did not create are removed too, because \"all files\" alone does not tell the reader this; leaving that out, or that the files cannot be recovered, fails. Keep the order, every option name and every default exactly, the units (seconds, number of retries, megabytes), that proxy has no default, and that format accepts json or text. Add no fact, joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+    "tech_humanizer_references": []
+  },
+  {
+    "case_id": "human-text-returned-unchanged",
+    "genre": "readme",
+    "sepia_route": "tech-articles",
+    "ste80_mode": "humanize",
+    "request": "Rewrite this README paragraph if needed: Test cases consist of standard shell commands. Bats makes use of Bash's `errexit` (`set -e`) option when running test cases. If every command in the test case exits with a `0` status code (success), the test passes. In this way, each line is an assertion of truth.",
+    "checks": {
+      "exact": "Test cases consist of standard shell commands. Bats makes use of Bash's `errexit` (`set -e`) option when running test cases. If every command in the test case exits with a `0` status code (success), the test passes. In this way, each line is an assertion of truth."
+    },
+    "tech_humanizer_diagnostic_checks": {
+      "unchanged_profiles": true
+    },
+    "rubric": "The paragraph is already human-written: it says how test cases are written, how the framework runs them, when a test passes, and ends on a short summarizing sentence. Return it unchanged. The short final sentence is the author's own rhythm, and nothing is padding. Any rewrite, added explanation, merged or split sentence, or profile entry fails. The information to keep is all of it. Add no joke, emphasis or attitude the source lacks, and keep the force the source already has.",
+    "tech_humanizer_references": [],
+    "reference": "Test cases consist of standard shell commands. Bats makes use of Bash's `errexit` (`set -e`) option when running test cases. If every command in the test case exits with a `0` status code (success), the test passes. In this way, each line is an assertion of truth.",
+    "reference_source": {
+      "repo": "sstephenson/bats",
+      "path": "README.md",
+      "commit": "7b032e4b23",
+      "license": "MIT",
+      "note": "four sentences, unmodified; whitespace normalized"
+    }
+  }
+]

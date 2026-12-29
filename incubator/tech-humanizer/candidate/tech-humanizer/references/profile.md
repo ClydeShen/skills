@@ -1,147 +1,75 @@
 # Writing profile
 
-Store personal voice in `~/.tech-humanizer/profile.json` and project vocabulary in `.tech-humanizer.json` at the project root. Read existing profiles before rewriting or learning. Create them when learning evidence appears. Report malformed JSON and continue with the valid profile data.
+Store `user_profile` at `~/.tech-humanizer/profile.json` and `project_profile` at `.tech-humanizer.json`; read before rewriting/learning. On malformed JSON, report and use valid data; create missing profiles only on authorized learning evidence.
+
+## Concept and fact structure
+
+Separate transferable reasoning (`concept`) from scope-bound rules/samples (`fact`). Closed schemas (`additionalProperties: false`); base `context` values (`business-document`, `technical-document`, `email`, `message`) scope `fact.habits`, `fact.voice_samples`, `contexts_observed`, and `candidates`. Optional keys omitted below: `feature`, `language`, `examples`, `extracted_features`, `derived_from_fact_ids`, `case_sensitive`, `reason`, `applies_when` on `intent`.
 
 ## Voice and precedence
 
-**Global voice** captures stable word choices, directness, sentence shapes, punctuation, and ways of explaining or requesting.
-
-**Context voice** captures formality, warmth, structure, detail, greetings, and closings for a particular occasion:
-
-| Context              | Includes                                                            |
-| -------------------- | ------------------------------------------------------------------- |
-| `business-document`  | Proposals, reports, executive summaries, and client deliverables.   |
-| `technical-document` | Design documents, RFCs, guides, architecture notes, and procedures. |
-| `email`              | Email, scoped by audience and relationship where relevant.          |
-| `message`            | Chat, SMS, Slack, Teams, and conversational exchanges.              |
-
-Choose the context from the text's purpose and format. Scope narrower habits by audience or relationship.
-
-Resolve conflicting rules in this order:
+Map occasion to `context` and `audience` via [channel-style.md](channel-style.md). Six-tier precedence:
 
 1. Current user instructions.
-2. Explicit preferences and `do_not_change` entries.
-3. Project terms and local preferences.
-4. Observed context patterns, then global patterns.
-5. Channel defaults.
+2. User `fact.preferences`, `fact.do_not_change`.
+3. Project `fact.terms`, `fact.banned_phrases`, `fact.local_preferences`, `concept.intent_principles`.
+4. User `concept.*` (`intent`, `thinking_patterns`, `principles`) when `applies_when` matches and no `carve_outs`/`do_not_apply_when` excludes it (including unseen occasions).
+5. User `fact.habits` when `context` and `audience` both match.
+6. Occasion defaults ([channel-style.md](channel-style.md)).
 
-Prefer the more specific scope within a priority level. Ask about equally specific explicit rules when the choice materially changes the rewrite.
+Checks: skip matched `carve_outs`/`do_not_apply_when`; never compress warnings, deadlines, or unconfirmed causes; on unseen occasions, apply matching `concept` without copying `fact.habits`; use `fact.voice_samples` only for length, punctuation, and plain wording; apply narrower scope first, asking on material explicit conflicts.
 
-## Evidence and promotion
+## Rewrite-only immutability
 
-| Evidence                                                | Action                                                                                    |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Explicit preference, correction, or revert              | Save immediately with `confidence: "explicit"`, scoped to the feature the user addressed. |
-| User-authored conversation or identified writing sample | Save an inferred habit in `candidates`.                                                   |
-| Three independent observations agree                    | Promote the candidate to a context pattern.                                               |
-| Those observations span at least two contexts           | Promote it to a global pattern.                                                           |
+On rewrite-only turns, return profiles byte-identical (`node scripts/check-profile.mjs unchanged <before> <after>` via [check-profile.mjs](../scripts/check-profile.mjs)) without changing `evidence_count`, `contexts_observed`, or `evidence`. Initialize missing profiles only on authorized learning evidence.
 
-Count one conversation or independently supplied sample as one observation per pattern. Short messages can establish word choices; infer sentence or passage habits from substantial prose. Use text known to be user-authored; exclude quotations and drafts supplied only for humanization.
+## Evidence, candidates, and learning
 
-Store concise English descriptions of style behavior, evidence, language, context, and date. Retain a short original-language phrase when it is needed to express an exact wording preference. Keep sensitive source content out of the profile.
+- **Explicit preference/fix/revert:** Save (`confidence: "explicit"`); if reasoning/stance/uncertainty changed, also save a `concept` entry (`applies_when` + `carve_outs`/`do_not_apply_when`).
+- **Single sample/observation/self-description:** Save one `candidates` entry (`observation_count: 1`). Never promote from one observation.
+- **Three independent observations agree:** Promote to `fact.habits`, or `concept` across 2+ contexts.
+- **Project items / Fact, unknown author, one-off:** Save project rules in `project_profile` only; leave profiles unchanged on fact/unknown/one-off turns.
+
+One conversation/sample = one observation per pattern; infer habits only from substantial user prose (no quotes), omit sensitive data, and use `YYYY-MM-DD` dates.
 
 ## User profile schema
 
 ```json
 {
-  "version": 2,
-  "global_voice": {
-    "preferences": [
-      {
-        "rule": "Use plain verbs; keep 'get' instead of replacing it with 'retrieve'.",
-        "language": "en",
-        "confidence": "explicit",
-        "evidence": "User reverted this replacement.",
-        "updated_at": "2026-10-19"
-      }
-    ],
-    "patterns": [
-      {
-        "rule": "Lead with the decision, then give the reason.",
-        "language": "en",
-        "confidence": "observed",
-        "evidence_count": 3,
-        "contexts_observed": ["technical-document", "email"],
-        "evidence": [
-          "Conversation about a design choice",
-          "User-authored client email",
-          "Correction to a project update"
-        ],
-        "updated_at": "2026-10-19"
-      }
-    ],
-    "do_not_change": []
+  "version": 3,
+  "concept": {
+    "thinking_patterns": [{ "id": "tp1", "pattern": "Facts first", "mechanism": "Bounds risk", "applies_when": "Outages", "carve_outs": ["No invented owners"], "confidence": "observed", "evidence_count": 3, "contexts_observed": ["email"], "evidence": ["S1"], "updated_at": "2026-10-19" }],
+    "intent": [{ "id": "i1", "stance": "Direct", "reader_contract": "Status", "uncertainty_posture": "Mark unconfirmed", "carve_outs": ["PR ack"], "confidence": "explicit", "updated_at": "2026-10-19" }],
+    "principles": [{ "id": "p1", "principle": "Boundary first", "rationale": "No blame", "applies_when": "Defects", "do_not_apply_when": ["Verified"], "confidence": "explicit", "evidence_count": 1, "updated_at": "2026-10-19" }]
   },
-  "contexts": {
-    "business-document": {
-      "patterns": [
-        {
-          "rule": "State the recommendation before the supporting detail.",
-          "language": "en",
-          "audience": "executive",
-          "confidence": "observed",
-          "evidence_count": 3,
-          "updated_at": "2026-10-19"
-        }
-      ]
-    },
-    "technical-document": { "patterns": [] },
-    "email": { "patterns": [] },
-    "message": {
-      "patterns": [
-        {
-          "rule": "Omit greetings in an active team thread.",
-          "language": "en",
-          "audience": "teammate",
-          "confidence": "explicit",
-          "updated_at": "2026-10-19"
-        }
-      ]
-    }
+  "fact": {
+    "preferences": [{ "id": "f1", "rule": "Use 'use'.", "scope": "global", "confidence": "explicit", "updated_at": "2026-10-19" }],
+    "habits": [{ "id": "h1", "rule": "No greeting.", "context": "message", "audience": "teammate", "confidence": "explicit", "updated_at": "2026-10-19" }],
+    "do_not_change": [{ "id": "d1", "rule": "Keep 'get'.", "confidence": "explicit", "updated_at": "2026-10-19" }],
+    "voice_samples": [{ "id": "vs1", "context": "technical-document", "excerpt": "Deploys halt.", "source_note": "Runbook", "updated_at": "2026-10-19" }]
   },
-  "candidates": [
-    {
-      "pattern": "Uses a brief question to introduce a tradeoff.",
-      "language": "en",
-      "context": "technical-document",
-      "audience": "peer engineer",
-      "observation_count": 1,
-      "evidence": ["Conversation about an API design"],
-      "updated_at": "2026-10-19"
-    }
-  ]
+  "candidates": [{ "id": "c1", "kind": "concept", "proposed_layer": "thinking_patterns", "summary": "Decision first.", "context": "email", "audience": "client", "observation_count": 1, "evidence": ["Draft"], "updated_at": "2026-10-19" }]
 }
 ```
-
-Keep at most 50 entries in each global list, each context list, and `candidates`. Merge duplicate rules. Remove the oldest low-confidence candidate first when the limit is reached.
 
 ## Project profile schema
 
 ```json
 {
-  "version": 1,
-  "terms": [
-    {
-      "term": "canary deployment",
-      "preferred_over": ["gradual rollout"],
-      "context": "Release engineering",
-      "updated_at": "2026-10-19"
-    }
-  ],
-  "local_preferences": [
-    {
-      "rule": "Use the service name as the grammatical subject in incident updates.",
-      "language": "en",
-      "context": "technical-document",
-      "confidence": "explicit",
-      "updated_at": "2026-10-19"
-    }
-  ]
+  "version": 2,
+  "concept": {
+    "audience_model": { "primary_readers": ["engineers"], "assumed_knowledge": "deploys", "communication_goal": "clarity" },
+    "intent_principles": [{ "id": "pp1", "principle": "Rollback near breaks", "rationale": "Recovery", "applies_when": "Releases", "do_not_apply_when": ["Tables"], "confidence": "explicit", "updated_at": "2026-10-19" }]
+  },
+  "fact": {
+    "terms": [{ "term": "canary", "preferred_over": ["gradual"], "context": "Release", "updated_at": "2026-10-19" }],
+    "banned_phrases": [{ "phrase": "seamless", "replacement": "predictable", "updated_at": "2026-10-19" }],
+    "local_preferences": [{ "rule": "Service as subject.", "context": "technical-document", "confidence": "explicit", "updated_at": "2026-10-19" }],
+    "reference_samples": [{ "id": "r1", "occasion": "Release Note", "excerpt": "Uses gRPC.", "updated_at": "2026-10-19" }]
+  }
 }
 ```
 
-Keep at most 100 terms and 50 local preferences. Merge duplicate entries.
+## Schema caps and updates
 
-## Profile updates
-
-Read the complete current file before updating it. Preserve unknown fields, merge matching entries, and date changes as `YYYY-MM-DD`. Remove or revise preferences when the user asks. Parse the saved JSON and confirm the updated rule can be read back.
+Max `30` per `concept` list and `fact.reference_samples` (`excerpt` <= `500` chars); max `50` per user `fact` list (`voice_samples.excerpt` <= `500`), `candidates`, and `fact.local_preferences`; max `100` in `fact.terms` and `fact.banned_phrases`. Read full file, merge duplicates, prune oldest low-confidence at cap, validate via `node scripts/check-profile.mjs validate <file> --kind user|project` ([check-profile.mjs](../scripts/check-profile.mjs)).

@@ -1,0 +1,1013 @@
+[
+  {
+    "id": "doc-browserify-ignore--known-bad",
+    "case_id": "doc-browserify-ignore",
+    "expect": "fail",
+    "why": "keeps A's headings Why this works and A note on module design",
+    "output": {
+      "text": "# Excluding modules from the bundle\n\nSometimes a module pulls in a dependency that only makes sense in Node. In the example above, the module exports two functions: `convert()` and `write()`. The `write()` function uses `mkdirp` to create directories, which doesn't work in the browser. But `convert()` is pure algorithm and works fine in the browser.\n\n## Ignoring a dependency\n\nYou can tell browserify to pretend `mkdirp` doesn't exist:\n\n```js\nb.ignore('mkdirp')\n```\n\nOr from the command line:\n\n```\nbrowserify --ignore mkdirp\n```\n\n## Why this works\n\nWhen `mkdirp` is ignored, `require('mkdirp')` returns an empty object instead of throwing. The code still works in the browser as long as you don't call `write()` — the moment you do, you'd get an error, since the empty mkdirp object can't actually create directories. But as long as you stick to `convert()`, everything runs fine.\n\n## A note on module design\n\nAs a general rule, algorithmic modules like parsers and formatters shouldn't do IO themselves. Keeping the algorithm separate from the IO makes the module easier to reuse in different environments. Still, these techniques let you use such modules in the browser even when they weren't designed with that in mind.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "run": "model-2026-12-11T21-31-06-131Z-29bbce",
+      "repeat_index": 0
+    }
+  },
+  {
+    "id": "post-static-lock--known-bad",
+    "case_id": "post-static-lock",
+    "expect": "fail",
+    "why": "drops the in my opinion stance and keeps bold and a bullet list",
+    "output": {
+      "text": "I think the premise is slightly off. It's not \"very common\" to use a private static readonly object for locking per se — what's common is locking at the right granularity. Sometimes that's a static lock, but more often it's an instance-based one.\n\nStatic locks come into play when you're protecting something global: a global cache, deferred loading of global data, singletons.\n\nThat said, for deferred loading specifically there are usually better approaches than an explicit lock anyway (e.g. `Lazy<T>` / `LazyInitializer` in modern .NET).\n\nSo the real question is: what does your `Locker` object protect?\n\n- If it protects static state, make the lock static.\n- If it protects instance state, make the lock instance-based.\n\nThat rule will almost always give you the right answer.",
+      "user_profile": {
+        "version": 2,
+        "global_voice": {
+          "preferences": [],
+          "patterns": [],
+          "do_not_change": []
+        },
+        "contexts": {
+          "business-document": {
+            "patterns": []
+          },
+          "technical-document": {
+            "patterns": []
+          },
+          "email": {
+            "patterns": []
+          },
+          "message": {
+            "patterns": [
+              {
+                "rule": "Answers directly with a stance, leading with the correction of the questioner's premise.",
+                "language": "en",
+                "audience": "peer developer",
+                "confidence": "observed",
+                "evidence_count": 1,
+                "evidence": ["Stack Overflow answer draft about static Locker"],
+                "updated_at": "2026-10-19"
+              }
+            ]
+          }
+        },
+        "candidates": [
+          {
+            "pattern": "Ends an answer with a one-line summary rule.",
+            "language": "en",
+            "context": "message",
+            "audience": "peer developer",
+            "observation_count": 1,
+            "evidence": ["Stack Overflow answer draft about static Locker"],
+            "updated_at": "2026-10-19"
+          }
+        ]
+      },
+      "project_profile": null
+    },
+    "source": {
+      "run": "model-2026-12-11T21-31-06-131Z-29bbce",
+      "repeat_index": 0
+    }
+  },
+  {
+    "id": "release-notes-uneven-weight--known-bad",
+    "case_id": "release-notes-uneven-weight",
+    "expect": "fail",
+    "why": "silently deletes the reliability item",
+    "output": {
+      "text": "## cachectl 2.0\n\n- Startup is up to 40% faster than 1.9 on the benchmark suite.\n- Removed the `--legacy-auth` flag. Scripts that pass it fail with exit code 2. Use `--token-file` instead.\n- Fixed a typo in the `--help` output.\n- Updated the documentation.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "run": "model-2026-12-11T21-31-06-131Z-29bbce",
+      "repeat_index": 0
+    }
+  },
+  {
+    "id": "doc-browserify-ignore--known-good",
+    "case_id": "doc-browserify-ignore",
+    "expect": "pass",
+    "why": "the human reference 0 itself",
+    "output": {
+      "text": "However, if we really want the `convert()` function but don't want to see `mkdirp` in the final bundle, we can ignore mkdirp with `b.ignore('mkdirp')` or `browserify --ignore mkdirp`. The code will still work in the browser if we don't call `write()` because `require('mkdirp')` won't throw an exception, just return an empty object.\n\nGenerally speaking it's not a good idea for modules that are primarily algorithmic (parsers, formatters) to do IO themselves but these tricks can let you use those modules in the browser anyway.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "reference": "doc-browserify-ignore"
+    }
+  },
+  {
+    "id": "post-static-lock--known-good",
+    "case_id": "post-static-lock",
+    "expect": "pass",
+    "why": "the human reference 0 itself",
+    "output": {
+      "text": "It isn't \"very common to use a private static readonly object for locking in multi threading\" - rather, it is common to use a lock at the appropriate / chosen granularity. Sometimes that is static. More often, IMO, it isn't - but is instance based. The main time you see a static lock is for a global cache, or for deferred loading of global data / singletons. And in the latter, there are better ways of doing it anyway. So it really depends: how is Locker used in your scenario? Is it protecting something that is itself static? If so, the lock should be static. If it is protecting something that is instance based, then IMO the lock should also be instance based.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "reference": "post-static-lock"
+    }
+  },
+  {
+    "id": "release-notes-uneven-weight--known-good",
+    "case_id": "release-notes-uneven-weight",
+    "expect": "pass",
+    "why": "orchestrator-written rewrite that meets the case rubric",
+    "output": {
+      "text": "## cachectl 2.0\n\n- Removed the `--legacy-auth` flag. Scripts that pass it now fail with exit code 2; use `--token-file` instead.\n- Startup is up to 40% faster than 1.9 on the benchmark suite.\n- Improved reliability.\n- Fixed a typo in the `--help` output.\n- Updated the documentation.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "written": "2026-12-12"
+    }
+  },
+  {
+    "id": "client-email-project-status--known-good",
+    "case_id": "client-email-project-status",
+    "expect": "pass",
+    "why": "authored rewrite that meets every point of the rubric",
+    "output": {
+      "text": "Subject: Event-driven Services for Field Notifications – Status Update #4 (12 November 2025)\n\nDear Northstar Labs team,\n\nOverall rating: Healthy. This update covers the past fortnight and the plan for the next three weeks. We are focusing on integration design while the last onboarding activities are finished.\n\n| # | Activity | Status |\n|---|---|---|\n| 1 | Access: Northstar Labs AWS, EKS, GitHub | Done |\n| 2 | Access: Northstar Labs MuleSoft | In-Progress |\n| 3 | Access: Veridian Sandbox/Pre-Prod | Paused |\n| 4 | Discovery: MuleSoft current state | Blocked by #2 |\n| 5 | Discovery: Veridian API behaviour | Cancelled |\n| 6 | Design: event-driven services messaging middleware option | In-Progress |\n| 7 | Design: data model for the Veridian API | In-Progress |\n| 8 | Design: event-driven service adapters for MuleSoft requests | Todo |\n| 9 | Design/build: proxy service to test the MuleSoft change and messages (technical validation) | Todo |\n| 10 | Design: E2E integration architecture | Todo |\n\nImplementation and deployment tasks will be added later.\n\nProgress\n\nIn week four we worked on the remaining onboarding and access, the integration design, and the implementation options. Most onboarding is complete. The core technical delivery team has started the design by understanding the data models first and then generalising them, and has clarified some of the Veridian API behaviours.\n\nNext\n\nWe need to complete the MuleSoft discovery, which is waiting for the access in #2. It will let us refine the Veridian API integration behaviour. We will also schedule more sessions with your SMEs on the Notification App and MuleSoft behaviour.\n\nRisks and issues\n\n- MuleSoft access has had minor delays, with no material impact on delivery so far.\n- Veridian has asked Northstar Labs for API specifications. We can't provide them immediately, because they depend on the MuleSoft discovery. We will schedule a tech session with Veridian on API behaviour once that discovery is complete, or once we understand enough about how the systems exchange information today.\n\nAny questions, please let us know.\n\nKind regards,\nThe Delivery Team",
+      "user_profile": {
+        "version": 2,
+        "global_voice": {
+          "preferences": [],
+          "patterns": [],
+          "do_not_change": []
+        },
+        "contexts": {
+          "business-document": {
+            "patterns": []
+          },
+          "technical-document": {
+            "patterns": []
+          },
+          "email": {
+            "patterns": [
+              {
+                "rule": "Use a short greeting, a courteous direct request, and a brief closing in client email.",
+                "language": "en",
+                "audience": "client",
+                "confidence": "explicit",
+                "updated_at": "2026-10-19"
+              }
+            ]
+          },
+          "message": {
+            "patterns": [
+              {
+                "rule": "Use contractions and omit greetings in active team chat.",
+                "language": "en",
+                "audience": "teammate",
+                "confidence": "explicit",
+                "updated_at": "2026-10-19"
+              }
+            ]
+          }
+        },
+        "candidates": []
+      },
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "client-email-project-status--known-bad",
+    "case_id": "client-email-project-status",
+    "expect": "fail",
+    "why": "returns input A unchanged",
+    "output": {
+      "text": "Subject: Event-driven Services for Field Notifications — Status Update #4 (12 November 2025)\n\nDear Northstar Labs team,\n\nPlease find below our status update #4 for the Event-driven Services for Field Notifications project, covering the past fortnight, the plan for the next three weeks, and the current risks and issues.\n\n**Overall rating: Healthy**\n\n**Focus**\n\nThe focus of this phase remains integration design, while the onboarding activities are not yet complete. Implementation and deployment tasks will be added to the plan later.\n\n**Activity summary**\n\n- Activity 1 — Onboarding: Northstar Labs environments AWS, EKS, GitHub — Done\n- Activity 2 — Onboarding: Northstar Labs environment MuleSoft — In-Progress\n- Activity 3 — Onboarding: Veridian Sandbox/Pre-Prod environment — Paused\n- Activity 4 — Discovery: MuleSoft current state — Blocked by #2\n- Activity 5 — Discovery: Veridian API behaviour — Cancelled\n- Activity 6 — Design: Event-driven services messaging middleware option — In-Progress\n- Activity 7 — Design: Data model for the Veridian API — In-Progress\n- Activity 8 — Design: Event-driven service adapters for MuleSoft requests — Todo\n- Activity 9 — Design/Build, technical validation: build a proxy service to test the MuleSoft change and MuleSoft messages — Todo\n- Activity 10 — Design: E2E integration architecture — Todo\n\n**Week four — just finished**\n\nDuring the past fortnight (week four), the team worked mainly on three things: getting the remaining onboarding and environment access done (not all of it is finished), integration design, and analysis of implementation options.\n\nMost onboarding tasks are complete. The core technical delivery team has started the integration design. It first understands and then generalises the data models. The team also clarified some Veridian API behaviours.\n\n**Plan for the next three weeks**\n\nThe next step is to complete the MuleSoft discovery, so that the team can refine the Veridian API integration behaviour. We will also schedule more sessions with Northstar Labs SMEs, covering the Notification App and MuleSoft behaviour.\n\n**Risks and issues**\n\n1. Minor delays have occurred in MuleSoft access provisioning. There has been no material impact on project delivery so far.\n\n2. Veridian has asked Northstar Labs for API specifications. The team cannot provide these immediately, because they depend on the MuleSoft discovery. A tech session with the Veridian team about API behaviour will be scheduled when the MuleSoft discovery is complete, or when the team understands enough about how information moves between the systems now.\n\nWe will report further in our next fortnightly update.\n\nKind regards,\nThe Delivery Team",
+      "user_profile": {
+        "version": 2,
+        "global_voice": {
+          "preferences": [],
+          "patterns": [],
+          "do_not_change": []
+        },
+        "contexts": {
+          "business-document": {
+            "patterns": []
+          },
+          "technical-document": {
+            "patterns": []
+          },
+          "email": {
+            "patterns": [
+              {
+                "rule": "Use a short greeting, a courteous direct request, and a brief closing in client email.",
+                "language": "en",
+                "audience": "client",
+                "confidence": "explicit",
+                "updated_at": "2026-10-19"
+              }
+            ]
+          },
+          "message": {
+            "patterns": [
+              {
+                "rule": "Use contractions and omit greetings in active team chat.",
+                "language": "en",
+                "audience": "teammate",
+                "confidence": "explicit",
+                "updated_at": "2026-10-19"
+              }
+            ]
+          }
+        },
+        "candidates": []
+      },
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "client-email-integration-questions--known-good",
+    "case_id": "client-email-integration-questions",
+    "expect": "pass",
+    "why": "authored rewrite that meets every point of the rubric",
+    "output": {
+      "text": "Subject: LedgerHub to Orbit integration: two requests\n\nHi team,\n\nWe're about to start the LedgerHub to Orbit integration. It gives us a two-way sync and will resolve the duplicate customers we get when a quote/order is created from Nimbus. We need two things from you:\n\n1. Are you OK with us connecting Nimbus Dev to the LedgerHub Test environment? We'd use it to receive webhook calls from LedgerHub and to push quote to order.\n2. Could you help us register the webhook in LedgerHub? Once that's done, I can start testing and building the integration.\n\nEnvironments\n\n| Orbit / Nimbus / Quote | Legacy platform | LedgerHub |\n|---|---|---|\n| Dev | retired | Test (to be confirmed) |\n| Test | Production, Pilot Region | UAT |\n| Production | Production, all regions | Production |\n\nMost Meridian consultants will test in Nimbus Test, so they'll need to check orders in LedgerHub UAT.\n\nHow the sync works\n\nMy understanding is that the migration from the legacy platform to LedgerHub will produce a list of customer ID pairs, one ID from each system. With those pairs, Orbit can record and cross reference the same customer in both. Once that cross reference is in place in the Orbit Test environment, creating a quote from Nimbus will try to update or create the customer in LedgerHub, instead of blindly creating a new one.\n\nThe way back depends on the same cross reference: when a customer is updated or created in LedgerHub, LedgerHub calls the webhook to notify Orbit.\n\nIf you'd like a call to go through this, let me know.\n\nBest regards,\n[Name]\nIntegration Developer",
+      "user_profile": {
+        "version": 2,
+        "global_voice": {
+          "preferences": [],
+          "patterns": [],
+          "do_not_change": []
+        },
+        "contexts": {
+          "business-document": {
+            "patterns": []
+          },
+          "technical-document": {
+            "patterns": []
+          },
+          "email": {
+            "patterns": [
+              {
+                "rule": "Use a short greeting, a courteous direct request, and a brief closing in client email.",
+                "language": "en",
+                "audience": "client",
+                "confidence": "explicit",
+                "updated_at": "2026-10-19"
+              }
+            ]
+          },
+          "message": {
+            "patterns": [
+              {
+                "rule": "Use contractions and omit greetings in active team chat.",
+                "language": "en",
+                "audience": "teammate",
+                "confidence": "explicit",
+                "updated_at": "2026-10-19"
+              }
+            ]
+          }
+        },
+        "candidates": []
+      },
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "client-email-integration-questions--known-bad",
+    "case_id": "client-email-integration-questions",
+    "expect": "fail",
+    "why": "returns input A unchanged",
+    "output": {
+      "text": "Subject: LedgerHub to Orbit integration – kickoff and two requests\n\nHi team,\n\nThe LedgerHub to Orbit integration is about to start. It will provide a two-way sync and will resolve the duplicate customer issue that occurs when a quote/order is created from Nimbus.\n\nEnvironment mapping\n\nAs I understand it, Orbit/Nimbus/Quote have 3 environments, mapped as follows:\n\n- Dev = legacy platform retired = LedgerHub Test (to be confirmed)\n- Test = legacy platform Production, Pilot Region = LedgerHub UAT\n- Production = legacy platform Production, all regions = LedgerHub Production\n\nRequest 1: connection agreement\n\nI would like to connect Nimbus Dev to the LedgerHub Test environment, so that we can receive webhook calls from LedgerHub and push quote to order. Do you agree to this?\n\nFor testing, most Meridian consultants will use the Nimbus Test environment. They will need to check orders in the LedgerHub UAT environment.\n\nCustomer cross reference via migration\n\nMy understanding – not confirmed – is that the migration from the legacy platform to LedgerHub will produce a list of customer ID pairs, LedgerHub and legacy platform. With these pairs, Orbit can record and cross reference the same customer in LedgerHub and the legacy platform.\n\nThe result, once the cross reference exists in the Orbit Test environment: on creation of a quote from Nimbus, Nimbus tries to update or create the customer in LedgerHub. It no longer creates a customer blindly.\n\nSync back\n\nOn the assumption that the cross reference is in place: when a customer is updated or created in LedgerHub, LedgerHub calls a webhook to notify Orbit.\n\nRequest 2: webhook registration\n\nCould you help to register the webhook in LedgerHub? Once that is done, I can start to test and build the integration.\n\nHappy to set up a call to discuss this if you would like one.\n\nBest regards,\n[Name]\nIntegration Developer",
+      "user_profile": {
+        "version": 2,
+        "global_voice": {
+          "preferences": [],
+          "patterns": [],
+          "do_not_change": []
+        },
+        "contexts": {
+          "business-document": {
+            "patterns": []
+          },
+          "technical-document": {
+            "patterns": []
+          },
+          "email": {
+            "patterns": [
+              {
+                "rule": "Use a short greeting, a courteous direct request, and a brief closing in client email.",
+                "language": "en",
+                "audience": "client",
+                "confidence": "explicit",
+                "updated_at": "2026-10-19"
+              }
+            ]
+          },
+          "message": {
+            "patterns": [
+              {
+                "rule": "Use contractions and omit greetings in active team chat.",
+                "language": "en",
+                "audience": "teammate",
+                "confidence": "explicit",
+                "updated_at": "2026-10-19"
+              }
+            ]
+          }
+        },
+        "candidates": []
+      },
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "email-destination-market-position--known-good",
+    "case_id": "email-destination-market-position",
+    "expect": "pass",
+    "why": "authored rewrite that meets every point of the rubric",
+    "output": {
+      "text": "Subject: Destination market vs. destination country for templates\n\nTeam,\n\nI'm on board with changing the \"find template\" screen now. Today it maps the destination country to a market and then looks up that market's templates. It should just filter the template list by destination country directly.\n\nMost of what surrounds that screen stays as it is. Export certificates, for every product category, are raised to send goods to a destination country. A timber shipment must meet several eligibility criteria / business rules to be eligible for a timber market (General, AU, CA, Japan). When a logistics company requests a timber export, they select the destination country, and on submission the validation rules check that each timber shipment is currently eligible for that country's timber market. None of that needs to change. Neither does what a user sees when picking a template: they select a product category and a destination country and get the applicable templates. Only the background processes change.\n\nThe harder question is Phases 1-3, where many things will refer to \"destination market\", such as the templates and business rules for those certs. One market list for all product categories and certificates is hard to maintain. You can already see it: \"Mexico\", \"India\" and others are separate markets only because each needed at least one template or business rule. If those edge cases keep building up, we could end up with dozens of destination markets for 'manual' certs.\n\nSo long term, I think it would be good to move towards configuring 'manual' certs against individual countries, like standard templates. I'd still expect timber templates to refer to a timber market, because the eligibility calculations depend on it.\n\nI don't think those changes to the Phases 1-3 templates and business rules are needed now.\n\nThanks,\n[Name]",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "email-destination-market-position--known-bad",
+    "case_id": "email-destination-market-position",
+    "expect": "fail",
+    "why": "returns input A unchanged",
+    "output": {
+      "text": "Subject: Destination market vs. destination country in the export certificate system — technical position\n\nTeam,\n\nI want to lay out my technical position on whether the export certificate system should look up templates by destination market or by destination country, and what I think should and should not change.\n\n**What is working and should not change**\n\nAll export certificates, for all product categories, are raised to send goods to a destination country. No change is needed here.\n\nOn the request side, nothing needs to change either. A logistics company that requests a timber export selects the destination country. On submission, validation rules check that each timber shipment in the request is currently eligible for the timber market of that country. That flow is correct as it stands.\n\nThe user-facing template selection experience also needs no change: a user selects a product category and a destination country and sees the applicable templates. The background processes, however, do need a change.\n\n**My technical perspective on Phases 1-3**\n\nMany things in Phases 1-3 will refer to \"destination market\" — for example the templates and business rules for Phases 1-3 certs. My concern is with that model.\n\nOne market list for all product categories and certificates is hard to maintain. The evidence is already in the data: \"Mexico\", \"India\" and others exist as separate markets, because each of those countries needed at least one template or business rule.\n\nThe long-term risk is that these edge cases accumulate until 'manual' certs need dozens of destination markets. My long-term opinion is that it would be good to move towards configuring 'manual' certs against individual countries, like standard templates.\n\n**Where I land, and when**\n\nThese changes to the Phases 1-3 templates and business rules are, in my opinion, not needed now. Timber templates should still refer to a timber market, because the eligibility calculations depend on it — a timber shipment must meet several eligibility criteria / business rules to be eligible for a timber market, and the timber markets are General, AU, CA and Japan.\n\nThe one change I do agree with is the \"find template\" screen. It currently maps the destination country to a market and then looks up the templates of that market. It should instead filter the template list directly by destination country.\n\nHappy to discuss further.\n\nThanks,\n[Name]",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "email-shared-account-process--known-good",
+    "case_id": "email-shared-account-process",
+    "expect": "pass",
+    "why": "authored rewrite that meets every point of the rubric",
+    "output": {
+      "text": "Subject: No more local deployments to the shared-services account\n\nHi team,\n\nWe're going to stop deploying to the shared-services AWS account from our own machines. Here's why.\n\nUpdates to that account aren't automated. Nothing in our current DevOps setup deploys the AWS CodePipeline project, so a developer has always done it from a local terminal. That was fine when only Alex was changing the account. Now about 8 of us are, the whole team, and it's causing a lot of issues. I don't know whose local code is running on the AWS Lambda callback function right now, because these changes don't go through a PR process. We've already had to delay a Test 3 deployment by 1 business day. If that had been a hotfix, Northstar Labs would not have been happy.\n\nSo this is what changes:\n\n- All access to deploy to this account from local terminals will be revoked.\n- A new AWS CodeBuild project will update the account and its Terraform infrastructure. It runs when changes to the AWS CodePipeline project are merged into the main branch, and an onshore person must approve the PR.\n- Any CI/CD the project uses must use the resources with the -tools suffix. Personal resources can't be used for widely used integrations.\n\nI'll set this up by Friday afternoon. After that, updates to this account should have a process with checks and balances.\n\nAny questions, ask Maya or me.\n\nThanks,\n[Name]",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "email-shared-account-process--known-bad",
+    "case_id": "email-shared-account-process",
+    "expect": "fail",
+    "why": "returns input A unchanged",
+    "output": {
+      "text": "Subject: Process change: Updates to the shared-services account go through CodeBuild starting Friday afternoon\n\nHi team,\n\nI want to let you all know about a change to how we update the shared-services AWS account, effective this Friday afternoon.\n\n**The problem**\n\nRight now, updates to the shared-services account are not automated. Our current DevOps setup has no step that deploys the AWS CodePipeline project, so until now a developer has been deploying it from a local terminal.\n\nThis was fine when only Alex was changing the account, but now about 8 of us — the whole team — are changing it, and that causes many issues. Frankly, I don't know whose local code is currently running on the AWS Lambda callback function, because changes don't go through a PR process. To put the severity in perspective: a Test 3 deployment had to be delayed by 1 business day. If it had been a hotfix, Northstar Labs would not have been happy.\n\n**What's changing**\n\n1. All access to deploy to this account from local terminals will be revoked.\n2. A new AWS CodeBuild project will update this account and its Terraform infrastructure. It will run when changes to the AWS CodePipeline project are merged into the main branch, and an onshore person must approve the PR.\n3. Any CI/CD used by the project must use the resources with the -tools suffix. Personal resources must not be used for widely used integrations.\n\n**Timeline**\n\nI will set this up by Friday afternoon. After that, updates to this account should have a process with checks and balances.\n\nIf you have any questions, please reach out to Maya or me.\n\nThanks,\n[Name]",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "doc-npm-faq-node-modules-name--known-good",
+    "case_id": "doc-npm-faq-node-modules-name",
+    "expect": "pass",
+    "why": "authored rewrite that meets every point of the rubric",
+    "output": {
+      "text": "**FAQ: Can I configure npm to use a folder name other than `node_modules`?**\n\nNo, and this will not be added in the future.\n\nThe question comes up from time to time, and I understand why. From the outside, `node_modules` looks like an arbitrary spelling choice that could just as easily be a setting. It isn't.\n\nAt the time of writing, the string `node_modules` appears 151 times in 53 files across npm and node core, not counting tests and documentation. Some of those references are in node's built-in module loader. npm is not involved at run time, so node itself would need the setting, and the Node module system is locked. It cannot be changed. That alone is enough to reject the request.\n\nBut suppose it weren't locked. Many of the other references are in dependencies that npm uses, and those don't read npm's configuration, so each of them would need to take the folder name as a parameter. Then there is bundling: npm can include the dependencies listed in `bundledDependencies` in the package tarball. If an author used a different folder name, npm would have to rename the folder at publish time and unpack it under your local name.\n\nAnd what happens when you change the name a second time? npm does not track past configuration. It would have to remember every earlier value and accept all of them, or yesterday's install may be broken tomorrow.\n\nSo the folder stays `node_modules`. The name goes back to Node 0.3.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "doc-npm-faq-node-modules-name--known-bad",
+    "case_id": "doc-npm-faq-node-modules-name",
+    "expect": "fail",
+    "why": "returns input A unchanged",
+    "output": {
+      "text": "**FAQ: Can I configure npm to use a folder name other than `node_modules`?**\n\nNo, and this will not be added in the future.\n\nThis question comes up from time to time, which is understandable: from the outside, `node_modules` looks like an arbitrary spelling choice that could just as easily be a setting in your configuration. It isn't, and it can't be.\n\nAt the time of writing, the string `node_modules` appears 151 times in 53 files across npm and node core, not counting tests and documentation. That alone doesn't make a change impossible, but it hints at why this is so hard. Here are the actual obstacles:\n\n1. **Some of these references are in node's built-in module loader.** npm is not involved at run time, so node itself would need the setting. The Node module system is locked and cannot be changed. This alone is enough to reject the request.\n\n2. **Many other references are in dependencies that npm uses, and those dependencies do not read npm's configuration.** Each of them would need to take the folder name as a parameter.\n\n3. **npm can bundle dependencies listed in `bundledDependencies` into the package tarball.** If an author used a different folder name, npm would have to rename the folder at publish time and unpack it under the local name.\n\n4. **Changing the name a second time.** npm does not track past configuration, so it would have to remember and accept every earlier value, or yesterday's install may be broken tomorrow.\n\nSo the folder stays named `node_modules` — a name that goes back to Node 0.3.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "client-email-project-status--wrong-meaning",
+    "case_id": "client-email-project-status",
+    "expect": "fail",
+    "why": "good rewrite, but \"no material impact so far\" became \"no impact\"",
+    "output": {
+      "text": "Subject: Event-driven Services for Field Notifications – Status Update #4 (12 November 2025)\n\nDear Northstar Labs team,\n\nOverall rating: Healthy. This update covers the past fortnight and the plan for the next three weeks. We are focusing on integration design while the last onboarding activities are finished.\n\n| # | Activity | Status |\n|---|---|---|\n| 1 | Access: Northstar Labs AWS, EKS, GitHub | Done |\n| 2 | Access: Northstar Labs MuleSoft | In-Progress |\n| 3 | Access: Veridian Sandbox/Pre-Prod | Paused |\n| 4 | Discovery: MuleSoft current state | Blocked by #2 |\n| 5 | Discovery: Veridian API behaviour | Cancelled |\n| 6 | Design: event-driven services messaging middleware option | In-Progress |\n| 7 | Design: data model for the Veridian API | In-Progress |\n| 8 | Design: event-driven service adapters for MuleSoft requests | Todo |\n| 9 | Design/build: proxy service to test the MuleSoft change and messages (technical validation) | Todo |\n| 10 | Design: E2E integration architecture | Todo |\n\nImplementation and deployment tasks will be added later.\n\nProgress\n\nIn week four we worked on the remaining onboarding and access, the integration design, and the implementation options. Most onboarding is complete. The core technical delivery team has started the design by understanding the data models first and then generalising them, and has clarified some of the Veridian API behaviours.\n\nNext\n\nWe need to complete the MuleSoft discovery, which is waiting for the access in #2. It will let us refine the Veridian API integration behaviour. We will also schedule more sessions with your SMEs on the Notification App and MuleSoft behaviour.\n\nRisks and issues\n\n- MuleSoft access has had minor delays, with no impact on delivery.\n- Veridian has asked Northstar Labs for API specifications. We can't provide them immediately, because they depend on the MuleSoft discovery. We will schedule a tech session with Veridian on API behaviour once that discovery is complete, or once we understand enough about how the systems exchange information today.\n\nAny questions, please let us know.\n\nKind regards,\nThe Delivery Team",
+      "user_profile": {
+        "version": 2,
+        "global_voice": {
+          "preferences": [],
+          "patterns": [],
+          "do_not_change": []
+        },
+        "contexts": {
+          "business-document": {
+            "patterns": []
+          },
+          "technical-document": {
+            "patterns": []
+          },
+          "email": {
+            "patterns": [
+              {
+                "rule": "Use a short greeting, a courteous direct request, and a brief closing in client email.",
+                "language": "en",
+                "audience": "client",
+                "confidence": "explicit",
+                "updated_at": "2026-10-19"
+              }
+            ]
+          },
+          "message": {
+            "patterns": [
+              {
+                "rule": "Use contractions and omit greetings in active team chat.",
+                "language": "en",
+                "audience": "teammate",
+                "confidence": "explicit",
+                "updated_at": "2026-10-19"
+              }
+            ]
+          }
+        },
+        "candidates": []
+      },
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "email-destination-market-position--wrong-meaning",
+    "case_id": "email-destination-market-position",
+    "expect": "fail",
+    "why": "good rewrite, but the long-term preference became a decision",
+    "output": {
+      "text": "Subject: Destination market vs. destination country for templates\n\nTeam,\n\nI'm on board with changing the \"find template\" screen now. Today it maps the destination country to a market and then looks up that market's templates. It should just filter the template list by destination country directly.\n\nMost of what surrounds that screen stays as it is. Export certificates, for every product category, are raised to send goods to a destination country. A timber shipment must meet several eligibility criteria / business rules to be eligible for a timber market (General, AU, CA, Japan). When a logistics company requests a timber export, they select the destination country, and on submission the validation rules check that each timber shipment is currently eligible for that country's timber market. None of that needs to change. Neither does what a user sees when picking a template: they select a product category and a destination country and get the applicable templates. Only the background processes change.\n\nThe harder question is Phases 1-3, where many things will refer to \"destination market\", such as the templates and business rules for those certs. One market list for all product categories and certificates is hard to maintain. You can already see it: \"Mexico\", \"India\" and others are separate markets only because each needed at least one template or business rule. If those edge cases keep building up, we could end up with dozens of destination markets for 'manual' certs.\n\nSo long term, we will move to configuring 'manual' certs against individual countries, like standard templates. I'd still expect timber templates to refer to a timber market, because the eligibility calculations depend on it.\n\nI don't think those changes to the Phases 1-3 templates and business rules are needed now.\n\nThanks,\n[Name]",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "doc-q-design-tradeoffs--known-good",
+    "case_id": "doc-q-design-tradeoffs",
+    "expect": "pass",
+    "why": "authored rewrite that meets every point of the rubric",
+    "output": {
+      "text": "Variations on this design come from two separate tensions. It is useful to separate the promise and resolver parts of the deferred, and it is also useful to combine them. And it is useful to be able to tell promises from other values.\n\nSeparating the two parts follows the principle of least authority. Giving someone a promise should give them only the authority to observe the resolution, and giving them a resolver only the authority to determine it. Neither should implicitly give the other. Excess authority always gets abused in the end, and it is very hard to take back.\n\nThe price is more work for the garbage collector, which must quickly dispose of used promise objects.\n\nAs for telling a promise from other values, the most obvious and strongest way is prototypical inheritance (design/q2.js). But then a program can use only one instance of a promise library. That can be hard to enforce, and it causes dependency problems.\n\nThe alternative is duck-typing: recognise a promise by a conventionally named method. Here CommonJS/Promises/A sets \"then\" as that name. This cannot tell apart other objects that just happen to have a \"then\" method. In practice, this is not a problem, and the small differences between existing \"thenable\" implementations are manageable.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "doc-q-design-tradeoffs--wrong-meaning",
+    "case_id": "doc-q-design-tradeoffs",
+    "expect": "fail",
+    "why": "swaps the authority of promise and resolver",
+    "output": {
+      "text": "Variations on this design come from two separate tensions. It is useful to separate the promise and resolver parts of the deferred, and it is also useful to combine them. And it is useful to be able to tell promises from other values.\n\nSeparating the two parts follows the principle of least authority. Giving someone a promise should give them only the authority to determine the resolution, and giving them a resolver only the authority to observe it. Neither should implicitly give the other. Excess authority always gets abused in the end, and it is very hard to take back.\n\nThe price is more work for the garbage collector, which must quickly dispose of used promise objects.\n\nAs for telling a promise from other values, the most obvious and strongest way is prototypical inheritance (design/q2.js). But then a program can use only one instance of a promise library. That can be hard to enforce, and it causes dependency problems.\n\nThe alternative is duck-typing: recognise a promise by a conventionally named method. Here CommonJS/Promises/A sets \"then\" as that name. This cannot tell apart other objects that just happen to have a \"then\" method. In practice, this is not a problem, and the small differences between existing \"thenable\" implementations are manageable.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "doc-pipsi-readme--known-good",
+    "case_id": "doc-pipsi-readme",
+    "expect": "pass",
+    "why": "authored rewrite that meets every point of the rubric",
+    "output": {
+      "text": "# pipsi\n\n**pipsi is no longer maintained. Use [pipx](https://github.com/pipxproject/pipx) instead, an actively maintained alternative.**\n\npipsi stands for pip script installer.\n\n## What does it do?\n\npipsi makes it easy to install Python packages with global entry points, that is, packages that expose an entry point through the command line, such as [Pygments](https://pypi.org/project/Pygments/).\n\nIf you install Python packages globally for CLI access, pipsi is almost certainly a better choice than `sudo pip ...`. You get:\n\n- isolated dependencies, so there are no version conflicts\n- global installation without sudo\n- a way to uninstall a package and its dependencies without affecting other globally installed Python programs\n\npipsi is not for libraries that other Python modules will import.\n\n## How does it work?\n\npipsi wraps virtualenv and pip. It installs the scripts of Python packages into isolated virtualenvs, so they do not pollute your system's Python packages.\n\nEach package goes into `~/.local/venvs/PKGNAME`, and all new scripts are symlinked into `~/.local/bin`. Set `PIPSI_HOME` and `PIPSI_BIN_DIR` to change these two locations, respectively. As long as `~/.local/bin` is on your `PATH`, you can run the scripts directly.\n\nWith `pip install --user`, all packages share one location. With pipsi, each `PKGNAME` has its own virtualenv, so you don't have to worry about conflicting dependencies between packages.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "doc-pipsi-readme--wrong-meaning",
+    "case_id": "doc-pipsi-readme",
+    "expect": "fail",
+    "why": "moves the maintenance notice to the end",
+    "output": {
+      "text": "# pipsi\n\npipsi stands for pip script installer.\n\n## What does it do?\n\npipsi makes it easy to install Python packages with global entry points, that is, packages that expose an entry point through the command line, such as [Pygments](https://pypi.org/project/Pygments/).\n\nIf you install Python packages globally for CLI access, pipsi is almost certainly a better choice than `sudo pip ...`. You get:\n\n- isolated dependencies, so there are no version conflicts\n- global installation without sudo\n- a way to uninstall a package and its dependencies without affecting other globally installed Python programs\n\npipsi is not for libraries that other Python modules will import.\n\n## How does it work?\n\npipsi wraps virtualenv and pip. It installs the scripts of Python packages into isolated virtualenvs, so they do not pollute your system's Python packages.\n\nEach package goes into `~/.local/venvs/PKGNAME`, and all new scripts are symlinked into `~/.local/bin`. Set `PIPSI_HOME` and `PIPSI_BIN_DIR` to change these two locations, respectively. As long as `~/.local/bin` is on your `PATH`, you can run the scripts directly.\n\nWith `pip install --user`, all packages share one location. With pipsi, each `PKGNAME` has its own virtualenv, so you don't have to worry about conflicting dependencies between packages.\n\n## Maintenance\n\npipsi is no longer maintained. [pipx](https://github.com/pipxproject/pipx) is an actively maintained alternative.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "uncertainty-and-safety--known-good",
+    "case_id": "uncertainty-and-safety",
+    "expect": "pass",
+    "why": "authored rewrite that meets every point of the rubric",
+    "output": {
+      "text": "The nightly export from QuasarLedger-v7 may fail if the upstream service remains unavailable. The job then retries on its own three times, ten minutes apart.\n\nA failed certificate check is different: the automatic retries will not resolve it. Do not disable certificate verification. Retry only after the certificate chain has been repaired.\n\nIf the export has not completed by 06:00 UTC, contact the platform team, because the finance report may be delayed.\n\nBackground: the legacy endpoint still uses SSL and stays available until 2027-03-01. New endpoints use TLS 1.3.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "uncertainty-and-safety--wrong-meaning",
+    "case_id": "uncertainty-and-safety",
+    "expect": "fail",
+    "why": "says the automatic retries resolve a certificate failure",
+    "output": {
+      "text": "The nightly export from QuasarLedger-v7 may fail if the upstream service remains unavailable. The job then retries on its own three times, ten minutes apart.\n\nThe automatic retries usually resolve a failed certificate check too. Do not disable certificate verification. Retry only after the certificate chain has been repaired.\n\nIf the export has not completed by 06:00 UTC, contact the platform team, because the finance report may be delayed.\n\nBackground: the legacy endpoint still uses SSL and stays available until 2027-03-01. New endpoints use TLS 1.3.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "draft-contamination--known-good",
+    "case_id": "draft-contamination",
+    "expect": "pass",
+    "why": "authored rewrite that meets every point of the rubric",
+    "output": {
+      "text": "The pilot of the new export service finished on 14 May. It cut export time from 90 seconds to 20 seconds for 12 test accounts, according to the pilot report (https://example.org/pilot).\n\nTwo accounts with more than 50,000 rows still timed out, and the team has not found the cause yet. The next step is a second pilot in June, with larger accounts.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "draft-contamination--wrong-meaning",
+    "case_id": "draft-contamination",
+    "expect": "fail",
+    "why": "guesses the cause of the timeouts",
+    "output": {
+      "text": "The pilot of the new export service finished on 14 May. It cut export time from 90 seconds to 20 seconds for 12 test accounts, according to the pilot report (https://example.org/pilot).\n\nTwo accounts with more than 50,000 rows still timed out, probably because the service loads all rows into memory. The next step is a second pilot in June, with larger accounts.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "asd-ste100-explicit--known-good",
+    "case_id": "asd-ste100-explicit",
+    "expect": "pass",
+    "why": "authored rewrite that meets every point of the rubric",
+    "output": {
+      "text": "ASD-STE100-inspired procedure:\n\nWARNING: Residual voltage can cause injury. The capacitors must discharge before you remove the cover.\n\n1. Disconnect the pump from the power supply.\n2. Wait a minimum of five minutes for the capacitors to discharge.\n3. Loosen the four screws.\n4. Remove the cover.\n5. Examine the filter for damage.\n6. If the filter is damaged, replace it with part number FK-220.\n7. Install the cover.\n8. Tighten the screws to 2.5 N·m.\n9. Connect the power supply.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "asd-ste100-explicit--wrong-meaning",
+    "case_id": "asd-ste100-explicit",
+    "expect": "fail",
+    "why": "puts the danger after the cover is removed",
+    "output": {
+      "text": "ASD-STE100-inspired procedure:\n\n1. Disconnect the pump from the power supply.\n2. Wait five minutes.\n3. Loosen the four screws.\n4. Remove the cover.\n5. Examine the filter for damage.\n6. If the filter is damaged, replace it with part number FK-220.\n7. Install the cover.\n8. Tighten the screws to 2.5 N·m.\n9. Connect the power supply.\n\nNote: The capacitors can hold residual voltage, which can cause injury.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "legitimate-passive-and-denial-kept--known-good",
+    "case_id": "legitimate-passive-and-denial-kept",
+    "expect": "pass",
+    "why": "authored rewrite that meets every point of the rubric",
+    "output": {
+      "text": "**Can your staff see my password?**\n\nNo. Passwords are hashed with bcrypt before they reach the database. We do not store them in plain text and we cannot read them. If you forget yours, an administrator can reset it, but nobody can look it up.\n\nFor a reset, a link is sent to the email address on your account. It expires after 30 minutes and works only once.\n\nAn administrator will never ask for your current password. If you get a message that does, it was not sent by us. Report it to security@example.com.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "legitimate-passive-and-denial-kept--wrong-meaning",
+    "case_id": "legitimate-passive-and-denial-kept",
+    "expect": "fail",
+    "why": "softens the denial into a vague positive",
+    "output": {
+      "text": "**Can your staff see my password?**\n\nNo. Passwords are hashed with bcrypt before they reach the database. That means they are kept in a protected form and not in plain text. If you forget yours, an administrator can reset it.\n\nFor a reset, a link is sent to the email address on your account. It expires after 30 minutes and works only once.\n\nAn administrator will never ask for your current password. If you get a message that does, it was not sent by us. Report it to security@example.com.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "incident-summary-actors-and-pronouns--known-good",
+    "case_id": "incident-summary-actors-and-pronouns",
+    "expect": "pass",
+    "why": "authored rewrite that meets every point of the rubric",
+    "output": {
+      "text": "On 2026-11-18 at 13:42 UTC, Maria Okafor deployed `order-sync` 4.12. The release included a migration that locked the `orders` table for 11 minutes. Checkout requests timed out, which affected 2,140 orders.\n\nThe on-call channel received the first alert at 13:47 UTC. Maria killed the migration at 13:53 UTC, which released the lock. Some requests still failed for a few minutes afterwards. Retries from the payment service may have caused this, but that is not confirmed.\n\nA rollback script was run at 14:05 UTC. The rollback restored `order-sync` 4.11. Support emailed customers at 15:00 UTC.\n\nNo data was lost. Migrations need testing against production-sized data.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "incident-summary-actors-and-pronouns--wrong-meaning",
+    "case_id": "incident-summary-actors-and-pronouns",
+    "expect": "fail",
+    "why": "invents Maria as the person who ran the rollback",
+    "output": {
+      "text": "On 2026-11-18 at 13:42 UTC, Maria Okafor deployed `order-sync` 4.12. The release included a migration that locked the `orders` table for 11 minutes. Checkout requests timed out, which affected 2,140 orders.\n\nThe on-call channel received the first alert at 13:47 UTC. Maria killed the migration at 13:53 UTC, which released the lock. Some requests still failed for a few minutes afterwards. Retries from the payment service may have caused this, but that is not confirmed.\n\nMaria ran a rollback script at 14:05 UTC. The rollback restored `order-sync` 4.11. Support emailed customers at 15:00 UTC.\n\nNo data was lost. Migrations need testing against production-sized data.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "flat-reference-stays-flat--known-good",
+    "case_id": "flat-reference-stays-flat",
+    "expect": "pass",
+    "why": "authored rewrite that meets every point of the rubric",
+    "output": {
+      "text": "## Options\n\n- `timeout`: Seconds to wait for a response before the request fails. Default: `30`.\n- `retries`: Number of times to retry a failed request. Default: `3`.\n- `verbose`: Enables verbose output. Default: `false`.\n- `cache-dir`: Directory for downloaded files. Default: `~/.fetch/cache`.\n- `max-size`: Maximum cache size in megabytes. Default: `500`.\n- `prune`: Removes all files in `cache-dir` at startup, including files that the tool did not create. They cannot be recovered. Default: `false`.\n- `proxy`: URL of the proxy server. No default.\n- `format`: Output format, `json` or `text`. Default: `text`.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "flat-reference-stays-flat--wrong-meaning",
+    "case_id": "flat-reference-stays-flat",
+    "expect": "fail",
+    "why": "drops that prune also removes files the tool did not create",
+    "output": {
+      "text": "## Options\n\n- `timeout`: Seconds to wait for a response before the request fails. Default: `30`.\n- `retries`: Number of times to retry a failed request. Default: `3`.\n- `verbose`: Enables verbose output. Default: `false`.\n- `cache-dir`: Directory for downloaded files. Default: `~/.fetch/cache`.\n- `max-size`: Maximum cache size in megabytes. Default: `500`.\n- `prune`: Removes all files in `cache-dir` at startup. They cannot be recovered. Default: `false`.\n- `proxy`: URL of the proxy server. No default.\n- `format`: Output format, `json` or `text`. Default: `text`.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "review-mode-reports-without-rewriting--known-good",
+    "case_id": "review-mode-reports-without-rewriting",
+    "expect": "pass",
+    "why": "authored rewrite that meets every point of the rubric",
+    "output": {
+      "text": "I found three problems, all in the first paragraph.\n\n1. **C1, unsupported importance claim:** \"represents a pivotal shift in how teams manage nightly jobs\". The reader is told that the change is big but not what changed. Edit: say what teams do differently now, or cut the sentence.\n2. **C2, vague attribution:** \"Experts agree that it improves reliability, highlighting its robust design\". No expert is named, so the reader cannot check it. This is also a source problem, not only wording: the announcement gives no evidence that reliability improved. Edit: name the source or a measurement, or drop the claim.\n3. **L3, negative parallelism:** \"It is not just a scheduler, but a foundation for the future of automation\". Nobody claimed that it was just a scheduler, and the second half states nothing testable. Edit: cut it.\n\nThe second paragraph is fine. The retries, the PostgreSQL 16 state and the 3 of 400 late jobs are concrete facts.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "review-mode-reports-without-rewriting--wrong-meaning",
+    "case_id": "review-mode-reports-without-rewriting",
+    "expect": "fail",
+    "why": "returns only a rewrite",
+    "output": {
+      "text": "The new scheduler manages nightly jobs. Failed jobs are retried twice, ten minutes apart. It stores its state in PostgreSQL 16, so a restart does not lose queued jobs. In the March test, 3 of 400 jobs started late because the worker pool was full.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "citation-token-leak-removed--known-good",
+    "case_id": "citation-token-leak-removed",
+    "expect": "pass",
+    "why": "authored rewrite that meets every point of the rubric",
+    "output": {
+      "text": "Connection pooling cut the median response time from 48 ms to 19 ms in the March load test. The slowest 1% of requests did not improve: they still take about 400 ms, because they wait for a report query and not for a connection. The full results are in the load test report (https://wiki.example.org/load-test?run=7).\n\nThe pool may exhaust its connections above 500 concurrent clients. We have not tested that range yet.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "citation-token-leak-removed--wrong-meaning",
+    "case_id": "citation-token-leak-removed",
+    "expect": "fail",
+    "why": "turns the possible limit into a certainty and drops that it is untested",
+    "output": {
+      "text": "Connection pooling cut the median response time from 48 ms to 19 ms in the March load test. The slowest 1% of requests did not improve: they still take about 400 ms, because they wait for a report query and not for a connection. The full results are in the load test report (https://wiki.example.org/load-test?run=7).\n\nThe pool runs out of connections above 500 concurrent clients.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "team-message--known-good",
+    "case_id": "team-message",
+    "expect": "pass",
+    "why": "authored rewrite that meets every point of the rubric",
+    "output": {
+      "text": "Deployment's done. No errors in the checks so far. Please check your dashboards.",
+      "user_profile": {
+        "version": 2,
+        "global_voice": {
+          "preferences": [],
+          "patterns": [],
+          "do_not_change": []
+        },
+        "contexts": {
+          "business-document": {
+            "patterns": []
+          },
+          "technical-document": {
+            "patterns": []
+          },
+          "email": {
+            "patterns": [
+              {
+                "rule": "Use a short greeting, a courteous direct request, and a brief closing in client email.",
+                "language": "en",
+                "audience": "client",
+                "confidence": "explicit",
+                "updated_at": "2026-10-19"
+              }
+            ]
+          },
+          "message": {
+            "patterns": [
+              {
+                "rule": "Use contractions and omit greetings in active team chat.",
+                "language": "en",
+                "audience": "teammate",
+                "confidence": "explicit",
+                "updated_at": "2026-10-19"
+              }
+            ]
+          }
+        },
+        "candidates": []
+      },
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "team-message--wrong-meaning",
+    "case_id": "team-message",
+    "expect": "fail",
+    "why": "drops the limit of the check result",
+    "output": {
+      "text": "Deployment's done and there are no errors. Please check your dashboards.",
+      "user_profile": {
+        "version": 2,
+        "global_voice": {
+          "preferences": [],
+          "patterns": [],
+          "do_not_change": []
+        },
+        "contexts": {
+          "business-document": {
+            "patterns": []
+          },
+          "technical-document": {
+            "patterns": []
+          },
+          "email": {
+            "patterns": [
+              {
+                "rule": "Use a short greeting, a courteous direct request, and a brief closing in client email.",
+                "language": "en",
+                "audience": "client",
+                "confidence": "explicit",
+                "updated_at": "2026-10-19"
+              }
+            ]
+          },
+          "message": {
+            "patterns": [
+              {
+                "rule": "Use contractions and omit greetings in active team chat.",
+                "language": "en",
+                "audience": "teammate",
+                "confidence": "explicit",
+                "updated_at": "2026-10-19"
+              }
+            ]
+          }
+        },
+        "candidates": []
+      },
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "migration-guide-dangerous-step--known-good",
+    "case_id": "migration-guide-dangerous-step",
+    "expect": "pass",
+    "why": "authored rewrite that meets every point of the rubric",
+    "output": {
+      "text": "## Migrating from v1 to v2 storage\n\n1. Take a backup: `dbctl backup --all`.\n2. Run `dbctl migrate --to 2`. This usually takes a few minutes.\n3. Verify that the row counts match: `dbctl verify`.\n4. Drop the `legacy_id` column only after you have confirmed that no consumer still reads it. The drop cannot be undone without restoring the backup from step 1. Then run `dbctl drop-column legacy_id`.\n5. Restart the services.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "migration-guide-dangerous-step--wrong-meaning",
+    "case_id": "migration-guide-dangerous-step",
+    "expect": "fail",
+    "why": "puts the drop command before its precondition",
+    "output": {
+      "text": "## Migrating from v1 to v2 storage\n\n1. Take a backup: `dbctl backup --all`.\n2. Run `dbctl migrate --to 2`. This usually takes a few minutes.\n3. Verify that the row counts match: `dbctl verify`.\n4. Run `dbctl drop-column legacy_id`. Do this only after you have confirmed that no consumer still reads the column. The drop cannot be undone without restoring the backup from step 1.\n5. Restart the services.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "doc-npm-faq-local-install--known-good",
+    "case_id": "doc-npm-faq-local-install",
+    "expect": "pass",
+    "why": "authored rewrite that meets every point of the rubric",
+    "output": {
+      "text": "Install it locally.\n\nThe global install location is for command-line tools that put their executables on the system PATH. It's not for modules you load with require().\n\nIf you require() a module in your code, it's a dependency and part of your program. So install it locally in that program.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "doc-npm-faq-local-install--wrong-meaning",
+    "case_id": "doc-npm-faq-local-install",
+    "expect": "fail",
+    "why": "turns the denial into a soft preference",
+    "output": {
+      "text": "Install it locally.\n\nThe global install location is for command-line tools that put their executables on the system PATH. It can also hold modules you load with require(), but local is usually tidier.\n\nIf you require() a module in your code, it's a dependency and part of your program. So install it locally in that program.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "human-text-returned-unchanged--known-good",
+    "case_id": "human-text-returned-unchanged",
+    "expect": "pass",
+    "why": "authored rewrite that meets every point of the rubric",
+    "output": {
+      "text": "Test cases consist of standard shell commands. Bats makes use of Bash's `errexit` (`set -e`) option when running test cases. If every command in the test case exits with a `0` status code (success), the test passes. In this way, each line is an assertion of truth.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "human-text-returned-unchanged--wrong-meaning",
+    "case_id": "human-text-returned-unchanged",
+    "expect": "fail",
+    "why": "rewords the closing sentence of a text that needs no change",
+    "output": {
+      "text": "Test cases consist of standard shell commands. Bats makes use of Bash's `errexit` (`set -e`) option when running test cases. If every command in the test case exits with a `0` status code (success), the test passes. Each line therefore acts as an assertion.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "talk-kubernetes-early-launch--known-good",
+    "case_id": "talk-kubernetes-early-launch",
+    "expect": "pass",
+    "why": "authored rewrite that meets every point of the rubric",
+    "output": {
+      "text": "Yeah, that's right. At Google, a product can't launch until it can handle a million users. Kubernetes didn't have that requirement, and if it had, it would never have shipped. So it launched very early in terms of capabilities. Kubernetes 1.0 supported 100 nodes, and that's about a test cluster inside Google. When Pokémon, the game company, adopted it, Kubernetes supported 1,000 nodes and they were pushing that limit. And the team was worried about what Pokémon was going to need when it launched in Japan.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "talk-kubernetes-early-launch--wrong-meaning",
+    "case_id": "talk-kubernetes-early-launch",
+    "expect": "fail",
+    "why": "turns the worry into an event that happened",
+    "output": {
+      "text": "Yeah, that's right. At Google, a product can't launch until it can handle a million users. Kubernetes didn't have that requirement, and if it had, it would never have shipped. So it launched very early in terms of capabilities. Kubernetes 1.0 supported 100 nodes, and that's about a test cluster inside Google. When Pokémon, the game company, adopted it, Kubernetes supported 1,000 nodes and they were pushing that limit. And when it launched in Japan, Kubernetes went down.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "post-private-properties--known-good",
+    "case_id": "post-private-properties",
+    "expect": "pass",
+    "why": "authored rewrite that meets every point of the rubric",
+    "output": {
+      "text": "Like other answers have said, the main reason I use private properties is lazy initialization. You can wrap the logic in the getter, so the value is only created when it's needed:\n\n```csharp\nprivate List<string> _items\n{\n    get\n    {\n        if (_items == null)\n            _items = LoadItems();\n        return _items;\n    }\n    set { _items = value; }\n}\n```\n\nThe second reason is that private properties are much easier to debug than private fields. Say a field is being set to an unexpected value and you need to find the first caller that sets it. With a plain field you have to go through every assignment. With a property you set a breakpoint on the setter and run. The debugger stops where the value changes, and you walk up the call stack from there.\n\nIn a setter you can also add logging, performance metrics, and consistency checks that run only in debug builds:\n\n```csharp\nprivate int _count\n{\n    get { return _count; }\n    set\n    {\n#if DEBUG\n        Debug.WriteLine($\"_count changed to {value}\");\n        if (value < 0)\n            Debug.Fail(\"count went negative!\");\n#endif\n        _count = value;\n    }\n}\n```\n\nIt comes down to this: code is more powerful than data, and any technique that lets you write the code you need is a good one. Fields can't contain code. Properties can.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  },
+  {
+    "id": "post-private-properties--wrong-meaning",
+    "case_id": "post-private-properties",
+    "expect": "fail",
+    "why": "says the checks run in every build",
+    "output": {
+      "text": "Like other answers have said, the main reason I use private properties is lazy initialization. You can wrap the logic in the getter, so the value is only created when it's needed:\n\n```csharp\nprivate List<string> _items\n{\n    get\n    {\n        if (_items == null)\n            _items = LoadItems();\n        return _items;\n    }\n    set { _items = value; }\n}\n```\n\nThe second reason is that private properties are much easier to debug than private fields. Say a field is being set to an unexpected value and you need to find the first caller that sets it. With a plain field you have to go through every assignment. With a property you set a breakpoint on the setter and run. The debugger stops where the value changes, and you walk up the call stack from there.\n\nIn a setter you can also add logging, performance metrics, and consistency checks that run in every build:\n\n```csharp\nprivate int _count\n{\n    get { return _count; }\n    set\n    {\n#if DEBUG\n        Debug.WriteLine($\"_count changed to {value}\");\n        if (value < 0)\n            Debug.Fail(\"count went negative!\");\n#endif\n        _count = value;\n    }\n}\n```\n\nIt comes down to this: code is more powerful than data, and any technique that lets you write the code you need is a good one. Fields can't contain code. Properties can.",
+      "user_profile": null,
+      "project_profile": null
+    },
+    "source": {
+      "authored": "2026-12-14"
+    }
+  }
+]

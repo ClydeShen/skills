@@ -20,26 +20,16 @@ function applyCuts(sources, cuts, label) {
   return sources.map(({ file }) => ({ file, content: files.get(file) }));
 }
 
+const { BASE_FILES } = require('./skill-files.cjs');
+
+const readCurrent = (file) => fs.readFileSync(path.join(skillRoot, file), 'utf8');
+
 function loadSkill(extraReferences = []) {
-  const files = [
-    'SKILL.md',
-    'references/ai-markers.md',
-    'references/ai-style-lexicon.json',
-    'references/technical-terms.json',
-    'references/rewrite-playbook.md',
-    'references/final-rubric.md',
-    'references/profile.md',
-    'references/channel-style.md',
-    ...extraReferences,
-  ];
-  return [...new Set(files)].map((file) => {
-    const content = fs.readFileSync(path.join(skillRoot, file), 'utf8');
-    return { file, content };
-  });
+  return [...new Set([...BASE_FILES, ...extraReferences])].map((file) => ({ file, content: readCurrent(file) }));
 }
 
-function buildPrompt({ vars, cuts = [], label = 'cut' }) {
-  const sources = applyCuts(loadSkill(vars.references || []), cuts, label);
+function buildPrompt({ vars, cuts = [], label = 'cut', sources: given }) {
+  const sources = applyCuts(given || loadSkill(vars.references || []), cuts, label);
   const system = sources.map(({ file, content }) => `FILE: ${file}\n${content}`).join('\n\n');
   const initialState = {
     user_profile: vars.user_profile || null,

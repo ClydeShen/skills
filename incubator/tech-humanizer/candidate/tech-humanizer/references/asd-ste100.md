@@ -1,24 +1,29 @@
 # ASD-STE100
 
-Use this mode when the user requests ASD-STE100 or an applicable project specification requires it.
+ASD-STE100 Simplified Technical English (Issue 9, 2025-01-15) defines writing rules and a controlled dictionary permitting domain nouns and verbs ([overview](https://www.asd-ste100.org/about_STE.html), [FAQ](https://www.asd-ste100.org/STE_faq.html), [standard](https://www.asd-ste100.org/assets/files/ASD-STE100_ISSUE9.pdf)).
 
-ASD-STE100 Simplified Technical English defines writing rules and a controlled dictionary for technical documentation. Issue 9 was released on 2025-01-15. It permits subject-specific technical nouns and verbs.
+## Three-Tier Selective Simplification Selector
 
-## Apply
+| Tier                     | When to select                                                                                                                       | Carve-outs                                                                                                               |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `Strict STE`             | Operational procedures (runbooks, migration guides, CLI/maintenance sequences) with reader-executed steps, or explicit STE requests. | Never apply to conceptual lists, takeaways, checklists, flat references, or README/release/guide bullets.                |
+| `Explanatory Structural` | Bloated multi-clause prose in technical docs, design docs, postmortems, blogs, and PR replies.                                       | No 20-word ceiling; do not chop running narrative paragraphs.                                                            |
+| `Preserve-Intact`        | `Flat CLI / API / Config Reference` entries, feature/changelog lists, quotes, passages stopped at `SKILL.md` step 4, spoken voice.   | Strip verbose `This option is used to` / `The default value is X.` padding ([rewrite-playbook.md](rewrite-playbook.md)). |
 
-Read the applicable issue of the [official standard](https://www.asd-ste100.org/assets/files/ASD-STE100_ISSUE9.pdf) and the project's terminology requirements.
+## Apply Strict STE
 
-After AI-style cleanup, apply the standard's vocabulary and sentence rules. Apply user voice preferences within those requirements. Preserve technical meaning, factual detail, and safety conditions.
+1. If a procedural block already uses numbered active imperatives (`1.`, `2.`), condition before action, one instruction per sentence, and exact source verbs/tokens, return it unchanged.
+2. Strip AI markers and padding first.
+3. Number steps (`1.`, `2.`) in execution order; keep existing step numbers (`3.`) on prohibitions/conditions inside numbered procedures.
+4. Split compound `and` imperatives into separate steps or sentences (`Loosen the four screws. Remove the cover.`; `Install the cover. Tighten the screws to 2.5 N·m.`).
+5. Put `If`/`Before` conditions first while keeping `only if`/`unless`/`until` verbatim (`Do X only if Y.` or `Only if Y, do X.`). Before destructive commands, put precondition and irreversibility consequence (`Delete old_index only after confirming zero active queries. Dropping an index cannot be undone without rebuilding. Run service index drop old_index.`), and strip litotes (`not uncommon`, `not without risk`).
+6. Use bare active imperatives only for unmodalized actions, keeping one meaning per word. Keep every modal (`may`, `might`, `can`, `must`, `should`) intact; never turn modal statements into bare imperatives.
+7. Keep exact maintenance verbs (`replace`, not `install`; `restore`, not `connect again`).
+8. Keep commands, backticked identifiers, URLs, compound terms, limits (`at least five minutes`), and paired safety conditions intact; ignore rigid `<= 20`-word or `<= 3`-noun-stack caps that break safety conditions or identifiers.
+9. Add no step, check, tool, warning, bridge line, or rationale absent from the source.
+10. Keep `Strict STE` silent: never emit `ASD-STE100-inspired` or any STE100 header, tag, or label.
 
-For an ASD-STE100-inspired rewrite:
+## Apply Explanatory Structural & Preserve-Intact
 
-- Use words consistently in meaning and part of speech.
-- Write short, direct sentences.
-- Put one instruction in each procedural sentence.
-- Use active voice in procedures and put conditions before dependent actions.
-- Keep warnings explicit and preserve project technical nouns and verbs.
-- Follow project conventions for units, abbreviations, numbering, and typography.
-
-Describe output as compliant only after checking the full applicable rules, dictionary, and project terminology. Otherwise identify it as `ASD-STE100-inspired`.
-
-Sources: [official overview](https://www.asd-ste100.org/about_STE.html), [official FAQ](https://www.asd-ste100.org/STE_faq.html).
+- **Explanatory Structural:** Remove filler/openers/closings first; repair main points and overloaded sentences per [structure-and-weight.md](structure-and-weight.md), isolating prohibitions/escalations while keeping narratives connected.
+- **Preserve-Intact:** Keep flat reference order, names, types, units, and warnings verbatim (`Default: X.`, `No default.`); keep unordered feature/changelog bullets, quotes, clean baselines, and personal voice intact.

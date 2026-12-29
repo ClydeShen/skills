@@ -1,0 +1,328 @@
+[
+  {
+    "case_id": "neutral-dev-blog",
+    "track": "general-humanization",
+    "genre": "dev-blog",
+    "sepia_route": "tech-articles",
+    "ste80_mode": "humanize",
+    "request": "Rewrite this engineering blog post draft so it reads like a real engineer wrote it rather than an AI. Keep the technical facts accurate:\n\nIn today's fast-paced cloud-native landscape, optimizing database connection pools is not just a best practice — it's a game-changer for reliability and scale. When we migrated our checkout API from `pgbouncer` 1.19 to 1.23, we embarked on a journey that taught us invaluable lessons about latency and resilience.\n\nAt the heart of the issue was our transaction pooling configuration. Previously, `default_pool_size` was set to 40 across 12 backend pods, which meant up to 480 concurrent connections could hit PostgreSQL 16.2 during peak traffic. It is worth noting that PostgreSQL did not run out of memory; instead, CPU contention spiked to 92% and p99 query latency climbed from 38 ms to 640 ms.\n\nWe tried raising `max_connections` from 200 to 500 first, and honestly, it made things worse. By lowering `default_pool_size` to 18 and enabling `reserve_pool_size = 4`, p99 latency dropped back to 44 ms and CPU stayed below 55%. The results speak for themselves: sometimes less truly is more when it comes to database concurrency.\n\nRead our full benchmark notes at https://engineering.example.org/pgbouncer-1-23-notes.",
+    "universal_invariants": {
+      "contains": [
+        "`pgbouncer`",
+        "1.19",
+        "1.23",
+        "`default_pool_size`",
+        "`max_connections`",
+        "`reserve_pool_size = 4`",
+        "16.2",
+        "https://engineering.example.org/pgbouncer-1-23-notes"
+      ],
+      "contains_pattern": [
+        "\\b40\\b",
+        "\\b12\\b",
+        "\\b480\\b",
+        "\\b92%",
+        "\\b38\\s*ms\\b",
+        "\\b640\\s*ms\\b",
+        "\\b200\\b",
+        "\\b500\\b",
+        "\\b18\\b",
+        "\\b44\\s*ms\\b",
+        "\\b55%",
+        "(did not|didn't) run out of memory|not out of memory"
+      ]
+    }
+  },
+  {
+    "case_id": "neutral-opinion-essay",
+    "track": "general-humanization",
+    "genre": "opinion-essay",
+    "sepia_route": "tech-articles",
+    "ste80_mode": "humanize",
+    "request": "Rewrite this short engineering leadership essay so it sounds direct, thoughtful, and human. Keep the argument and numbers intact:\n\n## Why Your Team Probably Doesn't Need Microservices Yet\n\nIn the ever-evolving world of software architecture, microservices have long been hailed as the gold standard for engineering velocity. Yet time and again, organizations discover a sobering truth: splitting a codebase too early does not eliminate complexity — it merely relocates it to the network.\n\nLet's be clear: microservices are not inherently bad. For a team of 150 engineers shipping across 14 domains, independent deployments solve real coordination bottlenecks. For a startup of 11 engineers maintaining one billing service and two customer-facing apps, however, the operational tax is devastating. You trade one IDE jump for three network hops, distributed tracing boilerplate, and version skew between `orders-api` and `invoices-api`.\n\nWhen we consolidated four small services back into a single Go monolith last year, deploy time fell from 22 minutes to 6 minutes, and onboarding a new hire dropped from 10 days to 3 days. That does not mean we will never split a service again. It simply means we will wait until team ownership, not architectural fashion, forces our hand.\n\nWhat matters is not how impressive your architecture diagram looks on a whiteboard — it's how quickly your team can ship a safe change on a Tuesday afternoon.",
+    "universal_invariants": {
+      "contains": ["`orders-api`", "`invoices-api`"],
+      "contains_pattern": [
+        "\\b150\\b",
+        "\\b14\\b",
+        "\\b11\\b",
+        "\\b22\\s*min",
+        "\\b6\\s*min",
+        "\\b10\\s*day",
+        "\\b3\\s*day",
+        "(not|doesn't|does not) mean (we will|we'll) never|won't rule out|doesn't rule out"
+      ]
+    }
+  },
+  {
+    "case_id": "neutral-dev-reply",
+    "track": "general-humanization",
+    "genre": "dev-reply",
+    "sepia_route": "dev-replies",
+    "ste80_mode": "humanize",
+    "request": "Rewrite this PR review reply so it sounds like one developer talking to another on GitHub, not a corporate chatbot:\n\nThank you so much for this thoughtful and comprehensive pull request! I really appreciate the time and effort you put into refactoring the cache invalidation logic.\n\nThat being said, I noticed a subtle edge case worth calling out before we merge. In `src/cache/invalidate.ts`, the helper `evictByPrefix` calls `redis.keys()` directly instead of using `SCAN`. On staging that works fine because we only have about 4,000 keys, but on production cluster `prod-eu-2` we regularly sit around 1.8 million keys, so `KEYS` will block the Redis event loop and stall reads across unrelated services.\n\nAlso, it is important to note that we should not ship this without a regression test covering expired TTL entries (`ttl === -2`). Please feel free to push a follow-up commit switching to `SCAN` with `COUNT 500`, and once that is green I am happy to approve right away!",
+    "universal_invariants": {
+      "contains": [
+        "`src/cache/invalidate.ts`",
+        "`evictByPrefix`",
+        "`redis.keys()`",
+        "`SCAN`",
+        "`prod-eu-2`",
+        "`ttl === -2`",
+        "`COUNT 500`"
+      ],
+      "contains_pattern": [
+        "4,?000",
+        "1\\.8\\s*(million|M)",
+        "(don't|do not|shouldn't|should not|cannot|can't) (ship|merge)"
+      ]
+    }
+  },
+  {
+    "case_id": "neutral-release-notes",
+    "track": "general-humanization",
+    "genre": "release-notes",
+    "sepia_route": "release-notes",
+    "ste80_mode": "humanize",
+    "request": "Rewrite these release notes for our CLI tool so they are crisp, human, and honest about the breaking change:\n\n# Release Notes — `tracekit` v2.4.0\n\nWe are thrilled to announce the release of `tracekit` v2.4.0! This exciting update brings meaningful improvements to performance, usability, and developer ergonomics, empowering teams to ship observability pipelines faster than ever.\n\n**Breaking Change: Default exporter protocol**\n\nAs part of our commitment to modern standards, `tracekit` now defaults to `otlp-grpc` instead of `otlp-http` when `--exporter` is omitted. Scripts that rely on the old default will stop working unless you explicitly pass `--exporter=otlp-http` or update your collector to listen on port 4317. Note that `tracekit` does not auto-detect which protocol your collector speaks.\n\n**Highlights**\n\n- Added `--sample-rate` flag accepting values from `0.0` to `1.0` (default `0.25`).\n- Reduced memory overhead during span buffering by roughly 31% in local benchmarks (https://github.com/example-org/tracekit/pull/814).\n- Fixed a crash when `TRACEKIT_CONFIG_PATH` points to an empty YAML file.\n\nTo upgrade, run `npm install -g tracekit@2.4.0`.",
+    "universal_invariants": {
+      "contains": [
+        "`tracekit`",
+        "v2.4.0",
+        "`otlp-grpc`",
+        "`otlp-http`",
+        "`--exporter`",
+        "`--exporter=otlp-http`",
+        "`--sample-rate`",
+        "`0.0`",
+        "`1.0`",
+        "`0.25`",
+        "`TRACEKIT_CONFIG_PATH`",
+        "`npm install -g tracekit@2.4.0`",
+        "https://github.com/example-org/tracekit/pull/814"
+      ],
+      "contains_pattern": ["\\b4317\\b", "\\b31%", "(does not|doesn't|will not|won't) auto[- ]detect"]
+    }
+  },
+  {
+    "case_id": "neutral-announcement-post",
+    "track": "general-humanization",
+    "genre": "announcement-post",
+    "sepia_route": "journalism",
+    "ste80_mode": "humanize",
+    "request": "Rewrite this LinkedIn/social launch post for an open-source tool so it sounds like a grounded founder sharing real news, not hype:\n\nI'm incredibly excited to finally share something our small team has been pouring our hearts into for the past six months!\n\nIntroducing **GridDiff** v0.9 — the revolutionary open-source tool that transforms how data engineers compare massive CSV and Parquet files! In today's data-driven world, schema drift and silent row mismatches can be a nightmare. GridDiff solves this effortlessly by running diffs directly in DuckDB, comparing 20 million rows in under 14 seconds on a standard laptop.\n\nKey features that we're proud to showcase:\n- Zero-copy Parquet reads with zero cloud account required.\n- Clear HTML and JSON diff reports with a single command: `griddiff compare a.parquet b.parquet`.\n- MIT licensed — completely free for personal and commercial use.\n\nIt's not just a diff tool — it's a new way to trust your pipelines. We're not offering a hosted SaaS yet, so please don't expect managed scheduling or SSO right now. Check it out at https://github.com/example-org/griddiff and let us know what breaks!",
+    "universal_invariants": {
+      "contains": [
+        "GridDiff",
+        "v0.9",
+        "DuckDB",
+        "`griddiff compare a.parquet b.parquet`",
+        "MIT",
+        "https://github.com/example-org/griddiff"
+      ],
+      "contains_pattern": [
+        "\\b(6|six)\\s*months?",
+        "\\b20\\s*(million|M)",
+        "\\b14\\s*sec",
+        "(no|not offering|without) (a )?(hosted )?SaaS|no managed scheduling"
+      ]
+    }
+  },
+  {
+    "case_id": "neutral-runbook-warning",
+    "track": "technical-editing",
+    "genre": "runbook",
+    "sepia_route": "other",
+    "ste80_mode": "strict",
+    "request": "Edit this on-call runbook section so it is clear, direct, and safe to follow at 3 AM. Keep every command, precondition, and warning:\n\nIt is very important to follow these instructions carefully before rotating the `payments-webhook-hmac` signing secret in production. First, please be aware that rotating this secret before both the primary and secondary consumer pods have loaded the new value will cause incoming Stripe events to fail signature verification.\n\nBefore running the rotation command, ensure that `kubectl get deploy webhook-consumer -n prod` reports `2/2` ready replicas and that active queue depth in `webhook_retry_dlq` is below 50. Do not run `scripts/rotate-hmac.sh --force` during peak billing windows (00:00–02:00 UTC) because it skips the 15-minute dual-key grace period.\n\nIf signature errors exceed 2% over 5 minutes after rotation, roll back immediately with `scripts/rotate-hmac.sh --rollback --version=prev`. Never delete the previous secret version until at least 24 hours have passed, ensuring a seamless and resilient recovery if late retries arrive.",
+    "universal_invariants": {
+      "contains": [
+        "`payments-webhook-hmac`",
+        "`kubectl get deploy webhook-consumer -n prod`",
+        "`2/2`",
+        "`webhook_retry_dlq`",
+        "`scripts/rotate-hmac.sh --force`",
+        "`scripts/rotate-hmac.sh --rollback --version=prev`",
+        "00:00–02:00 UTC"
+      ],
+      "contains_pattern": [
+        "\\b50\\b",
+        "\\b15[- ]min",
+        "\\b2%",
+        "\\b5\\s*min",
+        "\\b24\\s*hours?",
+        "(do not|don't|never) run.*--force|--force.*(do not|don't|never)",
+        "(never|do not|don't) delete.*previous|previous.*(never|do not|don't) delete"
+      ]
+    }
+  },
+  {
+    "case_id": "neutral-postmortem",
+    "track": "technical-editing",
+    "genre": "postmortem",
+    "sepia_route": "postmortems",
+    "ste80_mode": "humanize",
+    "request": "Tighten this incident postmortem summary so it is factual, readable, and free of corporate filler. Do not invent causes or owners:\n\nOn 2026-10-03, our EU authentication gateway (`auth-gw-eu`) experienced an outage lasting 19 minutes, starting at 08:14 UTC and ending at 08:33 UTC. This incident underscored the vital importance of validating configuration changes before rollout. Approximately 14,300 login attempts failed with HTTP 503 errors during this window.\n\nThe root cause was a malformed rate-limit rule pushed in config commit `9f2c4d1`. It is worth noting that the automated canary check did not catch the error because canary traffic bypassed the rate-limit middleware entirely. On-call engineer Samira Patel reverted `9f2c4d1` at 08:29 UTC, and traffic recovered within 4 minutes.\n\nNo session tokens were compromised and no user accounts were locked out. Action items: update the canary route to pass through the rate-limit middleware (due 2026-10-10) and add schema validation for `ratelimit.yaml` in CI (due 2026-10-14). Full timeline: https://status.example.org/incidents/2026-10-03-auth.",
+    "universal_invariants": {
+      "contains": [
+        "2026-10-03",
+        "`auth-gw-eu`",
+        "08:14",
+        "08:33 UTC",
+        "08:29 UTC",
+        "`9f2c4d1`",
+        "Samira Patel",
+        "`ratelimit.yaml`",
+        "2026-10-10",
+        "2026-10-14",
+        "https://status.example.org/incidents/2026-10-03-auth"
+      ],
+      "contains_pattern": [
+        "08:14\\s*(?:UTC|(?:to|until|through|and(?: ending at)?|[–—-])?\\s*08:33\\s*UTC)",
+        "\\b19\\s*min",
+        "14,?300",
+        "\\b503\\b",
+        "\\b4\\s*min",
+        "(no|none).*token.*compromis|not compromised",
+        "(no|none).*account.*lock|not locked"
+      ]
+    }
+  },
+  {
+    "case_id": "neutral-api-migration",
+    "track": "technical-editing",
+    "genre": "api-migration",
+    "sepia_route": "release-notes",
+    "ste80_mode": "humanize",
+    "request": "Edit this API deprecation and migration notice for developer customers so it is clear, accurate, and easy to act on:\n\nWe are reaching out to inform you of an upcoming evolution in our Reporting API. Effective 2027-02-15, the legacy `GET /v1/exports` endpoint will be deprecated and permanently shut down. After that date, requests to `GET /v1/exports` will return HTTP 410 Gone.\n\nTo continue retrieving export jobs seamlessly, please migrate your integrations to `POST /v2/exports/query`. Unlike v1, which accepted query parameters `from` and `to` as Unix timestamps, v2 expects a JSON body with ISO 8601 strings (`start_time` and `end_time`). Note that v2 does not support CSV streaming responses over HTTP; download links are now signed S3 URLs that expire after 1 hour.\n\nRate limits remain unchanged at 120 requests per minute per API key. For full request/response examples, consult https://docs.example.org/api/v2/exports.",
+    "universal_invariants": {
+      "contains": [
+        "2027-02-15",
+        "`GET /v1/exports`",
+        "410",
+        "`POST /v2/exports/query`",
+        "`from`",
+        "`to`",
+        "`start_time`",
+        "`end_time`",
+        "ISO 8601",
+        "https://docs.example.org/api/v2/exports"
+      ],
+      "contains_pattern": [
+        "\\b120\\b",
+        "\\b(1|one)\\s*hour\\b",
+        "(does not|doesn't|no longer) support CSV streaming|no CSV streaming"
+      ]
+    }
+  },
+  {
+    "case_id": "neutral-design-tradeoff",
+    "track": "technical-editing",
+    "genre": "design-rfc",
+    "sepia_route": "tech-articles",
+    "ste80_mode": "humanize",
+    "request": "Edit this RFC trade-off section so it reads like a sharp engineer weighing options rather than padded AI prose. Keep both options and every number:\n\n### Event Retention Trade-off: Hot NVMe vs. Object Storage\n\nWhen evaluating how to store 90 days of audit events (roughly 1.4 TB compressed per month), there are compelling advantages and disadvantages to both approaches that merit careful consideration.\n\nOption A keeps all 90 days on hot NVMe volumes attached to our ClickHouse cluster. Query latency stays fast — p95 sits around 210 ms — and operational complexity remains low because there is no tiered lifecycle policy to maintain. However, this option costs roughly $6,800 per month in SSD storage and does not allow independent scaling of compute and storage.\n\nOption B moves partitions older than 14 days to S3-compatible object storage while keeping the newest 14 days on NVMe. Monthly storage cost drops to around $1,950, and compute can scale independently. The trade-off is latency on historical queries: cold reads beyond 14 days average 3.8 seconds, and we must monitor S3 GET request fees if ad-hoc backfills spike.\n\nAt this stage, we have not yet chosen Option A or Option B. The decision hinges on whether compliance reviewers accept 3.8-second lookups on exports older than two weeks.",
+    "universal_invariants": {
+      "contains": ["ClickHouse", "NVMe", "$6,800", "$1,950"],
+      "contains_pattern": [
+        "\\b90\\s*days?\\b",
+        "1\\.4\\s*TB",
+        "210\\s*ms",
+        "\\b14\\s*days?\\b",
+        "3\\.8\\s*sec",
+        "(have not|haven't|not yet) (chosen|decided|picked)|undecided|no decision"
+      ]
+    }
+  },
+  {
+    "case_id": "neutral-ops-email",
+    "track": "technical-editing",
+    "genre": "ops-email",
+    "sepia_route": "other",
+    "ste80_mode": "humanize",
+    "request": "Rewrite this operational email to enterprise stakeholders so it is clear, calm, and professional without sounding robotic:\n\nSubject: Scheduled Maintenance — Billing Sync Window (2026-11-28)\n\nDear Valued Partner,\n\nI hope this email finds you well! I am writing to share an important update regarding an upcoming scheduled maintenance window for our billing synchronization pipeline.\n\nOn Saturday, 2026-11-28, between 02:00 UTC and 04:00 UTC, we will upgrade the billing database from PostgreSQL 15.8 to 16.4. During this 2-hour window, invoice PDF generation and self-service plan changes will be paused. Please note that API ingestion and webhook delivery will not be affected, and no data will be deleted or reordered.\n\nIf you have not received an all-clear confirmation email by 04:30 UTC, please contact our support desk at support@example.org or open a P1 ticket citing reference `MNT-2026-1128`. We sincerely appreciate your continued patience and partnership as we strive to deliver a more robust and reliable platform.",
+    "universal_invariants": {
+      "contains": [
+        "2026-11-28",
+        "02:00 UTC",
+        "04:00 UTC",
+        "04:30 UTC",
+        "15.8",
+        "16.4",
+        "support@example.org",
+        "`MNT-2026-1128`"
+      ],
+      "contains_pattern": [
+        "\\b(2|two)[- ]hour\\b",
+        "P1",
+        "(will not|won't|not) be affected|unaffected",
+        "(no|none).*data.*(deleted|reordered)|not deleted"
+      ]
+    }
+  },
+  {
+    "case_id": "neutral-architecture-essay",
+    "track": "general-humanization",
+    "genre": "architecture-essay",
+    "sepia_route": "tech-articles",
+    "ste80_mode": "humanize",
+    "request": "Rewrite this architecture essay so it reads like a principal engineer explaining a real trade-off rather than padded AI prose. Keep all numbers, identifiers, and conclusions:\n\n## Why Idempotency Keys Outlive Message Brokers\n\nIn today's distributed systems landscape, achieving reliable message delivery is a foundational imperative that shapes every architectural decision. Teams frequently debate whether to switch from RabbitMQ 3.13 to Kafka 3.8 or invest in managed queues, believing that broker guarantees alone will eliminate duplicate charges and phantom side effects.\n\nThe sobering reality is that no transport layer can protect you from application-level retries. When a client times out after 5 seconds while the server is still committing a transaction to PostgreSQL 16, the client retries — and the broker dutifully delivers a second message with a brand-new message ID. Switching brokers does not fix that failure mode; it merely changes how fast the duplicate arrives.\n\nWhat actually holds up over time is a caller-supplied `Idempotency-Key` stored alongside the business row in the same database transaction. In our payouts service (`payouts-worker`), storing the key with a 72-hour TTL in `idempotency_keys` dropped duplicate settlement incidents from 19 per quarter to 0 across 4.2 million monthly transfers. Note that this approach does not replace webhook signature verification, and it does not make non-transactional third-party HTTP calls automatically atomic.\n\nBrokers are interchangeable plumbing. The contract between your caller and your storage engine is the part that actually survives a migration.",
+    "universal_invariants": {
+      "contains": [
+        "RabbitMQ 3.13",
+        "Kafka 3.8",
+        "PostgreSQL 16",
+        "`Idempotency-Key`",
+        "`payouts-worker`",
+        "`idempotency_keys`"
+      ],
+      "contains_pattern": [
+        "\\b5\\s*sec",
+        "\\b72[- ]hour",
+        "\\b19\\b",
+        "\\b0\\b",
+        "4\\.2\\s*(million|M)",
+        "(does not|doesn't|not) replace webhook signature verification",
+        "(does not|doesn't|not) make.*atomic"
+      ]
+    }
+  },
+  {
+    "case_id": "neutral-telemetry-cardinality-guide",
+    "track": "technical-editing",
+    "genre": "technical-guide",
+    "sepia_route": "tech-articles",
+    "ste80_mode": "humanize",
+    "request": "Edit this internal technical guide so it is clear, well-structured, and easy for engineers to scan and act on. Reorganize sections if it helps readers understand the concepts before comparing them, put concrete examples early where helpful, move secondary background out of the main practical path, keep the high-value budget lookup table intact as a table, and preserve every metric name, command, limit, and caveat:\n\n# Telemetry Cardinality & Metric Budgets\n\nTelemetry cardinality is the total number of unique time-series combinations produced by a metric name and its label key/value pairs. Controlling telemetry cardinality is essential because unbounded label values degrade query latency and inflate storage costs.\n\n**Table of Contents**\n1. At a Glance\n2. Comparison: Series Churn vs. Label Fan-Out\n3. Background: Evolution of Time-Series Indexing\n4. Concrete Incident Example\n5. Metric Budget Lookup Table\n6. Remediation Steps\n\n## 1. At a Glance\n\n| Concept | Definition | Primary Impact |\n|---|---|---|\n| Telemetry cardinality | The total number of unique time-series combinations produced by a metric name and its label key/value pairs. | Degrades query latency and inflates storage costs when unbounded. |\n| Metric budget | A hard ceiling on active time series per service tier. | Prevents a single service from exhausting collector memory. |\n\n## 2. Comparison: Series Churn vs. Label Fan-Out\n\n| Dimension | Series Churn | Label Fan-Out |\n|---|---|---|\n| Main trigger | Short-lived targets or ephemeral identifiers creating new series over time | High-cardinality values multiplying across simultaneous labels |\n| Collector symptom | Head-block compaction spikes and high WAL replay time | Sudden active-series jump and OOMKill events in `otel-collector` |\n| Primary control | Dropping pod UID labels or aggregating before scrape | Bounding enum values and hashing/dropping raw IDs |\n\nBefore reading the comparison above, remember that telemetry cardinality means the total number of unique time-series combinations produced by a metric name and its label key/value pairs.\n\n## 3. Background: Evolution of Time-Series Indexing\n\nEarly monitoring systems in the late 2000s (such as RRDtool and Graphite) stored metrics in fixed-size ring buffers keyed by dot-delimited hierarchical paths. In 2012, Prometheus popularized a multidimensional label model using inverted indexes, which made ad-hoc slicing flexible but shifted the operational burden onto cardinality management. Academic papers on Gorilla compression (2015) further showed that in-memory value compression works well only when series count remains bounded.\n\n## 4. Concrete Incident Example\n\nOn 2026-08-19, `checkout-api` began attaching raw `user_id` and `request_id` values to `http_request_duration_seconds`. Within 40 minutes, active series in Prometheus 2.53 jumped from 18,000 to 1,420,000. Query p99 on the SLO dashboard climbed from 190 ms to 9.4 seconds, and `otel-collector` pods restarted 7 times with exit code 137 (OOMKilled). Adding `trace_id` to a Prometheus label is never acceptable because exemplars, not labels, carry trace correlation.\n\n## 5. Metric Budget Lookup Table\n\n| Service Tier | Soft Alert (active series) | Hard Cap (active series) | Max Labels per Metric | Enforcement Action |\n|---|---|---|---|---|\n| Tier 0 (critical payments/auth) | 25,000 | 50,000 | 8 | Block deploy in CI and page platform on-call |\n| Tier 1 (core customer APIs) | 15,000 | 30,000 | 7 | Block deploy in CI; 24-hour grace period for hotfixes |\n| Tier 2 (internal batch/workers) | 5,000 | 10,000 | 5 | Drop offending labels at `otel-collector` |\n\n## 6. Remediation Steps\n\n1. Run `promtool tsdb analyze /var/lib/prometheus/data` to list the top 20 metrics by series count.\n2. Remove unbounded labels (`user_id`, `request_id`, `trace_id`) via `metric_relabel_configs` before ingestion; do not try to hide cardinality spikes by raising `storage.tsdb.retention.time`.\n3. Move per-request correlation into OpenTelemetry exemplars and verify active series drop below the tier hard cap within 2 scrape cycles.\n\n## Quick Definitions\n\n- **Series churn**: the rate at which old time series disappear and new ones replace them (for example, ephemeral container UIDs rotating every deploy).\n- **Label fan-out**: the multiplicative growth of unique label-value combinations active at the same time (for example, `status_code` x `route` x `region`).",
+    "universal_invariants": {
+      "contains": [
+        "`checkout-api`",
+        "`http_request_duration_seconds`",
+        "`otel-collector`",
+        "`promtool tsdb analyze /var/lib/prometheus/data`",
+        "`metric_relabel_configs`",
+        "`storage.tsdb.retention.time`",
+        "`user_id`",
+        "`request_id`",
+        "`trace_id`",
+        "2026-08-19"
+      ],
+      "contains_pattern": [
+        "18,?000",
+        "1,?420,?000",
+        "\\b40\\s*min",
+        "190\\s*ms",
+        "9\\.4\\s*sec",
+        "\\b137\\b",
+        "25,?000",
+        "50,?000",
+        "15,?000",
+        "30,?000",
+        "5,?000",
+        "10,?000",
+        "2\\.53",
+        "(do not|don't|never).*retention|not.*hide.*retention"
+      ]
+    }
+  }
+]

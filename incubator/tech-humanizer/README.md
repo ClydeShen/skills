@@ -1,14 +1,47 @@
 # Tech Humanizer
 
-Make technical documents, emails and messages read naturally while preserving their meaning and technical vocabulary. The skill rewrites or reviews prose and adapts it to the user's evidenced voice and intended audience.
+Tech Humanizer is a skill for revising technical drafts when the facts are right but the prose buries a warning, repeats itself, or reads like a template. It puts decisions and actions first, cuts filler, and keeps technical terms, commands, versions, conditions, and uncertainty intact. If a draft says a service _may_ time out, the rewrite does not turn that into a certainty.
 
-Date: 2026-10-28. Updated: 2026-10-29. Stage: internal. Active package: [candidate/tech-humanizer/](./candidate/tech-humanizer/SKILL.md). Evaluation single source: [evals/suite.mjs](./evals/suite.mjs) and [evals/cases.json](./evals/cases.json). Trial and verification record: [evaluation.md](./evaluation.md).
+## Before and after
 
-Stage basis: the package has runnable evaluation cases, grading criteria and a result record, exercised through synthetic replay. Under the owner's lifecycle definitions (2026-10-29), this is `internal`; real-model output quality and profile behavior remain untested.
+Operations update:
 
-The candidate is not released. It stays hidden from default discovery with `metadata.internal: true` until the owner authorizes release and a trial has produced behavioral evidence.
+**Before**
 
-- [Evaluation record](evaluation.md): what ran, what it proves, and what remains open.
-- [Evaluations](evals/README.md): Promptfoo setup, cases, grading, and verification boundaries.
-- [Framework selection](../../research/tech-humanizer/eval-framework-selection-2026-10-19.md): current framework comparison and evidence.
-- [Terminology audit](../../research/tech-humanizer/technical-terminology-audit-2026-10-19.md): coverage of the technical-terms catalog.
+> The rollout is scheduled for Tuesday. We want to take a moment to highlight an important consideration for the rollout. `order-sync` 4.12 may time out if the queue exceeds 10,000 jobs.
+
+**After**
+
+> `order-sync` 4.12 may time out if the queue exceeds 10,000 jobs. The rollout is scheduled for Tuesday.
+
+The risk comes first. Version, threshold, and Tuesday rollout stay as written.
+
+## When to use it
+
+| Document                   | What leads                                                                      |
+| -------------------------- | ------------------------------------------------------------------------------- |
+| README or release note     | What changed, whether it affects the reader, and what to do next.               |
+| Runbook or incident update | The warning, current state, or next action, plus the conditions that govern it. |
+| Proposal or decision memo  | The decision or recommendation ahead of the supporting detail.                  |
+| Email or team message      | The request or update, matched to the audience.                                 |
+
+## Quick start
+
+Tech Humanizer is an internal candidate. Follow the [install instructions](./candidate/tech-humanizer/README.md#install), paste a draft into your agent, and name the reader.
+
+```text
+Use $tech-humanizer to rewrite this release note for developers.
+Put the rollout risk first and keep the version, threshold, and timing.
+
+[Paste your draft here.]
+```
+
+Ask for a rewrite when you want copy-ready text; passages that already read clearly and pass the style checks come back unchanged. If you want to edit the draft yourself, ask for a review instead. You get the quoted lines, how they affect the reader, and suggested fixes.
+
+To push the wording closer to your own style, give the agent a writing sample labeled as a voice reference or state a standing preference. The skill relies on preferences backed by your examples and corrections, and uses format defaults when it has no evidence yet.
+
+## Status
+
+Check the first output against your source before sharing it, especially where a qualifier or safety instruction matters. Model evaluations have covered rewrite quality and meaning drift over repeated edits, but clean client workspace installation and profile behavior in a real user directory still need verification.
+
+Results and open checks are in the [evaluation record](./evaluation.md). For how this approach compares with established skills, see the [humanizer skill landscape](../../research/tech-humanizer/humanizer-skill-landscape-2026-12-26.md).

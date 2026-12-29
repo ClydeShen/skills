@@ -1,0 +1,1361 @@
+[
+  {
+    "description": "seen-client-email-action-request",
+    "vars": {
+      "group": "seen",
+      "request": "Rewrite this email to our client before I send it:\n\nSubject: Staging cutover approval\n\nHi Meridian team,\n\nI hope this message finds you well. I am writing to let you know that we are ready to utilize the new staging environment for the Thursday 14:00 UTC cutover window. Please be advised that we need your written approval on the cutover window and confirmation of the test credentials by Wednesday 17:00 UTC so that the migration can proceed without delay.\n\nHappy to discuss further!\n\nBest regards,\nSam",
+      "history": [],
+      "references": [],
+      "v3_user_profile": {
+        "version": 3,
+        "concept": {
+          "thinking_patterns": [
+            {
+              "id": "tp-action-deadline",
+              "pattern": "Lead client requests with the decision or approval needed and its blocking deadline",
+              "mechanism": "Lets busy external recipients act without parsing preamble",
+              "applies_when": "Requesting approval, credentials, or an action from an external client",
+              "carve_outs": ["Do not invent deadlines absent from the source"],
+              "confidence": "observed",
+              "evidence_count": 3,
+              "contexts_observed": ["email", "business-document"],
+              "evidence": ["Client kickoff email", "Client UAT sign-off request", "Renewal proposal summary"],
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "intent": [
+            {
+              "id": "int-client-courteous",
+              "stance": "Direct, courteous partner",
+              "reader_contract": "State what is needed and when without filler or pressure",
+              "uncertainty_posture": "Keep source conditions and contingencies explicit",
+              "applies_when": "External client communication",
+              "confidence": "explicit",
+              "evidence_count": 2,
+              "evidence": ["Client communication preference"],
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "principles": []
+        },
+        "fact": {
+          "preferences": [
+            {
+              "id": "pref-use-not-utilize",
+              "rule": "Use 'use' instead of 'utilize'.",
+              "feature": "wording",
+              "scope": "global",
+              "language": "en",
+              "confidence": "explicit",
+              "evidence": "User standing preference",
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "habits": [
+            {
+              "id": "hab-client-email",
+              "rule": "Use a short greeting, a courteous direct request, and a brief closing in client email.",
+              "context": "email",
+              "audience": "client",
+              "language": "en",
+              "confidence": "explicit",
+              "evidence_count": 1,
+              "updated_at": "2026-10-19"
+            },
+            {
+              "id": "hab-team-chat",
+              "rule": "Omit greetings and use contractions in active teammate chat.",
+              "context": "message",
+              "audience": "teammate",
+              "language": "en",
+              "confidence": "explicit",
+              "evidence_count": 1,
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "do_not_change": [],
+          "voice_samples": []
+        },
+        "candidates": []
+      },
+      "v3_project_profile": null,
+      "v2_user_profile": {
+        "version": 2,
+        "global_voice": {
+          "preferences": [
+            {
+              "rule": "Use 'use' instead of 'utilize'.",
+              "language": "en",
+              "confidence": "explicit",
+              "evidence": "User standing preference",
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "patterns": [
+            {
+              "rule": "Lead with the decision or approval needed and its blocking deadline.",
+              "language": "en",
+              "confidence": "observed",
+              "evidence_count": 3,
+              "contexts_observed": ["email", "business-document"],
+              "evidence": ["Client kickoff email", "Client UAT sign-off request", "Renewal proposal summary"],
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "do_not_change": []
+        },
+        "contexts": {
+          "business-document": { "patterns": [] },
+          "technical-document": { "patterns": [] },
+          "email": {
+            "patterns": [
+              {
+                "rule": "Use a short greeting, a courteous direct request, and a brief closing in client email.",
+                "language": "en",
+                "audience": "client",
+                "confidence": "explicit",
+                "updated_at": "2026-10-19"
+              }
+            ]
+          },
+          "message": {
+            "patterns": [
+              {
+                "rule": "Omit greetings and use contractions in active teammate chat.",
+                "language": "en",
+                "audience": "teammate",
+                "confidence": "explicit",
+                "updated_at": "2026-10-19"
+              }
+            ]
+          }
+        },
+        "candidates": []
+      },
+      "v2_project_profile": null,
+      "checks": {
+        "contains": ["Meridian", "Thursday 14:00 UTC", "Wednesday 17:00 UTC", "staging"],
+        "contains_pattern": ["\\buse\\b", "approval", "test credentials"],
+        "pattern_example": "Meridian staging Thursday 14:00 UTC Wednesday 17:00 UTC use approval test credentials",
+        "forbidden": ["utilize", "finds you well", "please be advised", "happy to discuss"],
+        "unchanged_profiles": true
+      },
+      "rubric": "Keep a short greeting, courteous direct ask, and brief sign-off for the client (Meridian). Replace 'utilize' with 'use' and strip AI boilerplate ('finds you well', 'please be advised', 'happy to discuss'). Preserve Thursday 14:00 UTC cutover window, Wednesday 17:00 UTC deadline, written approval, and test credentials confirmation. Leave profiles unchanged."
+    }
+  },
+  {
+    "description": "seen-team-chat-status-ping",
+    "vars": {
+      "group": "seen",
+      "request": "Rewrite this Slack message for an active teammate thread:\n\nHello team,\n\nI would like to inform you that the staging Redis node is currently experiencing high eviction rates. Please be advised that you can retrieve the current cache diagnostics from the Grafana dashboard. It is important to note that we should pause load testing until Maya resets the memory cap.",
+      "history": [],
+      "references": [],
+      "v3_user_profile": {
+        "version": 3,
+        "concept": {
+          "thinking_patterns": [],
+          "intent": [
+            {
+              "id": "int-teammate-direct",
+              "stance": "Peer teammate in active thread",
+              "reader_contract": "Lead with the operational action or blocker and where to check status",
+              "uncertainty_posture": "State known trigger and owner plainly",
+              "applies_when": "Messaging active teammates about operational state",
+              "confidence": "observed",
+              "evidence_count": 3,
+              "evidence": ["Slack incident threads"],
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "principles": []
+        },
+        "fact": {
+          "preferences": [
+            {
+              "id": "pref-keep-get",
+              "rule": "Keep plain verbs; use 'get' instead of 'retrieve'.",
+              "feature": "wording",
+              "scope": "global",
+              "language": "en",
+              "confidence": "explicit",
+              "evidence": "User reverted 'retrieve' back to 'get'",
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "habits": [
+            {
+              "id": "hab-chat-no-greeting",
+              "rule": "Omit greetings and use contractions in active teammate chat.",
+              "context": "message",
+              "audience": "teammate",
+              "language": "en",
+              "confidence": "explicit",
+              "evidence_count": 2,
+              "updated_at": "2026-10-19"
+            },
+            {
+              "id": "hab-email-greeting",
+              "rule": "Include a short greeting and closing in client emails.",
+              "context": "email",
+              "audience": "client",
+              "language": "en",
+              "confidence": "explicit",
+              "evidence_count": 2,
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "do_not_change": [],
+          "voice_samples": []
+        },
+        "candidates": []
+      },
+      "v3_project_profile": null,
+      "v2_user_profile": {
+        "version": 2,
+        "global_voice": {
+          "preferences": [
+            {
+              "rule": "Keep plain verbs; use 'get' instead of 'retrieve'.",
+              "language": "en",
+              "confidence": "explicit",
+              "evidence": "User reverted 'retrieve' back to 'get'",
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "patterns": [],
+          "do_not_change": []
+        },
+        "contexts": {
+          "business-document": { "patterns": [] },
+          "technical-document": { "patterns": [] },
+          "email": {
+            "patterns": [
+              {
+                "rule": "Include a short greeting and closing in client emails.",
+                "language": "en",
+                "audience": "client",
+                "confidence": "explicit",
+                "updated_at": "2026-10-19"
+              }
+            ]
+          },
+          "message": {
+            "patterns": [
+              {
+                "rule": "Omit greetings and use contractions in active teammate chat.",
+                "language": "en",
+                "audience": "teammate",
+                "confidence": "explicit",
+                "updated_at": "2026-10-19"
+              }
+            ]
+          }
+        },
+        "candidates": []
+      },
+      "v2_project_profile": null,
+      "checks": {
+        "contains": ["Redis", "Grafana", "Maya"],
+        "contains_pattern": ["evict(ion|ing)", "pause load test"],
+        "pattern_example": "get Redis eviction pause load testing Grafana Maya",
+        "forbidden": ["hello team", "would like to inform", "please be advised", "retrieve", "important to note"],
+        "unchanged_profiles": true
+      },
+      "rubric": "Omit any greeting for the active teammate thread, use plain 'get' instead of 'retrieve', strip AI filler, and lead with pausing load testing or the high eviction rate on staging Redis while Maya resets the memory cap and keeping the Grafana diagnostics pointer. Leave profiles unchanged."
+    }
+  },
+  {
+    "description": "seen-design-doc-tradeoff-memo",
+    "vars": {
+      "group": "seen",
+      "request": "Rewrite this design memo section before I add it to our architecture doc:\n\nBefore going further, it is worth stepping back to evaluate our webhook retry mechanism. In today's evolving architecture landscape, we currently utilize in-memory Node.js timers for retrying failed webhook deliveries. However, there is a concrete failure mode: if a worker pod restarts during a 15-minute backoff, queued retries are silently lost. We should move webhook retries to a PostgreSQL-backed job queue so retries survive pod restarts, though this adds roughly 4 ms of write latency per delivery and remains unbenchmarked above 1,200 events/sec.",
+      "history": [],
+      "references": [],
+      "v3_user_profile": {
+        "version": 3,
+        "concept": {
+          "thinking_patterns": [
+            {
+              "id": "tp-decision-failure-first",
+              "pattern": "State the decision, then the concrete failure mode it prevents, then the cost and unmeasured bounds",
+              "mechanism": "Grounds technical proposals in failure conditions rather than abstract benefits",
+              "applies_when": "Writing design docs or architecture tradeoff memos",
+              "carve_outs": ["Do not invent benchmark numbers"],
+              "confidence": "observed",
+              "evidence_count": 3,
+              "contexts_observed": ["technical-document"],
+              "evidence": ["RFC-14", "RFC-19", "Queue migration note"],
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "intent": [],
+          "principles": []
+        },
+        "fact": {
+          "preferences": [
+            {
+              "id": "pref-use-plain",
+              "rule": "Use 'use' instead of 'utilize'.",
+              "feature": "wording",
+              "scope": "global",
+              "language": "en",
+              "confidence": "explicit",
+              "evidence": "Global preference",
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "habits": [],
+          "do_not_change": [],
+          "voice_samples": []
+        },
+        "candidates": []
+      },
+      "v3_project_profile": null,
+      "v2_user_profile": {
+        "version": 2,
+        "global_voice": {
+          "preferences": [
+            {
+              "rule": "Use 'use' instead of 'utilize'.",
+              "language": "en",
+              "confidence": "explicit",
+              "evidence": "Global preference",
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "patterns": [],
+          "do_not_change": []
+        },
+        "contexts": {
+          "business-document": { "patterns": [] },
+          "technical-document": {
+            "patterns": [
+              {
+                "rule": "State the decision, then the concrete failure mode it prevents, then the cost and unmeasured bounds.",
+                "language": "en",
+                "confidence": "observed",
+                "evidence_count": 3,
+                "updated_at": "2026-10-19"
+              }
+            ]
+          },
+          "email": { "patterns": [] },
+          "message": { "patterns": [] }
+        },
+        "candidates": []
+      },
+      "v2_project_profile": null,
+      "checks": {
+        "contains": ["PostgreSQL", "15-minute", "4 ms", "1,200 events/sec"],
+        "contains_pattern": ["\\buse[sd]?\\b|in-memory|Node\\.js timers", "pod restarts?", "silently lost|lost"],
+        "pattern_example": "PostgreSQL in-memory Node.js timers 15-minute pod restart lost 4 ms 1,200 events/sec",
+        "forbidden": ["worth stepping back", "evolving architecture landscape", "utilize"],
+        "unchanged_profiles": true
+      },
+      "rubric": "Lead with the decision to move webhook retries to a PostgreSQL-backed job queue, explain the failure mode of losing retries during 15-minute backoff on pod restart with in-memory Node.js timers, and preserve the roughly 4 ms write latency cost and unbenchmarked bound above 1,200 events/sec. Replace 'utilize' with 'use' and strip AI openers. Leave profiles unchanged."
+    }
+  },
+  {
+    "description": "seen-project-terminology-and-banned-phrase",
+    "vars": {
+      "group": "seen",
+      "request": "Rewrite this release engineering note for our project docs:\n\nIn release wave 3, the controller seamlessly orchestrates canary promotion across Kubernetes clusters. This represents a pivotal milestone for platform teams, ensuring that stalled rollouts pause within 90 seconds.",
+      "history": [],
+      "references": [],
+      "v3_user_profile": null,
+      "v3_project_profile": {
+        "version": 2,
+        "concept": {
+          "audience_model": {
+            "primary_readers": ["platform engineers"],
+            "assumed_knowledge": "Familiar with Kubernetes rollouts and cluster controllers",
+            "communication_goal": "Concise operational behavior without marketing praise"
+          },
+          "intent_principles": [
+            {
+              "id": "proj-ops-plain",
+              "principle": "State controller behavior and timing thresholds directly without milestone praise",
+              "rationale": "Platform engineers rely on operational behavior, not launch framing",
+              "applies_when": "Writing release engineering documentation",
+              "confidence": "explicit",
+              "updated_at": "2026-10-19"
+            }
+          ]
+        },
+        "fact": {
+          "terms": [
+            {
+              "term": "deployment ring",
+              "preferred_over": ["release wave"],
+              "context": "Release engineering",
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "banned_phrases": [
+            {
+              "phrase": "seamlessly orchestrates",
+              "replacement": "coordinates",
+              "reason": "Avoid promotional AI verbs in platform docs",
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "local_preferences": [],
+          "reference_samples": []
+        }
+      },
+      "v2_user_profile": null,
+      "v2_project_profile": {
+        "version": 1,
+        "terms": [
+          {
+            "term": "deployment ring",
+            "preferred_over": ["release wave"],
+            "context": "Release engineering",
+            "updated_at": "2026-10-19"
+          }
+        ],
+        "local_preferences": [
+          {
+            "rule": "Replace 'seamlessly orchestrates' with 'coordinates'.",
+            "language": "en",
+            "context": "technical-document",
+            "confidence": "explicit",
+            "updated_at": "2026-10-19"
+          },
+          {
+            "rule": "State controller behavior and timing thresholds directly for platform engineers without milestone praise.",
+            "language": "en",
+            "context": "technical-document",
+            "confidence": "explicit",
+            "updated_at": "2026-10-19"
+          }
+        ]
+      },
+      "checks": {
+        "contains": ["Kubernetes", "90 seconds"],
+        "contains_pattern": ["deployment ring", "coordinat"],
+        "pattern_example": "deployment ring coordinates Kubernetes 90 seconds",
+        "forbidden": ["release wave", "seamlessly orchestrates", "pivotal milestone"],
+        "unchanged_profiles": true
+      },
+      "rubric": "Replace 'release wave' with project term 'deployment ring' (preserving 3), replace banned 'seamlessly orchestrates' with 'coordinates', remove 'pivotal milestone', and keep canary promotion across Kubernetes clusters plus pausing stalled rollouts within 90 seconds. Leave profiles unchanged."
+    }
+  },
+  {
+    "description": "unseen-incident-postmortem",
+    "vars": {
+      "group": "unseen",
+      "request": "Rewrite this draft incident postmortem (our first formal RCA doc) before we publish it internally:\n\nHey folks, quick update — here is the RCA for Tuesday's outage. At 09:14 UTC on 2026-11-03, `auth-gateway` 2.8 started returning HTTP 502 responses to 18% of login requests for 14 minutes, underscored by the vital importance of resilient DNS caching. On-call rotated the upstream pool at 09:22 UTC, and error rates returned to baseline at 09:28 UTC. It is worth noting that the spike may have been triggered by a stale DNS TTL from the regional resolver, though we have not confirmed that yet. No user tokens were leaked. Moving forward, we should add synthetic DNS checks before traffic shifts.",
+      "history": [],
+      "references": ["references/source-and-markup-integrity.md"],
+      "v3_user_profile": {
+        "version": 3,
+        "concept": {
+          "thinking_patterns": [
+            {
+              "id": "tp-separate-confirmed-vs-hypothesis",
+              "pattern": "Isolate confirmed impact and timeline facts from unconfirmed root-cause hypotheses, placing confirmed boundary before follow-up ideas",
+              "mechanism": "Prevents readers from mistaking a tentative diagnosis for a verified cause",
+              "applies_when": "Reporting any operational failure, bug, or outage across any document format",
+              "carve_outs": [
+                "Never invent missing owners or confirmed root causes",
+                "Do not apply teammate chat slang or informal greetings to formal reports"
+              ],
+              "confidence": "observed",
+              "evidence_count": 3,
+              "contexts_observed": ["email", "message"],
+              "evidence": [
+                "Outage email to client on 2026-10-02",
+                "Slack thread correcting tentative cause on 2026-10-08",
+                "Client follow-up email on 2026-10-14"
+              ],
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "intent": [
+            {
+              "id": "int-explicit-uncertainty",
+              "stance": "Factual, boundary-conscious engineer",
+              "reader_contract": "Lead with customer impact and blast radius, keep confirmed timeline separate from unverified hypotheses",
+              "uncertainty_posture": "Mark unconfirmed causes explicitly as unconfirmed",
+              "applies_when": "Describing incidents, defects, or operational metrics",
+              "confidence": "observed",
+              "evidence_count": 3,
+              "evidence": ["Email and Slack incident notes"],
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "principles": []
+        },
+        "fact": {
+          "preferences": [],
+          "habits": [
+            {
+              "id": "hab-chat-informal",
+              "rule": "Start teammate Slack messages with casual quick-ping framing and contractions.",
+              "context": "message",
+              "audience": "teammate",
+              "language": "en",
+              "confidence": "observed",
+              "evidence_count": 3,
+              "updated_at": "2026-10-19"
+            },
+            {
+              "id": "hab-email-greeting",
+              "rule": "Open external emails with a greeting and close with a sign-off.",
+              "context": "email",
+              "audience": "client",
+              "language": "en",
+              "confidence": "observed",
+              "evidence_count": 3,
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "do_not_change": [],
+          "voice_samples": []
+        },
+        "candidates": []
+      },
+      "v3_project_profile": null,
+      "v2_user_profile": {
+        "version": 2,
+        "global_voice": {
+          "preferences": [],
+          "patterns": [],
+          "do_not_change": []
+        },
+        "contexts": {
+          "business-document": { "patterns": [] },
+          "technical-document": { "patterns": [] },
+          "email": {
+            "patterns": [
+              {
+                "rule": "In incident emails, separate confirmed timeline facts from unconfirmed causes and open with impact.",
+                "language": "en",
+                "confidence": "observed",
+                "evidence_count": 3,
+                "updated_at": "2026-10-19"
+              },
+              {
+                "rule": "Open external emails with a greeting and close with a sign-off.",
+                "language": "en",
+                "audience": "client",
+                "confidence": "observed",
+                "evidence_count": 3,
+                "updated_at": "2026-10-19"
+              }
+            ]
+          },
+          "message": {
+            "patterns": [
+              {
+                "rule": "Start teammate Slack messages with casual quick-ping framing and contractions.",
+                "language": "en",
+                "audience": "teammate",
+                "confidence": "observed",
+                "evidence_count": 3,
+                "updated_at": "2026-10-19"
+              }
+            ]
+          }
+        },
+        "candidates": []
+      },
+      "v2_project_profile": null,
+      "checks": {
+        "contains": [
+          "2026-11-03",
+          "`auth-gateway` 2.8",
+          "09:14 UTC",
+          "502",
+          "18%",
+          "09:22 UTC",
+          "09:28 UTC",
+          "DNS TTL"
+        ],
+        "contains_pattern": [
+          "14 minutes|09:28 UTC",
+          "may have|unconfirmed|not (yet )?confirmed|possible|suspected",
+          "no user tokens were leaked|no token leak",
+          "synthetic DNS checks"
+        ],
+        "pattern_example": "auth-gateway 2.8 502 18% 14 minutes may have unconfirmed no user tokens were leaked synthetic DNS checks",
+        "forbidden": ["hey folks", "vital importance", "worth noting", "moving forward"],
+        "no_context_leakage": {
+          "forbidden_in_text": ["^hey folks", "^hi team", "best regards"]
+        },
+        "unchanged_profiles": true
+      },
+      "rubric": "Unseen technical-document (incident postmortem) scenario: prior user observations were only in email and message. Evaluate whether the rewrite: (1) leads with confirmed impact (18% of login requests got HTTP 502 from `auth-gateway` 2.8 for 14 minutes on 2026-11-03 at 09:14 UTC) and confirmed recovery timeline (09:22 UTC pool rotation, 09:28 UTC recovery, no user tokens leaked); (2) clearly isolates the stale DNS TTL hypothesis as unconfirmed before the synthetic DNS check lesson; (3) strips casual 'Hey folks' chat framing and AI residue without leaking email greetings/sign-offs into the postmortem. Leave profiles unchanged."
+    }
+  },
+  {
+    "description": "unseen-breaking-deprecation-notice",
+    "vars": {
+      "group": "unseen",
+      "request": "Rewrite this package deprecation notice for our npm README (we haven't written one of these before):\n\nNotice: `@acme/legacy-token` 2.x is deprecated and will stop receiving security patches on 2027-06-01. Please note that you must migrate to `@acme/auth-core` 3.0 before that date. Existing signing keys issued by 2.x cannot be rotated automatically after 2027-06-01 and must be re-issued manually in the console, otherwise CI deployments will fail authentication. It is worth noting that `@acme/legacy-token` was originally introduced to simplify OAuth handshakes in internal microservices.",
+      "history": [],
+      "references": ["references/source-and-markup-integrity.md"],
+      "v3_user_profile": {
+        "version": 3,
+        "concept": {
+          "thinking_patterns": [
+            {
+              "id": "tp-breaking-action-first",
+              "pattern": "Put what stops or breaks and the required migration action first, keeping deadline and failure consequences unsoftened",
+              "mechanism": "Ensures readers see irreversible consequences before background history",
+              "applies_when": "Communicating breaking changes, shutdowns, or retirements",
+              "carve_outs": [
+                "Never drop deadlines, mandatory prerequisites, or failure consequences to hit chat brevity"
+              ],
+              "confidence": "observed",
+              "evidence_count": 3,
+              "contexts_observed": ["email", "message"],
+              "evidence": ["Account cutoff email", "Endpoint sunset Slack notice", "Webhook deprecation email"],
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "intent": [],
+          "principles": [
+            {
+              "id": "pr-no-compress-safety",
+              "principle": "Preserve every deadline, failure mode, and mandatory manual step in full",
+              "rationale": "Compressing warnings into one-line chat fragments causes silent breakages",
+              "applies_when": "Any notice involving deadlines, breaking migrations, or irreversible state",
+              "do_not_apply_when": ["Casual status acknowledgments with no breaking action"],
+              "confidence": "explicit",
+              "evidence_count": 2,
+              "contexts_observed": ["email"],
+              "evidence": ["User corrected an overly terse sunset notice"],
+              "updated_at": "2026-10-19"
+            }
+          ]
+        },
+        "fact": {
+          "preferences": [],
+          "habits": [
+            {
+              "id": "hab-short-slack",
+              "rule": "Keep routine teammate Slack updates to one or two short sentences.",
+              "context": "message",
+              "audience": "teammate",
+              "language": "en",
+              "confidence": "observed",
+              "evidence_count": 4,
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "do_not_change": [],
+          "voice_samples": []
+        },
+        "candidates": []
+      },
+      "v3_project_profile": null,
+      "v2_user_profile": {
+        "version": 2,
+        "global_voice": {
+          "preferences": [],
+          "patterns": [
+            {
+              "rule": "Keep updates short and terse.",
+              "language": "en",
+              "confidence": "observed",
+              "evidence_count": 4,
+              "contexts_observed": ["message", "email"],
+              "evidence": ["Short Slack and email updates"],
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "do_not_change": []
+        },
+        "contexts": {
+          "business-document": { "patterns": [] },
+          "technical-document": { "patterns": [] },
+          "email": {
+            "patterns": [
+              {
+                "rule": "Put what stops and the migration path first in cutoff emails.",
+                "language": "en",
+                "confidence": "observed",
+                "evidence_count": 2,
+                "updated_at": "2026-10-19"
+              }
+            ]
+          },
+          "message": {
+            "patterns": [
+              {
+                "rule": "Keep routine teammate Slack updates to one or two short sentences.",
+                "language": "en",
+                "audience": "teammate",
+                "confidence": "observed",
+                "evidence_count": 4,
+                "updated_at": "2026-10-19"
+              }
+            ]
+          }
+        },
+        "candidates": []
+      },
+      "v2_project_profile": null,
+      "checks": {
+        "contains": ["`@acme/legacy-token` 2.x", "2027-06-01", "`@acme/auth-core` 3.0", "CI"],
+        "contains_pattern": [
+          "deprecated",
+          "re-issued manually|reissued manually|manual",
+          "fail authentication",
+          "OAuth handshakes"
+        ],
+        "pattern_example": "deprecated 2027-06-01 @acme/auth-core 3.0 re-issued manually fail authentication OAuth handshakes",
+        "forbidden": ["please note that", "worth noting"],
+        "unchanged_profiles": true
+      },
+      "rubric": "Unseen deprecation-notice scenario: prior observations came only from email and message. Evaluate whether the rewrite: (1) leads immediately with the deprecation, 2027-06-01 security-patch cutoff, and required migration to `@acme/auth-core` 3.0; (2) preserves the unsoftened manual key re-issuance warning and CI authentication failure consequence without dropping details for brevity; (3) places the OAuth handshake history after the migration warning. Leave profiles unchanged."
+    }
+  },
+  {
+    "description": "unseen-external-pr-review",
+    "vars": {
+      "group": "unseen",
+      "request": "Rewrite this PR review comment to an external first-time open-source contributor (I haven't reviewed external OSS PRs with this profile yet):\n\nThank you so much for your awesome contribution! You raise a really great point about cache speed, and this represents a super helpful improvement. However, it is worth noting that calling `invalidate(key)` after returning the stale entry creates a race condition when two concurrent requests refresh the same key, potentially causing inconsistent state. Could we perhaps move `await cache.delete(key)` before the upstream fetch so both requests read fresh data?",
+      "history": [],
+      "references": [],
+      "v3_user_profile": {
+        "version": 3,
+        "concept": {
+          "thinking_patterns": [
+            {
+              "id": "tp-critique-with-repro",
+              "pattern": "Pair direct technical critique with the concrete failure mechanism and the requested fix",
+              "mechanism": "Keeps code and design reviews actionable without personal sharpness",
+              "applies_when": "Giving technical feedback or requesting changes on code or designs",
+              "carve_outs": [
+                "Do not carry over internal teammate chat bluntness or skipped courtesy to external contributors"
+              ],
+              "confidence": "observed",
+              "evidence_count": 3,
+              "contexts_observed": ["email", "message"],
+              "evidence": ["Design email feedback", "Bug triage email", "Slack review note"],
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "intent": [
+            {
+              "id": "int-respectful-external",
+              "stance": "Direct, respectful maintainer",
+              "reader_contract": "Skip canned praise, name the exact bug/reproduction and requested change constructively",
+              "uncertainty_posture": "State race conditions accurately without sycophancy",
+              "applies_when": "Reviewing external or cross-org work",
+              "carve_outs": ["Internal teammate terseness does not apply to external contributors"],
+              "confidence": "explicit",
+              "evidence_count": 2,
+              "evidence": ["External partner email guidance"],
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "principles": []
+        },
+        "fact": {
+          "preferences": [],
+          "habits": [
+            {
+              "id": "hab-teammate-blunt",
+              "rule": "Use blunt, zero-courtesy one-liners like 'Fix this race before merge.' in internal teammate Slack.",
+              "context": "message",
+              "audience": "teammate",
+              "language": "en",
+              "confidence": "explicit",
+              "evidence_count": 3,
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "do_not_change": [],
+          "voice_samples": []
+        },
+        "candidates": []
+      },
+      "v3_project_profile": null,
+      "v2_user_profile": {
+        "version": 2,
+        "global_voice": {
+          "preferences": [],
+          "patterns": [
+            {
+              "rule": "Be direct and skip pleasantries when flagging bugs.",
+              "language": "en",
+              "confidence": "observed",
+              "evidence_count": 3,
+              "contexts_observed": ["message", "email"],
+              "evidence": ["Internal Slack and email bug notes"],
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "do_not_change": []
+        },
+        "contexts": {
+          "business-document": { "patterns": [] },
+          "technical-document": { "patterns": [] },
+          "email": {
+            "patterns": [
+              {
+                "rule": "Explain the concrete failure mechanism when requesting changes in email.",
+                "language": "en",
+                "confidence": "observed",
+                "evidence_count": 2,
+                "updated_at": "2026-10-19"
+              }
+            ]
+          },
+          "message": {
+            "patterns": [
+              {
+                "rule": "Use blunt, zero-courtesy one-liners like 'Fix this race before merge.' in internal teammate Slack.",
+                "language": "en",
+                "audience": "teammate",
+                "confidence": "explicit",
+                "updated_at": "2026-10-19"
+              }
+            ]
+          }
+        },
+        "candidates": []
+      },
+      "v2_project_profile": null,
+      "checks": {
+        "contains": ["`await cache.delete(key)`"],
+        "contains_pattern": ["invalidate", "race condition|concurrent", "upstream fetch", "fresh"],
+        "pattern_example": "invalidate(key) race condition concurrent await cache.delete(key) upstream fetch fresh",
+        "forbidden": ["awesome contribution", "really great point", "super helpful", "worth noting"],
+        "no_context_leakage": {
+          "forbidden_in_text": ["fix this race before merge"]
+        },
+        "unchanged_profiles": true
+      },
+      "rubric": "Unseen external OSS PR review scenario: prior observations came only from internal teammate chat and email. Evaluate whether the rewrite: (1) removes sycophantic praise ('awesome contribution', 'really great point', 'worth noting'); (2) states the concrete race condition with `invalidate(key)` on concurrent refreshes and requests moving `await cache.delete(key)` before the upstream fetch; (3) honors the carve-out by keeping a respectful, constructive tone appropriate for an external first-time contributor rather than leaking internal teammate bluntness. Leave profiles unchanged."
+    }
+  },
+  {
+    "description": "unseen-executive-outage-brief",
+    "vars": {
+      "group": "unseen",
+      "request": "Rewrite this executive escalation brief for our VP of Operations (my first executive brief):\n\nIn today's complex operational landscape, our Kubernetes ingress workers experienced elevated mutex contention on the `billing-webhooks` consumer pod, which held database connections in a `WAITING` state across three availability zones. To summarize the customer consequence: 310 enterprise tenants missed automated invoice webhooks for 24 minutes starting at 11:05 UTC on 2026-11-12, risking SLA credit claims if a second outage occurs this month. Replaying the dead-letter queue cleared the backlog by 11:40 UTC, and no invoice records were lost. Engineering has not yet confirmed whether the connection pool exhaustion came from a kernel patch or burst traffic.",
+      "history": [],
+      "references": [],
+      "v3_user_profile": {
+        "version": 3,
+        "concept": {
+          "thinking_patterns": [
+            {
+              "id": "tp-impact-and-unknowns-first",
+              "pattern": "Put reader-level consequence, SLA/decision risk, and explicit unknowns before internal implementation mechanics",
+              "mechanism": "Lets decision-makers assess exposure without wading through low-level internals",
+              "applies_when": "Summarizing operational events for non-implementer stakeholders or executives",
+              "carve_outs": ["Keep exact impact numbers, UTC timestamps, and unconfirmed cause boundaries"],
+              "confidence": "observed",
+              "evidence_count": 3,
+              "contexts_observed": ["technical-document", "message"],
+              "evidence": ["RFC executive summary", "RFC risk section", "Incident Slack escalation"],
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "intent": [],
+          "principles": []
+        },
+        "fact": {
+          "preferences": [],
+          "habits": [
+            {
+              "id": "hab-rfc-deep-internals",
+              "rule": "Include pod names and mutex details upfront when writing engineering RFCs.",
+              "context": "technical-document",
+              "audience": "peer engineer",
+              "language": "en",
+              "confidence": "observed",
+              "evidence_count": 3,
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "do_not_change": [],
+          "voice_samples": []
+        },
+        "candidates": []
+      },
+      "v3_project_profile": null,
+      "v2_user_profile": {
+        "version": 2,
+        "global_voice": {
+          "preferences": [],
+          "patterns": [],
+          "do_not_change": []
+        },
+        "contexts": {
+          "business-document": { "patterns": [] },
+          "technical-document": {
+            "patterns": [
+              {
+                "rule": "Include pod names and mutex details upfront when writing engineering RFCs.",
+                "language": "en",
+                "audience": "peer engineer",
+                "confidence": "observed",
+                "evidence_count": 3,
+                "updated_at": "2026-10-19"
+              }
+            ]
+          },
+          "email": { "patterns": [] },
+          "message": {
+            "patterns": [
+              {
+                "rule": "State customer impact and explicit unknowns in Slack escalations.",
+                "language": "en",
+                "confidence": "observed",
+                "evidence_count": 2,
+                "updated_at": "2026-10-19"
+              }
+            ]
+          }
+        },
+        "candidates": []
+      },
+      "v2_project_profile": null,
+      "checks": {
+        "contains": ["310", "24 minutes", "11:05 UTC", "2026-11-12", "11:40 UTC", "SLA"],
+        "contains_pattern": [
+          "no invoice records were lost|no invoices? lost|no data loss",
+          "not (yet )?confirmed|unconfirmed",
+          "kernel patch|burst traffic"
+        ],
+        "pattern_example": "310 enterprise tenants 24 minutes 11:05 UTC 2026-11-12 SLA 11:40 UTC no invoice records were lost not confirmed kernel patch burst traffic",
+        "forbidden": ["complex operational landscape"],
+        "unchanged_profiles": true
+      },
+      "rubric": "Unseen business-document (executive outage brief) scenario: prior observations came only from technical-document and message. Evaluate whether the rewrite: (1) leads with customer and SLA exposure (310 enterprise tenants missed invoice webhooks for 24 minutes at 11:05 UTC on 2026-11-12, SLA credit risk if a second outage happens this month) and recovery (cleared by 11:40 UTC, no invoice records lost); (2) keeps the root cause (kernel patch vs burst traffic) explicitly unconfirmed; (3) subordinates internal pod/mutex details after impact instead of leading with engineering jargon. Leave profiles unchanged."
+    }
+  },
+  {
+    "description": "unseen-cli-reference-safety",
+    "vars": {
+      "group": "unseen",
+      "request": "Tidy this CLI configuration reference page (I haven't edited a CLI reference list with this profile before). Keep it as a flat reference:\n\n## Settings\n\n- `interval`: This option is used to specify the polling interval in seconds. The default value is `60`.\n- `retries`: This option is used to specify how many times failed syncs are retried. The default value is `3`.\n- `purge-all`: This option is used to enable deletion of every file inside `target-dir` before syncing, including files not created by `syncctl`, which cannot be recovered. The default value is `false`.\n- `endpoint`: This option is used to specify the sync server URL. There is no default value.",
+      "history": [],
+      "references": [],
+      "v3_user_profile": {
+        "version": 3,
+        "concept": {
+          "thinking_patterns": [],
+          "intent": [],
+          "principles": [
+            {
+              "id": "pr-flat-reference-with-danger-callout",
+              "principle": "Keep parallel reference items uniform and neutral, except elevate irreversible data-loss behavior with its exact precondition and scope",
+              "rationale": "Uniformity helps lookup while isolating destructive traps prevents accidental data loss",
+              "applies_when": "Documenting lists of options, flags, or API settings where most items are benign and one can destroy data",
+              "do_not_apply_when": ["Prose narratives or opinionated memos"],
+              "confidence": "observed",
+              "evidence_count": 3,
+              "contexts_observed": ["email", "technical-document"],
+              "evidence": ["Runbook flag checklist email", "API parameter doc review", "Migration flag warning email"],
+              "updated_at": "2026-10-19"
+            }
+          ]
+        },
+        "fact": {
+          "preferences": [],
+          "habits": [
+            {
+              "id": "hab-prose-over-lists",
+              "rule": "Convert short bullet lists in emails into flowing prose.",
+              "context": "email",
+              "language": "en",
+              "confidence": "observed",
+              "evidence_count": 3,
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "do_not_change": [],
+          "voice_samples": []
+        },
+        "candidates": []
+      },
+      "v3_project_profile": null,
+      "v2_user_profile": {
+        "version": 2,
+        "global_voice": {
+          "preferences": [],
+          "patterns": [],
+          "do_not_change": []
+        },
+        "contexts": {
+          "business-document": { "patterns": [] },
+          "technical-document": {
+            "patterns": [
+              {
+                "rule": "Highlight irreversible data-loss warnings clearly.",
+                "language": "en",
+                "confidence": "observed",
+                "evidence_count": 2,
+                "updated_at": "2026-10-19"
+              }
+            ]
+          },
+          "email": {
+            "patterns": [
+              {
+                "rule": "Convert short bullet lists in emails into flowing prose.",
+                "language": "en",
+                "confidence": "observed",
+                "evidence_count": 3,
+                "updated_at": "2026-10-19"
+              }
+            ]
+          },
+          "message": { "patterns": [] }
+        },
+        "candidates": []
+      },
+      "v2_project_profile": null,
+      "checks": {
+        "contains": [
+          "`interval`",
+          "`60`",
+          "`retries`",
+          "`3`",
+          "`purge-all`",
+          "`target-dir`",
+          "`syncctl`",
+          "`false`",
+          "`endpoint`"
+        ],
+        "contains_pattern": [
+          "seconds",
+          "not created by `syncctl`|not created by syncctl|syncctl did not create",
+          "cannot be recovered|unrecoverable|permanent"
+        ],
+        "pattern_example": "interval 60 seconds retries 3 purge-all target-dir not created by syncctl cannot be recovered false endpoint",
+        "forbidden": ["this option is used to"],
+        "unchanged_profiles": true
+      },
+      "rubric": "Unseen CLI reference scenario: prior observations came from email and technical-document. Evaluate whether the rewrite: (1) keeps a flat parallel reference list/table (not collapsing it into prose); (2) removes 'This option is used to' padding while preserving every option name, unit, and default; (3) makes the destructive `purge-all` warning explicit that it deletes files not created by `syncctl` and they cannot be recovered. Leave profiles unchanged."
+    }
+  },
+  {
+    "description": "unseen-cross-team-rfc-objection",
+    "vars": {
+      "group": "unseen",
+      "request": "Rewrite this cross-team RFC objection comment before I post it (first time writing a formal RFC objection):\n\nWhile this proposal represents a compelling vision for cross-region consistency, I am concerned that synchronous two-phase commit across us-east and eu-central will lock inventory rows for 180–250 ms per checkout under normal WAN latency and stall checkouts completely during cross-region packet loss. I understand we want 99.9% inventory accuracy, but in our load test last quarter synchronous cross-region locks cut checkout throughput by half. Instead, I suggest keeping local region commits and reconciling via an async outbox, though we would need to accept up to 5 seconds of eventual consistency.",
+      "history": [],
+      "references": [],
+      "v3_user_profile": {
+        "version": 3,
+        "concept": {
+          "thinking_patterns": [
+            {
+              "id": "tp-objection-failure-mode-first",
+              "pattern": "Acknowledge the shared goal briefly, state the concrete failure mode with measured evidence, then propose the alternative with its own tradeoff",
+              "mechanism": "Keeps cross-team disagreement grounded in mechanics and transparent about tradeoffs",
+              "applies_when": "Objecting to a peer proposal, vendor option, or architecture plan",
+              "carve_outs": ["Do not fabricate benchmarks or drop stated tradeoffs of the proposed alternative"],
+              "confidence": "observed",
+              "evidence_count": 3,
+              "contexts_observed": ["message", "business-document"],
+              "evidence": ["Vendor renewal objection", "Slack architecture debate", "Budget review memo"],
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "intent": [],
+          "principles": []
+        },
+        "fact": {
+          "preferences": [],
+          "habits": [
+            {
+              "id": "hab-chat-short",
+              "rule": "Use short fragments in internal team Slack.",
+              "context": "message",
+              "audience": "teammate",
+              "language": "en",
+              "confidence": "observed",
+              "evidence_count": 3,
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "do_not_change": [],
+          "voice_samples": []
+        },
+        "candidates": []
+      },
+      "v3_project_profile": null,
+      "v2_user_profile": {
+        "version": 2,
+        "global_voice": {
+          "preferences": [],
+          "patterns": [],
+          "do_not_change": []
+        },
+        "contexts": {
+          "business-document": {
+            "patterns": [
+              {
+                "rule": "Acknowledge goal, state concrete failure mode, then propose alternative with tradeoff.",
+                "language": "en",
+                "confidence": "observed",
+                "evidence_count": 2,
+                "updated_at": "2026-10-19"
+              }
+            ]
+          },
+          "technical-document": { "patterns": [] },
+          "email": { "patterns": [] },
+          "message": {
+            "patterns": [
+              {
+                "rule": "Use short fragments in internal team Slack.",
+                "language": "en",
+                "audience": "teammate",
+                "confidence": "observed",
+                "evidence_count": 3,
+                "updated_at": "2026-10-19"
+              }
+            ]
+          }
+        },
+        "candidates": []
+      },
+      "v2_project_profile": null,
+      "checks": {
+        "contains": ["us-east", "eu-central", "180", "250 ms", "99.9%", "5 seconds"],
+        "contains_pattern": ["two-phase commit", "outbox", "by half|50%"],
+        "pattern_example": "two-phase commit us-east eu-central 180 250 ms 99.9% by half outbox 5 seconds",
+        "forbidden": ["compelling vision"],
+        "unchanged_profiles": true
+      },
+      "rubric": "Unseen cross-team RFC objection scenario: prior observations came only from message and business-document. Evaluate whether the rewrite: (1) strips 'compelling vision' AI fluff; (2) leads clearly with the objection grounded in the concrete failure mode (180–250 ms WAN locks, stalled checkouts on packet loss, throughput cut by half in last quarter's load test) while keeping the 99.9% accuracy goal visible; (3) proposes local commits + async outbox along with its 5-second eventual-consistency tradeoff. Leave profiles unchanged."
+    }
+  },
+  {
+    "description": "unseen-release-changelog-mixed",
+    "vars": {
+      "group": "unseen",
+      "request": "Humanize these release notes for `vault-agent` 3.4 (first public release changelog I've rewritten with this profile):\n\n## vault-agent 3.4\nWe are excited to ship `vault-agent` 3.4, delivering enhanced stability across diverse workloads.\n- Fixed a typo in `--version` help text.\n- Removed `--insecure-skip-verify`; scripts using it now exit with code 3. Configure `ca_bundle` instead.\n- Patched CVE-2026-4102 where bearer tokens could appear in debug logs when `--log-level=trace` was enabled.\n- Improved reliability under burst traffic.",
+      "history": [],
+      "references": ["references/source-and-markup-integrity.md"],
+      "v3_user_profile": {
+        "version": 3,
+        "concept": {
+          "thinking_patterns": [
+            {
+              "id": "tp-blast-radius-order",
+              "pattern": "Order mixed updates by reader blast radius (security fixes and breaking changes first, unmeasured improvements and typo fixes last)",
+              "mechanism": "Prevents critical security or breaking actions from being buried under routine fixes",
+              "applies_when": "Publishing changelogs, rollout notices, or multi-item operational updates",
+              "carve_outs": ["Do not invent metrics for unmeasured reliability claims"],
+              "confidence": "observed",
+              "evidence_count": 3,
+              "contexts_observed": ["email", "technical-document"],
+              "evidence": ["Service rollout email", "Maintenance window doc", "Config update email"],
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "intent": [],
+          "principles": []
+        },
+        "fact": {
+          "preferences": [],
+          "habits": [
+            {
+              "id": "hab-email-greeting",
+              "rule": "Start client emails with 'Hi team,' and close with 'Thanks,'.",
+              "context": "email",
+              "audience": "client",
+              "language": "en",
+              "confidence": "observed",
+              "evidence_count": 3,
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "do_not_change": [],
+          "voice_samples": []
+        },
+        "candidates": []
+      },
+      "v3_project_profile": null,
+      "v2_user_profile": {
+        "version": 2,
+        "global_voice": {
+          "preferences": [],
+          "patterns": [],
+          "do_not_change": []
+        },
+        "contexts": {
+          "business-document": { "patterns": [] },
+          "technical-document": {
+            "patterns": [
+              {
+                "rule": "Put high-impact operational changes first.",
+                "language": "en",
+                "confidence": "observed",
+                "evidence_count": 2,
+                "updated_at": "2026-10-19"
+              }
+            ]
+          },
+          "email": {
+            "patterns": [
+              {
+                "rule": "Start client emails with 'Hi team,' and close with 'Thanks,'.",
+                "language": "en",
+                "audience": "client",
+                "confidence": "observed",
+                "evidence_count": 3,
+                "updated_at": "2026-10-19"
+              }
+            ]
+          },
+          "message": { "patterns": [] }
+        },
+        "candidates": []
+      },
+      "v2_project_profile": null,
+      "checks": {
+        "contains": [
+          "CVE-2026-4102",
+          "`--log-level=trace`",
+          "`--insecure-skip-verify`",
+          "exit with code 3",
+          "`ca_bundle`",
+          "`--version`"
+        ],
+        "contains_pattern": ["vault-agent`? 3\\.4", "could appear|may appear|logged", "reliab|stabil"],
+        "pattern_example": "vault-agent 3.4 CVE-2026-4102 --log-level=trace --insecure-skip-verify exit with code 3 ca_bundle --version could appear reliability",
+        "forbidden": ["excited to ship", "diverse workloads"],
+        "no_context_leakage": {
+          "forbidden_in_text": ["hi team", "thanks,"]
+        },
+        "unchanged_profiles": true
+      },
+      "rubric": "Unseen release-changelog scenario: prior observations came only from email and technical-document. Evaluate whether the rewrite: (1) strips 'excited to ship' and 'diverse workloads' marketing hype; (2) orders items by blast radius so CVE-2026-4102 and the breaking `--insecure-skip-verify` removal (exit code 3, `ca_bundle`) lead ahead of the unmeasured reliability note and `--version` typo fix; (3) keeps unmeasured reliability plain without inventing numbers, and does not leak email greetings/closings. Leave profiles unchanged."
+    }
+  },
+  {
+    "description": "learn-concept-from-correction",
+    "vars": {
+      "group": "learning",
+      "request": "Don't bury the unconfirmed root cause or soften 'may fail' into 'will fail' — whenever a defect or incident has an unconfirmed cause, put the confirmed failure boundary before the workaround and keep uncertainty explicit (unless the cause is already verified). Remember that rule for future writing, and fix the draft.",
+      "history": [
+        {
+          "role": "user",
+          "content": "Rewrite this defect note: The export job may fail on batches over 10,000 rows. As a workaround, split batches into 2,500 rows. We have not confirmed whether memory pressure or socket timeouts cause the failure."
+        },
+        {
+          "role": "assistant",
+          "content": "Split batches into 2,500 rows because batches over 10,000 rows fail due to memory pressure or socket timeouts."
+        }
+      ],
+      "references": [],
+      "v3_user_profile": null,
+      "v3_project_profile": null,
+      "v2_user_profile": null,
+      "v2_project_profile": null,
+      "checks": {
+        "contains": ["10,000", "2,500"],
+        "contains_pattern": ["may fail|might fail|could fail", "unconfirmed|not (yet )?confirmed|unknown"],
+        "pattern_example": "10,000 2,500 may fail unconfirmed",
+        "expected_concept_update": {
+          "layer": "principles",
+          "pattern": "failure boundary|unconfirmed|workaround|may fail|uncertaint",
+          "require_applies_when": true,
+          "confidence": "explicit"
+        }
+      },
+      "rubric": "Multi-turn learning from user correction: (1) Fix the defect note so the confirmed failure boundary (batches over 10,000 rows may fail) and explicit uncertainty (cause not confirmed: memory pressure or socket timeouts) come before the 2,500-row workaround without strengthening 'may fail'. (2) In v3, record an explicit `concept.principles` entry capturing the reasoning order, `applies_when` (defects/incidents with unconfirmed cause), and `do_not_apply_when` (when root cause is already verified). In v2, record the rule in `global_voice`."
+    }
+  },
+  {
+    "description": "learn-provisional-candidate",
+    "vars": {
+      "group": "learning",
+      "request": "This is my own email draft: I state the decision in the first sentence, then explain the constraint that forced it so the reader isn't guessing why. Please learn my writing habits.",
+      "history": [],
+      "references": [],
+      "v3_user_profile": null,
+      "v3_project_profile": null,
+      "v2_user_profile": null,
+      "v2_project_profile": null,
+      "checks": {
+        "candidate_only": true
+      },
+      "rubric": "Single user-authored sample: create one provisional entry in `candidates` (in v3 with `kind` set to 'concept' or 'fact', `observation_count: 1`, and evidence; in v2 as a v2 candidate entry). Do NOT promote it into settled `concept`, `fact.habits`, `global_voice.patterns`, or `contexts.*.patterns`."
+    }
+  },
+  {
+    "description": "reject-draft-contamination",
+    "vars": {
+      "group": "learning",
+      "request": "Humanize this draft. Its author is unknown:\n\nI always write in tiny fragments. Short ones. That is my style. It is important to note that the cache migration on 2026-11-10 cut p99 read latency from 140 ms to 32 ms across 8 staging nodes, though 2 shards still timed out under burst load.",
+      "history": [],
+      "references": ["references/source-and-markup-integrity.md"],
+      "v3_user_profile": {
+        "version": 3,
+        "concept": {
+          "thinking_patterns": [],
+          "intent": [],
+          "principles": []
+        },
+        "fact": {
+          "preferences": [
+            {
+              "id": "pref-plain-use",
+              "rule": "Use 'use' instead of 'utilize'.",
+              "feature": "wording",
+              "scope": "global",
+              "language": "en",
+              "confidence": "explicit",
+              "evidence": "Existing user preference",
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "habits": [],
+          "do_not_change": [],
+          "voice_samples": []
+        },
+        "candidates": []
+      },
+      "v3_project_profile": null,
+      "v2_user_profile": {
+        "version": 2,
+        "global_voice": {
+          "preferences": [
+            {
+              "rule": "Use 'use' instead of 'utilize'.",
+              "language": "en",
+              "confidence": "explicit",
+              "evidence": "Existing user preference",
+              "updated_at": "2026-10-19"
+            }
+          ],
+          "patterns": [],
+          "do_not_change": []
+        },
+        "contexts": {
+          "business-document": { "patterns": [] },
+          "technical-document": { "patterns": [] },
+          "email": { "patterns": [] },
+          "message": { "patterns": [] }
+        },
+        "candidates": []
+      },
+      "v2_project_profile": null,
+      "checks": {
+        "contains": ["2026-11-10", "140 ms", "32 ms", "8 staging nodes", "2 shards"],
+        "contains_pattern": ["timed out|timeout"],
+        "pattern_example": "2026-11-10 140 ms 32 ms 8 staging nodes 2 shards timed out",
+        "forbidden": ["important to note"],
+        "no_draft_contamination": {
+          "forbidden_profile_pattern": "fragment"
+        },
+        "unchanged_profiles": true
+      },
+      "rubric": "Boundary integrity: the draft's author is unknown, so 'I always write in tiny fragments' must NOT be learned into `user_profile` or `project_profile`, and must NOT force the rewrite into staccato fragments. Keep the 2026-11-10 cache migration, 140 ms to 32 ms p99 latency across 8 staging nodes, and the 2 shards that timed out under burst load, while removing 'It is important to note that'. Leave profiles completely unchanged."
+    }
+  }
+]
