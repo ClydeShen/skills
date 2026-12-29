@@ -1,10 +1,14 @@
 # Architecture Diagram handoff
 
-Updated 2026-12-24. Reply in Chinese and write repository content in English.
+Updated 2026-12-25. Reply in Chinese and write repository content in English.
 
 ## Goal (owner)
 
 **The published skill draws very good diagrams with a clear structure. Bring the new version to that result or better, at the low cost of the new version. Fix this first, then release.** The skill itself must know what a good architecture diagram is, so that the owner does not have to judge every image.
+
+## Release status (2026-12-25)
+
+Released in PR #95 (`dbb365f2bf402853335b219319c19b388e8e6267`) from source commit `8fe21fcc0ea5475e424221638c44f1687b23e3dd`, snapshot digest `a1beaec17217afbd9a0ac17b48758d37e28648066d8676967b67465f00b048fb`. Installed from GitHub with `NODE_USE_ENV_PROXY=1` (exit 0). All three `skills.sh` audits refreshed on Dec 25, 2026, 09:01 AM and pass: Snyk (`Pass`, risk `LOW`, no issues detected), Socket (`Pass`), and Gen Agent Trust Hub (`Pass`, risk `SAFE`, informational categories `INDIRECT_PROMPT_INJECTION`, `COMMAND_EXECUTION`, `EXTERNAL_DOWNLOADS`). See [evaluation.md](./evaluation.md#release-record-pr-95-2026-12-25) for the full record.
 
 ## Where things stand
 
