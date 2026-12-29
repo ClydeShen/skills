@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "skill": "tech-humanizer",
+  "source": {
+    "commit": "152744a42e729cd490433e05d182d463c531dff7",
+    "directory": "incubator/tech-humanizer/candidate/tech-humanizer"
+  },
+  "transformations": [
+    "remove-candidate-internal-marker-v1"
+  ],
+  "digest_method": "sha256-json-file-inventory-v1",
+  "digest": "3f48004dabbd0c9f77fd76d26fb8d759fb1c39a805f7da527a9e59b2c43b2c2a",
+  "files": [
+    {
+      "path": "LICENSE",
+      "size": 1066,
+      "sha256": "922c92b9d74021598a7ccc85c455580a1aed73b9a720b8c0a2ab59a012c7aa6b"
+    },
+    {
+      "path": "README.md",
+      "size": 8920,
+      "sha256": "8e4520c453591c718fdcdbf62606105859227f0a3640812801189abcdff34507"
+    },
+    {
+      "path": "SKILL.md",
+      "size": 9473,
+      "sha256": "c54d5903fd5e6e4ebf5d921bb40f1812816bc9a964f0bd0e7b4b51b40ea09d66"
+    },
+    {
+      "path": "agents/openai.yaml",
+      "size": 203,
+      "sha256": "e53b8cc7f50233e61c46f8aebea66db239790ce52ac89589f63edadbc3eb7de9"
+    },
+    {
+      "path": "assets/detection-report-template.txt",
+      "size": 499,
+      "sha256": "57fc71bafc1d69e817bc52ef3aefbd8495c7cf020e6b26a13307637adb5e9720"
+    },
+    {
+      "path": "references/ai-markers.md",
+      "size": 8774,
+      "sha256": "d475d3626a3e414dc0a4a2d434a402307d95f316e336e117fc5903502c86ee59"
+    },
+    {
+      "path": "references/ai-style-lexicon.toon",
+      "size": 2225,
+      "sha256": "7496bf063e019515ced6e901f61ae37b404a6c894368027e344642d38dbc2a6e"
+    },
+    {
+      "path": "references/asd-ste100.md",
+      "size": 4031,
+      "sha256": "d79e4c99df7c300566864159807a0533f4baff66cbca8fef39da4036cf1d8cdd"
+    },
+    {
+      "path": "references/channel-style.md",
+      "size": 7601,
+      "sha256": "da70ea46187c8950cd20d99b7701ec9a382e6d4acce9bf9326597418fe83727f"
+    },
+    {
+      "path": "references/final-rubric.md",
+      "size": 2637,
+      "sha256": "bc27d9db4c853721a9f71a7354f30b7cf9878aba9e9f6cfb001667ec6c58581b"
+    },
+    {
+      "path": "references/profile.md",
+      "size": 5879,
+      "sha256": "a3ef45264c2fb1073763466e375734f677e0ccbc24330b107f67b6a95a013b54"
+    },
+    {
+      "path": "references/rewrite-playbook.md",
+      "size": 6494,
+      "sha256": "43f014d94e093557365e8cb28f1903ab45a8fdcf91113b9d01d75ff9ecc22c35"
+    },
+    {
+      "path": "references/source-and-markup-integrity.md",
+      "size": 2138,
+      "sha256": "1a8ccfdb6f09d108bf0e38b36c3721b31314e4bc03efe5a69c0e8825df3c6cb2"
+    },
+    {
+      "path": "references/structure-and-weight.md",
+      "size": 8546,
+      "sha256": "9263c0375d8570bf52bba44726693f0b21c96e9c817fff24390c3831d9f68120"
+    },
+    {
+      "path": "references/technical-terms.toon",
+      "size": 2239,
+      "sha256": "c03a9f851c7558136b88b80ca135c7dd67bcc3f18280b7d9081b13817c1d47b5"
+    },
+    {
+      "path": "scripts/check-profile.mjs",
+      "size": 18485,
+      "sha256": "0d00c35584cb30b9d6854e6f3f5a00278d044583512d07d261b1ebcc23543bb0"
+    },
+    {
+      "path": "scripts/check-prose.mjs",
+      "size": 33109,
+      "sha256": "d8a6b63b88bec5042b15ef7318f277b80cb5c09d69e1aa978b176a4ecf47cd2a"
+    },
+    {
+      "path": "scripts/format-report.mjs",
+      "size": 9154,
+      "sha256": "c47b9e2e5a65d402408355e597117dee6599e68e86717d1c841cb66465e1a542"
+    }
+  ]
+}
