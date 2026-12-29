@@ -1,14 +1,77 @@
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/ClydeShen/skills/main/incubator/tech-humanizer/poster.svg" alt="Tech Humanizer poster: structure, polish, and verification flow" width="900">
+
 # Tech Humanizer
 
-Tech Humanizer rewrites technical prose so warnings, decisions, and required actions appear first, while commands, conditions, and qualifiers like "may" stay intact. It also records style corrections in a local JSON profile so later drafts do not keep repeating the same mistakes.
+**Rewrite AI-generated technical prose so warnings, decisions, and required actions lead, while commands, numbers, conditions, and caveats stay intact.**
 
-[Example](#example) · [Technical documents](#technical-documents) · [Learning](#learning-your-preferences) · [Comparison](#how-it-compares) · [Install](#install-the-internal-candidate) · [Limits](#limits)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](./LICENSE)
+[![Node.js 24+](https://img.shields.io/badge/node-24%2B-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Agents: any skills.sh agent](https://img.shields.io/badge/agents-any%20skills.sh%20agent-D97757)](#install)
+[![Output: rewritten prose and detection reports](https://img.shields.io/badge/output-rewritten%20prose%20%C2%B7%20detection%20reports-3b82f6)](#see-it-work)
+[![Standalone](https://img.shields.io/badge/standalone-no%20other%20skills%20needed-10b981)](#faq)
+[![skills.sh](https://img.shields.io/badge/skills.sh-tech--humanizer-000000)](https://www.skills.sh/clydeshen/skills/tech-humanizer)
 
-## Example
+![Technical docs](https://img.shields.io/badge/-technical%20docs-1f2937?style=flat-square)
+![TOON catalogs](https://img.shields.io/badge/-TOON%20catalogs-6f42c1?style=flat-square)
+![Zero em-dashes](https://img.shields.io/badge/-zero%20em--dashes-0078D4?style=flat-square)
+![Fact fidelity](https://img.shields.io/badge/-fact%20fidelity-F08705?style=flat-square)
+![Agent skill](https://img.shields.io/badge/-agent%20skill-0ea5e9?style=flat-square)
 
-The outputs in this README are unedited results from test runs of the skill.
+[Install](#install) · [Why use it](#why-use-it) · [How it works](#how-it-works) · [See it work](#see-it-work) · [Try it](#try-it) · [FAQ](#faq)
 
-**Before:** an agent's draft of a migration guide
+</div>
+
+---
+
+## Install
+
+Run this in your project. The [skills CLI](https://www.npmjs.com/package/skills) asks which agent to install into and handles the rest:
+
+```sh
+npx --yes skills@1.10.1 add ClydeShen/skills --skill tech-humanizer
+```
+
+Start a fresh agent session and confirm that `tech-humanizer` appears in its skill list. The skill needs an agent that reads `SKILL.md` and Node.js 24 or later to run the optional verification scripts under `scripts/`.
+
+## Why use it
+
+Word-swap humanizers replace a few AI clichés and leave the real problem untouched: buried warnings, flattened certainty, and padded steps that hide what the reader must do.
+
+| Without it                                   | With it                                                                                          |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Warnings sit at the bottom of a section      | Decisions, deprecation notices, and destructive conditions move to the front.                    |
+| Hedges like "may" or "usually" disappear     | Modals, conditions, bounds, timestamps, and approximations stay attached to their claims.        |
+| Technical terms get swapped for synonyms     | Protected terms from `technical-terms.toon` and unlisted domain vocabulary stay intact.          |
+| Em dashes and bold lead-ins clutter prose    | Unnecessary em dashes, filler openers, and decorative bolding are removed unless a profile asks. |
+| You repeat style preferences in each session | Explicit corrections and repeated patterns save locally in JSON profiles separated by context.   |
+
+## How it works
+
+Tech Humanizer runs a two-pass workflow backed by TOON catalogs under `references/` and zero-dependency local scripts under `scripts/`:
+
+```mermaid
+flowchart LR
+  S["Source draft<br/>and optional profiles"] --> P1["Pass 1<br/>structure and representation"]
+  P1 --> P2["Pass 2<br/>AI-tell cleanup, silent STE100<br/>on steps, zero em dashes"]
+  P2 --> V["scripts/ checks<br/>check-prose.mjs · check-profile.mjs<br/>format-report.mjs"]
+  V --> O["Rewritten prose<br/>or detection report"]
+```
+
+- Pass 1 triages depth (`stop-unchanged`, `in-place-polish`, or `structural-reorganization`), inventories facts, numbers, code, citations, and caveats, and picks the clearest layout for the document type.
+- Pass 2 removes assistant chatter, cataloged AI phrasing (`ai-style-lexicon.toon`), and unnecessary em dashes. For operational procedures, it applies silent simplified-step rules without printing compliance labels.
+- Local scripts verify output deterministically: `check-prose.mjs` scans or diffs prose, `check-profile.mjs` checks profile JSON structure, and `format-report.mjs` renders review reports.
+
+Clean passages that pass Pass 1 and Pass 2 return unchanged.
+
+## See it work
+
+> These examples are illustrative of the output format, not recorded runs.
+
+### Runbook step rewrite
+
+**Before:**
 
 ```markdown
 ## Migrating from v1 to v2 storage
@@ -16,11 +79,10 @@ The outputs in this README are unedited results from test runs of the skill.
 1. It is important to note that you should take a backup first by running `dbctl backup --all`.
 2. Run `dbctl migrate --to 2`. This usually takes a few minutes.
 3. Verify that the row counts match with `dbctl verify`.
-4. It is not uncommon for teams to forget that the `legacy_id` column should not be dropped until it has been ensured that no consumers are not reading from it. Dropping it is not something that can be undone without restoring from the backup taken in step 1, so this step is not one to be taken lightly: `dbctl drop-column legacy_id`.
-5. Restart the services.
+4. Do not fail to ensure that no consumers are still reading from `legacy_id` before dropping it. Dropping it cannot be undone without restoring from the backup taken in step 1: `dbctl drop-column legacy_id`.
 ```
 
-**After**
+**After:**
 
 ```markdown
 ## Migrating from v1 to v2 storage
@@ -28,152 +90,36 @@ The outputs in this README are unedited results from test runs of the skill.
 1. Take a backup first: `dbctl backup --all`.
 2. Run `dbctl migrate --to 2`. This usually takes a few minutes.
 3. Verify that the row counts match with `dbctl verify`.
-4. Do not drop the `legacy_id` column until you have confirmed that no consumers are reading from it. Dropping it can only be undone by restoring the backup from step 1: `dbctl drop-column legacy_id`.
-5. Restart the services.
+4. Do not drop `legacy_id` until no consumers read from it. Dropping it can only be undone by restoring the backup from step 1: `dbctl drop-column legacy_id`.
 ```
 
-Only step 4 can destroy data, and the original hid that inside layered negatives. In the rewrite, the condition precedes the consequence and the command. Steps 2, 3, and 5 were left untouched because they were already clear, and "usually" remained in step 2.
+Steps 2 and 3 stay verbatim. Step 4 moves the condition and irreversibility warning in front of the command while keeping the step number and backup reference intact.
 
-## Technical documents
+<details>
+<summary><strong>Review mode detection report</strong></summary>
 
-### Structure and weight
+**You say:**
 
-Generated drafts often read flat because every sentence gets the same weight. In 12 human-written technical documents we reviewed (all last edited before December 2021, including the bats README, the npm FAQ, and the Q design notes), short statements carrying a warning or decision stood out against longer explanations.
+> Use `$tech-humanizer` to review this release note draft. Do not rewrite it.
 
-The skill puts what the reader must do, decide, or remember first. Working details follow, and background drops back.
+**What you get back:**
 
-Take this README excerpt, where a retirement notice sat in the final sentence:
-
-```markdown
-In summary, `logpack` delivers an intuitive workflow for archiving service logs. Please note that `logpack` is no longer maintained as of 2026-10-01; new deployments should use `logship` v3.1.0 instead.
+```text
+Document type: technical-document (release notes)
+Findings:
+- Buried breaking change (structure): "Token expiry changed from 24h to 1h" appears in paragraph 3. Move it to the top under Breaking changes.
+- Wordy opener (AI habit): "It is important to note that users must re-authenticate." Cut the opener and lead with the required action.
+- Unnecessary em dash (punctuation): Remove the interruption in sentence 4 and split into two sentences.
+Fidelity notes:
+- Keep "1h" and "24h" verbatim.
+- No missing source tags needed.
 ```
 
-After the rewrite, the notice moves directly under the title:
+</details>
 
-```markdown
-**`logpack` is no longer maintained as of 2026-10-01. New deployments should use `logship` v3.1.0 instead.**
-```
+## Try it
 
-Swapping out AI vocabulary alone would have left that notice buried at the bottom.
-
-### Preserving risk-bearing wording
-
-| In your draft                                     | Behavior                                                                                                              |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Commands, versions, numbers, dates, status labels | Copied verbatim.                                                                                                      |
-| "may fail", "usually pauses", "about 8"           | Doubt, frequency, and approximation stay attached to their claim.                                                     |
-| "Do not disable certificate verification."        | Safety instructions and prohibitions stay word for word.                                                              |
-| "A rollback script was run"                       | Actor stays unnamed when the draft does not say who ran it.                                                           |
-| "Enhanced reliability across various scenarios"   | Shortened to "Improved reliability" with no invented figure.                                                          |
-| `canary deployment`, `idempotency`                | Kept intact. Checks a curated catalog of collision-prone terms and respects domain terms outside it used technically. |
-
-### Defaults by document type
-
-| Document             | What leads                                                 |
-| -------------------- | ---------------------------------------------------------- |
-| README               | Whether the project is still current, then what it does.   |
-| Runbook or procedure | The condition or warning, before the step it governs.      |
-| Release notes        | What breaks and what to do about it.                       |
-| Design doc or RFC    | The decision, then its trade-offs and open doubts.         |
-| Pull request         | What changed, why, and how it was tested.                  |
-| Client email         | The request or current state, without a template greeting. |
-
-Reference pages and parallel lists stay flat because every entry carries equal weight. When a project calls for ASD-STE100 Simplified Technical English, the skill applies rules inspired by it silently in the rewritten steps without claiming compliance or adding an STE100 label to the output.
-
-### When nothing changes
-
-Passages that already read cleanly come back word for word. The skill does not add jokes, opinions, or varied sentence lengths for effect. A finished rewrite should also survive a second pass unchanged, and tests check repeated passes for lost facts and shifted certainty.
-
-## Learning your preferences
-
-Instead of pasting a voice sample in every session, you can correct a draft once and have the rule saved locally. For example, if the skill replaced "get" with "retrieve", you can reply:
-
-> Keep 'get' instead of 'retrieve' in that sentence. Please remember this correction.
-
-It fixes the sentence and records the rule. This entry comes from that test run:
-
-```json
-{
-  "rule": "Keep 'get' instead of replacing it with 'retrieve'.",
-  "language": "en",
-  "confidence": "explicit",
-  "evidence": "User explicitly corrected this replacement and asked to remember it.",
-  "updated_at": "2026-10-19"
-}
-```
-
-Subsequent rewrites load that profile automatically.
-
-### Evidence thresholds
-
-| Observation                                  | Result                                        |
-| -------------------------------------------- | --------------------------------------------- |
-| Stated preference or style correction        | Saved immediately.                            |
-| Single habit observed once                   | Noted as a candidate; not applied.            |
-| Three independent observations agree         | Applied in that context (for example, email). |
-| Those observations span two or more contexts | Applied across all contexts.                  |
-
-A single hurried message will not reshape your profile. Drafts submitted for rewriting never count as evidence because an AI may have written them, and factual corrections do not count either.
-
-### Separate profiles by context
-
-The skill stores separate patterns for technical documents, business documents, email, and messages, and can narrow them by audience. Project terminology is stored separately too. Say this once:
-
-> In this project, the release stage is called 'deployment ring', not 'release wave'. Remember that project term.
-
-That term goes into the project file and stays out of your personal profile.
-
-### Files and overrides
-
-- Personal voice: `~/.tech-humanizer/profile.json`
-- Project terms: `.tech-humanizer.json` in the project root (safe to commit and share with a team)
-
-Both files are plain JSON you can read, edit, or delete at any time. After updating either file, the skill reports what it learned in one sentence. Whatever you ask for in the current prompt takes priority over saved preferences, and learned rules apply to surface features and matching reasoning or intent patterns with carve-outs respected, without softening warnings or adding unsupported force.
-
-## How it compares
-
-Tech Humanizer checks more than 40 common AI habits, from "pivotal" and "I hope this helps" to bold lead-in labels on bullets. The main differences from other humanizers are structural:
-
-| Common approach                             | Limitation for technical work                           | Tech Humanizer                                                |
-| ------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------- |
-| Replace AI words and phrases                | A buried warning stays buried.                          | Reorders by what the reader must act on.                      |
-| Ban adverbs, hedges, or passive voice       | "Usually" and "may" are often the accurate words.       | Keeps them when they carry meaning.                           |
-| Add personality, opinions, or varied rhythm | A runbook needs neither attitude nor surprise.          | Adds nothing; your own asides and humor stay.                 |
-| Match a preset voice or a pasted sample     | You repeat yourself in each session.                    | Learns from corrections and repeated evidence, then saves it. |
-| Apply one general style everywhere          | A design doc and a chat message have different readers. | Uses document defaults plus your voice for that context.      |
-
-Look elsewhere if you write fiction or personality-led marketing, need a numeric score or CI check, or want to evade AI detectors. This skill does none of those.
-
-## Install the internal candidate
-
-Requirements: Git, Node.js 22.20 or later, and an agent that reads `SKILL.md`. The skill consists of instructions, reference files, and optional zero-dependency local Node.js verification scripts under `scripts/`, with no API keys or external services.
-
-In your test project, enable internal skills and disable install telemetry.
-
-PowerShell:
-
-```powershell
-$env:INSTALL_INTERNAL_SKILLS = "1"
-$env:DISABLE_TELEMETRY = "1"
-```
-
-bash or zsh:
-
-```sh
-export INSTALL_INTERNAL_SKILLS=1 DISABLE_TELEMETRY=1
-```
-
-Install from your local checkout and pick your agent when prompted:
-
-```sh
-npx skills add "<path-to-checkout>/incubator/tech-humanizer/candidate/tech-humanizer" --skill tech-humanizer
-```
-
-Start a new agent session and confirm `tech-humanizer` appears in its skill list.
-
-## Common prompts
-
-Rewrite a draft (returns only the finished text, ready to paste):
+Rewrite a draft directly (returns only the finished text):
 
 ```text
 Use $tech-humanizer to rewrite this runbook for on-call engineers.
@@ -181,22 +127,57 @@ Use $tech-humanizer to rewrite this runbook for on-call engineers.
 [Paste your draft here.]
 ```
 
-Save a standing preference to start your profile:
+Request a review instead of a rewrite:
+
+```text
+Use $tech-humanizer to review this design doc. Do not rewrite it. Tell me what is buried.
+```
+
+Save a standing preference to your local profile:
 
 ```text
 Use "use", not "utilize", in everything I write. Remember that.
 ```
 
-Request a review instead of a rewrite (returns quoted passages, reader impact, and suggested edits):
+## FAQ
 
-```text
-Use $tech-humanizer to review this design doc. Don't rewrite it. Tell me what is buried.
-```
+<details>
+<summary><strong>Does it need other skills or external APIs?</strong></summary>
 
-## Limits
+No. It runs standalone using `SKILL.md`, `references/`, `assets/`, and optional zero-dependency Node.js scripts under `scripts/`. No API keys or network calls are required.
 
-- Check warnings and conditions before publishing. A model performs the edit; the rules reduce the risk of meaning drift, they do not eliminate it.
-- Facts are not verified. Unsupported claims remain visible as issues rather than being sourced for you.
-- The pattern lists and examples are built around English.
-- Disk persistence for profiles is not fully verified yet. Tests cover what the skill decides to learn using sample profiles, not real home-directory files, so open `profile.json` after your first correction to confirm the entry.
-- Learning only happens during use. The skill does not monitor other work or read past conversations.
+</details>
+
+<details>
+<summary><strong>Will it change numbers, commands, or warnings?</strong></summary>
+
+It locks commands, versions, dates, numbers, bounds, timezones, citations, conditionals, and prohibitions verbatim. A model still performs the edit, so review warnings and conditions before publishing.
+
+</details>
+
+<details>
+<summary><strong>Where do learned style preferences live?</strong></summary>
+
+Personal voice rules go in `~/.tech-humanizer/profile.json`, and project terms go in `.tech-humanizer.json` at the project root. Both files are plain JSON that you can edit or delete at any time. Current prompt instructions take precedence over saved profiles.
+
+</details>
+
+<details>
+<summary><strong>Does it add an STE100 compliance label?</strong></summary>
+
+No. On operational procedures (runbooks, migration guides, CLI sequences), it applies simplified step structure silently without claiming ASD-STE100 compliance or adding labels.
+
+</details>
+
+<details>
+<summary><strong>How well does it work?</strong></summary>
+
+In NVIDIA evaluation runs documented in the [evaluation record](https://github.com/ClydeShen/skills/blob/main/incubator/tech-humanizer/evaluation.md), the 31-case suite scored 87/93 (94%) on both behavior and quality, the 4-pass drift suite passed 4/4, and the 50-pair blind A/B benchmark finished 43-3-4 against five peer humanizer skills. Natural activation, real home-directory profile writes, and clean-checkout installation remain open items.
+
+</details>
+
+## License
+
+[MIT](./LICENSE).
+
+A warning moved to the wrong spot, or a term rewritten when it should stay fixed? Share the prompt, the input, the output, and your agent and model in [a new issue](https://github.com/ClydeShen/skills/issues/new).

@@ -27,7 +27,7 @@ The risk comes first. Version, threshold, and Tuesday rollout stay as written.
 
 ## Quick start
 
-Tech Humanizer is an internal candidate. [Install it from a local checkout](./candidate/tech-humanizer/README.md#install-the-internal-candidate), paste a draft into your agent, and name the reader.
+Tech Humanizer is an internal candidate. Follow the [install instructions](./candidate/tech-humanizer/README.md#install), paste a draft into your agent, and name the reader.
 
 ```text
 Use $tech-humanizer to rewrite this release note for developers.
