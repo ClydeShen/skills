@@ -11,11 +11,12 @@
 
 Which of these happened to you this week?
 
-| It sounds like                                          | Start with                                                      |
-| ------------------------------------------------------- | --------------------------------------------------------------- |
-| "I need an architecture diagram for tomorrow's review." | [Architecture Diagram](./skills/architecture-diagram/README.md) |
-| "I already told it not to do that. Twice."              | [Homeostat](./skills/homeostat/README.md)                       |
-| "We rejected that idea last month. Why is it back?"     | [Intent Modeling](./skills/intent-modeling/README.md)           |
+| It sounds like                                               | Start with                                                      |
+| ------------------------------------------------------------ | --------------------------------------------------------------- |
+| "I need an architecture diagram for tomorrow's review."      | [Architecture Diagram](./skills/architecture-diagram/README.md) |
+| "I already told it not to do that. Twice."                   | [Homeostat](./skills/homeostat/README.md)                       |
+| "We rejected that idea last month. Why is it back?"          | [Intent Modeling](./skills/intent-modeling/README.md)           |
+| "This draft reads like an AI wrote it, and lost my caveats." | [Tech Humanizer](./skills/tech-humanizer/README.md)             |
 
 A skill is a folder of instructions and scripts that your agent loads when a task calls for it. Each one here works on its own and leaves its result as files in your project, so it is still there when the chat ends.
 
@@ -64,6 +65,20 @@ npx --yes skills@1.12.2 add ClydeShen/skills --skill intent-modeling
 ```
 
 [See an example answer →](./skills/intent-modeling/README.md)
+
+---
+
+## Tech Humanizer
+
+<a href="./skills/tech-humanizer/README.md"><img src="./incubator/tech-humanizer/poster.svg" alt="Tech Humanizer poster: structure, polish, and verification flow" width="900"></a>
+
+**Make technical prose read as human, without losing a single fact.** Tech Humanizer restructures drafts around what the reader needs first, removes AI filler and unnecessary em dashes, and verifies numbers, code, citations, and caveats with deterministic scripts.
+
+```sh
+npx --yes skills@1.12.2 add ClydeShen/skills --skill tech-humanizer
+```
+
+[See how it rewrites and checks prose →](./skills/tech-humanizer/README.md)
 
 ---
 
