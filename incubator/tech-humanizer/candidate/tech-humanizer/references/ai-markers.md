@@ -4,7 +4,7 @@ Signal catalog for technical docs, emails, PR replies, and prose. Judge by purpo
 
 ## Operating Rules
 
-- Clusters outweigh single words (`robust` alone is weak; clustered markers are strong). Protect domain terms ([technical-terms.json](technical-terms.json)); check [ai-style-lexicon.json](ai-style-lexicon.json) for phrase lists.
+- Clusters outweigh single words (`robust` alone is weak; clustered markers are strong). Protect domain terms ([technical-terms.toon](technical-terms.toon)); check [ai-style-lexicon.toon](ai-style-lexicon.toon) for phrase lists.
 - Never invent facts; narrow, flag, or ask. Suggest concrete edits without blaming the writer. Use [scripts/check-prose.mjs](../scripts/check-prose.mjs) (`scan`) for sweeps and [scripts/format-report.mjs](../scripts/format-report.mjs) for reports.
 
 ## Severity Levels
@@ -26,7 +26,7 @@ Trailing `-ing` glosses (highlighting, showcasing, underscoring) adding no cause
 
 ## Language Markers
 
-- **L1 AI Vocabulary**: clustered `high_density_ai_vocabulary` (`check-prose.mjs scan`); use action verbs/facts, keep domain uses ([technical-terms.json](technical-terms.json)). **L2 Copula**: serves as, represents -> _is_; features -> _has_/_includes_.
+- **L1 AI Vocabulary**: clustered `high_density_ai_vocabulary` (`check-prose.mjs scan`); use action verbs/facts, keep domain uses ([technical-terms.toon](technical-terms.toon)). **L2 Copula**: serves as, represents -> _is_; features -> _has_/_includes_.
 
 ### L3. Negative Parallelism
 

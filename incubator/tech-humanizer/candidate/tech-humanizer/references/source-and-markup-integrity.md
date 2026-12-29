@@ -11,7 +11,7 @@ Apply to citations, links, markup, HTML, statistics, dates, or authorities. Expo
 
 ## High-Risk Source Patterns
 
-- **Vague authority**: `source_laundering_phrases` ([ai-style-lexicon.json](ai-style-lexicon.json)). Name source or drop claim.
+- **Vague authority**: `source_laundering_phrases` ([ai-style-lexicon.toon](ai-style-lexicon.toon)). Name source or drop claim.
 - **Unverifiable specifics**: unsourced superlatives (first, largest, millions of users, widely regarded), dates/rankings/metrics, or incomplete citations (missing author/publisher/date/URL/DOI/ISBN/page). Narrow with `[Needs source: <missing>]` or flag in review.
 - **Mismatched citation**: broad source for narrow claim, missing page, dead/unrelated link, or per-sentence repeat. Keep only where supporting; else flag verification-needed.
 
@@ -19,8 +19,8 @@ Apply to citations, links, markup, HTML, statistics, dates, or authorities. Expo
 
 - **Non-Markdown targets**: `**bold**`, `### Heading`, tables, backticks in email/plain text; convert to target format or strip.
 - **Broken markup/HTML**: unclosed `<ref>`, `{{template}}`/`[[link]]` in non-wiki targets, raw `<span>`/`<div>`/`<br>`/entities, stray transclusions; convert to text/valid markup or escape literal syntax.
-- **Retrieval/tracking leaks**: `internal_reference_leaks` ([ai-style-lexicon.json](ai-style-lexicon.json)) and stray `+1`. Strip silently and **never** emit `[Needs source]` when sentence/link stands alone; keep tracking params only in URL discussions.
-- **Placeholders**: `placeholder_patterns` ([ai-style-lexicon.json](ai-style-lexicon.json)), bare `URL`, `[citation needed]` in standard prose; request details or drop scaffolding.
+- **Retrieval/tracking leaks**: `internal_reference_leaks` ([ai-style-lexicon.toon](ai-style-lexicon.toon)) and stray `+1`. Strip silently and **never** emit `[Needs source]` when sentence/link stands alone; keep tracking params only in URL discussions.
+- **Placeholders**: `placeholder_patterns` ([ai-style-lexicon.toon](ai-style-lexicon.toon)), bare `URL`, `[citation needed]` in standard prose; request details or drop scaffolding.
 
 ## Detection Report Guidance
 

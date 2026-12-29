@@ -183,7 +183,7 @@ test('the prompt supplies live skill sources and withholds grading criteria', ()
   const messages = buildPrompt({ vars });
   const serialized = JSON.stringify(messages);
   assert.ok(serialized.includes('FILE: SKILL.md'));
-  assert.ok(serialized.includes('FILE: references/technical-terms.json'));
+  assert.ok(serialized.includes('FILE: references/technical-terms.toon'));
   assert.ok(serialized.includes('FILE: references/structure-and-weight.md'));
   assert.ok(!serialized.includes(vars.rubric));
   assert.ok(!serialized.includes(vars.checks.contains[0]));

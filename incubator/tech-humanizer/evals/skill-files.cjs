@@ -1,8 +1,8 @@
 const BASE_FILES = [
   'SKILL.md',
   'references/ai-markers.md',
-  'references/ai-style-lexicon.json',
-  'references/technical-terms.json',
+  'references/ai-style-lexicon.toon',
+  'references/technical-terms.toon',
   'references/rewrite-playbook.md',
   'references/structure-and-weight.md',
   'references/final-rubric.md',
@@ -11,7 +11,11 @@ const BASE_FILES = [
 ];
 
 // A file renamed since an earlier revision: current name -> earlier names to try at a baseline ref.
-const RENAMED = { 'references/structure-and-weight.md': ['references/intent-and-rhythm.md'] };
+const RENAMED = {
+  'references/structure-and-weight.md': ['references/intent-and-rhythm.md'],
+  'references/ai-style-lexicon.toon': ['references/ai-style-lexicon.json'],
+  'references/technical-terms.toon': ['references/technical-terms.json'],
+};
 
 // Load the skill files as they were at a git ref. readAtRef(file) returns the content, or undefined when absent.
 function loadSkillAt(ref, readAtRef, extraReferences = []) {

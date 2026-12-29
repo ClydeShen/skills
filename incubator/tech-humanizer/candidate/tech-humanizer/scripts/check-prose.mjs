@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-const DEFAULT_LEXICON_PATH = fileURLToPath(new URL('../references/ai-style-lexicon.json', import.meta.url));
+const DEFAULT_LEXICON_PATH = fileURLToPath(new URL('../references/ai-style-lexicon.toon', import.meta.url));
 
 const HELP = [
   'Usage:',
@@ -21,6 +22,285 @@ const NOTICE_LEAD_RE =
   /^(?:warning|caution|notice|important|deprecated|deprecation|retired|retirement)\b|\b(?:no longer maintained|deprecated|retired|end of life|end-of-life|eol|unsupported)\b/i;
 
 const TRACKING_PARAMS = new Set(['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'referrer']);
+
+const TOON_NUMERIC_RE = /^-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/;
+
+function parseQuotedString(str, startIndex = 0) {
+  let i = startIndex + 1;
+  while (i < str.length) {
+    if (str[i] === '\\') {
+      if (i + 1 >= str.length) throw new SyntaxError('Unterminated escape in quoted string');
+      i += 2;
+      continue;
+    }
+    if (str[i] === '"') {
+      return { value: JSON.parse(str.slice(startIndex, i + 1)), nextIndex: i + 1 };
+    }
+    i += 1;
+  }
+  throw new SyntaxError(`Unterminated quoted string starting at ${startIndex}`);
+}
+
+function decodeToonPrimitive(token) {
+  const trimmed = token.trim();
+  if (trimmed === '') return '';
+  if (trimmed.startsWith('"')) {
+    const { value, nextIndex } = parseQuotedString(trimmed, 0);
+    if (trimmed.slice(nextIndex).trim() !== '') {
+      throw new SyntaxError(`Unexpected trailing characters after quoted string: ${trimmed}`);
+    }
+    return value;
+  }
+  if (trimmed === 'null') return null;
+  if (trimmed === 'true') return true;
+  if (trimmed === 'false') return false;
+  if (TOON_NUMERIC_RE.test(trimmed)) {
+    const num = Number(trimmed);
+    if (!Number.isFinite(num)) throw new SyntaxError(`Non-finite numeric literal: ${trimmed}`);
+    return Object.is(num, -0) ? 0 : num;
+  }
+  return trimmed;
+}
+
+function splitToonValues(text) {
+  const tokens = [];
+  let i = 0;
+  const len = text.length;
+  while (i <= len) {
+    while (i < len && text[i] === ' ') i += 1;
+    if (i >= len) {
+      tokens.push('');
+      break;
+    }
+    if (text[i] === '"') {
+      const { nextIndex } = parseQuotedString(text, i);
+      tokens.push(text.slice(i, nextIndex));
+      i = nextIndex;
+      while (i < len && text[i] === ' ') i += 1;
+      if (i >= len) break;
+      if (text[i] !== ',') throw new SyntaxError(`Expected ',' at index ${i} in "${text}"`);
+      i += 1;
+      if (i === len) {
+        tokens.push('');
+        break;
+      }
+    } else {
+      const start = i;
+      while (i < len && text[i] !== ',') {
+        if (text[i] === '"') throw new SyntaxError(`Unexpected quote inside unquoted field at ${i} in "${text}"`);
+        i += 1;
+      }
+      tokens.push(text.slice(start, i).trim());
+      if (i >= len) break;
+      i += 1;
+      if (i === len) {
+        tokens.push('');
+        break;
+      }
+    }
+  }
+  return tokens;
+}
+
+function parseToonHeader(content) {
+  let pos = 0;
+  let key = null;
+  if (!content.startsWith('[')) {
+    if (content.startsWith('"')) {
+      const parsed = parseQuotedString(content, 0);
+      key = parsed.value;
+      pos = parsed.nextIndex;
+    } else {
+      while (pos < content.length && content[pos] !== '[' && content[pos] !== ':') pos += 1;
+      if (pos === 0 || pos >= content.length) return null;
+      key = content.slice(0, pos).trim();
+    }
+  }
+  if (content[pos] === '[') {
+    const closeBracket = content.indexOf(']', pos + 1);
+    if (closeBracket === -1) throw new SyntaxError(`Malformed array header in "${content}"`);
+    const lenStr = content.slice(pos + 1, closeBracket);
+    if (!/^\d+$/.test(lenStr)) throw new SyntaxError(`Invalid array length "${lenStr}" in "${content}"`);
+    const length = Number.parseInt(lenStr, 10);
+    pos = closeBracket + 1;
+    let columns = null;
+    if (content[pos] === '{') {
+      let idx = pos + 1;
+      let closeBrace = -1;
+      while (idx < content.length) {
+        if (content[idx] === '"') {
+          idx = parseQuotedString(content, idx).nextIndex;
+          continue;
+        }
+        if (content[idx] === '}') {
+          closeBrace = idx;
+          break;
+        }
+        idx += 1;
+      }
+      if (closeBrace === -1) throw new SyntaxError(`Malformed tabular columns header in "${content}"`);
+      columns = splitToonValues(content.slice(pos + 1, closeBrace)).map((col) => {
+        const trimmed = col.trim();
+        return trimmed.startsWith('"') ? parseQuotedString(trimmed, 0).value : trimmed;
+      });
+      pos = closeBrace + 1;
+    }
+    if (content[pos] !== ':') return null;
+    return { kind: 'array', key, length, columns, rest: content.slice(pos + 1) };
+  }
+  if (content[pos] === ':') return { kind: 'objectOrScalar', key, rest: content.slice(pos + 1) };
+  return null;
+}
+
+function tokenizeToonLines(text) {
+  const normalized = text.replace(/\r\n/g, '\n');
+  if (normalized === '') return [];
+  const rawLines = normalized.split('\n');
+  const lines = [];
+  for (let i = 0; i < rawLines.length; i += 1) {
+    const raw = rawLines[i];
+    if (raw.trim() === '') continue;
+    let spaces = 0;
+    while (spaces < raw.length && raw[spaces] === ' ') spaces += 1;
+    if (spaces % 2 !== 0) {
+      throw new SyntaxError(`Line ${i + 1}: indentation must be a multiple of 2 spaces (got ${spaces})`);
+    }
+    if (raw[spaces] === '\t') throw new SyntaxError(`Line ${i + 1}: tabs are not allowed for indentation in TOON`);
+    lines.push({ lineNo: i + 1, depth: spaces / 2, content: raw.slice(spaces) });
+  }
+  return lines;
+}
+
+function parseToonArray(header, lines, state, childDepth) {
+  const { length, columns, rest } = header;
+  const trimmedRest = rest.trim();
+  if (columns !== null) {
+    if (trimmedRest !== '') throw new SyntaxError(`Tabular array header must end with ':', found "${rest}"`);
+    const result = [];
+    for (let i = 0; i < length; i += 1) {
+      if (state.index >= lines.length) throw new SyntaxError(`Expected ${length} tabular rows, got ${i}`);
+      const rowLine = lines[state.index];
+      if (rowLine.depth !== childDepth) {
+        throw new SyntaxError(
+          `Line ${rowLine.lineNo}: expected tabular row at depth ${childDepth}, got ${rowLine.depth}`,
+        );
+      }
+      state.index += 1;
+      const fields = splitToonValues(rowLine.content);
+      if (fields.length !== columns.length) {
+        throw new SyntaxError(`Line ${rowLine.lineNo}: expected ${columns.length} columns, got ${fields.length}`);
+      }
+      const obj = {};
+      for (let c = 0; c < columns.length; c += 1) obj[columns[c]] = decodeToonPrimitive(fields[c]);
+      result.push(obj);
+    }
+    return result;
+  }
+  if (length === 0) {
+    if (trimmedRest !== '') throw new SyntaxError(`Empty array [0]: must have no inline values, found "${rest}"`);
+    return [];
+  }
+  if (trimmedRest !== '') {
+    const rawValues = splitToonValues(rest.startsWith(' ') ? rest.slice(1) : rest);
+    if (rawValues.length !== length) {
+      throw new SyntaxError(`Inline array declared length ${length} but has ${rawValues.length} items`);
+    }
+    return rawValues.map(decodeToonPrimitive);
+  }
+  const result = [];
+  for (let i = 0; i < length; i += 1) {
+    if (state.index >= lines.length) throw new SyntaxError(`Expected ${length} list items, got ${i}`);
+    const itemLine = lines[state.index];
+    if (itemLine.depth !== childDepth) {
+      throw new SyntaxError(
+        `Line ${itemLine.lineNo}: expected list item at depth ${childDepth}, got ${itemLine.depth}`,
+      );
+    }
+    result.push(parseToonListItem(lines, state, childDepth));
+  }
+  return result;
+}
+
+function parseToonListItem(lines, state, depth) {
+  const line = lines[state.index++];
+  if (line.content === '-') return {};
+  if (!line.content.startsWith('- ')) {
+    throw new SyntaxError(`Line ${line.lineNo}: expected list item '- ' prefix, got "${line.content}"`);
+  }
+  const body = line.content.slice(2);
+  const header = parseToonHeader(body);
+  if (!header) return decodeToonPrimitive(body);
+  if (header.kind === 'array' && header.key === null) return parseToonArray(header, lines, state, depth + 1);
+  const obj = {};
+  if (header.kind === 'array') {
+    obj[header.key] = parseToonArray(header, lines, state, depth + 2);
+  } else if (header.rest.trim() !== '') {
+    obj[header.key] = decodeToonPrimitive(header.rest.startsWith(' ') ? header.rest.slice(1) : header.rest);
+  } else {
+    obj[header.key] = parseToonObject(lines, state, depth + 2);
+  }
+  while (state.index < lines.length && lines[state.index].depth === depth + 1) {
+    parseToonEntryInto(lines, state, depth + 1, obj);
+  }
+  return obj;
+}
+
+function parseToonEntryInto(lines, state, depth, targetObj) {
+  const line = lines[state.index++];
+  const header = parseToonHeader(line.content);
+  if (!header || header.key === null) {
+    throw new SyntaxError(`Line ${line.lineNo}: expected "key: ..." entry, got "${line.content}"`);
+  }
+  if (header.kind === 'array') {
+    targetObj[header.key] = parseToonArray(header, lines, state, depth + 1);
+  } else if (header.rest.trim() !== '') {
+    targetObj[header.key] = decodeToonPrimitive(header.rest.startsWith(' ') ? header.rest.slice(1) : header.rest);
+  } else {
+    targetObj[header.key] = parseToonObject(lines, state, depth + 1);
+  }
+}
+
+function parseToonObject(lines, state, depth) {
+  const obj = {};
+  while (state.index < lines.length) {
+    const next = lines[state.index];
+    if (next.depth < depth) break;
+    if (next.depth > depth) {
+      throw new SyntaxError(`Line ${next.lineNo}: unexpected indentation depth ${next.depth} (expected ${depth})`);
+    }
+    parseToonEntryInto(lines, state, depth, obj);
+  }
+  return obj;
+}
+
+export function decodeToon(text) {
+  const lines = tokenizeToonLines(text);
+  if (lines.length === 0) return {};
+  if (lines[0].depth !== 0) throw new SyntaxError(`Line ${lines[0].lineNo}: root line must have 0 indentation`);
+  const firstHeader = parseToonHeader(lines[0].content);
+  if (lines.length === 1 && !firstHeader) return decodeToonPrimitive(lines[0].content);
+  const state = { index: 0 };
+  if (firstHeader && firstHeader.kind === 'array' && firstHeader.key === null) {
+    state.index = 1;
+    const arr = parseToonArray(firstHeader, lines, state, 1);
+    if (state.index < lines.length)
+      throw new SyntaxError(`Line ${lines[state.index].lineNo}: unexpected trailing content`);
+    return arr;
+  }
+  const result = parseToonObject(lines, state, 0);
+  if (state.index < lines.length)
+    throw new SyntaxError(`Line ${lines[state.index].lineNo}: unexpected trailing content`);
+  return result;
+}
+
+function loadLexicon(lexPath) {
+  const raw = readFileSync(lexPath, 'utf8');
+  const ext = extname(lexPath).toLowerCase();
+  if (ext === '.toon') return decodeToon(raw);
+  if (ext === '.json') return JSON.parse(raw);
+  const trimmed = raw.trimStart();
+  return trimmed.startsWith('{') || trimmed.startsWith('[') ? JSON.parse(raw) : decodeToon(raw);
+}
 
 function readInput(target) {
   if (target === '-') return readFileSync(0, 'utf8');
@@ -632,7 +912,7 @@ function main() {
   let lexicon;
   try {
     const lexPath = values.lexicon ?? DEFAULT_LEXICON_PATH;
-    lexicon = JSON.parse(readFileSync(lexPath, 'utf8'));
+    lexicon = loadLexicon(lexPath);
   } catch (error) {
     process.stderr.write(`Cannot load lexicon: ${error.message}\n`);
     return 2;

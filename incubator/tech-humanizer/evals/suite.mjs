@@ -47,7 +47,7 @@ const inSkill = (start, change) => {
 // The marker and term catalogs leave the rewrite path; only Review opens the markers.
 const slim = [
   wholeFile('references/ai-markers.md'),
-  wholeFile('references/technical-terms.json'),
+  wholeFile('references/technical-terms.toon'),
   inSkill(
     '3. Protect technical vocabulary',
     () =>
@@ -56,7 +56,7 @@ const slim = [
   inSkill(
     '4. Check all relevant categories',
     () =>
-      '4. Find the AI markers: vocabulary and phrases listed in [ai-style-lexicon.json](references/ai-style-lexicon.json), and the habits in step 6. Open [ai-markers.md](references/ai-markers.md) when a passage reads as AI and neither explains why.',
+      '4. Find the AI markers: vocabulary and phrases listed in [ai-style-lexicon.toon](references/ai-style-lexicon.toon), and the habits in step 6. Open [ai-markers.md](references/ai-markers.md) when a passage reads as AI and neither explains why.',
   ),
 ];
 export const ABLATIONS = {
